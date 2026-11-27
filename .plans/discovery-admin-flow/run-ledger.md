@@ -10,7 +10,7 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 | --- | --- | --- | --- | --- | --- |
 | C0 | done | 61d69c06, merged 0a3893f2 | `./ci.sh all` @ 0a3893f2, exit 0 | not run (policy) | none (integrated locally) |
 | C1 | pending | - | not run | not run (policy) | none (integrated locally) |
-| C2 | pending | - | not run | not run (policy) | none (integrated locally) |
+| C2 | done | 75b7cb4b, merged 346c93d1 | `./ci.sh all` @ 346c93d1, exit 0 | not run (policy) | none (integrated locally) |
 | C3 | pending | - | not run | not run (policy) | none (integrated locally) |
 | C4 | pending | - | not run | not run (policy) | none (integrated locally) |
 | C5 | pending | - | not run | not run (policy) | none (integrated locally) |
