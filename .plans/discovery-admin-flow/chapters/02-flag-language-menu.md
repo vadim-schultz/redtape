@@ -2,7 +2,7 @@
 name: Chapter C2 - Flag-only language menu
 overview: "The language row of the app menu shows one flag button per enabled locale, with no code and no machine-translation note."
 id: C2
-depends_on: []
+depends_on: [C0]
 touches:
   - apps/web/src/components/layout/menu/
   - apps/web/src/i18n/fallback/
@@ -13,7 +13,7 @@ isProject: false
 
 # C2 - Flag-only language menu
 
-**Depends on:** none · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
+**Depends on:** C0 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
 
 ## Goal
 

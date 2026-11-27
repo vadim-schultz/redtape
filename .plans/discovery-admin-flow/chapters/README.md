@@ -6,8 +6,9 @@ Read the chapters in dependency order. The batches in the [rollout](../01-rollou
 
 | ID | Chapter | Depends on | Chapter file |
 | --- | --- | --- | --- |
-| C1 | Flow aggregates | none | [01-flow-aggregates.md](01-flow-aggregates.md) |
-| C2 | Flag-only language menu | none | [02-flag-language-menu.md](02-flag-language-menu.md) |
+| C0 | Gate hygiene | none | [00-gate-hygiene.md](00-gate-hygiene.md) |
+| C1 | Flow aggregates | C0 | [01-flow-aggregates.md](01-flow-aggregates.md) |
+| C2 | Flag-only language menu | C0 | [02-flag-language-menu.md](02-flag-language-menu.md) |
 | C3 | Flow translation and failures | C1 | [03-flow-translation-and-failures.md](03-flow-translation-and-failures.md) |
 | C4 | Flow page and probe | C1, C3 | [04-flow-page-and-probe.md](04-flow-page-and-probe.md) |
 | C5 | Frontend view removal | C4 | [05-frontend-view-removal.md](05-frontend-view-removal.md) |
@@ -18,6 +19,8 @@ Read the chapters in dependency order. The batches in the [rollout](../01-rollou
 ## Dependency graph
 
 ```text
+C0 -> C1
+C0 -> C2
 C1 -> C3
 C1 -> C4
 C2 -> C8

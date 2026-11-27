@@ -1,13 +1,14 @@
 # Discovery admin flow consolidation - rollout
 
-Chapters C1 and C2 run first. The flow data, the flow page, the frontend removal and the backend removal then run in order. The release chapter opens one pull request into `main`.
+Chapter C0 runs first, alone. It fixes the gate: the API suite must exit after its summary, and the two requeues must honour their limit. Chapters C1 and C2 run next. The flow data, the flow page, the frontend removal and the backend removal then run in order. The release chapter opens one pull request into `main`.
 
 ## Scheduling matrix
 
 | ID | Chapter | Depends on | Batch | Touches |
 | --- | --- | --- | ---: | --- |
-| C1 | [Flow aggregates](chapters/01-flow-aggregates.md) | none | 1 | `apps/api/app/features/discovery/flow/`, `apps/api/app/features/discovery/admin_service.py`, `apps/api/app/schema/discovery/flow.py`, `apps/api/tests/test_discovery_flow_route.py`, `apps/api/tests/test_discovery_flow_aggregates.py` |
-| C2 | [Flag-only language menu](chapters/02-flag-language-menu.md) | none | 1 | `apps/web/src/components/layout/menu/`, `apps/web/src/i18n/fallback/`, `apps/api/scripts/seed_data/translations/` |
+| C0 | [Gate hygiene](chapters/00-gate-hygiene.md) | none | 0 | `apps/api/app/features/discovery/repository/task_clauses.py`, `apps/api/app/features/discovery/repository/tasks.py`, `apps/api/tests/conftest.py`, `apps/api/tests/litestar_route_caches.py`, `apps/api/tests/test_litestar_route_caches.py`, `apps/api/tests/test_discovery_task_superseded.py`, `apps/api/tests/test_discovery_task_requeue.py` |
+| C1 | [Flow aggregates](chapters/01-flow-aggregates.md) | C0 | 1 | `apps/api/app/features/discovery/flow/`, `apps/api/app/features/discovery/admin_service.py`, `apps/api/app/schema/discovery/flow.py`, `apps/api/tests/test_discovery_flow_route.py`, `apps/api/tests/test_discovery_flow_aggregates.py` |
+| C2 | [Flag-only language menu](chapters/02-flag-language-menu.md) | C0 | 1 | `apps/web/src/components/layout/menu/`, `apps/web/src/i18n/fallback/`, `apps/api/scripts/seed_data/translations/` |
 | C3 | [Flow translation and failures](chapters/03-flow-translation-and-failures.md) | C1 | 2 | `apps/api/app/features/discovery/flow/`, `apps/api/app/schema/discovery/flow.py`, `apps/api/tests/test_discovery_flow_translation.py`, `apps/api/tests/test_discovery_flow_failures.py` |
 | C4 | [Flow page and probe](chapters/04-flow-page-and-probe.md) | C1, C3 | 3 | `apps/web/src/features/discovery-admin/components/FlowView/`, `apps/web/src/features/discovery-admin/containers/DiscoveryFlowPage.tsx`, `apps/web/src/features/discovery-admin/containers/DiscoveryFlowPage.test.tsx`, `apps/web/src/features/discovery-admin/types/flow.ts`, `apps/web/src/features/discovery-admin/utils/`, `apps/web/src/features/discovery-admin/hooks/useDiscoveryAdminProbe.ts`, `apps/web/src/features/discovery-admin/hooks/useDiscoveryAdminProbe.test.tsx`, `apps/web/src/features/discovery-admin/services/discoveryAdminApi.ts`, `apps/web/src/i18n/fallback/` |
 | C5 | [Frontend view removal](chapters/05-frontend-view-removal.md) | C4 | 4 | `apps/web/src/features/discovery-admin/`, `apps/web/src/app/`, `apps/web/src/components/layout/`, `apps/web/src/test/adminRoutesApi.ts`, `apps/web/src/i18n/fallback/` |
@@ -15,10 +16,11 @@ Chapters C1 and C2 run first. The flow data, the flow page, the frontend removal
 | C7 | [Docs and runbook](chapters/07-docs-and-runbook.md) | C6 | 6 | `docs/operations/`, `docs/planning/STATUS.md`, `render.yaml`, `apps/api/tests/test_deployment_checklist.py`, `apps/api/tests/test_discovery_operations_runbook.py` |
 | C8 | [Release](chapters/08-release.md) | C1, C2, C3, C4, C5, C6, C7 | 7 | none |
 
-Each batch holds chapters whose `Touches` paths do not overlap. Batch 1 holds C1 and C2. C1 works in the flow package, the admin service and the flow schema. C2 works in the menu folder, the fallback bundles and the seed translations. The two sets share no path. Batches 2 to 7 hold one chapter each. Each of those chapters changes a file that the previous chapter changed, or it deletes what the previous chapter stopped using.
+Each batch holds chapters whose `Touches` paths do not overlap. Batch 0 holds C0 alone. Batch 1 holds C1 and C2. C1 works in the flow package, the admin service and the flow schema. C2 works in the menu folder, the fallback bundles and the seed translations. The two sets share no path. Batches 2 to 7 hold one chapter each. Each of those chapters changes a file that the previous chapter changed, or it deletes what the previous chapter stopped using.
 
 ## Parallel batches
 
+- Batch 0: C0. It runs alone. Every later chapter's gate runs `./ci.sh all`, and that gate hangs at exit or fails on the current base. C0 fixes both, so it runs and integrates before any other chapter starts.
 - Batch 1: C1, C2. The two chapters share no path. C1 changes only the backend flow code and its tests. C2 changes only the web menu, the fallback bundles and the seed translations.
 - Batch 2: C3. It changes the flow package and the flow schema that C1 changed. It starts only after C1 integrates.
 - Batch 3: C4. It needs the final flow contract from C1 and C3.
@@ -31,18 +33,19 @@ C2 may integrate at any time after batch 1. It shares no path with any later cha
 
 ## Integration order
 
-1. C1 - Flow aggregates
-2. C2 - Flag-only language menu
-3. C3 - Flow translation and failures
-4. C4 - Flow page and probe
-5. C5 - Frontend view removal
-6. C6 - Backend endpoint removal
-7. C7 - Docs and runbook
-8. C8 - Release
+1. C0 - Gate hygiene
+2. C1 - Flow aggregates
+3. C2 - Flag-only language menu
+4. C3 - Flow translation and failures
+5. C4 - Flow page and probe
+6. C5 - Frontend view removal
+7. C6 - Backend endpoint removal
+8. C7 - Docs and runbook
+9. C8 - Release
 
 ## Critical path
 
-C1 -> C3 -> C4 -> C5 -> C6 -> C7 -> C8
+C0 -> C1 -> C3 -> C4 -> C5 -> C6 -> C7 -> C8
 
 C2 is off the critical path. C8 waits for it.
 

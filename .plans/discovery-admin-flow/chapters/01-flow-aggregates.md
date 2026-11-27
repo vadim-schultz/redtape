@@ -2,7 +2,7 @@
 name: Chapter C1 - Flow aggregates
 overview: "The flow response carries the coverage counters, the candidate and catalogue totals, and the budget fields that the removed admin views show."
 id: C1
-depends_on: []
+depends_on: [C0]
 touches:
   - apps/api/app/features/discovery/flow/
   - apps/api/app/features/discovery/admin_service.py
@@ -15,7 +15,7 @@ isProject: false
 
 # C1 - Flow aggregates
 
-**Depends on:** none · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
+**Depends on:** C0 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
 
 ## Goal
 
