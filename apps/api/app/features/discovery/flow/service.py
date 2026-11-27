@@ -43,7 +43,7 @@ class FlowService:
         self._queues = QueueFigureReader(sources.repository, sources.artifacts)
 
     def flow(self) -> FlowResponse:
-        """Return every stage's state and last run, the edges, the allotments, the headroom and the totals of the removed views."""
+        """Return every stage's state and last run, the edges, the allotments, the headroom and the summary totals."""
         gathered = self._gather(self._clock())
         facts = {stage.id: self._facts(stage, gathered) for stage in STAGES}
         states = {stage.id: classify_stage(stage, facts[stage.id], DEFAULT_THRESHOLDS) for stage in STAGES}

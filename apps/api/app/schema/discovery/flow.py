@@ -72,7 +72,7 @@ class FlowEdgeRead(BaseModel):
 
 
 class FlowAllotmentRead(BaseModel):
-    """One allotment: its current period, whether the period is exhausted, its use, its cap and the spend of the last day."""
+    """One allotment: its period, whether the period is exhausted, its use, its cap and the spend of the last day."""
 
     resource: FlowResource
     period: str
@@ -112,7 +112,7 @@ class FlowSummary(BaseModel):
 
 
 class FlowResponse(FlowSummary):
-    """The whole pipeline flow: stages, edges, allotments, the unused headroom that waits for work and the summary totals."""
+    """The whole pipeline flow: stages, edges, allotments, unused headroom and the summary totals."""
 
     stages: list[FlowStageRead]
     edges: list[FlowEdgeRead]

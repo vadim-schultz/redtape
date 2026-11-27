@@ -39,11 +39,16 @@ def last_run_read(run: DiscoveryRun | None) -> DiscoveryRunRead | None:
 
 
 def read_summary(repository: DiscoveryRepository) -> FlowSummary:
-    """Return the catalogue, candidate and coverage totals that the flow shows, read from ``repository``."""
-    counts = repository.fetch_coverage_metrics()
+    """Read the catalogue summary and the coverage counts from ``repository`` and map them for the flow."""
     total, by_source, by_stage = repository.catalogue_summary()
+    chips = CatalogueSummaryChips(total=total, by_source=by_source, by_pipeline_stage=by_stage)
+    return summary_of(repository.fetch_coverage_metrics(), chips)
+
+
+def summary_of(counts: DiscoveryCoverageCounts, catalogue: CatalogueSummaryChips) -> FlowSummary:
+    """Map the coverage counts and the catalogue chips into the flow summary, without reading anything."""
     return FlowSummary(
-        catalogue=CatalogueSummaryChips(total=total, by_source=by_source, by_pipeline_stage=by_stage),
+        catalogue=catalogue,
         candidates=FlowCandidatesRead(**asdict(counts.candidates), emit_ready=counts.emit_ready_count),
         sources=counts.by_source,
         tasks=task_totals(counts.task_counts),
