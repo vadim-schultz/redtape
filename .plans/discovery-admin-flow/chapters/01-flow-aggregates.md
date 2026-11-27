@@ -10,6 +10,7 @@ touches:
   - apps/api/tests/test_discovery_flow_route.py
   - apps/api/tests/test_discovery_flow_aggregates.py
   - apps/web/src/test/contract/openapi.schemas.json
+  - apps/web/src/features/discovery-admin/types/flow.ts
 execution: chapter-implementer
 isProject: false
 ---
@@ -42,13 +43,14 @@ After C1, `GET /api/v1/discovery/admin/flow` returns the catalogue totals, the c
 - `apps/api/app/features/discovery/admin_service.py`: `coverage()` calls the mapping functions that now live in `flow/summary.py`. Make no other change in this file.
 - `apps/api/app/schema/discovery/flow.py`: the new response models.
 - `apps/api/tests/test_discovery_flow_route.py`: change an assertion only where it compares a whole response.
+- `apps/web/src/features/discovery-admin/types/flow.ts`: type-only. It mirrors the eleven new fields of `DiscoveryFlowResponse` and the two new fields of `FlowAllotment`, with the same names and types as the API. No component changes. The web contract test checks that the mirror has exactly the API fields, so the mirror must move with the API. C4 still owns every component that shows these fields.
 - `apps/web/src/test/contract/openapi.schemas.json`: regenerate it with `scripts/export_openapi.py`, the same render the snapshot test uses. Change no byte by hand. It is a generated file of the API contract, so C1 owns this change, and no other chapter changes it for C1's fields.
 
 **Do not edit:**
 
 - `apps/api/app/features/discovery/repository/`: read only. If a repository method is missing, stop and report it.
 - `apps/api/app/features/discovery/admin_controller.py`: C6 owns the removals. C1 adds no route and removes none.
-- `apps/web/`: C4 owns the frontend. The one exception is the generated snapshot named under Edit.
+- `apps/web/`: C4 owns the frontend. The exceptions are the generated snapshot and the type mirror named under Edit. Neither exception changes any component.
 
 ## Work items
 
