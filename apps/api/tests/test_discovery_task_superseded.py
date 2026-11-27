@@ -212,13 +212,21 @@ def test_a_dry_run_counts_the_superseded_pages_and_changes_nothing(db_session: S
     assert (row.status, row.input_key) == (DiscoveryTaskStatus.COMPLETED, OLD)
 
 
+def _seed_three_pages_under_forced_plan(session: Session) -> list[DiscoveryTask]:
+    """Seed three superseded pages, then force the page-rerun plan for the requeue that follows."""
+    catalogue = _catalogue(session)
+    artifact = _artifact(session, catalogue)
+    pages = [
+        _completed(session, catalogue, url=f"https://example.gov/forced/{number}", input_key=OLD, artifact=artifact)
+        for number in range(3)
+    ]
+    force_rerun_plan(session)
+    return pages
+
+
 def test_the_limit_holds_under_the_join_strategy_that_reruns_the_page_query(db_session: Session) -> None:
     """superseded requeue · happy: under the forced plan, three superseded pages and a limit of two re-pend exactly two."""
-    catalogue = _catalogue(db_session)
-    artifact = _artifact(db_session, catalogue)
-    for number in range(3):
-        _completed(db_session, catalogue, url=f"https://example.gov/forced/{number}", input_key=OLD, artifact=artifact)
-    force_rerun_plan(db_session)
+    _seed_three_pages_under_forced_plan(db_session)
 
     result = _requeue(db_session, limit=2)
 
@@ -227,17 +235,11 @@ def test_the_limit_holds_under_the_join_strategy_that_reruns_the_page_query(db_s
 
 def test_rows_beyond_the_limit_keep_their_old_key_under_the_same_strategy(db_session: Session) -> None:
     """superseded requeue · negative: under the forced plan, one of three pages stays completed under its old key; two move to the current key."""
-    catalogue = _catalogue(db_session)
-    artifact = _artifact(db_session, catalogue)
-    rows = [
-        _completed(db_session, catalogue, url=f"https://example.gov/forced/{number}", input_key=OLD, artifact=artifact)
-        for number in range(3)
-    ]
-    force_rerun_plan(db_session)
+    pages = _seed_three_pages_under_forced_plan(db_session)
 
     _requeue(db_session, limit=2)
 
-    states = [(_row(db_session, task.id).status, _row(db_session, task.id).input_key) for task in rows]
+    states = [(_row(db_session, task.id).status, _row(db_session, task.id).input_key) for task in pages]
     assert states.count((DiscoveryTaskStatus.COMPLETED, OLD)) == 1
     assert [key for _, key in states].count(CURRENT) == 2
 
