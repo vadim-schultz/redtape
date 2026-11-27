@@ -40,8 +40,7 @@
   "menu": {
     "profile": "Profile",
     "documents": "Documents",
-    "colour_mode": "Colour mode",
-    "machine_translated_note": "Machine translated"
+    "colour_mode": "Colour mode"
   },
   "auth": {
     "login": "Log In",

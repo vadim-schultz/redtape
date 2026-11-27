@@ -99,7 +99,17 @@ Expected: `vitest` exits 0. `lint` and `typecheck` exit 0. The `grep` prints no 
 
 ## Refactor report
 
-_Pending. The implementer fills this in after the refactor pass. It must name each candidate and state its outcome._
+Item 1, `LocaleLabel`: no change needed. The flag-or-name decision has two arms, which the rule allows. Its doc comment cites D8, as other repository docstrings cite decision IDs.
+
+Item 1, `LanguageMenuRow`: observed. The query state has three outcomes: loading, error and loaded. A literal rule-of-three reading would extract them. The chapter keeps the loading and error arms, so they stay. This is a conflict between the rule and the chapter text, and the chapter wins.
+
+Item 1, `MachineNote`: deleted in the green commit. No import remains.
+
+Item 2, string removal: data only. No candidates.
+
+Overall: no change needed. No refactoring was applied. No refactor commit exists.
+
+Observation, not a finding: `seed_i18n.py` only upserts rows and never deletes them, so deployed `ui_translation` rows keep `menu.machine_translated_note`. No code reads the key after C2, so this is harmless.
 
 ## Git workflow
 
