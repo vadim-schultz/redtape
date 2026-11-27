@@ -1,6 +1,6 @@
 ---
 name: Chapter C0 - Gate hygiene
-overview: "The API suite exits after its summary, and the superseded requeue re-pends no more rows than its limit."
+overview: "The API suite exits after its summary, the superseded requeue re-pends no more rows than its limit, and the web tests finish inside the gate."
 id: C0
 depends_on: []
 touches:
@@ -10,6 +10,7 @@ touches:
   - apps/api/tests/litestar_route_caches.py
   - apps/api/tests/test_litestar_route_caches.py
   - apps/api/tests/test_discovery_task_superseded.py
+  - apps/web/vite.config.ts
 execution: chapter-implementer
 isProject: false
 ---
@@ -24,6 +25,7 @@ After C0, two things hold on the loop branch.
 
 1. The API pytest process exits after its summary. `./ci.sh all` returns instead of waiting at interpreter shutdown.
 2. The superseded requeue re-pends at most `limit` rows. This holds under every join strategy that the planner may choose.
+3. The web test step of the gate passes. The web test runner uses at most 8 workers, so the 15-second test timeout holds under the gate's load.
 
 ### Measured diagnosis
 
@@ -33,6 +35,7 @@ The implementer does not need to repeat these measurements. They are the basis f
 - **Not the cause.** About 780 daemon `logging` queue-listener threads remain after the run. Daemon threads do not block exit, so they are out of scope.
 - **Superseded limit.** `superseded_ids_stmt` runs inside `UPDATE ... WHERE id IN (...)` with `LIMIT n FOR UPDATE SKIP LOCKED`. When the planner runs that subquery once per outer row, `LockRows` skips the rows that the same statement has already updated. Each run then returns other rows, and the union exceeds `limit`. The planner choice depends on table statistics, so the failure comes and goes. Two of three full runs failed. The default plan updates two rows. The strategy below updates three rows on a three-page fixture:
   `SET LOCAL enable_hashagg = off`, `enable_sort = off`, `enable_hashjoin = off`, `enable_mergejoin = off`, `enable_material = off`.
+- **Web timeouts.** `npm test` in `apps/web` runs vitest with its default worker count. On this 56-core machine that count saturates the CPUs. The gate's web step then failed with 73 tests that timed out at 15 seconds, and the gate's load average was 57. The same suite with `--maxWorkers=8` on the same worktree, at a load of about 4, passed: 210 files, 1332 tests passed, one expected failure, no timeouts, in 5 minutes 42 seconds.
 - **Transient requeue: not changed.** `requeue_transient_stmt` has a similar shape, but its subquery reads one table and no plan re-runs it per row. Each planner setting, alone and in the combination above, updated exactly two rows on a three-row fixture. No deterministic red test exists, so C0 leaves it alone. Revisit it if a plan that over-selects is found.
 
 ## Read first
@@ -54,10 +57,12 @@ The implementer does not need to repeat these measurements. They are the basis f
 - `apps/api/app/features/discovery/repository/task_clauses.py`: `requeue_superseded_stmt` takes an explicit list of ids. The selection of ids moves out of the `UPDATE`. `superseded_ids_stmt` is unchanged.
 - `apps/api/app/features/discovery/repository/tasks.py`: `requeue_superseded` runs the locking `SELECT` first, then the `UPDATE` on the returned ids. The `UPDATE` is skipped when the list is empty.
 - `apps/api/tests/test_discovery_task_superseded.py`: the new tests of item 2.
+- `apps/web/vite.config.ts`: `test.maxWorkers` is set to 8 in the `test` block. No other web file changes.
 
 **Do not edit:**
 
 - `requeue_transient_stmt` and `DiscoveryRepository.requeue_transient`. They stay as they are (see the diagnosis).
+- Every other web file, including the test files and the test setup under `apps/web/src/`.
 - Every other file under `apps/api/app/`. The machine controllers and the flow package are not part of C0.
 - `apps/api/alembic/`: no migration is added.
 - Every existing test assertion, except where a test named in this chapter is the one that changes.
@@ -83,6 +88,12 @@ Each item uses the TDD loop of the rules: red, green, refactor. Every red test f
 
 **Confirm the strategy first.** Before the red step, run item 2's happy-path test on the unmodified code and check that it returns `(3, 3)`. If it returns `(2, 2)`, the strategy does not reproduce on this fixture. Report that to the chief of staff, and stop. Do not pick a different setting without the chief's decision.
 
+### 4. Bound the web test workers
+
+- **Red:** none. This is configuration, with no behavior of the product. The rules allow no red step for config changes, so the check is the gate itself.
+- **Green:** add `maxWorkers: 8` to the `test` block of `apps/web/vite.config.ts`. Then run `npm test` in `apps/web` and check that it exits 0 with no timeouts.
+- **Refactor candidates:** none. The change is one line.
+
 ## Tests or document checks
 
 | Check | Happy path | Negative path |
@@ -90,6 +101,7 @@ Each item uses the TDD loop of the rules: red, green, refactor. Every red test f
 | Route caches | `test_release_clears_the_routing_caches` | none. The helper has no failure mode. |
 | Superseded limit | `test_the_limit_holds_under_the_join_strategy_that_reruns_the_page_query` | `test_rows_beyond_the_limit_keep_their_old_key_under_the_same_strategy` |
 | Exit | `./ci.sh all` returns, and the pytest step exits within 60 seconds of its summary | not applicable |
+| Web step | `npm test` in `apps/web` exits 0 inside the gate, with no timeout | not applicable |
 
 ## Review gate
 
@@ -97,6 +109,7 @@ Each item uses the TDD loop of the rules: red, green, refactor. Every red test f
 - The strategy-forced tests fail on the parent commit and pass on the chapter branch.
 - `./ci.sh all` exits 0 on the chapter branch.
 - The pytest step of the gate exits within 60 seconds of its summary line. Record the wall time of that step.
+- The web step of the gate exits 0, with no test timeout.
 - No file outside the touches list changed.
 - `task_clauses.py` and `tasks.py` each stay within the guideline, or the report names the reason they do not.
 

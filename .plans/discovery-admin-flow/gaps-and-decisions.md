@@ -28,7 +28,7 @@ isProject: false
 | D14 | The flow page does not keep row-level detail. It shows totals per stage and at most 20 recent failed tasks per stage. The row-level pages are removed. | The user confirmed the default of former question O1. | C3, C4 |
 | D15 | The admin emit previews are removed: `catalogue/{id}/emit-preview` and `candidates/{id}/emit-preview`. The machine emit route is unchanged. | The user confirmed the default of former question O2. | C6 |
 | D16 | The flow page keeps its one-minute refresh. C1 records the query count and the elapsed time of one flow read in its refactor report. | The user confirmed the default of former question O3. | C1 |
-| D17 | Chapter C0 runs first, alone, and integrates before every other chapter. It fixes two gate defects on the base: the API suite did not exit after its summary, and the superseded requeue could re-pend more rows than its limit. The transient requeue is not changed, because no deterministic repro exists for it. | Every chapter's local gate runs `./ci.sh all`, so no chapter can pass while those defects remain. Both were measured. C0 changes no route and no response. | C0, C1, C2 and every later chapter |
+| D17 | Chapter C0 runs first, alone, and integrates before every other chapter. It fixes three gate defects on the base: the API suite did not exit after its summary, the superseded requeue could re-pend more rows than its limit, and the web test step timed out under the default worker count. The transient requeue is not changed, because no deterministic repro exists for it. | Every chapter's local gate runs `./ci.sh all`, so no chapter can pass while those defects remain. Both were measured. C0 changes no route and no response. | C0, C1, C2 and every later chapter |
 
 ## Open
 
