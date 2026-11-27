@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -116,8 +117,8 @@ def superseded_ids_stmt(kind: DiscoveryTaskKind, input_key: str, limit: int) -> 
     return select(DiscoveryTask.id).where(DiscoveryTask.id.in_(newest_per_page)).limit(limit)
 
 
-def requeue_superseded_stmt(ids: Select[tuple[UUID]], input_key: str) -> Update:
-    """Re-pend the selected superseded tasks under ``input_key``, with a fresh attempt count and their old result cleared."""
+def requeue_superseded_stmt(ids: Sequence[UUID], input_key: str) -> Update:
+    """Re-pend the tasks in ``ids`` under ``input_key``, with a fresh attempt count and their old result cleared."""
     return (
         update(DiscoveryTask)
         .where(DiscoveryTask.id.in_(ids))

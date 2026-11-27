@@ -11,6 +11,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     testTimeout: 15000,
     hookTimeout: 15000,
+    maxWorkers: 8,
   },
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom', '@chakra-ui/react'],

@@ -130,9 +130,11 @@ class TaskRepository(SessionRepository):
 
         The selected rows are taken ``FOR UPDATE SKIP LOCKED``, so a concurrent requeue skips them.
         """
-        locked = superseded_ids_stmt(kind, input_key, limit).with_for_update(skip_locked=True, of=DiscoveryTask)
-        stmt = requeue_superseded_stmt(locked, input_key)
-        return list(self._session.scalars(stmt).all())
+        locking_select = superseded_ids_stmt(kind, input_key, limit).with_for_update(skip_locked=True, of=DiscoveryTask)
+        ids = list(self._session.scalars(locking_select).all())
+        if not ids:
+            return []
+        return list(self._session.scalars(requeue_superseded_stmt(ids, input_key)).all())
 
     def list_pending_tasks_for_claim(
         self, *, limit: int, kinds: Sequence[DiscoveryTaskKind], now: datetime
