@@ -326,6 +326,17 @@ const FLOW_RESPONSE: Keys<DiscoveryFlowResponse> = {
   edges: true,
   allotments: true,
   unused_headroom: true,
+  catalogue: true,
+  candidates: true,
+  sources: true,
+  tasks: true,
+  llm_outcomes: true,
+  artifacts: true,
+  fetch_attempts_total: true,
+  stale_claims: true,
+  stale_runs: true,
+  failures_by_source: true,
+  last_successful_run: true,
 };
 
 const FLOW_STAGE: Keys<FlowStage> = {
@@ -353,6 +364,8 @@ const FLOW_EDGE: Keys<FlowEdge> = {
 
 const FLOW_ALLOTMENT: Keys<FlowAllotment> = {
   resource: true,
+  period: true,
+  exhausted: true,
   used: true,
   cap: true,
   spent_by_stage: true,
