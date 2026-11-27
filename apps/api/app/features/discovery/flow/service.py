@@ -20,6 +20,7 @@ from app.features.discovery.flow.reads import NO_INTAKE, FlowReads, Intake, sum_
 from app.features.discovery.flow.spend import spend_by_resource
 from app.features.discovery.flow.stage import FlowQueue, Stage
 from app.features.discovery.flow.state import StageFacts, classify_stage
+from app.features.discovery.flow.summary import read_summary
 from app.features.discovery.flow.thresholds import DEFAULT_THRESHOLDS
 from app.features.discovery.flow.topology import EDGES, STAGES
 from app.features.search.clock import Clock, utc_now
@@ -37,11 +38,12 @@ class FlowService:
         """Bind the service to ``sources`` for the queues, runs and allotments, and to ``clock`` for the instant it reads."""
         self._budgets = sources.budgets
         self._clock = clock
+        self._repository = sources.repository
         self._reads = FlowReads(sources.repository.session)
         self._queues = QueueFigureReader(sources.repository, sources.artifacts)
 
     def flow(self) -> FlowResponse:
-        """Return every stage's state and last run, the edges, the allotments and the headroom that waits for work."""
+        """Return every stage's state and last run, the edges, the allotments, the headroom and the totals of the removed views."""
         gathered = self._gather(self._clock())
         facts = {stage.id: self._facts(stage, gathered) for stage in STAGES}
         states = {stage.id: classify_stage(stage, facts[stage.id], DEFAULT_THRESHOLDS) for stage in STAGES}
@@ -56,6 +58,7 @@ class FlowService:
                 for status in gathered.allotments.values()
             ],
             unused_headroom=unused_headroom_reads(STAGES, facts),
+            **read_summary(self._repository).model_dump(),
         )
 
     def _gather(self, now: datetime) -> Gathered:

@@ -62,9 +62,14 @@ def edge_read(edge: Edge, intake: Mapping[str, Intake]) -> FlowEdgeRead:
 
 
 def allotment_read(status: BudgetStatus, spent: Mapping[str, float]) -> FlowAllotmentRead:
-    """Return the response form of one allotment with the spend of the last day by run stage."""
+    """Return the response form of one allotment with its period, its exhausted flag and the spend of the last day."""
     return FlowAllotmentRead(
-        resource=status.resource.value, used=float(status.used), cap=status.cap, spent_by_stage=dict(spent)
+        resource=status.resource.value,
+        period=status.period,
+        exhausted=status.exhausted,
+        used=float(status.used),
+        cap=status.cap,
+        spent_by_stage=dict(spent),
     )
 
 
