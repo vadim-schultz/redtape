@@ -15,6 +15,7 @@ from app.models.discovery import (
     DiscoveryTaskKind,
     DiscoveryTaskStatus,
 )
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from test_discovery_admin_api import _catalogue
@@ -23,6 +24,19 @@ NOW = datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
 CURRENT = "llm:cur00001"
 OLD = "llm:old00005"
 HASH = "a" * 64
+RERUN_PLAN_SETTINGS = (
+    "SET LOCAL enable_hashagg = off",
+    "SET LOCAL enable_sort = off",
+    "SET LOCAL enable_hashjoin = off",
+    "SET LOCAL enable_mergejoin = off",
+    "SET LOCAL enable_material = off",
+)
+
+
+def force_rerun_plan(session: Session) -> None:
+    """Make the planner run the page subquery once per outer row, the plan that over-selects rows past the limit."""
+    for statement in RERUN_PLAN_SETTINGS:
+        session.execute(text(statement))
 
 
 def _artifact(session: Session, catalogue: CatalogueService) -> DiscoveryArtifact:
@@ -196,6 +210,36 @@ def test_a_dry_run_counts_the_superseded_pages_and_changes_nothing(db_session: S
     row = _row(db_session, old.id)
     assert (result.matched, result.requeued) == (1, 0)
     assert (row.status, row.input_key) == (DiscoveryTaskStatus.COMPLETED, OLD)
+
+
+def test_the_limit_holds_under_the_join_strategy_that_reruns_the_page_query(db_session: Session) -> None:
+    """superseded requeue · happy: under the forced plan, three superseded pages and a limit of two re-pend exactly two."""
+    catalogue = _catalogue(db_session)
+    artifact = _artifact(db_session, catalogue)
+    for number in range(3):
+        _completed(db_session, catalogue, url=f"https://example.gov/forced/{number}", input_key=OLD, artifact=artifact)
+    force_rerun_plan(db_session)
+
+    result = _requeue(db_session, limit=2)
+
+    assert (result.matched, result.requeued) == (2, 2)
+
+
+def test_rows_beyond_the_limit_keep_their_old_key_under_the_same_strategy(db_session: Session) -> None:
+    """superseded requeue · negative: under the forced plan, one of three pages stays completed under its old key; two move to the current key."""
+    catalogue = _catalogue(db_session)
+    artifact = _artifact(db_session, catalogue)
+    rows = [
+        _completed(db_session, catalogue, url=f"https://example.gov/forced/{number}", input_key=OLD, artifact=artifact)
+        for number in range(3)
+    ]
+    force_rerun_plan(db_session)
+
+    _requeue(db_session, limit=2)
+
+    states = [(_row(db_session, task.id).status, _row(db_session, task.id).input_key) for task in rows]
+    assert states.count((DiscoveryTaskStatus.COMPLETED, OLD)) == 1
+    assert [key for _, key in states].count(CURRENT) == 2
 
 
 def test_the_limit_bounds_how_many_pages_are_repended_in_one_call(db_session: Session) -> None:
