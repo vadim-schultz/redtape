@@ -7,6 +7,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schema.discovery.read import (
+    ArtifactCoverageRead,
+    CandidateCountsRead,
+    CatalogueSummaryChips,
+    DiscoveryRunRead,
+    LlmOutcomesRead,
+    TaskCountsRead,
+)
+
 FlowStageState = Literal[
     "dead",
     "budget_stopped",
@@ -63,9 +72,11 @@ class FlowEdgeRead(BaseModel):
 
 
 class FlowAllotmentRead(BaseModel):
-    """One allotment: its use in the current period, its cap and the spend of the last day by run stage."""
+    """One allotment: its period, whether the period is exhausted, its use, its cap and the spend of the last day."""
 
     resource: FlowResource
+    period: str
+    exhausted: bool
     used: float
     cap: int
     spent_by_stage: dict[str, float]
@@ -78,8 +89,30 @@ class FlowHeadroomRead(BaseModel):
     stage: str
 
 
-class FlowResponse(BaseModel):
-    """The whole pipeline flow: stages, edges, allotments and the unused headroom that waits for work."""
+class FlowCandidatesRead(CandidateCountsRead):
+    """Document candidate totals, plus the catalogue rows that are ready to emit."""
+
+    emit_ready: int
+
+
+class FlowSummary(BaseModel):
+    """The totals of the removed admin views: catalogue, candidates, coverage counters and the last successful run."""
+
+    catalogue: CatalogueSummaryChips
+    candidates: FlowCandidatesRead
+    sources: dict[str, int]
+    tasks: TaskCountsRead
+    llm_outcomes: LlmOutcomesRead
+    artifacts: ArtifactCoverageRead
+    fetch_attempts_total: int
+    stale_claims: int
+    stale_runs: int
+    failures_by_source: dict[str, int]
+    last_successful_run: DiscoveryRunRead | None
+
+
+class FlowResponse(FlowSummary):
+    """The whole pipeline flow: stages, edges, allotments, unused headroom and the summary totals."""
 
     stages: list[FlowStageRead]
     edges: list[FlowEdgeRead]

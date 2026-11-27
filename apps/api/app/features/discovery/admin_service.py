@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict
 from uuid import UUID
 
-from app.config import settings
 from app.features.discovery.emit_preview import build_emit_preview_items
+from app.features.discovery.flow.summary import artifact_totals, last_run_read, task_totals
 from app.features.discovery.lookups import require_catalogue
 from app.features.discovery.pipeline_rows import stage_of
 from app.features.discovery.read_mappers import (
@@ -22,36 +22,18 @@ from app.features.discovery.repository import (
     DiscoveryRepository,
     Page,
     TaskFilter,
-    TaskStatusCounts,
 )
-from app.features.discovery.repository.coverage import DiscoveryCoverageCounts
 from app.schema.discovery.read import (
-    ArtifactCoverageRead,
-    ArtifactTotalsRead,
     CandidateCountsRead,
     CatalogueListResponse,
     CataloguePipelineResponse,
     CatalogueSummaryChips,
     DiscoveryCoverageResponse,
-    DiscoveryRunRead,
     DiscoveryTaskListResponse,
     EmitPreviewItemRead,
     EmitPreviewResponse,
     LlmOutcomesRead,
-    TaskCountsRead,
 )
-
-
-def _task_counts_read(counts: TaskStatusCounts) -> TaskCountsRead:
-    return TaskCountsRead(**asdict(counts))
-
-
-def _artifact_coverage(counts: DiscoveryCoverageCounts) -> ArtifactCoverageRead:
-    return ArtifactCoverageRead(
-        by_kind={kind.value: ArtifactTotalsRead(**asdict(totals)) for kind, totals in counts.artifacts.items()},
-        total_bytes=sum(totals.bytes for totals in counts.artifacts.values()),
-        bytes_cap=settings.object_store_max_bytes,
-    )
 
 
 class DiscoveryAdminService:
@@ -80,22 +62,21 @@ class DiscoveryAdminService:
     def coverage(self) -> DiscoveryCoverageResponse:
         """Return coverage counters across sources."""
         counts = self._repo.fetch_coverage_metrics()
-        run = counts.last_successful_run
         return DiscoveryCoverageResponse(
             by_source=counts.by_source,
             tasks_pending=counts.task_counts.pending,
             tasks_failed=counts.task_counts.failed,
             emit_ready_count=counts.emit_ready_count,
-            task_counts=_task_counts_read(counts.task_counts),
-            task_counts_by_kind={kind.value: _task_counts_read(c) for kind, c in counts.task_counts_by_kind.items()},
+            task_counts=task_totals(counts.task_counts),
+            task_counts_by_kind={kind.value: task_totals(c) for kind, c in counts.task_counts_by_kind.items()},
             candidates=CandidateCountsRead(**asdict(counts.candidates)),
             llm_outcomes=LlmOutcomesRead(**asdict(counts.llm_outcomes)),
-            artifacts=_artifact_coverage(counts),
+            artifacts=artifact_totals(counts),
             fetch_attempts_total=counts.fetch_attempts_total,
             stale_claims=counts.stale_claims,
             stale_runs=counts.stale_runs,
             failures_by_source=counts.failures_by_source,
-            last_successful_run=DiscoveryRunRead.model_validate(run) if run is not None else None,
+            last_successful_run=last_run_read(counts.last_successful_run),
         )
 
     def emit_preview(self, catalogue_id: UUID) -> EmitPreviewResponse:

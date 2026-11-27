@@ -3921,6 +3921,12 @@
       "cap": {
         "type": "integer"
       },
+      "exhausted": {
+        "type": "boolean"
+      },
+      "period": {
+        "type": "string"
+      },
       "resource": {
         "enum": [
           "r2_class_a",
@@ -3944,11 +3950,41 @@
     },
     "required": [
       "cap",
+      "exhausted",
+      "period",
       "resource",
       "spent_by_stage",
       "used"
     ],
     "title": "FlowAllotmentRead",
+    "type": "object"
+  },
+  "FlowCandidatesRead": {
+    "properties": {
+      "emit_ready": {
+        "type": "integer"
+      },
+      "emitted": {
+        "type": "integer"
+      },
+      "mentions": {
+        "type": "integer"
+      },
+      "staged": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "emit_ready",
+      "emitted",
+      "mentions",
+      "staged",
+      "total"
+    ],
+    "title": "FlowCandidatesRead",
     "type": "object"
   },
   "FlowEdgeRead": {
@@ -4050,17 +4086,63 @@
         },
         "type": "array"
       },
+      "artifacts": {
+        "$ref": "#/components/schemas/ArtifactCoverageRead"
+      },
+      "candidates": {
+        "$ref": "#/components/schemas/FlowCandidatesRead"
+      },
+      "catalogue": {
+        "$ref": "#/components/schemas/CatalogueSummaryChips"
+      },
       "edges": {
         "items": {
           "$ref": "#/components/schemas/FlowEdgeRead"
         },
         "type": "array"
       },
+      "failures_by_source": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "fetch_attempts_total": {
+        "type": "integer"
+      },
+      "last_successful_run": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DiscoveryRunRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "llm_outcomes": {
+        "$ref": "#/components/schemas/LlmOutcomesRead"
+      },
+      "sources": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
       "stages": {
         "items": {
           "$ref": "#/components/schemas/FlowStageRead"
         },
         "type": "array"
+      },
+      "stale_claims": {
+        "type": "integer"
+      },
+      "stale_runs": {
+        "type": "integer"
+      },
+      "tasks": {
+        "$ref": "#/components/schemas/TaskCountsRead"
       },
       "unused_headroom": {
         "items": {
@@ -4071,8 +4153,18 @@
     },
     "required": [
       "allotments",
+      "artifacts",
+      "candidates",
+      "catalogue",
       "edges",
+      "failures_by_source",
+      "fetch_attempts_total",
+      "llm_outcomes",
+      "sources",
       "stages",
+      "stale_claims",
+      "stale_runs",
+      "tasks",
       "unused_headroom"
     ],
     "title": "FlowResponse",

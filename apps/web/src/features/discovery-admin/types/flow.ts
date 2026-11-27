@@ -1,3 +1,10 @@
+import type { CatalogueSummaryChips } from "./catalogue";
+import type {
+  DiscoveryArtifactCoverage,
+  DiscoveryLlmOutcomes,
+  DiscoveryRun,
+  DiscoveryTaskCounts,
+} from "./coverage";
 import type { FlowResource, FlowRunStatus, FlowStageState } from "./values";
 
 /** The newest run of a flow stage, as the flow route reports it. */
@@ -26,9 +33,11 @@ export type FlowEdge = {
   manual_only: boolean;
 };
 
-/** One free-tier allotment, with its spend in the last 24 h keyed by run stage. */
+/** One free-tier allotment: its period, whether the period is exhausted, its use, its cap and its spend in 24 h. */
 export type FlowAllotment = {
   resource: FlowResource;
+  period: string;
+  exhausted: boolean;
   used: number;
   cap: number;
   spent_by_stage: Record<string, number>;
@@ -40,10 +49,30 @@ export type FlowHeadroom = {
   stage: string;
 };
 
+/** Candidate totals, plus the catalogue rows that are ready to emit. */
+export type FlowCandidates = {
+  total: number;
+  staged: number;
+  emitted: number;
+  mentions: number;
+  emit_ready: number;
+};
+
 /** The admin pipeline flow (`GET /api/v1/discovery/admin/flow`). */
 export type DiscoveryFlowResponse = {
   stages: FlowStage[];
   edges: FlowEdge[];
   allotments: FlowAllotment[];
   unused_headroom: FlowHeadroom[];
+  catalogue: CatalogueSummaryChips;
+  candidates: FlowCandidates;
+  sources: Record<string, number>;
+  tasks: DiscoveryTaskCounts;
+  llm_outcomes: DiscoveryLlmOutcomes;
+  artifacts: DiscoveryArtifactCoverage;
+  fetch_attempts_total: number;
+  stale_claims: number;
+  stale_runs: number;
+  failures_by_source: Record<string, number>;
+  last_successful_run: DiscoveryRun | null;
 };
