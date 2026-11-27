@@ -6,19 +6,6 @@ import type { LocaleRow } from "../../../services/localesApi";
 import { system } from "../../../theme";
 import LanguageMenuRow from "./LanguageMenuRow";
 
-vi.mock("../../../i18n", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../i18n")>();
-  return {
-    ...actual,
-    // Turkish arrives without the note key, so the note must fall back to English.
-    loadBundle: async (locale: string) => {
-      const bundle = { ...(await actual.loadBundle(locale)) };
-      if (locale === "tr") delete bundle["menu.machine_translated_note"];
-      return bundle;
-    },
-  };
-});
-
 const GERMAN: LocaleRow = {
   code: "de",
   name_native: "Deutsch",
@@ -88,40 +75,32 @@ function renderRow(onLocaleSelected = vi.fn()) {
   return { ...view, onLocaleSelected };
 }
 
-/** The cell that holds one locale's button and its note. */
-function cellOf(button: HTMLElement): HTMLElement {
-  return button.parentElement as HTMLElement;
-}
-
 /** A rem length in px, at the 16 px root. */
 function remInPx(length: unknown): number {
   return parseFloat(String(length)) * 16;
 }
 
-it("Row · each enabled locale shows its flag and its uppercase code", async () => {
+it("Row · renders_each_enabled_locale_as_flag_button_named_by_native_name", async () => {
   stubRequests([GERMAN, ENGLISH, POLISH_DISABLED]);
   renderRow();
 
   const german = await screen.findByRole("button", { name: "Deutsch" });
-  expect(within(german).getByText("🇩🇪")).toBeInTheDocument();
-  expect(within(german).getByText("DE")).toBeInTheDocument();
-  expect(
-    within(screen.getByRole("button", { name: "English" })).getByText("EN"),
-  ).toBeInTheDocument();
+  const english = screen.getByRole("button", { name: "English" });
+  expect(german.textContent).toBe("🇩🇪");
+  expect(english.textContent).toBe("🇬🇧");
+  expect(screen.getAllByRole("button")).toHaveLength(2);
   expect(
     screen.queryByRole("button", { name: "Polski" }),
   ).not.toBeInTheDocument();
 });
 
-it("Row · a machine_translated locale shows the note; a reviewed locale does not", async () => {
+it("Row · shows_no_locale_code_and_no_machine_note", async () => {
   stubRequests([GERMAN, ENGLISH, TURKISH]);
   renderRow();
 
   const turkish = await screen.findByRole("button", { name: "Türkçe" });
-  expect(
-    within(cellOf(turkish)).getByText("Machine translated"),
-  ).toBeInTheDocument();
-  expect(screen.getAllByText("Machine translated")).toHaveLength(1);
+  expect(within(turkish).queryByText("TR")).not.toBeInTheDocument();
+  expect(screen.queryByText("Machine translated")).not.toBeInTheDocument();
 });
 
 it("Row · the accessible name is the native name, not the code", async () => {
@@ -129,7 +108,7 @@ it("Row · the accessible name is the native name, not the code", async () => {
   renderRow();
 
   const german = await screen.findByRole("button", { name: "Deutsch" });
-  expect(german).toHaveTextContent("DE");
+  expect(german.textContent).toBe("🇩🇪");
   expect(screen.queryByRole("button", { name: "DE" })).not.toBeInTheDocument();
 });
 
@@ -167,23 +146,10 @@ it("Row · the button is at least 44 px high", async () => {
   expect(remInPx(system.token("sizes.11"))).toBeGreaterThanOrEqual(44);
 });
 
-it("Row · a locale without flag_emoji shows the code only and does not crash", async () => {
+it("Row · a locale without flag_emoji shows its native name as text", async () => {
   stubRequests([{ ...GERMAN, flag_emoji: null }, ENGLISH]);
   renderRow();
 
   const german = await screen.findByRole("button", { name: "Deutsch" });
-  expect(german.textContent).toBe("DE");
-});
-
-it("Row · a missing note key falls back to English", async () => {
-  window.localStorage.setItem("locale", "tr");
-  stubRequests([GERMAN, TURKISH]);
-  renderRow();
-
-  // The Turkish bundle is loaded once its own label shows.
-  await screen.findByText("Dil");
-  const turkish = screen.getByRole("button", { name: "Türkçe" });
-  expect(
-    within(cellOf(turkish)).getByText("Machine translated"),
-  ).toBeInTheDocument();
+  expect(german.textContent).toBe("Deutsch");
 });
