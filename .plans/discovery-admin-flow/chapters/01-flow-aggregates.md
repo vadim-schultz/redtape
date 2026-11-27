@@ -110,7 +110,23 @@ Expected: `pytest` exits 0. `ruff check`, `ruff format --check` and `mypy` exit 
 
 ## Refactor report
 
-_Pending. The implementer fills this in after the refactor pass. It must give the outcome of each refactor candidate and the query count and elapsed time of one flow read (O3)._
+Item 1, catalogue and candidate totals: smells found: `read_summary` mixed repository reads with the mapping (Divergent Change, Long Function). Refactoring applied: Split Phase. `read_summary` reads, and `summary_of` maps without reading. Narrow suite green. Observed, not touched: `FlowService.flow()` is a long constructor call, which predates C1 and gained one line.
+
+Item 2, coverage counters: smells found: Duplicated Code. The candidate and LLM-outcome mappings are one-line constructors in both `admin_service.coverage()` and `summary.read_summary()`. Outcome: observed, not extracted. Each is a one-line constructor with no logic, and the rule against one-line wrappers forbids extracting it. The shared mapping is `task_totals`, `artifact_totals` and `last_run_read`, each a few lines. The chief accepted this deviation.
+
+Item 3, allotment period and exhausted flag: no change needed. `allotment_read` keeps one concern.
+
+Item 4, existing contract: `tests/test_discovery_flow_route.py` is unchanged.
+
+Sizes: `service.py` is 98 lines, and `summary.py` is under 100. `schema/discovery/flow.py` is 120 lines. It holds the response models of one route. Split it when C3 adds the translation and stage sections.
+
+O3, one flow read, measured at c13a4ed9: `GET /api/v1/discovery/admin/flow` runs 40 SQL statements per request, including the admin guard and auth reads, with a median of 0.144 s over five requests after one warm-up. `read_summary` alone runs 16 statements, with a median of 0.020 s. The pre-C1 flow was not measured separately. By subtraction it is about 24 statements. This is an estimate.
+
+Data-design gate: not applicable. The chapter adds read-only response fields over existing tables, with no write, migration or retry change (D11). Observed, not touched: the flow reads the coverage counts and the catalogue summary in separate statements with no shared snapshot.
+
+Accepted deviations: the unused-allotment negative test (D18), no `_summary(now)` method, and the duplicated one-line constructors.
+
+Flake, tracked: `src/app/routes.discoveryAdmin.test.tsx`, "renders the discovery coverage page at /admin/discovery/coverage", failed once in a full gate run with `Unable to find role="table" and name "Task queue"` after 7.6 s. It passed on two narrow reruns and on each later full run, including the gate of record. The file does not import flow code. C5 removes that view, so the test goes with it.
 
 ## Git workflow
 
