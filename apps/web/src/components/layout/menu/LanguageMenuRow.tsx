@@ -1,16 +1,15 @@
-import { HStack, Skeleton, VStack } from "@chakra-ui/react";
+import { HStack, Skeleton } from "@chakra-ui/react";
 
 import KeyValueRow from "../../ui/KeyValueRow";
 import { useLocale } from "../../../contexts/LocaleContext";
 import { useLocalesQuery } from "../../../hooks/useLocalesQuery";
 import LocaleButton from "./LocaleButton";
-import MachineNote from "./MachineNote";
 
 interface LanguageMenuRowProps {
   onLocaleSelected?: () => void;
 }
 
-/** Inline switches for each enabled locale: flag and code, with a note on machine-made ones. */
+/** Inline flag switches, one for each enabled locale. */
 export default function LanguageMenuRow({
   onLocaleSelected,
 }: LanguageMenuRowProps) {
@@ -43,14 +42,12 @@ export default function LanguageMenuRow({
     <KeyValueRow label={t("common.language")}>
       <HStack gap="1" wrap="wrap" align="start">
         {enabled.map((entry) => (
-          <VStack key={entry.code} gap="0.5" align="center">
-            <LocaleButton
-              entry={entry}
-              selected={locale === entry.code}
-              onSelect={() => choose(entry.code)}
-            />
-            <MachineNote entry={entry} />
-          </VStack>
+          <LocaleButton
+            key={entry.code}
+            entry={entry}
+            selected={locale === entry.code}
+            onSelect={() => choose(entry.code)}
+          />
         ))}
       </HStack>
     </KeyValueRow>
