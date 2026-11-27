@@ -1,6 +1,6 @@
 ---
 name: Chapter C0 - Gate hygiene
-overview: "The API suite exits after its summary, and both requeues re-pend no more rows than their limit."
+overview: "The API suite exits after its summary, and the superseded requeue re-pends no more rows than its limit."
 id: C0
 depends_on: []
 touches:
@@ -10,7 +10,6 @@ touches:
   - apps/api/tests/litestar_route_caches.py
   - apps/api/tests/test_litestar_route_caches.py
   - apps/api/tests/test_discovery_task_superseded.py
-  - apps/api/tests/test_discovery_task_requeue.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -24,7 +23,7 @@ isProject: false
 After C0, two things hold on the loop branch.
 
 1. The API pytest process exits after its summary. `./ci.sh all` returns instead of waiting at interpreter shutdown.
-2. The superseded requeue and the transient requeue re-pend at most `limit` rows. This holds under every join strategy that the planner may choose.
+2. The superseded requeue re-pends at most `limit` rows. This holds under every join strategy that the planner may choose.
 
 ### Measured diagnosis
 
@@ -34,7 +33,7 @@ The implementer does not need to repeat these measurements. They are the basis f
 - **Not the cause.** About 780 daemon `logging` queue-listener threads remain after the run. Daemon threads do not block exit, so they are out of scope.
 - **Superseded limit.** `superseded_ids_stmt` runs inside `UPDATE ... WHERE id IN (...)` with `LIMIT n FOR UPDATE SKIP LOCKED`. When the planner runs that subquery once per outer row, `LockRows` skips the rows that the same statement has already updated. Each run then returns other rows, and the union exceeds `limit`. The planner choice depends on table statistics, so the failure comes and goes. Two of three full runs failed. The default plan updates two rows. The strategy below updates three rows on a three-page fixture:
   `SET LOCAL enable_hashagg = off`, `enable_sort = off`, `enable_hashjoin = off`, `enable_mergejoin = off`, `enable_material = off`.
-- **Transient limit.** `requeue_transient_stmt` has the same shape: an `UPDATE ... IN (SELECT ... LIMIT ... FOR UPDATE SKIP LOCKED)`.
+- **Transient requeue: not changed.** `requeue_transient_stmt` has a similar shape, but its subquery reads one table and no plan re-runs it per row. Each planner setting, alone and in the combination above, updated exactly two rows on a three-row fixture. No deterministic red test exists, so C0 leaves it alone. Revisit it if a plan that over-selects is found.
 
 ## Read first
 
@@ -52,13 +51,13 @@ The implementer does not need to repeat these measurements. They are the basis f
 **Edit:**
 
 - `apps/api/tests/conftest.py`: one autouse fixture that calls `release_route_caches()` after each test.
-- `apps/api/app/features/discovery/repository/task_clauses.py`: the two requeue statements take an explicit list of ids. The selection of ids moves out of the `UPDATE`.
-- `apps/api/app/features/discovery/repository/tasks.py`: `requeue_superseded` and `requeue_transient` run the locking `SELECT` first, then the `UPDATE` on the returned ids. The `UPDATE` is skipped when the list is empty.
+- `apps/api/app/features/discovery/repository/task_clauses.py`: `requeue_superseded_stmt` takes an explicit list of ids. The selection of ids moves out of the `UPDATE`. `superseded_ids_stmt` is unchanged.
+- `apps/api/app/features/discovery/repository/tasks.py`: `requeue_superseded` runs the locking `SELECT` first, then the `UPDATE` on the returned ids. The `UPDATE` is skipped when the list is empty.
 - `apps/api/tests/test_discovery_task_superseded.py`: the new tests of item 2.
-- `apps/api/tests/test_discovery_task_requeue.py`: the new tests of item 3.
 
 **Do not edit:**
 
+- `requeue_transient_stmt` and `DiscoveryRepository.requeue_transient`. They stay as they are (see the diagnosis).
 - Every other file under `apps/api/app/`. The machine controllers and the flow package are not part of C0.
 - `apps/api/alembic/`: no migration is added.
 - Every existing test assertion, except where a test named in this chapter is the one that changes.
@@ -80,16 +79,9 @@ Each item uses the TDD loop of the rules: red, green, refactor. Every red test f
 - **Red, happy path:** `test_the_limit_holds_under_the_join_strategy_that_reruns_the_page_query`. Inside `db_session`, run the five `SET LOCAL` statements above. Seed three superseded pages with the existing helpers. Call `_requeue(db_session, limit=2)`. Assert `(matched, requeued) == (2, 2)`. Expected failure today: `(3, 3)`.
 - **Red, negative path:** `test_rows_beyond_the_limit_keep_their_old_key_under_the_same_strategy`. Same settings and seed. Requeue with `limit=2`. Assert that exactly one row still has the old key and status `completed`, and that exactly two rows now have the current key. Expected failure today: no row keeps the old key.
 - **Green:** `task_clauses.py` changes `requeue_superseded_stmt` to take `Sequence[UUID]` and to update `WHERE id IN (ids)`. `tasks.py` runs `superseded_ids_stmt(...).with_for_update(skip_locked=True, of=DiscoveryTask)` as a top-level `SELECT`, reads its ids, and returns `[]` when there are none. Otherwise it runs the `UPDATE` with those ids. The dry-run path is unchanged.
-- **Refactor candidates:** `task_clauses.py` already holds 135 lines, above the 100-line guideline. Move the requeue statements to `requeue_clauses.py` and leave the predicates in `task_clauses.py`. Check the containing class `DiscoveryRepository` in `tasks.py` for the same shape. The two requeue methods each keep one step, the locking read, then one write.
+- **Refactor candidates:** `task_clauses.py` already holds 135 lines, above the 100-line guideline. If it stays above that, move `requeue_superseded_stmt` to `requeue_clauses.py` and leave the predicates in `task_clauses.py`. Check the containing class `DiscoveryRepository` in `tasks.py`. The requeue method keeps one step, the locking read, then one write.
 
-### 3. Transient requeue re-pends at most `limit` rows
-
-- **Red, happy path:** `test_transient_requeue_honours_the_limit_under_the_same_strategy`. Same settings. Seed three failed fetch tasks with transient failure class, older than the cooldown. Call `_requeue(db_session, limit=2)`. Assert the result is `2`. Expected failure today: `3`.
-- **Red, negative path:** `test_transient_rows_beyond_the_limit_stay_failed`. Same settings and seed. After the requeue, exactly one row remains `failed` with failure class `transient`. Expected failure today: none remains failed.
-- **Green:** `requeue_transient_stmt` takes the ids instead of building the `IN (SELECT ... LIMIT ...)` subquery. `DiscoveryRepository.requeue_transient` runs the locking `SELECT`, then the `UPDATE` on those ids.
-- **Refactor candidates:** the selection keeps `ORDER BY updated_at, id`, so the chosen rows stay the oldest. The two requeue methods share the same two steps. A shared helper is allowed only if it stays one concern. Otherwise leave them separate and state why.
-
-**Confirm the strategy first.** Before the red step, run item 2's happy-path test on the unmodified code and check that it returns `(3, 3)`. If it returns `(2, 2)`, the strategy does not reproduce on this fixture. Report that to the chief of staff, and stop. Do not pick a different setting without the chief's decision. Repeat the same check for item 3 with the transient fixture.
+**Confirm the strategy first.** Before the red step, run item 2's happy-path test on the unmodified code and check that it returns `(3, 3)`. If it returns `(2, 2)`, the strategy does not reproduce on this fixture. Report that to the chief of staff, and stop. Do not pick a different setting without the chief's decision.
 
 ## Tests or document checks
 
@@ -97,7 +89,6 @@ Each item uses the TDD loop of the rules: red, green, refactor. Every red test f
 | --- | --- | --- |
 | Route caches | `test_release_clears_the_routing_caches` | none. The helper has no failure mode. |
 | Superseded limit | `test_the_limit_holds_under_the_join_strategy_that_reruns_the_page_query` | `test_rows_beyond_the_limit_keep_their_old_key_under_the_same_strategy` |
-| Transient limit | `test_transient_requeue_honours_the_limit_under_the_same_strategy` | `test_transient_rows_beyond_the_limit_stay_failed` |
 | Exit | `./ci.sh all` returns, and the pytest step exits within 60 seconds of its summary | not applicable |
 
 ## Review gate
@@ -112,6 +103,7 @@ Each item uses the TDD loop of the rules: red, green, refactor. Every red test f
 ## Out of scope
 
 - The daemon `logging` queue-listener threads. They do not block exit. A later chapter may stop them.
+- The transient requeue. See the diagnosis. It has no deterministic repro.
 - Migration tests that failed only in a scratch database. They do not fail in the gate database `redtape_pytest`.
 - Any change to the flow, the admin views or the routes. C1 to C7 own them.
 
@@ -128,7 +120,7 @@ cd ../..
 flock "$(git rev-parse --path-format=absolute --git-common-dir)/redtape-ci.lock" ./ci.sh all
 ```
 
-Expected: `pytest` exits 0. `ruff check`, `ruff format --check` and `mypy` exit 0. The `flock` run exits 0. The lock serializes the database use across chapter worktrees.
+Expected: `pytest` exits 0. `ruff check`, `ruff format --check` and `mypy` exit 0. The `flock` run exits 0. The lock serializes the database use across chapter worktrees. The transient requeue tests in `test_discovery_task_requeue.py` run as a regression check, and they must still pass.
 
 ## Refactor report
 
