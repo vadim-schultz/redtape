@@ -9,6 +9,7 @@ touches:
   - apps/api/app/schema/discovery/flow.py
   - apps/api/tests/test_discovery_flow_route.py
   - apps/api/tests/test_discovery_flow_aggregates.py
+  - apps/web/src/test/contract/openapi.schemas.json
 execution: chapter-implementer
 isProject: false
 ---
@@ -41,12 +42,13 @@ After C1, `GET /api/v1/discovery/admin/flow` returns the catalogue totals, the c
 - `apps/api/app/features/discovery/admin_service.py`: `coverage()` calls the mapping functions that now live in `flow/summary.py`. Make no other change in this file.
 - `apps/api/app/schema/discovery/flow.py`: the new response models.
 - `apps/api/tests/test_discovery_flow_route.py`: change an assertion only where it compares a whole response.
+- `apps/web/src/test/contract/openapi.schemas.json`: regenerate it with `scripts/export_openapi.py`, the same render the snapshot test uses. Change no byte by hand. It is a generated file of the API contract, so C1 owns this change, and no other chapter changes it for C1's fields.
 
 **Do not edit:**
 
 - `apps/api/app/features/discovery/repository/`: read only. If a repository method is missing, stop and report it.
 - `apps/api/app/features/discovery/admin_controller.py`: C6 owns the removals. C1 adds no route and removes none.
-- `apps/web/`: C4 owns the frontend.
+- `apps/web/`: C4 owns the frontend. The one exception is the generated snapshot named under Edit.
 
 ## Work items
 
@@ -64,7 +66,7 @@ After C1, `GET /api/v1/discovery/admin/flow` returns the catalogue totals, the c
 
 3. **Allotment period and exhausted flag.**
    - **Red, happy path:** `test_flow_allotments_report_period_and_exhausted`. Each allotment carries `period` as a string and `exhausted` as a boolean. Both equal the values of the budget snapshot.
-   - **Red, negative path:** `test_flow_without_budget_rows_reports_no_allotments`. With no budget rows, `allotments` is an empty list, and the route answers `200`.
+   - **Red, negative path:** `test_flow_without_budget_rows_reports_unused_allotments`. With no budget rows, `allotments` lists every resource with `used` at zero, and the route answers `200`. The first version of this test asserted an empty list. That contradicted the existing contract test, which requires all six resources, so decision D18 changed the assertion.
    - **Green:** `present.py` maps the two fields. `FlowAllotmentRead` in `schema/discovery/flow.py` gains them.
    - **Refactor candidates:** `allotment_read` keeps one concern. It maps fields and does nothing else.
 
@@ -76,7 +78,7 @@ After C1, `GET /api/v1/discovery/admin/flow` returns the catalogue totals, the c
 | --- | --- | --- |
 | Catalogue and candidate totals | `test_flow_reports_catalogue_and_candidate_totals` | `test_flow_on_empty_database_reports_zero_totals` |
 | Coverage counters | `test_flow_reports_coverage_counters_equal_to_coverage_route` | `test_flow_summary_writes_nothing` |
-| Allotment period and exhausted flag | `test_flow_allotments_report_period_and_exhausted` | `test_flow_without_budget_rows_reports_no_allotments` |
+| Allotment period and exhausted flag | `test_flow_allotments_report_period_and_exhausted` | `test_flow_without_budget_rows_reports_unused_allotments` |
 
 ## Review gate
 
