@@ -1,12 +1,12 @@
 # Discovery admin flow consolidation - rollout
 
-Chapter C0 runs first, alone. It fixes the gate: the API suite must exit after its summary, and the two requeues must honour their limit. Chapters C1 and C2 run next. The flow data, the flow page, the frontend removal and the backend removal then run in order. The release chapter opens one pull request into `main`.
+Chapter C0 runs first, alone. It fixes the gate: the API suite must exit after its summary, and the superseded requeue must honour its limit. Chapters C1 and C2 run next. The flow data, the flow page, the frontend removal and the backend removal then run in order. The release chapter opens one pull request into `main`.
 
 ## Scheduling matrix
 
 | ID | Chapter | Depends on | Batch | Touches |
 | --- | --- | --- | ---: | --- |
-| C0 | [Gate hygiene](chapters/00-gate-hygiene.md) | none | 0 | `apps/api/app/features/discovery/repository/task_clauses.py`, `apps/api/app/features/discovery/repository/tasks.py`, `apps/api/tests/conftest.py`, `apps/api/tests/litestar_route_caches.py`, `apps/api/tests/test_litestar_route_caches.py`, `apps/api/tests/test_discovery_task_superseded.py`, `apps/api/tests/test_discovery_task_requeue.py` |
+| C0 | [Gate hygiene](chapters/00-gate-hygiene.md) | none | 0 | `apps/api/app/features/discovery/repository/task_clauses.py`, `apps/api/app/features/discovery/repository/tasks.py`, `apps/api/tests/conftest.py`, `apps/api/tests/litestar_route_caches.py`, `apps/api/tests/test_litestar_route_caches.py`, `apps/api/tests/test_discovery_task_superseded.py` |
 | C1 | [Flow aggregates](chapters/01-flow-aggregates.md) | C0 | 1 | `apps/api/app/features/discovery/flow/`, `apps/api/app/features/discovery/admin_service.py`, `apps/api/app/schema/discovery/flow.py`, `apps/api/tests/test_discovery_flow_route.py`, `apps/api/tests/test_discovery_flow_aggregates.py` |
 | C2 | [Flag-only language menu](chapters/02-flag-language-menu.md) | C0 | 1 | `apps/web/src/components/layout/menu/`, `apps/web/src/i18n/fallback/`, `apps/api/scripts/seed_data/translations/` |
 | C3 | [Flow translation and failures](chapters/03-flow-translation-and-failures.md) | C1 | 2 | `apps/api/app/features/discovery/flow/`, `apps/api/app/schema/discovery/flow.py`, `apps/api/tests/test_discovery_flow_translation.py`, `apps/api/tests/test_discovery_flow_failures.py` |
