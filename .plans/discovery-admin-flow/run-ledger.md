@@ -2,7 +2,7 @@
 
 C0 is integrated. Each other chapter reads `pending` until its implementer reports.
 
-Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at `pypi.packages.rsint.net`, which does not resolve here. The gate runs with `UV_NO_SYNC=1` and an ingest venv installed from the lock's exported pins through `https://pypi.org/simple`, per CLAUDE.md. The lock file is unchanged.
+Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at `pypi.packages.rsint.net`, which does not resolve here. The gate runs with `UV_NO_SYNC=1` and an ingest venv installed from the lock's exported pins through `https://pypi.org/simple`, per CLAUDE.md. The export uses `--no-emit-project`, so the project itself must then be installed: `uv pip install --no-deps -e .` in `apps/discovery-ingest`. Without it, `ci.sh` skips the editable install once `.venv/bin/ruff` exists, and the ingest pytest step fails with `ModuleNotFoundError: discovery_ingest` (exit 4). The lock file is unchanged.
 
 ## Chapter status
 
