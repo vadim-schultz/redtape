@@ -12,7 +12,7 @@ import FlowAllotmentMeter from "./FlowAllotmentMeter";
 import FlowRecentFailures from "./FlowRecentFailures";
 import FlowSpendBar from "./FlowSpendBar";
 import FlowStateLabel from "./FlowStateLabel";
-import { RunAge, StopReason } from "./FlowRunLines";
+import { RunAge, RunFinished, RunStatus, StopReason } from "./FlowRunLines";
 
 export interface FlowDetailPanelProps {
   card: FlowCard | null;
@@ -66,6 +66,8 @@ export default function FlowDetailPanel({ card }: FlowDetailPanelProps) {
           {t("discovery_admin.flow.failed_24h", { count: stage.failed_24h })}
         </Text>
         <RunAge run={stage.last_run} />
+        <RunStatus run={stage.last_run} />
+        <RunFinished run={stage.last_run} />
         <StopReason run={stage.last_run} />
         <TaskCountsSection stage={stage} />
         <FlowRecentFailures failures={stage.recent_failures} />

@@ -1,6 +1,7 @@
 import { Stack, Text } from "@chakra-ui/react";
 
 import { useLocale } from "../../../../contexts/LocaleContext";
+import { formatDateTime } from "../../../../utils/format/formatDate";
 import type { FlowFailure } from "../../types";
 import TaskResultNote from "../TaskResultNote";
 
@@ -8,16 +9,27 @@ export interface FlowRecentFailuresProps {
   failures: FlowFailure[];
 }
 
-/** One failed task: its target, its attempt count and, when the run recorded one, its result note. */
+/** One failed task: its target, its kind and source, its attempt count, its update time and its result note. */
 function FailureItem({ failure }: { failure: FlowFailure }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   return (
     <Stack as="li" gap={1} fontSize="sm">
       <Text wordBreak="break-all">{failure.target_url}</Text>
+      <Text fontSize="xs">
+        {t("discovery_admin.flow.failure_meta", {
+          kind: failure.kind,
+          source: failure.source,
+        })}
+      </Text>
       <Text fontSize="xs" color="muted">
         {t("discovery_admin.flow.failure_attempts", {
           count: failure.attempt_count,
+        })}
+      </Text>
+      <Text fontSize="xs" color="muted">
+        {t("discovery_admin.flow.failure_updated", {
+          time: formatDateTime(failure.updated_at, locale),
         })}
       </Text>
       {failure.result_note ? (

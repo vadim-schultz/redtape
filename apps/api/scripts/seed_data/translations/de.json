@@ -506,7 +506,16 @@
       "tasks_created": "Tasks created in 24 h: {count}",
       "edge_path": "{from} → {to}",
       "edge_manual": "Manual only",
-      "edges_title": "Stage edges"
+      "edges_title": "Stage edges",
+      "run_status_line": "Status: {status}",
+      "run_finished": "Finished: {time}",
+      "failure_meta": "{kind} from {source}",
+      "failure_updated": "Updated: {time}",
+      "run_label_kind": "Kind",
+      "run_label_started": "Started",
+      "run_label_status": "Status",
+      "run_label_remaining": "Remaining",
+      "run_label_error": "Error"
     }
   },
   "suggest": {
