@@ -60,9 +60,9 @@ Prereqs:
 
 Checks (no laptop ingest required):
 
-- [ ] Allowlisted user signs in on production and can open `/admin/discovery/tasks` (queue / pipeline UI).
+- [ ] Allowlisted user signs in on production and can open `/admin/discovery/flow` (the pipeline flow page).
 - [ ] **Platform maintenance** discovery job succeeds (Actions → **Platform maintenance**, or `gh workflow run platform-maintenance.yml -f job=discovery`).
-- [ ] After a scheduled or manual discovery run, the admin catalogue view shows recent ingest activity (tasks or pipeline events).
+- [ ] After a scheduled or manual discovery run, the flow page shows recent ingest activity (stage task counts and recent failures).
 
 ### Object store, budget caps and Cloudflare (Render environment)
 
@@ -131,26 +131,22 @@ through the Worker proxy; do not treat an HTML cold-start page as an API respons
 
 1. `GET /health` on `https://redtape-api.onrender.com` returns HTTP `200` and application JSON.
 2. From the Worker origin, request
-   `/api/v1/discovery/admin/tasks?limit=1&offset=0` without a bearer token. The expected response is
+   `/api/v1/discovery/admin/flow` without a bearer token. The expected response is
    HTTP `401`.
 3. Repeat the same Worker-origin probe with a valid session token for a non-allowlisted user. The
    expected response is HTTP `403`.
 4. Repeat it with a valid session token for an allowlisted user. The expected response is HTTP `200`
-   with valid JSON (`items`, `total`, `offset`, and `limit`).
-5. With the same allowlisted bearer token, request
-   `/api/v1/discovery/admin/coverage`. Expect HTTP `200` and valid JSON containing `by_source`,
-   `tasks_pending`, `tasks_failed`, `emit_ready_count`, `task_counts`, `fetch_attempts_total`,
+   with valid JSON (`stages`, `edges`, `allotments`, and `translation`).
+5. With the same allowlisted bearer token, check the figures of the flow response. Expect HTTP `200` and valid
+   JSON containing `catalogue`, `candidates`, `tasks`, `llm_outcomes`, `artifacts`, `fetch_attempts_total`,
    `stale_claims`, `stale_runs`, `failures_by_source`, and `last_successful_run`.
-6. With the same token, request
-   `/api/v1/discovery/admin/catalogue?limit=50&offset=0`. Expect HTTP `200` and valid JSON containing
-   `items`, `summary`, `total`, `offset`, and `limit`.
 
 For authenticated requests, use the Worker origin and preserve the header:
 
 ```bash
 curl -i \
   -H "Authorization: Bearer <session-token>" \
-  "https://redtape-web.vadim-schultz.workers.dev/api/v1/discovery/admin/coverage"
+  "https://redtape-web.vadim-schultz.workers.dev/api/v1/discovery/admin/flow"
 ```
 
 Interpret failures in this order:

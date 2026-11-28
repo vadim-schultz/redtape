@@ -169,7 +169,7 @@ page (S19).
 
 **S10: Review and emit candidates.**
 
-1. Open `/admin/discovery/documents`, sort by mentions, open a few candidates and read their excerpts and evidence.
+1. Open `/admin/discovery/flow` and read the `candidates` figures (`staged`, `emitted`, `emit_ready`). Open a few candidates on `/documents` and read their excerpts and evidence.
 2. Dry run: `python -m discovery_ingest candidates emit --all-staged --min-mentions 3 --limit 5 --dry-run`.
 3. Emit five: the same command without `--dry-run`. Inspect the pending suggestions through the suggestion API and record
    the counts and ids.
