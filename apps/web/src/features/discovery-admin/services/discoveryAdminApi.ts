@@ -31,14 +31,11 @@ const ARTIFACT_LIST_PARAMS = { offset: 0, limit: 50 };
 /** Locale and bearer token every discovery-admin service call needs. */
 export type AdminAuth = { locale: string; accessToken: string };
 
-/** Probe allowlist by listing tasks (server enforces admin emails). */
+/** Probe allowlist by reading the flow route, the admin read that remains (server enforces admin emails). */
 export async function probeDiscoveryAdminAccess(
   auth: AdminAuth,
-): Promise<DiscoveryTaskListResponse> {
-  return apiRequest<DiscoveryTaskListResponse>(TASKS_PATH, {
-    ...auth,
-    query: { limit: 1, offset: 0 },
-  });
+): Promise<DiscoveryFlowResponse> {
+  return apiRequest<DiscoveryFlowResponse>(FLOW_PATH, auth);
 }
 
 /** Paginated crawler queue; the typed query is sent in its canonical parameter shape. */

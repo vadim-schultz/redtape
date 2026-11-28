@@ -31,7 +31,7 @@ function stubProbe(status: number) {
           }),
         );
       }
-      if (pathname.endsWith("/api/v1/discovery/admin/tasks")) {
+      if (pathname.endsWith("/api/v1/discovery/admin/flow")) {
         return status === 200
           ? new Response(
               JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),

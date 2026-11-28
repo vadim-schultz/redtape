@@ -74,7 +74,7 @@ function stubMenuRequests(adminStatus: number) {
           }),
         );
       }
-      if (url.includes("/api/v1/discovery/admin/tasks")) {
+      if (url.includes("/api/v1/discovery/admin/flow")) {
         return adminStatus === 200
           ? new Response(
               JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),
@@ -310,7 +310,7 @@ it("AppMenu · shows discovery links after the probe recovers from a 502", async
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input?: unknown, init?: RequestInit) => {
-      if (String(input).includes("/discovery/admin/tasks") && !probeCalls++) {
+      if (String(input).includes("/discovery/admin/flow") && !probeCalls++) {
         return new Response("", { status: 502 });
       }
       return base(input as RequestInfo, init);

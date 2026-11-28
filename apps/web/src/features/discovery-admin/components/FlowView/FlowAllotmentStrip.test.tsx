@@ -33,3 +33,35 @@ it("no allotments means no strip at all", () => {
     screen.queryByRole("group", { name: "Allotments" }),
   ).not.toBeInTheDocument();
 });
+
+it("each allotment names the period its use is counted in", () => {
+  renderWithProviders(
+    <FlowAllotmentStrip allotments={flowFixture().allotments} />,
+  );
+
+  expect(screen.getAllByText("Period: 2026-11-19")).toHaveLength(2);
+  expect(screen.getByText("Period: 2026-11")).toBeVisible();
+});
+
+it("a flow with no allotments shows no period line", () => {
+  renderWithProviders(<FlowAllotmentStrip allotments={[]} />);
+
+  expect(screen.queryByText(/^Period:/)).not.toBeInTheDocument();
+});
+
+it("an exhausted allotment is marked exhausted", () => {
+  const [browser] = flowFixture().allotments;
+  renderWithProviders(
+    <FlowAllotmentStrip allotments={[{ ...browser, exhausted: true }]} />,
+  );
+
+  expect(screen.getByText("Exhausted")).toBeVisible();
+});
+
+it("an allotment with headroom is not marked exhausted", () => {
+  renderWithProviders(
+    <FlowAllotmentStrip allotments={flowFixture().allotments} />,
+  );
+
+  expect(screen.queryByText("Exhausted")).not.toBeInTheDocument();
+});

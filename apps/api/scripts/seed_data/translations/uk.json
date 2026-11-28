@@ -427,7 +427,31 @@
           "description": "Нічого не готово, і етап не повідомляє про проблеми."
         }
       },
-      "updated": "Оновлено {age}"
+      "updated": "Оновлено {age}",
+      "translation_title": "Покриття перекладів",
+      "translation_empty": "Жоден кандидат ще не має німецької картки чи знімка.",
+      "snapshot_title": "Знімки сторінок за мовами",
+      "snapshot_denominator": "Сторінок зі знімком: {count}",
+      "col_skipped": "Пропущено",
+      "col_stage": "Етап",
+      "task_counts": "Завдання етапу",
+      "tasks": "Завдання: {count}",
+      "recent_failures": "Останні збої",
+      "failure_attempts": "Спроб: {count}",
+      "period": "Період: {period}",
+      "tasks_created": "Завдань створено за 24 год: {count}",
+      "edge_path": "Від {from} до {to}",
+      "edge_manual": "Лише вручну",
+      "edges_title": "Зв'язки етапів",
+      "run_status_line": "Статус: {status}",
+      "run_finished": "Завершено: {time}",
+      "failure_meta": "{kind} з {source}",
+      "failure_updated": "Оновлено: {time}",
+      "run_label_kind": "Вид",
+      "run_label_started": "Розпочато",
+      "run_label_status": "Статус",
+      "run_label_remaining": "Залишилось",
+      "run_label_error": "Помилка"
     }
   },
   "documents": {

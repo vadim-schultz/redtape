@@ -421,7 +421,31 @@
           "description": "Hiçbir şey hazır değil ve aşama bir sorun bildirmiyor."
         }
       },
-      "updated": "Güncellendi {age}"
+      "updated": "Güncellendi {age}",
+      "translation_title": "Çeviri kapsamı",
+      "translation_empty": "Henüz hiçbir aday Almanca kartına veya anlık görüntüye sahip değil.",
+      "snapshot_title": "Dile göre sayfa anlık görüntüleri",
+      "snapshot_denominator": "Anlık görüntüsü olan sayfalar: {count}",
+      "col_skipped": "Atlanan",
+      "col_stage": "Aşama",
+      "task_counts": "Aşama görevleri",
+      "tasks": "Görevler: {count}",
+      "recent_failures": "Son hatalar",
+      "failure_attempts": "Denemeler: {count}",
+      "period": "Dönem: {period}",
+      "tasks_created": "24 saatte oluşturulan görevler: {count}",
+      "edge_path": "{from} → {to} arası",
+      "edge_manual": "Yalnızca elle",
+      "edges_title": "Aşama bağlantıları",
+      "run_status_line": "Durum: {status}",
+      "run_finished": "Bitti: {time}",
+      "failure_meta": "{kind}, kaynak: {source}",
+      "failure_updated": "Güncellendi: {time}",
+      "run_label_kind": "Tür",
+      "run_label_started": "Başladı",
+      "run_label_status": "Durum",
+      "run_label_remaining": "Kalan",
+      "run_label_error": "Hata"
     }
   },
   "documents": {

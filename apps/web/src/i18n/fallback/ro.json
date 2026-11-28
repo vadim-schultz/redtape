@@ -424,7 +424,31 @@
           "description": "Nimic nu este pregătit, iar etapa nu raportează probleme."
         }
       },
-      "updated": "Actualizat {age}"
+      "updated": "Actualizat {age}",
+      "translation_title": "Acoperirea traducerilor",
+      "translation_empty": "Niciun candidat nu are încă o fișă germană sau un instantaneu.",
+      "snapshot_title": "Instantanee ale paginilor pe limbă",
+      "snapshot_denominator": "Pagini cu instantaneu: {count}",
+      "col_skipped": "Omise",
+      "col_stage": "Etapă",
+      "task_counts": "Sarcinile etapei",
+      "tasks": "Sarcini: {count}",
+      "recent_failures": "Eșecuri recente",
+      "failure_attempts": "Încercări: {count}",
+      "period": "Perioadă: {period}",
+      "tasks_created": "Sarcini create în 24 h: {count}",
+      "edge_path": "De la {from} la {to}",
+      "edge_manual": "Doar manual",
+      "edges_title": "Legăturile etapelor",
+      "run_status_line": "Stare: {status}",
+      "run_finished": "Încheiată: {time}",
+      "failure_meta": "{kind} din {source}",
+      "failure_updated": "Actualizată: {time}",
+      "run_label_kind": "Tip",
+      "run_label_started": "Pornită",
+      "run_label_status": "Stare",
+      "run_label_remaining": "Rămase",
+      "run_label_error": "Eroare"
     }
   },
   "documents": {

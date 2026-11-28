@@ -491,7 +491,31 @@
           "description": "Nichts ist bereit, und die Stufe meldet keine Störung."
         }
       },
-      "updated": "Aktualisiert {age}"
+      "updated": "Aktualisiert {age}",
+      "translation_title": "Übersetzungsabdeckung",
+      "translation_empty": "Noch hat kein Kandidat eine deutsche Karte oder einen Snapshot.",
+      "snapshot_title": "Seiten-Snapshots nach Sprache",
+      "snapshot_denominator": "Seiten mit Snapshot: {count}",
+      "col_skipped": "Übersprungen",
+      "col_stage": "Stufe",
+      "task_counts": "Aufgaben der Stufe",
+      "tasks": "Aufgaben: {count}",
+      "recent_failures": "Letzte Fehlschläge",
+      "failure_attempts": "Versuche: {count}",
+      "period": "Zeitraum: {period}",
+      "tasks_created": "In 24 h erstellte Aufgaben: {count}",
+      "edge_path": "Von {from} nach {to}",
+      "edge_manual": "Nur manuell",
+      "edges_title": "Stufenkanten",
+      "run_status_line": "Status: {status}",
+      "run_finished": "Beendet: {time}",
+      "failure_meta": "{kind} aus {source}",
+      "failure_updated": "Aktualisiert: {time}",
+      "run_label_kind": "Art",
+      "run_label_started": "Begonnen",
+      "run_label_status": "Status",
+      "run_label_remaining": "Verbleibend",
+      "run_label_error": "Fehler"
     }
   },
   "suggest": {

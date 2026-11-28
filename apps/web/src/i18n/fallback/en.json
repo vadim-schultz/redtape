@@ -491,7 +491,31 @@
           "description": "Nothing is ready, and the stage reports no trouble."
         }
       },
-      "updated": "Updated {age}"
+      "updated": "Updated {age}",
+      "translation_title": "Translation coverage",
+      "translation_empty": "No candidate has a German card or a snapshot yet.",
+      "snapshot_title": "Page snapshots by locale",
+      "snapshot_denominator": "Pages with a snapshot: {count}",
+      "col_skipped": "Skipped",
+      "col_stage": "Stage",
+      "task_counts": "Task counts",
+      "tasks": "Tasks: {count}",
+      "recent_failures": "Recent failures",
+      "failure_attempts": "Attempts: {count}",
+      "period": "Period: {period}",
+      "tasks_created": "Tasks created in 24 h: {count}",
+      "edge_path": "{from} → {to}",
+      "edge_manual": "Manual only",
+      "edges_title": "Stage edges",
+      "run_status_line": "Status: {status}",
+      "run_finished": "Finished: {time}",
+      "failure_meta": "{kind} from {source}",
+      "failure_updated": "Updated: {time}",
+      "run_label_kind": "Kind",
+      "run_label_started": "Started",
+      "run_label_status": "Status",
+      "run_label_remaining": "Remaining",
+      "run_label_error": "Error"
     }
   },
   "suggest": {

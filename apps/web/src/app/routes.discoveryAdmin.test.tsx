@@ -35,7 +35,7 @@ function stubFetch(probeStatus = 200) {
             role: "user",
           }),
         );
-      if (pathname.endsWith("/discovery/admin/tasks"))
+      if (pathname.endsWith("/discovery/admin/flow"))
         return probeStatus === 200
           ? new Response(
               JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),

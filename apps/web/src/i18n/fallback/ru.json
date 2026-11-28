@@ -427,7 +427,31 @@
           "description": "Ничего не готово, и этап не сообщает о проблемах."
         }
       },
-      "updated": "Обновлено {age}"
+      "updated": "Обновлено {age}",
+      "translation_title": "Покрытие переводов",
+      "translation_empty": "Пока ни у одного кандидата нет немецкой карточки или снимка.",
+      "snapshot_title": "Снимки страниц по языкам",
+      "snapshot_denominator": "Страниц со снимком: {count}",
+      "col_skipped": "Пропущено",
+      "col_stage": "Этап",
+      "task_counts": "Задачи этапа",
+      "tasks": "Задачи: {count}",
+      "recent_failures": "Последние ошибки",
+      "failure_attempts": "Попыток: {count}",
+      "period": "Период: {period}",
+      "tasks_created": "Задач создано за 24 ч: {count}",
+      "edge_path": "От {from} до {to}",
+      "edge_manual": "Только вручную",
+      "edges_title": "Связи этапов",
+      "run_status_line": "Статус: {status}",
+      "run_finished": "Завершено: {time}",
+      "failure_meta": "{kind} из {source}",
+      "failure_updated": "Обновлено: {time}",
+      "run_label_kind": "Вид",
+      "run_label_started": "Начато",
+      "run_label_status": "Статус",
+      "run_label_remaining": "Осталось",
+      "run_label_error": "Ошибка"
     }
   },
   "documents": {

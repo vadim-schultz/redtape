@@ -23,7 +23,7 @@ const session: AuthSession = {
   email: "admin@example.com",
 };
 
-const adminTasksUrl = "/api/v1/discovery/admin/tasks";
+const adminTasksUrl = "/api/v1/discovery/admin/flow";
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));
 afterEach(() => vi.unstubAllGlobals());

@@ -427,7 +427,31 @@
           "description": "Nic nie jest gotowe i etap nie zgłasza problemów."
         }
       },
-      "updated": "Zaktualizowano {age}"
+      "updated": "Zaktualizowano {age}",
+      "translation_title": "Pokrycie tłumaczeń",
+      "translation_empty": "Żaden kandydat nie ma jeszcze niemieckiej karty ani migawki.",
+      "snapshot_title": "Migawki stron według języka",
+      "snapshot_denominator": "Strony z migawką: {count}",
+      "col_skipped": "Pominięte",
+      "col_stage": "Etap",
+      "task_counts": "Zadania etapu",
+      "tasks": "Zadania: {count}",
+      "recent_failures": "Ostatnie niepowodzenia",
+      "failure_attempts": "Próby: {count}",
+      "period": "Okres: {period}",
+      "tasks_created": "Zadania utworzone w ciągu 24 h: {count}",
+      "edge_path": "Od {from} do {to}",
+      "edge_manual": "Tylko ręcznie",
+      "edges_title": "Krawędzie etapów",
+      "run_status_line": "Stan: {status}",
+      "run_finished": "Zakończono: {time}",
+      "failure_meta": "{kind} z {source}",
+      "failure_updated": "Zaktualizowano: {time}",
+      "run_label_kind": "Rodzaj",
+      "run_label_started": "Rozpoczęto",
+      "run_label_status": "Status",
+      "run_label_remaining": "Pozostało",
+      "run_label_error": "Błąd"
     }
   },
   "documents": {
