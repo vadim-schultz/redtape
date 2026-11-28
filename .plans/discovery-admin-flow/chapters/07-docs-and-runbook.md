@@ -9,6 +9,8 @@ touches:
   - render.yaml
   - apps/api/tests/test_deployment_checklist.py
   - apps/api/tests/test_discovery_operations_runbook.py
+  - apps/api/tests/test_document_browse_docs.py
+  - apps/api/tests/test_discovery_docs_sync.py
 execution: chapter-implementer
 isProject: false
 ---
