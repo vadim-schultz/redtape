@@ -35,7 +35,9 @@ const translation: Translation = {
 it("FlowTranslation lists each locale with its translated card and snapshot counts", () => {
   renderWithProviders(<FlowTranslation translation={translation} />);
 
-  const cards = screen.getByRole("table", { name: "Card translation by locale" });
+  const cards = screen.getByRole("table", {
+    name: "Card translation by locale",
+  });
   expect(within(cards).getByRole("row", { name: /^de/ })).toHaveTextContent(
     "30",
   );

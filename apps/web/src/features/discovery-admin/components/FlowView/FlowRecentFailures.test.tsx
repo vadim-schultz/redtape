@@ -32,9 +32,7 @@ it("FlowRecentFailures lists each failed task with its target, its attempts and 
   renderWithProviders(<FlowRecentFailures failures={failures} />);
 
   const list = screen.getByRole("list");
-  expect(
-    within(list).getByText("https://portal.example.org/a"),
-  ).toBeVisible();
+  expect(within(list).getByText("https://portal.example.org/a")).toBeVisible();
   expect(within(list).getByText("Attempts: 3")).toBeVisible();
   expect(within(list).getByText("Login wall")).toBeVisible();
   expect(within(list).getByText("https://portal.example.org/b")).toBeVisible();

@@ -48,9 +48,7 @@ it("FlowArtifacts shows the stored artifacts per kind against the cap and the la
 it("FlowArtifacts shows the no-run text for a null last run, and no date", () => {
   renderWithProviders(<FlowArtifacts artifacts={artifacts} lastRun={null} />);
 
-  expect(
-    screen.getByText("No successful run recorded yet."),
-  ).toBeVisible();
+  expect(screen.getByText("No successful run recorded yet.")).toBeVisible();
   expect(screen.queryByText(/2026/)).not.toBeInTheDocument();
   expect(screen.queryByText("Finished")).not.toBeInTheDocument();
 });
