@@ -58,7 +58,7 @@ function stubDiscoveryFetch(coverageStatus = 200) {
         );
       }
 
-      if (pathname.endsWith("/api/v1/discovery/admin/tasks")) {
+      if (pathname.endsWith("/api/v1/discovery/admin/flow")) {
         return new Response(
           JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),
         );
@@ -101,11 +101,6 @@ it("DiscoveryAdminRoutes · renders the pipeline flow at /admin/discovery/flow",
             display_name: null,
             role: "user",
           }),
-        );
-      }
-      if (pathname.endsWith("/api/v1/discovery/admin/tasks")) {
-        return new Response(
-          JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),
         );
       }
       if (pathname.endsWith("/api/v1/discovery/admin/flow")) {
