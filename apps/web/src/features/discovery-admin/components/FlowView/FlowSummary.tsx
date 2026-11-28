@@ -10,12 +10,13 @@ import {
 } from "../../utils/flowGroups";
 import { llmGroup } from "../coverage/contentGroups";
 import MetricGroupCard from "../coverage/MetricGroupCard";
+import FlowCatalogueChips from "./FlowCatalogueChips";
 
 export interface FlowSummaryProps {
   flow: DiscoveryFlowResponse;
 }
 
-/** The flow totals as five cards: candidates, catalogue sources, the task queue, LLM outcomes and failures. */
+/** The flow totals: the catalogue chips, then five cards for candidates, catalogue sources, the task queue, LLM outcomes and failures. */
 export default function FlowSummary({ flow }: FlowSummaryProps) {
   const context = useLocale();
   const groups = [
@@ -28,6 +29,7 @@ export default function FlowSummary({ flow }: FlowSummaryProps) {
 
   return (
     <SimpleGrid columns={{ base: 1, xl: 2 }} gap={4} alignItems="start">
+      <FlowCatalogueChips catalogue={flow.catalogue} />
       {groups.map((group) => (
         <MetricGroupCard key={group.key} group={group} />
       ))}

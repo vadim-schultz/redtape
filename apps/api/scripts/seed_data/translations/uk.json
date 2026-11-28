@@ -437,7 +437,12 @@
       "task_counts": "Task counts",
       "tasks": "Tasks: {count}",
       "recent_failures": "Recent failures",
-      "failure_attempts": "Attempts: {count}"
+      "failure_attempts": "Attempts: {count}",
+      "period": "Period: {period}",
+      "tasks_created": "Tasks created in 24 h: {count}",
+      "edge_path": "{from} → {to}",
+      "edge_manual": "Manual only",
+      "edges_title": "Stage edges"
     }
   },
   "documents": {

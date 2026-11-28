@@ -8,6 +8,7 @@ import FlowAllotmentStrip from "./FlowAllotmentStrip";
 import FlowArtifacts from "./FlowArtifacts";
 import FlowBoard from "./FlowBoard";
 import FlowDetailPanel from "./FlowDetailPanel";
+import FlowEdgeRows from "./FlowEdgeRows";
 import FlowHeadroomCallout from "./FlowHeadroomCallout";
 import FlowReadTime from "./FlowReadTime";
 import FlowSummary from "./FlowSummary";
@@ -51,6 +52,7 @@ export default function FlowView({ flow, readAt }: FlowViewProps) {
       />
       <FlowTranslation translation={flow.translation} />
       <FlowBoard cards={cards} layout={layout} selection={selection} />
+      <FlowEdgeRows edges={flow.edges} />
       <FlowDetailPanel card={selected} />
     </Stack>
   );
