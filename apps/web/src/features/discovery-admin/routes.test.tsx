@@ -189,7 +189,7 @@ function stubGuardedDocumentsFetch(
 
 const candidatesPath = "/api/v1/discovery/admin/candidates";
 
-it("flow route is guarded: a non-admin sees the forbidden view and no flow request is made", async () => {
+it("flow route is guarded: a non-admin sees the forbidden view, and the probe is the only flow request", async () => {
   const paths = stubGuardedDocumentsFetch(403);
 
   renderWithProviders(<Mounted />, {
@@ -200,9 +200,10 @@ it("flow route is guarded: a non-admin sees the forbidden view and no flow reque
   expect(
     await screen.findByRole("heading", { name: "Access denied" }),
   ).toBeInTheDocument();
+  // The admin probe requests the flow route once. The page fetches no flow data after it.
   expect(
-    paths.some((path) => path.endsWith("/api/v1/discovery/admin/flow")),
-  ).toBe(false);
+    paths.filter((path) => path.endsWith("/api/v1/discovery/admin/flow")),
+  ).toHaveLength(1);
 });
 
 it("documents route is guarded: a non-admin sees the forbidden view and no candidate request is made", async () => {
