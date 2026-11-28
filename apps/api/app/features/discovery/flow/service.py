@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from app.config import settings
 from app.features.discovery.flow.context import FlowSources, Gathered
 from app.features.discovery.flow.facts import StageReading, age_hours, stage_facts, upstream_overdue
+from app.features.discovery.flow.failure_reads import recent_failed_tasks
 from app.features.discovery.flow.present import (
     StageView,
     allotment_read,
@@ -21,9 +22,12 @@ from app.features.discovery.flow.spend import spend_by_resource
 from app.features.discovery.flow.stage import FlowQueue, Stage
 from app.features.discovery.flow.state import StageFacts, classify_stage
 from app.features.discovery.flow.summary import read_summary
+from app.features.discovery.flow.task_reads import task_tallies
 from app.features.discovery.flow.thresholds import DEFAULT_THRESHOLDS
 from app.features.discovery.flow.topology import EDGES, STAGES
+from app.features.discovery.flow.translation import translation_read
 from app.features.search.clock import Clock, utc_now
+from app.features.translation.admin_service import TranslationAdminService
 from app.models.discovery import DiscoveryTaskKind
 from app.schema.discovery.flow import FlowResponse
 
@@ -48,21 +52,20 @@ class FlowService:
         facts = {stage.id: self._facts(stage, gathered) for stage in STAGES}
         states = {stage.id: classify_stage(stage, facts[stage.id], DEFAULT_THRESHOLDS) for stage in STAGES}
         return FlowResponse(
-            stages=[
-                stage_read(StageView(stage, states[stage.id], facts[stage.id], gathered.last_run(stage)))
-                for stage in STAGES
-            ],
+            stages=[stage_read(StageView(stage, states[stage.id], facts[stage.id], gathered)) for stage in STAGES],
             edges=[edge_read(edge, gathered.intake) for edge in EDGES],
             allotments=[
                 allotment_read(status, gathered.spend.get(status.resource.value, {}))
                 for status in gathered.allotments.values()
             ],
             unused_headroom=unused_headroom_reads(STAGES, facts),
+            translation=translation_read(gathered.translation),
             **read_summary(self._repository).model_dump(),
         )
 
     def _gather(self, now: datetime) -> Gathered:
         runs = self._reads.latest_runs()
+        session = self._repository.session
         return Gathered(
             now=now,
             runs=runs,
@@ -70,6 +73,9 @@ class FlowService:
             intake=self._stage_intake(now),
             allotments={status.resource: status for status in self._budgets.snapshot(now)},
             spend=spend_by_resource(self._reads.spend_since(now - LOOKBACK)),
+            tallies=task_tallies(session),
+            failures={stage.id: recent_failed_tasks(session, stage.task_kinds) for stage in STAGES},
+            translation=TranslationAdminService(session, lambda: now).coverage(),
         )
 
     def _stage_intake(self, now: datetime) -> dict[str, Intake]:

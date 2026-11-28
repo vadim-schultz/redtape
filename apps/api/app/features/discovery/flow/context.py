@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService, BudgetStatus
+from app.features.discovery.flow.failure_reads import FailedTask
 from app.features.discovery.flow.reads import Intake, LastRun
 from app.features.discovery.flow.stage import Stage
+from app.features.discovery.flow.task_reads import TaskTallies
 from app.features.discovery.repository import DiscoveryRepository
+from app.schema.translation.admin import TranslationCoverageResponse
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +36,9 @@ class Gathered:
     intake: Mapping[str, Intake]
     allotments: Mapping[BudgetResource, BudgetStatus]
     spend: Mapping[str, Mapping[str, float]]
+    tallies: TaskTallies
+    failures: Mapping[str, Sequence[FailedTask]]
+    translation: TranslationCoverageResponse
 
     def last_run(self, stage: Stage) -> LastRun | None:
         """Return the newest run of the run stage that ``stage`` writes, if one was recorded."""
