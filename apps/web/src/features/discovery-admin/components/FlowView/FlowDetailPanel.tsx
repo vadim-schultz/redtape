@@ -2,17 +2,27 @@ import { Stack, Text } from "@chakra-ui/react";
 
 import SectionCard from "../../../../components/data-display/SectionCard";
 import { useLocale } from "../../../../contexts/LocaleContext";
-import type { FlowAllotment } from "../../types";
+import type { FlowAllotment, FlowStage } from "../../types";
+import { stageTasksGroup } from "../../utils/flowGroups";
 import { flowStageLabel } from "../../utils/flowLabels";
 import type { FlowCard } from "../../utils/flowModel";
 import { flowStateDescriptionKey } from "../../utils/flowStates";
+import MetricTable from "../coverage/MetricTable";
 import FlowAllotmentMeter from "./FlowAllotmentMeter";
+import FlowRecentFailures from "./FlowRecentFailures";
 import FlowSpendBar from "./FlowSpendBar";
 import FlowStateLabel from "./FlowStateLabel";
 import { RunAge, StopReason } from "./FlowRunLines";
 
 export interface FlowDetailPanelProps {
   card: FlowCard | null;
+}
+
+/** The stage's task counts as one labelled row, or nothing for a queue stage that has none. */
+function TaskCountsSection({ stage }: { stage: FlowStage }) {
+  const context = useLocale();
+  if (!stage.tasks) return null;
+  return <MetricTable group={stageTasksGroup(stage, stage.tasks, context)} />;
 }
 
 /** The spend of the stage's allotment in the last day, or a note that the stage draws on none. */
@@ -57,6 +67,8 @@ export default function FlowDetailPanel({ card }: FlowDetailPanelProps) {
         </Text>
         <RunAge run={stage.last_run} />
         <StopReason run={stage.last_run} />
+        <TaskCountsSection stage={stage} />
+        <FlowRecentFailures failures={stage.recent_failures} />
         <SpendSection allotment={allotment} />
       </Stack>
     </SectionCard>

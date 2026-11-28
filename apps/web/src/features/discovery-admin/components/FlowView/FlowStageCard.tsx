@@ -1,6 +1,7 @@
 import { Card, Stack, Text, chakra } from "@chakra-ui/react";
 
 import { useLocale } from "../../../../contexts/LocaleContext";
+import type { FlowStage } from "../../types";
 import { flowStageLabel } from "../../utils/flowLabels";
 import type { FlowCard } from "../../utils/flowModel";
 import FlowAllotmentMeter from "./FlowAllotmentMeter";
@@ -11,6 +12,17 @@ export interface FlowStageCardProps {
   card: FlowCard;
   selected: boolean;
   onSelect: (id: string) => void;
+}
+
+/** The stage's total task count, shown only for a stage that has tasks. */
+function TaskCount({ tasks }: { tasks: FlowStage["tasks"] }) {
+  const { t } = useLocale();
+  if (!tasks) return null;
+  return (
+    <Text fontSize="xs">
+      {t("discovery_admin.flow.tasks", { count: tasks.total })}
+    </Text>
+  );
 }
 
 /** One stage: its name (the control that selects it), its state, its counts, its last run and its allotment. */
@@ -54,6 +66,7 @@ export default function FlowStageCard({
         <Text fontSize="xs">
           {t("discovery_admin.flow.failed_24h", { count: stage.failed_24h })}
         </Text>
+        <TaskCount tasks={stage.tasks} />
         <RunAge run={stage.last_run} />
         <StopReason run={stage.last_run} />
         {allotment ? <FlowAllotmentMeter allotment={allotment} /> : null}

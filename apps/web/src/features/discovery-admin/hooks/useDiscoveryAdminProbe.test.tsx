@@ -12,7 +12,7 @@ vi.mock("../../../app/retryPolicy", async (importOriginal) => ({
 
 const session = { accessToken: "t", userId: "u", email: "a@example.com" };
 const FLOW_ROUTE = "/api/v1/discovery/admin/flow";
-const TASKS_ROUTE = "/discovery/admin/tasks";
+const ADMIN_ROUTES = "/discovery/admin/";
 
 function ProbeStatus() {
   const probe = useDiscoveryAdminProbe();
@@ -34,7 +34,10 @@ function stubProbe(status: number) {
   return {
     urls,
     flowRequests: () => urls.filter((url) => url.includes(FLOW_ROUTE)).length,
-    tasksRequests: () => urls.filter((url) => url.includes(TASKS_ROUTE)).length,
+    otherAdminRequests: () =>
+      urls.filter(
+        (url) => url.includes(ADMIN_ROUTES) && !url.includes(FLOW_ROUTE),
+      ).length,
   };
 }
 
@@ -53,7 +56,7 @@ it("probes_the_flow_route_for_admin_access", async () => {
 
   await screen.findByText("probe:success", {}, { timeout: 3000 });
   expect(probe.flowRequests()).toBe(1);
-  expect(probe.tasksRequests()).toBe(0);
+  expect(probe.otherAdminRequests()).toBe(0);
 
   const [flowUrl] = probe.urls.filter((url) => url.includes(FLOW_ROUTE));
   expect(new URL(flowUrl).pathname.endsWith(FLOW_ROUTE)).toBe(true);
@@ -75,7 +78,7 @@ it("probe_403_hides_discovery_links", async () => {
 
   await screen.findByText("probe:error", {}, { timeout: 3000 });
   expect(probe.flowRequests()).toBe(1);
-  expect(probe.tasksRequests()).toBe(0);
+  expect(probe.otherAdminRequests()).toBe(0);
 });
 
 it.each([401, 404])(

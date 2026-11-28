@@ -1,10 +1,55 @@
+import { Stack, Text } from "@chakra-ui/react";
+
+import { useLocale } from "../../../../contexts/LocaleContext";
 import type { FlowFailure } from "../../types";
+import TaskResultNote from "../TaskResultNote";
 
 export interface FlowRecentFailuresProps {
   failures: FlowFailure[];
 }
 
-/** The newest failed tasks of one stage, or a note when it has none. Placeholder until its green change. */
-export default function FlowRecentFailures(_props: FlowRecentFailuresProps) {
-  return null;
+/** One failed task: its target, its attempt count and, when the run recorded one, its result note. */
+function FailureItem({ failure }: { failure: FlowFailure }) {
+  const { t } = useLocale();
+
+  return (
+    <Stack as="li" gap={1} fontSize="sm">
+      <Text wordBreak="break-all">{failure.target_url}</Text>
+      <Text fontSize="xs" color="muted">
+        {t("discovery_admin.flow.failure_attempts", {
+          count: failure.attempt_count,
+        })}
+      </Text>
+      {failure.result_note ? (
+        <TaskResultNote note={failure.result_note} />
+      ) : null}
+    </Stack>
+  );
+}
+
+/** The newest failed tasks of one stage as a list, or the no-failures note when it has none. */
+export default function FlowRecentFailures({
+  failures,
+}: FlowRecentFailuresProps) {
+  const { t } = useLocale();
+  if (failures.length === 0) {
+    return (
+      <Text fontSize="sm" color="muted">
+        {t("discovery_admin.coverage.no_failures")}
+      </Text>
+    );
+  }
+
+  return (
+    <Stack gap={2}>
+      <Text fontSize="sm" fontWeight="medium">
+        {t("discovery_admin.flow.recent_failures")}
+      </Text>
+      <Stack as="ul" gap={3} listStyleType="none" m={0} p={0}>
+        {failures.map((failure) => (
+          <FailureItem key={failure.id} failure={failure} />
+        ))}
+      </Stack>
+    </Stack>
+  );
 }
