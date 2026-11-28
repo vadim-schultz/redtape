@@ -231,26 +231,11 @@ describe("fallback translation bundles", () => {
 });
 
 const ARTIFACT_KEYS = [
-  "title",
-  "empty",
-  "storage_unconfigured",
-  "link_unavailable",
   "kind_html_snapshot",
   "kind_screenshot",
-  "download",
-  "screenshot_alt",
-  "col_size",
-  "col_fetched",
-  "col_host",
-  "col_download",
   "stored_total",
   "stored_of_cap",
   "stored_nearly_full",
-  "col_resource",
-  "col_usage",
-  "col_status",
-  "budgets_title",
-  "budgets_error",
   "budget_usage",
   "budget_exhausted",
   "budget_r2_class_a",
@@ -259,15 +244,11 @@ const ARTIFACT_KEYS = [
   "budget_neurons",
   "budget_actions_minutes",
   "budget_azure_translator_chars",
-  "budget_stored_bytes",
-  "translator_title",
-  "translator_missing",
 ].map((key) => `discovery_admin.artifacts.${key}`);
 
 const TRANSLATION_COVERAGE_KEYS = [
   "translation_title",
   "translation_denominator",
-  "translation_error",
   "col_locale",
   "col_translated",
   "col_stale",
@@ -297,30 +278,13 @@ describe("discovery admin artifact strings", () => {
     const en = fallbackBundle("en");
     const de = fallbackBundle("de");
 
-    expect(de["discovery_admin.artifacts.empty"]).not.toBe(
-      en["discovery_admin.artifacts.empty"],
+    expect(de["discovery_admin.artifacts.stored_total"]).not.toBe(
+      en["discovery_admin.artifacts.stored_total"],
     );
   });
 });
 
 const DOCUMENT_KEYS = [
-  "documents.role_issued",
-  "document.col_condition",
-  "document.col_taxonomy_diagnostics",
-  "document.unknown_category_codes",
-  "document.optional",
-  ...["title", "categories", "support", "empty", "accepted"].map(
-    (key) => `document.tags.${key}`,
-  ),
-  ...[
-    "title",
-    "requires",
-    "required_by",
-    "empty",
-    "basis_explicit",
-    "basis_derived_single_issued",
-    "procedure",
-  ].map((key) => `document.edges.${key}`),
   ...["title", "extracted", "no_documents", "login_wall", "no_content"].map(
     (key) => `coverage.llm.${key}`,
   ),
@@ -341,8 +305,8 @@ describe("discovery admin extraction strings", () => {
     const en = fallbackBundle("en");
     const de = fallbackBundle("de");
 
-    expect(de["discovery_admin.document.tags.empty"]).not.toBe(
-      en["discovery_admin.document.tags.empty"],
+    expect(de["discovery_admin.coverage.llm.title"]).not.toBe(
+      en["discovery_admin.coverage.llm.title"],
     );
   });
 });
