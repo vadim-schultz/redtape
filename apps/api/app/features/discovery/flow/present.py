@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -12,8 +11,8 @@ from app.features.discovery.flow.failure_reads import FailedTask
 from app.features.discovery.flow.reads import Intake, LastRun
 from app.features.discovery.flow.stage import Edge, Stage
 from app.features.discovery.flow.state import StageFacts, StageState
-from app.features.discovery.flow.task_reads import TaskTallies
-from app.models.discovery import DiscoveryTaskKind, DiscoveryTaskStatus
+from app.features.discovery.flow.task_reads import TaskTallies, tally_of_kinds
+from app.models.discovery import DiscoveryTaskStatus
 from app.schema.discovery.flow import (
     FlowAllotmentRead,
     FlowEdgeRead,
@@ -38,7 +37,7 @@ def stage_tasks_read(stage: Stage, tallies: TaskTallies) -> TaskCountsRead | Non
     """Return the task counts of the kinds of ``stage``, or ``None`` for a queue stage, which holds no task rows."""
     if stage.queue is not None:
         return None
-    tally = _stage_tally(stage.task_kinds, tallies)
+    tally = tally_of_kinds(stage.task_kinds, tallies)
     return TaskCountsRead(
         total=tally.total(),
         pending=tally[DiscoveryTaskStatus.PENDING],
@@ -46,15 +45,6 @@ def stage_tasks_read(stage: Stage, tallies: TaskTallies) -> TaskCountsRead | Non
         completed=tally[DiscoveryTaskStatus.COMPLETED],
         failed=tally[DiscoveryTaskStatus.FAILED],
     )
-
-
-def _stage_tally(kinds: Sequence[DiscoveryTaskKind], tallies: TaskTallies) -> Counter[DiscoveryTaskStatus]:
-    """Sum the tallies of ``kinds`` per status, so a stage's counts are the sum over its kinds."""
-    tally: Counter[DiscoveryTaskStatus] = Counter()
-    for (kind, status), count in tallies.items():
-        if kind in kinds:
-            tally[status] += count
-    return tally
 
 
 def failure_read(failed: FailedTask) -> FlowFailureRead:

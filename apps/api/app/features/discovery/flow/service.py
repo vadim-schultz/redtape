@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import datetime, timedelta
 
 from app.config import settings
 from app.features.discovery.flow.context import FlowSources, Gathered
-from app.features.discovery.flow.facts import StageReading, age_hours, stage_facts, upstream_overdue
+from app.features.discovery.flow.facts import StageReading, age_hours, intake_of_stage, stage_facts, upstream_overdue
 from app.features.discovery.flow.failure_reads import recent_failed_tasks
 from app.features.discovery.flow.present import (
     StageView,
@@ -17,9 +16,9 @@ from app.features.discovery.flow.present import (
     unused_headroom_reads,
 )
 from app.features.discovery.flow.queues import QueueFigureReader
-from app.features.discovery.flow.reads import NO_INTAKE, FlowReads, Intake, sum_intakes
+from app.features.discovery.flow.reads import FlowReads, Intake
 from app.features.discovery.flow.spend import spend_by_resource
-from app.features.discovery.flow.stage import FlowQueue, Stage
+from app.features.discovery.flow.stage import Stage
 from app.features.discovery.flow.state import StageFacts, classify_stage
 from app.features.discovery.flow.summary import read_summary
 from app.features.discovery.flow.task_reads import task_tallies
@@ -28,7 +27,6 @@ from app.features.discovery.flow.topology import EDGES, STAGES
 from app.features.discovery.flow.translation import translation_read
 from app.features.search.clock import Clock, utc_now
 from app.features.translation.admin_service import TranslationAdminService
-from app.models.discovery import DiscoveryTaskKind
 from app.schema.discovery.flow import FlowResponse
 
 LOOKBACK = timedelta(hours=24)
@@ -84,7 +82,7 @@ class FlowService:
         queues = self._reads.queue_intake(
             since, model=settings.embedding_model, locales=settings.translation_target_locale_codes
         )
-        return {stage.id: _intake_of(stage, tasks, queues) for stage in STAGES}
+        return {stage.id: intake_of_stage(stage, tasks, queues) for stage in STAGES}
 
     def _facts(self, stage: Stage, gathered: Gathered) -> StageFacts:
         reading = StageReading(
@@ -96,9 +94,3 @@ class FlowService:
             allotment=None if stage.allotment is None else gathered.allotments[stage.allotment],
         )
         return stage_facts(reading, DEFAULT_THRESHOLDS)
-
-
-def _intake_of(stage: Stage, tasks: Mapping[DiscoveryTaskKind, Intake], queues: Mapping[FlowQueue, Intake]) -> Intake:
-    if stage.queue is not None:
-        return queues[stage.queue]
-    return sum_intakes(tasks.get(kind, NO_INTAKE) for kind in stage.task_kinds)
