@@ -177,9 +177,10 @@ python -m discovery_ingest llm requeue --limit 20
 python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 4 --neuron-budget 2500
 ```
 
-A budget under about 900 neurons cannot run a 30,000-character page. After the drain, open
-`GET /api/v1/discovery/admin/candidates` and a candidate detail: mentions with `extractor = llm`, roles including
-`issued`, conditions, suggested tags and edges. Read ten mentions against their source pages and record the precision
+A budget under about 900 neurons cannot run a 30,000-character page. After the drain, read the `llm_outcomes` counts on
+`GET /api/v1/discovery/admin/flow`. Open a candidate at `/candidates/<candidate-id>` for its roles, suggested tags and edges.
+The flow does not carry mention rows, so query `discovery_candidate_mention` for ten rows with `extractor = 'llm'`,
+including roles such as `issued` and conditions. Read the ten mentions against their source pages and record the precision
 (for example "8 of 10 real"), the neurons per page, the ledger's `neurons` figure (`budget show --resource neurons`),
 the report's `stop_reason` and `neurons_used`, and confirm a `capture_screenshot` task exists for a page with mentions
 and none for a page without. Pages extracted before the capture hook have no screenshot task: `python -m discovery_ingest capture requeue --limit 60` queues them, and the drain cadence is in [candidate-view.md](candidate-view.md#screenshot-cadence). The gate with the workflow (`gh workflow run discovery-llm.yml -f llm_model=<id> (optional, the same default) -f

@@ -253,10 +253,8 @@ first. See [scheduled-jobs.md](scheduled-jobs.md) and [crawlers-operator-checkli
 1. Sign in on production with an email listed in `DISCOVERY_ADMIN_EMAILS`
    (Supabase magic link — [auth-setup.md](auth-setup.md)).
 2. Open:
-   - `https://redtape-web.vadim-schultz.workers.dev/admin/discovery/catalogue`
-   - `https://redtape-web.vadim-schultz.workers.dev/admin/discovery/coverage`
-   - `https://redtape-web.vadim-schultz.workers.dev/admin/discovery/tasks`
-3. After a green smoke run: catalogue rows and/or tasks should show recent ingest activity.
+   - `https://redtape-web.vadim-schultz.workers.dev/admin/discovery/flow`
+3. After a green smoke run: the flow page should show recent ingest activity in the stage task counts and the recent failures.
 
 **Emit to suggestions** remains **manual** from the admin UI
 ([discovery-layer.md](discovery-layer.md)).

@@ -286,14 +286,11 @@ you tick a box.
       after Home, a Documents link, the language flag or Sign out, and stays open when the colour
       mode is switched.  
       Status: not yet performed.
-- [ ] **Admin documents table.** On `/admin/discovery/documents` the toolbar is in the table
-      header, every column sorts, filters appear as removable chips and the Ready quick filter
-      works. A long title is clipped, and its tooltip shows the whole text on hover and on
-      keyboard focus.  
+- [ ] **Admin flow page.** On `/admin/discovery/flow` every stage card and the translation coverage show their figures.
+      A stage with failed tasks lists at most 20 of them, newest first.
       Status: not yet performed.
-- [ ] **Admin catalogue and coverage.** `/admin/discovery/catalogue` and
-      `/admin/discovery/coverage` show different top blocks. The catalogue chips filter the
-      table. Coverage is unchanged.  
+- [ ] **Admin catalogue chips.** The catalogue chips on `/admin/discovery/flow` show the totals of the whole catalogue
+      (total, source and stage).
       Status: not yet performed.
 
 ## Candidate view polish smoke checks
@@ -307,7 +304,7 @@ this suite had one.
 - [ ] **Body panel boundary.** `/candidates/:id` shows a visible `surface`/`border`/shadow panel
       around the page body, distinct from the `bg.canvas` page background behind it. The same
       boundary appears on `/documents`, and at least one admin page (for example
-      `/admin/discovery/catalogue`), in both light and dark mode. No page looks broken or
+      `/admin/discovery/flow`), in both light and dark mode. No page looks broken or
       edge-to-edge-clipped by the new panel, including a wide table page.  
       Status: not yet performed.
 - [ ] **Scrollable, unbannered screenshot.** On a candidate detail page backed by a source known
