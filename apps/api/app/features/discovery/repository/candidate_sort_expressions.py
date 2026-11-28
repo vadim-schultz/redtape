@@ -1,4 +1,4 @@
-"""SQL expressions that the admin candidate list orders by, beyond the candidate's own columns."""
+"""SQL expressions that the candidate list orders by, beyond the candidate's own columns."""
 
 from __future__ import annotations
 

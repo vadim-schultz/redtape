@@ -4,16 +4,10 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, func, select
+from sqlalchemy import ColumnElement, func, select
 
 from app.features.discovery.repository.base import SessionRepository
-from app.features.discovery.repository.catalogue_filter import CatalogueFilter
 from app.models.discovery import CatalogueService, DiscoverySource
-
-
-def catalogue_list_stmt(catalogue_filter: CatalogueFilter) -> Select:
-    """Return the catalogue select narrowed by ``catalogue_filter``."""
-    return select(CatalogueService).where(*catalogue_filter.conditions())
 
 
 class CatalogueRepository(SessionRepository):
@@ -40,7 +34,7 @@ class CatalogueRepository(SessionRepository):
 
     def catalogue_summary(self) -> tuple[int, dict[str, int], dict[str, int]]:
         """Return the total plus counts grouped by source and by pipeline stage of the whole catalogue."""
-        base = catalogue_list_stmt(CatalogueFilter()).subquery()
+        base = select(CatalogueService).subquery()
         total = int(self._session.scalar(select(func.count()).select_from(base)) or 0)
         return total, self._grouped_counts(base.c.source), self._grouped_counts(base.c.pipeline_stage)
 

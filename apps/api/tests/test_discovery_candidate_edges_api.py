@@ -200,5 +200,3 @@ def test_the_edge_batch_requires_the_machine_key_and_is_refused_with_507_above_t
     assert anonymous.status_code == 401
     assert (refused.status_code, refused.json()["detail"]) == (507, "database_soft_limit")
     assert _edge_count(db_session) == 0
-
-

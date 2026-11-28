@@ -40,14 +40,6 @@ class ArtifactRead(BaseModel):
     created_at: datetime
 
 
-class ArtifactSummaryRead(BaseModel):
-    """The few artifact fields a mention shows next to its excerpt."""
-
-    id: UUID
-    kind: DiscoveryArtifactKind
-    fetched_at: datetime
-
-
 class MissingScreenshotResponse(BaseModel):
     """The newest HTML snapshot of each rendered catalogue row that has no screenshot yet, newest first."""
 

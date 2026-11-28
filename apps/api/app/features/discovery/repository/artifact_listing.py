@@ -1,11 +1,11 @@
-"""Paged artifact listings for the machine and admin APIs."""
+"""Paged artifact listings for the machine API."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, ColumnExpressionArgument, Select, exists, func, or_, select
+from sqlalchemy import ColumnElement, ColumnExpressionArgument, Select, exists, func, select
 from sqlalchemy.orm import aliased
 
 from app.features.discovery.repository.base import SessionRepository
@@ -91,11 +91,6 @@ def _has_capture_task() -> ColumnElement[bool]:
     )
 
 
-def _candidate_evidence(candidate_id: UUID) -> Select:
-    evidence = or_(_cited_by(candidate_id), _latest_screenshot_of_each_procedure(candidate_id))
-    return select(DiscoveryArtifact).where(evidence)
-
-
 class ArtifactListingRepository(SessionRepository):
     """List and count artifacts, newest fetch first."""
 
@@ -137,4 +132,3 @@ class ArtifactListingRepository(SessionRepository):
             .limit(limit)
         )
         return list(self._session.scalars(stmt).all())
-

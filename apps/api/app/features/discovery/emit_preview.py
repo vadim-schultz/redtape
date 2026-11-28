@@ -54,5 +54,3 @@ def claim_to_suggestion_payload(
     if skip_reason is not None:
         return None, skip_reason
     return _suggestion_body(claim, entity, jurisdiction_id), None
-
-

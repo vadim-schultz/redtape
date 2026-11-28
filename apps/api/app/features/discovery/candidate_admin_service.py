@@ -50,4 +50,3 @@ class CandidateAdminService:
         found = self._repo.list_candidate_sources(candidate_filter, page)
         items = [_source_read(row) for row in found.items]
         return CandidateSourceListResponse(items=items, total=found.total, offset=page.offset, limit=page.limit)
-

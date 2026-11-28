@@ -19,4 +19,3 @@ class DiscoveryAdminController(Controller):
     def flow(self, discovery_flow_service: FlowService) -> FlowResponse:
         """Describe the pipeline: every stage with its state and last run, the edges, the allotments and the unused headroom."""
         return discovery_flow_service.flow()
-

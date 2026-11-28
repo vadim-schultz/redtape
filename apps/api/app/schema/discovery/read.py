@@ -1,19 +1,17 @@
-"""Read models for discovery admin HTTP responses."""
+"""Read models shared by the discovery flow and the machine candidate list."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.discovery import (
     DiscoveryCandidateStatus,
     DiscoveryMentionRole,
 )
 from app.schema.candidate import CandidateFlags
-
-JsonObject = dict[str, JsonValue]
 
 
 class CatalogueSummaryChips(BaseModel):
@@ -120,5 +118,3 @@ class CandidateListResponse(BaseModel):
     total: int
     offset: int
     limit: int
-
-

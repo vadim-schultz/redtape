@@ -121,7 +121,7 @@ class FlowCandidatesRead(CandidateCountsRead):
 
 
 class FlowSummary(BaseModel):
-    """The totals of the removed admin views: catalogue, candidates, coverage counters and the last successful run."""
+    """The totals of the catalogue, the candidates, the coverage counters and the last successful run."""
 
     catalogue: CatalogueSummaryChips
     candidates: FlowCandidatesRead

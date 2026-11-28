@@ -100,5 +100,3 @@ def test_adjust_rejects_a_non_finite_delta_with_422(client: TestClient[Litestar]
     headers = {"X-API-Key": _issue_key(db_session)}
 
     assert client.post(f"{MACHINE}/neurons/adjust", json={"delta": "NaN"}, headers=headers).status_code == 422
-
-

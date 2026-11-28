@@ -48,5 +48,3 @@ class BudgetListResponse(BaseModel):
     """Every resource in its current period."""
 
     items: list[BudgetRead]
-
-

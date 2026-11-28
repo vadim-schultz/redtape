@@ -1,4 +1,4 @@
-"""Paged task listings for the admin API."""
+"""Page parameters and the task presence check of a catalogue row."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Canonical list-query allowlist of the admin candidate listing and its mapping to a ``CandidateFilter``."""
+"""Parameters of the machine candidate list and their mapping to a ``CandidateFilter``."""
 
 from __future__ import annotations
 
@@ -21,5 +21,3 @@ def provide_machine_candidate_query(
     """Collect the machine candidate list parameters into one filter and page."""
     candidate_filter = CandidateFilter(status=status, min_mentions=min_mentions)
     return DiscoveryListQuery(filters=candidate_filter, page=Page(offset=page.offset, limit=page.limit))
-
-

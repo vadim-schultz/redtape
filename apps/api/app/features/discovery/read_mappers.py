@@ -6,7 +6,7 @@ from app.models.discovery import (
     DiscoveryArtifact,
     DiscoveryDocumentCandidate,
 )
-from app.schema.discovery.artifacts import ArtifactRead, ArtifactSummaryRead
+from app.schema.discovery.artifacts import ArtifactRead
 from app.schema.discovery.read import (
     CandidateRead,
 )
@@ -44,10 +44,3 @@ def artifact_read(row: DiscoveryArtifact) -> ArtifactRead:
         fetched_at=row.fetched_at,
         created_at=row.created_at,
     )
-
-
-def artifact_summary_read(row: DiscoveryArtifact) -> ArtifactSummaryRead:
-    """Return the few artifact fields a mention shows."""
-    return ArtifactSummaryRead(id=row.id, kind=row.kind, fetched_at=row.fetched_at)
-
-

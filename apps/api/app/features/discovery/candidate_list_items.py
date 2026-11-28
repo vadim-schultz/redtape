@@ -1,4 +1,4 @@
-"""Rows of the admin candidate list: the response item of a row and the check of its taxonomy-code filters."""
+"""Rows of the candidate list: the response item of a row and the check of its taxonomy-code filters."""
 
 from __future__ import annotations
 

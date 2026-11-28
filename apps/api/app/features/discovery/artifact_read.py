@@ -79,4 +79,3 @@ class ArtifactReadService:
     def _page_of(self, artifact_filter: ArtifactFilter, page: Page) -> tuple[list[DiscoveryArtifact], int]:
         rows = self._repo.list_artifacts_page(artifact_filter, page)
         return rows, self._repo.count_artifacts(artifact_filter)
-

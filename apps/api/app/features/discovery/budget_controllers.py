@@ -1,4 +1,4 @@
-"""HTTP handlers for the budget ledger: machine reservations and the admin snapshot."""
+"""HTTP handlers for the budget ledger: machine reads, reservations and corrections."""
 
 from __future__ import annotations
 
@@ -46,5 +46,3 @@ class DiscoveryBudgetMachineController(Controller):
     def exhaust_budget(self, discovery_budget_api_service: BudgetApiService, resource: str) -> BudgetRead:
         """Mark a resource exhausted for the current period."""
         return discovery_budget_api_service.exhaust(resource)
-
-

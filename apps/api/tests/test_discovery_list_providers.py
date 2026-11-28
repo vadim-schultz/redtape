@@ -28,5 +28,3 @@ def test_provide_machine_candidate_query_has_no_list_query_and_keeps_legacy_filt
     assert built.filters.status is DiscoveryCandidateStatus.STAGED
     assert built.filters.min_mentions == 2
     assert built.page == Page(offset=10, limit=5)
-
-

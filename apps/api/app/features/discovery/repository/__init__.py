@@ -18,7 +18,6 @@ from app.features.discovery.repository.candidate_sources import (
 )
 from app.features.discovery.repository.candidates import CandidateRepository
 from app.features.discovery.repository.catalogue import CatalogueRepository
-from app.features.discovery.repository.catalogue_filter import CatalogueFilter, CatalogueSortKey
 from app.features.discovery.repository.claims import ClaimRepository
 from app.features.discovery.repository.composite import DiscoveryRepository
 from app.features.discovery.repository.coverage import CoverageRepository, DiscoveryCoverageCounts
@@ -45,9 +44,7 @@ __all__ = [
     "CandidateSourceRow",
     "CandidateSourceRows",
     "CandidateSortKey",
-    "CatalogueFilter",
     "CatalogueRepository",
-    "CatalogueSortKey",
     "ClaimRepository",
     "CompletenessRepository",
     "CoverageRepository",

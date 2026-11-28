@@ -47,5 +47,3 @@ class CandidateEdgesResponse(BaseModel):
     edges_updated: int
     edges_skipped: int
     skipped: list[EdgeSkip]
-
-
