@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.discovery import DiscoverySource, DiscoveryTaskKind
 from app.schema.discovery.read import (
     ArtifactCoverageRead,
     CandidateCountsRead,
@@ -15,6 +17,7 @@ from app.schema.discovery.read import (
     LlmOutcomesRead,
     TaskCountsRead,
 )
+from app.schema.translation.admin import TranslationLocaleCoverage
 
 FlowStageState = Literal[
     "dead",
@@ -49,8 +52,20 @@ class FlowLastRunRead(BaseModel):
     finished_at: datetime | None
 
 
+class FlowFailureRead(BaseModel):
+    """One failed task of a stage: its kind, its catalogue source, its target and its last attempt."""
+
+    id: UUID
+    kind: DiscoveryTaskKind
+    source: DiscoverySource
+    target_url: str
+    attempt_count: int
+    result_note: str | None
+    updated_at: datetime
+
+
 class FlowStageRead(BaseModel):
-    """One stage: its state, its ready work, the tasks it failed in the last day and its last run."""
+    """One stage: its state, ready work, failures of the last day, last run, task counts and newest failures."""
 
     id: str
     label: str
@@ -58,6 +73,16 @@ class FlowStageRead(BaseModel):
     ready: int
     failed_24h: int
     last_run: FlowLastRunRead | None
+    tasks: TaskCountsRead | None
+    recent_failures: list[FlowFailureRead]
+
+
+class FlowTranslationRead(BaseModel):
+    """Translation coverage: the candidates with a German card, the pages with a snapshot, and each locale's counts."""
+
+    denominator: int
+    snapshot_denominator: int
+    locales: list[TranslationLocaleCoverage]
 
 
 class FlowEdgeRead(BaseModel):
@@ -112,9 +137,10 @@ class FlowSummary(BaseModel):
 
 
 class FlowResponse(FlowSummary):
-    """The whole pipeline flow: stages, edges, allotments, unused headroom and the summary totals."""
+    """The whole pipeline flow: stages, edges, allotments, unused headroom, translation and the summary totals."""
 
     stages: list[FlowStageRead]
     edges: list[FlowEdgeRead]
     allotments: list[FlowAllotmentRead]
     unused_headroom: list[FlowHeadroomRead]
+    translation: FlowTranslationRead

@@ -17,6 +17,8 @@ export function flowStage(
     ready: 0,
     failed_24h: 0,
     last_run: null,
+    tasks: null,
+    recent_failures: [],
     ...overrides,
   };
 }
@@ -132,5 +134,6 @@ export function flowFixture(): DiscoveryFlowResponse {
     stale_runs: 0,
     failures_by_source: {},
     last_successful_run: null,
+    translation: { denominator: 0, snapshot_denominator: 0, locales: [] },
   };
 }
