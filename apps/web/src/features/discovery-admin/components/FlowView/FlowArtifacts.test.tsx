@@ -1,0 +1,56 @@
+import { screen } from "@testing-library/react";
+import { beforeEach, expect, it } from "vitest";
+
+import { renderWithProviders } from "../../../../test/renderWithProviders";
+import type { DiscoveryArtifactCoverage, DiscoveryRun } from "../../types";
+import FlowArtifacts from "./FlowArtifacts";
+
+beforeEach(() => window.localStorage.setItem("locale", "en"));
+
+const artifacts: DiscoveryArtifactCoverage = {
+  by_kind: {
+    html_snapshot: { count: 3, bytes: 2048 },
+    screenshot: { count: 5, bytes: 4096 },
+  },
+  total_bytes: 6144,
+  bytes_cap: 8589934592,
+};
+
+const run: DiscoveryRun = {
+  id: "run-1",
+  kind: "worker_drain",
+  status: "succeeded",
+  started_at: "2026-11-19T10:00:00Z",
+  finished_at: "2026-11-19T10:05:00Z",
+  claimed_count: 12,
+  completed_count: 11,
+  failed_count: 1,
+  skipped_count: 0,
+  remaining_count: null,
+  stop_reason: "queue_empty",
+  error_detail: null,
+};
+
+it("FlowArtifacts shows the stored artifacts per kind against the cap and the last successful run", () => {
+  renderWithProviders(<FlowArtifacts artifacts={artifacts} lastRun={run} />);
+
+  expect(
+    screen.getByRole("table", { name: "Artifact storage" }),
+  ).toHaveTextContent("HTML snapshots");
+  expect(
+    screen.getByRole("table", { name: "Artifact storage" }),
+  ).toHaveTextContent("Total stored8");
+  expect(
+    screen.getByRole("table", { name: "Last successful run" }),
+  ).toHaveTextContent("Claimed12");
+});
+
+it("FlowArtifacts shows the no-run text for a null last run, and no date", () => {
+  renderWithProviders(<FlowArtifacts artifacts={artifacts} lastRun={null} />);
+
+  expect(
+    screen.getByText("No successful run recorded yet."),
+  ).toBeVisible();
+  expect(screen.queryByText(/2026/)).not.toBeInTheDocument();
+  expect(screen.queryByText("Finished")).not.toBeInTheDocument();
+});
