@@ -24,6 +24,17 @@ API_ENV_EXAMPLE = REPO_ROOT / "apps/api/.env.example"
 TRANSLATE_WORKFLOW = REPO_ROOT / ".github/workflows/discovery-translate.yml"
 INGEST_PACKAGE = REPO_ROOT / "apps/discovery-ingest/discovery_ingest"
 TRANSLATION_NAME = re.compile(r"^(AZURE_|TRANSLATION_|CLAUDE_TRANSLATE_|BUDGET_AZURE_|QUERY_EMBED_RESERVE$)")
+REMOVED_ADMIN_PATHS = (
+    "/admin/discovery/catalogue",
+    "/admin/discovery/coverage",
+    "/admin/discovery/tasks",
+    "/admin/discovery/documents",
+    "/admin/discovery/pipeline",
+    "/api/v1/discovery/admin/tasks",
+    "/api/v1/discovery/admin/coverage",
+    "/api/v1/discovery/admin/catalogue",
+    "/api/v1/admin/translations/coverage",
+)
 
 _MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 
@@ -70,35 +81,36 @@ def test_runbook_discovery_api_url_examples_avoid_path_doubling() -> None:
         assert "/api/v1/discovery/machine" not in value
 
 
-def test_runbook_documents_admin_tasks_route() -> None:
-    """Runbook links to /admin/discovery/tasks."""
+def test_runbook_documents_flow_route() -> None:
+    """Runbook links to /admin/discovery/flow, the only discovery admin page."""
     text = RUNBOOK.read_text(encoding="utf-8")
-    assert "/admin/discovery/tasks" in text
+    assert "/admin/discovery/flow" in text
 
 
 def test_runbook_documents_complete_admin_route_surface_and_menu_behavior() -> None:
-    """Runbook describes every discovery route and its guarded menu links."""
+    """Runbook describes the flow page, its endpoint and the guarded menu links."""
     text = RUNBOOK.read_text(encoding="utf-8")
     for route in (
         "/admin/discovery",
-        "/admin/discovery/catalogue",
-        "/admin/discovery/coverage",
-        "/admin/discovery/tasks",
-        "/admin/discovery/pipeline/<catalogue-service-id>",
-        "/admin/discovery/unknown",
+        "/admin/discovery/flow",
+        "/api/v1/discovery/admin/flow",
     ):
         assert route in text
     for menu_label in (
         "Home",
         "Browse Documents",
         "Suggest",
-        "Catalogue",
-        "Coverage",
-        "Tasks",
+        "Flow",
     ):
         assert menu_label in text
     assert "allowlisted" in text.lower()
     assert "probe" in text.lower()
+
+
+def test_runbook_names_no_removed_admin_route() -> None:
+    """Runbook names none of the removed admin pages or endpoints."""
+    text = RUNBOOK.read_text(encoding="utf-8")
+    assert [path for path in REMOVED_ADMIN_PATHS if path in text] == []
 
 
 def test_runbook_relative_links_resolve() -> None:
