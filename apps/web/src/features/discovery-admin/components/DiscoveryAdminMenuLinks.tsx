@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import { FaProjectDiagram } from "react-icons/fa";
-import type { IconType } from "react-icons";
 
 import MenuIconLink from "../../../components/ui/MenuIconLink";
 import { useLocale } from "../../../contexts/LocaleContext";
@@ -10,17 +9,7 @@ import { useDiscoveryAdminProbe } from "../hooks/useDiscoveryAdminProbe";
 
 type LocalizedLabel = Record<string, string> & { en: string };
 
-const DISCOVERY_MENU_LINKS: ReadonlyArray<{
-  Icon: IconType;
-  label: LocalizedLabel;
-  to: string;
-}> = [
-  {
-    Icon: FaProjectDiagram,
-    label: { de: "Ablauf", en: "Flow" },
-    to: "/admin/discovery/flow",
-  },
-];
+const FLOW_LABEL: LocalizedLabel = { de: "Ablauf", en: "Flow" };
 
 type MenuView = "links" | "unavailable" | "hidden";
 
@@ -36,16 +25,11 @@ function DiscoveryLinks() {
   const { locale } = useLocale();
 
   return (
-    <>
-      {DISCOVERY_MENU_LINKS.map(({ Icon, label, to }) => (
-        <MenuIconLink
-          Icon={Icon}
-          key={to}
-          label={label[locale] ?? label.en}
-          to={to}
-        />
-      ))}
-    </>
+    <MenuIconLink
+      Icon={FaProjectDiagram}
+      label={FLOW_LABEL[locale] ?? FLOW_LABEL.en}
+      to="/admin/discovery/flow"
+    />
   );
 }
 
