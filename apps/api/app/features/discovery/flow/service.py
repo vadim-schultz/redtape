@@ -24,9 +24,8 @@ from app.features.discovery.flow.summary import read_summary
 from app.features.discovery.flow.task_reads import task_tallies
 from app.features.discovery.flow.thresholds import DEFAULT_THRESHOLDS
 from app.features.discovery.flow.topology import EDGES, STAGES
-from app.features.discovery.flow.translation import translation_read
+from app.features.discovery.flow.translation import translation_coverage, translation_read
 from app.features.search.clock import Clock, utc_now
-from app.features.translation.admin_service import TranslationAdminService
 from app.schema.discovery.flow import FlowResponse
 
 LOOKBACK = timedelta(hours=24)
@@ -73,7 +72,7 @@ class FlowService:
             spend=spend_by_resource(self._reads.spend_since(now - LOOKBACK)),
             tallies=task_tallies(session),
             failures={stage.id: recent_failed_tasks(session, stage.task_kinds) for stage in STAGES},
-            translation=TranslationAdminService(session, lambda: now).coverage(),
+            translation=translation_coverage(session, now),
         )
 
     def _stage_intake(self, now: datetime) -> dict[str, Intake]:
