@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
 import { renderWithProviders } from "../../../../test/renderWithProviders";
@@ -53,4 +53,28 @@ it("FlowArtifacts shows the no-run text for a null last run, and no date", () =>
   ).toBeVisible();
   expect(screen.queryByText(/2026/)).not.toBeInTheDocument();
   expect(screen.queryByText("Finished")).not.toBeInTheDocument();
+});
+
+it("the last successful run names its kind, its status, its remaining work and its error", () => {
+  renderWithProviders(
+    <FlowArtifacts
+      artifacts={artifacts}
+      lastRun={{ ...run, remaining_count: 3, error_detail: "timeout" }}
+    />,
+  );
+
+  const table = screen.getByRole("table", { name: "Last successful run" });
+  expect(table).toHaveTextContent("Kindworker_drain");
+  expect(table).toHaveTextContent("StatusSucceeded");
+  expect(table).toHaveTextContent("Remaining3");
+  expect(table).toHaveTextContent("Errortimeout");
+});
+
+it("a last successful run without an error shows the empty value for the error", () => {
+  renderWithProviders(<FlowArtifacts artifacts={artifacts} lastRun={run} />);
+
+  const table = screen.getByRole("table", { name: "Last successful run" });
+  expect(within(table).getByRole("row", { name: /^Error/ })).toHaveTextContent(
+    "—",
+  );
 });

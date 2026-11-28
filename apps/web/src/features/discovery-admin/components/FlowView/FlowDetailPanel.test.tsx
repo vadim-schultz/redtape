@@ -90,3 +90,25 @@ it("a queue stage with no task counts shows no task table", () => {
   ).not.toBeInTheDocument();
   expect(within(region).getByText("No failed tasks.")).toBeVisible();
 });
+
+it("the detail shows the status and the finish time of the stage's last run", () => {
+  const card: FlowCard = {
+    stage: { ...renderOne, last_run: finishedRun("time_budget") },
+    allotment: null,
+  };
+  renderWithProviders(<FlowDetailPanel card={card} />);
+
+  const region = screen.getByRole("region", { name: "Render" });
+  expect(region).toHaveTextContent("Status: Succeeded");
+  expect(region).toHaveTextContent(/Finished: \S/);
+});
+
+it("a stage with no last run shows no status line", () => {
+  const card: FlowCard = {
+    stage: flowStage("extract_page", "Extract (rules)", { state: "dead" }),
+    allotment: null,
+  };
+  renderWithProviders(<FlowDetailPanel card={card} />);
+
+  expect(screen.queryByText(/^Status:/)).not.toBeInTheDocument();
+});

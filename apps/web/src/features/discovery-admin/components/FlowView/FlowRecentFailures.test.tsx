@@ -46,3 +46,18 @@ it("FlowRecentFailures shows the no-failures note and no list for a stage with n
   expect(screen.getByText("No failed tasks.")).toBeVisible();
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });
+
+it("each failure names its task kind and source, and when it was last updated", () => {
+  renderWithProviders(<FlowRecentFailures failures={failures} />);
+
+  const list = screen.getByRole("list");
+  expect(within(list).getByText("llm_extract from govdata")).toBeVisible();
+  expect(within(list).getByText("llm_extract from pvog")).toBeVisible();
+  expect(within(list).getAllByText(/^Updated: \S/)).toHaveLength(2);
+});
+
+it("a failure list that is empty shows no failure details", () => {
+  renderWithProviders(<FlowRecentFailures failures={[]} />);
+
+  expect(screen.queryByText(/^Updated:/)).not.toBeInTheDocument();
+});
