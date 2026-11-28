@@ -12,6 +12,8 @@ touches:
   - apps/web/src/test/discoveryAdminFixtures.ts
   - apps/web/src/i18n/fallback/
   - apps/api/scripts/seed_data/translations/
+  - docs/operations/
+  - apps/api/tests/test_crawlers_docs_structure.py
 execution: chapter-implementer
 isProject: false
 ---
