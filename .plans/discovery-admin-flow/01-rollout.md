@@ -71,7 +71,7 @@ The loop branch must hold these facts before the release pull request opens:
 ```bash
 grep -rIn --exclude-dir=node_modules --exclude-dir=.venv \
   -E "admin/discovery/(catalogue|coverage|tasks|documents|pipeline)|discovery/admin/(tasks|catalogue|coverage|candidates|budgets)|admin/translations" \
-  apps docs render.yaml | grep -v "docs/operations/loops/" | grep -v -E "routes.discoveryAdmin.test.tsx|test_discovery_admin_removed_routes.py"
+  apps docs render.yaml | grep -v "docs/operations/loops/" | grep -v -E "routes.discoveryAdmin.test.tsx|test_discovery_admin_removed_routes.py|test_discovery_operations_runbook.py|test_deployment_checklist.py"
 ```
 
 3. The local gate passes on the loop branch head: `./ci.sh all` exits 0.
