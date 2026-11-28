@@ -10,7 +10,7 @@ from tests.test_discovery_docs_sync import _assert_relative_links_resolve
 REPO_ROOT = Path(__file__).resolve().parents[3]
 OPERATIONS = REPO_ROOT / "docs/operations"
 CANDIDATE_VIEW = OPERATIONS / "candidate-view.md"
-ADMIN_TABLES = OPERATIONS / "admin-tables.md"
+ADMIN_TABLES = OPERATIONS / "list-query-contract.md"
 DEPLOYMENT_CHECKLIST = OPERATIONS / "deployment-checklist.md"
 DISCOVERY_LAYER = OPERATIONS / "discovery-layer.md"
 SUGGESTION_API = OPERATIONS / "suggestion-api.md"

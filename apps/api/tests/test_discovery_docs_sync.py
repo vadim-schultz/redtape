@@ -174,7 +174,7 @@ CANDIDATE_VIEW_HEADINGS = ("## Release smoke checks", "## Deploy order")
 CANDIDATE_VIEW_DOC_NEEDLES = {
     "discovery-layer.md links the operator doc": (RUNBOOK, "candidate-view.md"),
     "discovery-layer.md lists the public routes": (RUNBOOK, "| `/candidates/<candidate-id>` |"),
-    "admin-tables.md notes the header toolbar": (REPO_ROOT / "docs/operations/admin-tables.md", "toolbar"),
+    "admin-tables.md notes the header toolbar": (REPO_ROOT / "docs/operations/list-query-contract.md", "toolbar"),
     "extraction checklist links the requeue command": (
         REPO_ROOT / "docs/operations/extraction-operator-checklist.md",
         "capture requeue",
