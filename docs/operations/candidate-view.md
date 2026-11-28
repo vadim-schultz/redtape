@@ -58,7 +58,7 @@ None of these routes has a guard. The screenshot route answers:
 The machine route `GET /api/v1/discovery/machine/candidates/sources` feeds `capture requeue`. It
 needs the machine key. All machine and admin routes are in the single table in
 [discovery-layer.md](discovery-layer.md#machine-and-admin-routes-added-by-the-crawl-layer). The
-admin tables are in [admin-tables.md](admin-tables.md).
+list query contract is in [list-query-contract.md](list-query-contract.md).
 
 ## Browse contract of `GET /api/v1/candidates`
 
