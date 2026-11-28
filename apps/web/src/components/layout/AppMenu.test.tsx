@@ -204,34 +204,32 @@ it("AppMenu · language row absent when locales request fails", async () => {
   expect(screen.queryByText("Language")).not.toBeInTheDocument();
 });
 
-it("AppMenu · allowlisted user sees discovery links under Documents", async () => {
+it("AppMenu · allowlisted user sees one discovery link, Flow, under Documents", async () => {
   stubMenuRequests(200);
   await openMenu(createFakeAuthGateway({ session: authSession }));
 
+  expect(await screen.findByRole("link", { name: "Flow" })).toHaveAttribute(
+    "href",
+    "/admin/discovery/flow",
+  );
+  expect(screen.getAllByRole("link", { name: "Flow" })).toHaveLength(1);
   expect(
-    await screen.findByRole("link", { name: "Catalogue" }),
-  ).toHaveAttribute("href", "/admin/discovery/catalogue");
-  expect(screen.getByRole("link", { name: "Coverage" })).toHaveAttribute(
-    "href",
-    "/admin/discovery/coverage",
-  );
-  expect(screen.getByRole("link", { name: "Tasks" })).toHaveAttribute(
-    "href",
-    "/admin/discovery/tasks",
-  );
+    screen.queryByRole("link", { name: "Catalogue" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "Documents" }),
+  ).not.toBeInTheDocument();
 });
 
-it("AppMenu · allowlisted discovery links are icon-only with titles", async () => {
+it("AppMenu · allowlisted discovery link is icon-only with a title", async () => {
   stubMenuRequests(200);
   await openMenu(createFakeAuthGateway({ session: authSession }));
 
-  await screen.findByRole("link", { name: "Catalogue" });
-  for (const name of ["Catalogue", "Coverage", "Tasks"]) {
-    const link = screen.getByRole("link", { name });
-    expect(link.querySelector("svg")).toBeTruthy();
-    expect(link).toHaveAttribute("title", name);
-    expect(link).not.toHaveTextContent(name);
-  }
+  await screen.findByRole("link", { name: "Flow" });
+  const link = screen.getByRole("link", { name: "Flow" });
+  expect(link.querySelector("svg")).toBeTruthy();
+  expect(link).toHaveAttribute("title", "Flow");
+  expect(link).not.toHaveTextContent("Flow");
 });
 
 it("AppMenu · non-admin user does not see discovery links", async () => {
@@ -241,13 +239,9 @@ it("AppMenu · non-admin user does not see discovery links", async () => {
   await screen.findByRole("link", { name: "Browse Documents" });
   await waitFor(() =>
     expect(
-      screen.queryByRole("link", { name: "Catalogue" }),
+      screen.queryByRole("link", { name: "Flow" }),
     ).not.toBeInTheDocument(),
   );
-  expect(
-    screen.queryByRole("link", { name: "Coverage" }),
-  ).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Tasks" })).not.toBeInTheDocument();
   expect(document.querySelector('a[href^="/admin/discovery"]')).toBeNull();
 });
 
@@ -256,13 +250,7 @@ it("AppMenu · anonymous user does not see discovery links", async () => {
   await openMenu();
 
   await screen.findByRole("link", { name: "Browse Documents" });
-  expect(
-    screen.queryByRole("link", { name: "Catalogue" }),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("link", { name: "Coverage" }),
-  ).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "Tasks" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Flow" })).not.toBeInTheDocument();
 });
 
 it("DocumentsMenuRow · uses a labelled search link and no suggest link", async () => {
@@ -298,12 +286,10 @@ it("AppMenu · probe failure keeps ordinary document navigation", async () => {
   expect(
     await screen.findByRole("link", { name: "Browse Documents" }),
   ).toHaveAttribute("href", "/documents");
-  expect(
-    screen.queryByRole("link", { name: "Catalogue" }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Flow" })).not.toBeInTheDocument();
 });
 
-it("AppMenu · shows discovery links after the probe recovers from a 502", async () => {
+it("AppMenu · shows the flow link after the probe recovers from a 502", async () => {
   let probeCalls = 0;
   stubMenuRequests(200);
   const base = vi.mocked(fetch);
@@ -318,11 +304,7 @@ it("AppMenu · shows discovery links after the probe recovers from a 502", async
   );
   await openMenu(createFakeAuthGateway({ session: authSession }));
 
-  expect(
-    await screen.findByRole("link", { name: "Catalogue" }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Coverage" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Tasks" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Flow" })).toBeInTheDocument();
 });
 
 it("AppMenu · shows an unavailable hint when the probe keeps returning 503", async () => {
@@ -330,9 +312,7 @@ it("AppMenu · shows an unavailable hint when the probe keeps returning 503", as
   await openMenu(createFakeAuthGateway({ session: authSession }));
 
   expect(await screen.findByText("Discovery unavailable")).toBeInTheDocument();
-  expect(
-    screen.queryByRole("link", { name: "Catalogue" }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Flow" })).not.toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: "Browse Documents" }),
   ).toBeInTheDocument();
@@ -399,7 +379,7 @@ it("AppMenu · clicking a discovery admin link closes the menu", async () => {
     createFakeAuthGateway({ session: authSession }),
   );
 
-  await user.click(await screen.findByRole("link", { name: "Catalogue" }));
+  await user.click(await screen.findByRole("link", { name: "Flow" }));
 
   await expectMenuClosed();
 });

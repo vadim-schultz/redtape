@@ -1,11 +1,5 @@
 import type { ComponentType } from "react";
-import {
-  FaClipboard,
-  FaFileAlt,
-  FaList,
-  FaProjectDiagram,
-  FaTasks,
-} from "react-icons/fa";
+import { FaProjectDiagram } from "react-icons/fa";
 import type { IconType } from "react-icons";
 
 import MenuIconLink from "../../../components/ui/MenuIconLink";
@@ -22,29 +16,9 @@ const DISCOVERY_MENU_LINKS: ReadonlyArray<{
   to: string;
 }> = [
   {
-    Icon: FaList,
-    label: { de: "Katalog", en: "Catalogue" },
-    to: "/admin/discovery/catalogue",
-  },
-  {
-    Icon: FaTasks,
-    label: { de: "Abdeckung", en: "Coverage" },
-    to: "/admin/discovery/coverage",
-  },
-  {
     Icon: FaProjectDiagram,
     label: { de: "Ablauf", en: "Flow" },
     to: "/admin/discovery/flow",
-  },
-  {
-    Icon: FaClipboard,
-    label: { de: "Aufgaben", en: "Tasks" },
-    to: "/admin/discovery/tasks",
-  },
-  {
-    Icon: FaFileAlt,
-    label: { de: "Dokumente", en: "Documents" },
-    to: "/admin/discovery/documents",
   },
 ];
 
