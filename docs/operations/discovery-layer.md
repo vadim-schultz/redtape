@@ -103,7 +103,7 @@ authorization boundary; the browser does not contain an email allowlist.
 | Web route | Behavior |
 | --- | --- |
 | `/admin/discovery` | Redirects to the flow page. |
-| `/admin/discovery/flow` | The only discovery admin page. Shows the pipeline stages with their state, task counts and recent failed tasks; the edges between stages; the budget allotments and the unused headroom; and the catalogue, candidate, source, task, LLM outcome, artifact and translation figures. |
+| `/admin/discovery/flow` | The only discovery admin page. It shows the pipeline stages, their state and their task counts. It shows the recent failed tasks, the edges between stages, and the budget allotments with the unused headroom. It also shows the catalogue, candidate, source, task, LLM outcome, artifact and translation figures. |
 | `/admin/discovery/unknown` | Shows the explicit Page not found fallback; it must not leave an empty outlet. |
 
 The flow page has no row-level pages. It shows totals per stage and at most 20 recent failed tasks per stage. Its release smoke checks are in [section 5](#5-admin-review-smoke).
@@ -486,8 +486,8 @@ Emit is idempotent by claim identity. A replay returns the existing suggestion a
 duplicate. The suggestion stays `pending` until a vote or a moderator acts on it, which the browse flow no longer
 needs (dormant).
 
-**Emit one verified row first.** Pick one catalogue row at stage T4 (the flow page counts rows per stage), emit that single
-row, and check the response counts (`created_count`, `skipped_count`, `replayed_count`) and the
+**Emit one verified row first.** Pick one catalogue row at stage T4. The flow page counts the rows per stage. Emit that single
+row. Check the response counts (`created_count`, `skipped_count`, `replayed_count`) and the
 suggestion ID. Do not bulk emit until that smoke is clean. Verify in
 `GET /api/v1/suggestions` (public list).
 
