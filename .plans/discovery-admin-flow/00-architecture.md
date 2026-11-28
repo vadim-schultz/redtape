@@ -40,7 +40,7 @@ The admin router has no write endpoint. The admin frontend sends only `GET` requ
 
 ### Flow response contract
 
-The flow response keeps every existing field. C1 and C3 add the fields below. C4 mirrors them in the frontend type.
+The flow response keeps every existing field. C1 and C3 add the fields below and mirror them type-only in the frontend type (D19, D20). C4 shows them on the page.
 
 | Field | Content | Source today | Added in |
 | --- | --- | --- | --- |
