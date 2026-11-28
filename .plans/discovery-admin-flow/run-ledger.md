@@ -13,7 +13,7 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 | C2 | done | 75b7cb4b, merged 346c93d1 | `./ci.sh all` @ 346c93d1, exit 0 | not run (policy) | none (integrated locally) |
 | C3 | done | be9a6185, merged e6f9fd64 | `./ci.sh all` @ e6f9fd64, exit 0 | not run (policy) | none (integrated locally) |
 | C4 | done | 94c2240c, merged 2aa65943 | `./ci.sh all` @ 2aa65943, exit 0 | not run (policy) | none (integrated locally) |
-| C5 | pending | - | not run | not run (policy) | none (integrated locally) |
+| C5 | done | 811bfa74, merged beb5b61d | `./ci.sh all` @ beb5b61d, exit 0 | not run (policy) | none (integrated locally) |
 | C6 | pending | - | not run | not run (policy) | none (integrated locally) |
 | C7 | pending | - | not run | not run (policy) | none (integrated locally) |
 | Final gate | pending | - | `./ci.sh all` @ - | not verified | - |
@@ -26,3 +26,5 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 - C4 was blocked twice at its gate. The first block was a probe stub in six web test files outside its touch list (D23). The second was English fill in the non-English seed files, which the ingest validator rejects (D24). A guard test that assumed no flow request also needed a count, because the probe itself requests the flow route (D25). The gate passed on `2aa65943`.
 - **Open for the user before release:** the new flow translations in `de`, `ru`, `tr`, `uk`, `pl` and `ro` were written by an agent. They are not accepted by an operator. `apps/discovery-ingest`'s committed manifest, `review.json`, still records every locale as accepted by a named reviewer on 2026-11-13. A committed manifest test pins those values, so the manifest was not changed. Someone who can review translations must accept the new text, and the manifest test then needs its pins updated.
 - C4 fallbacks: the API venv was rebuilt from the `apps/api/uv.lock` pins, installed from pypi.org. `UV_NO_SYNC=1` was set on every gate run. No lock file changed.
+- C5 was blocked three times at its gate. The first block was two web test files and a dead fixtures file that import types C5 deletes (D26). The second was the removal of 145 `discovery_admin` keys from the seed and fallback files (D27). The third was the German review list in `docs/operations/crawlers-operator-checklist.md`, which named 81 removed keys. Its structure test then needed a lower minimum and two prefixes dropped, because the removal emptied them (D28). A scratch check showed that the structure test still fails when a surviving listed key is missing. The gate passed on `beb5b61d`.
+- C5 also deleted two mixed web test files and the test-only `adminRoutesApi.ts`. None of their cases covered the flow page or the menu. The types of removed endpoints also went, which D28 confirms.
