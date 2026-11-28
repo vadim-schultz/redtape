@@ -14,6 +14,12 @@ touches:
   - apps/web/src/features/discovery-admin/services/discoveryAdminApi.ts
   - apps/web/src/i18n/fallback/
   - apps/api/scripts/seed_data/translations/
+  - apps/web/src/components/layout/AppMenu.test.tsx
+  - apps/web/src/components/layout/menu/DocumentsMenuRow.test.tsx
+  - apps/web/src/app/routes.discoveryAdmin.test.tsx
+  - apps/web/src/features/discovery-admin/routes.test.tsx
+  - apps/web/src/features/discovery-admin/components/DiscoveryAdminMenuLinks.test.tsx
+  - apps/web/src/features/discovery-admin/components/RequireDiscoveryAdmin.test.tsx
 execution: chapter-implementer
 isProject: false
 ---
@@ -86,7 +92,7 @@ After C4, the flow page shows every figure of the flow response. The figures are
    - **Green:** `FlowRecentFailures` renders the list. `FlowDetailPanel` renders the task counts and the list.
    - **Refactor candidates:** `FlowDetailPanel` stays a composition of its parts. `SpendSection` keeps its own shape.
 
-5. **Copy.** Each new text key goes into every `apps/web/src/i18n/fallback/*.json` file. English text fills the non-English files until a translation exists. The i18n parity test decides whether the files must match in key order and count.
+5. **Copy.** Each new text key goes into every `apps/web/src/i18n/fallback/*.json` file. Each new key gets a real translation in every committed locale file, not English text (D24). The committed-locale validator in `apps/discovery-ingest` rejects English in a non-English file. The i18n parity test decides whether the files must match in key order and count.
 
 ## Tests or document checks
 
