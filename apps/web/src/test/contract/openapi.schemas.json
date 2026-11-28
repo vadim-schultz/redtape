@@ -4011,6 +4011,50 @@
     "title": "FlowEdgeRead",
     "type": "object"
   },
+  "FlowFailureRead": {
+    "properties": {
+      "attempt_count": {
+        "type": "integer"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/DiscoveryTaskKind"
+      },
+      "result_note": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "source": {
+        "$ref": "#/components/schemas/DiscoverySource"
+      },
+      "target_url": {
+        "type": "string"
+      },
+      "updated_at": {
+        "format": "date-time",
+        "type": "string"
+      }
+    },
+    "required": [
+      "attempt_count",
+      "id",
+      "kind",
+      "source",
+      "target_url",
+      "updated_at"
+    ],
+    "title": "FlowFailureRead",
+    "type": "object"
+  },
   "FlowHeadroomRead": {
     "properties": {
       "resource": {
@@ -4144,6 +4188,9 @@
       "tasks": {
         "$ref": "#/components/schemas/TaskCountsRead"
       },
+      "translation": {
+        "$ref": "#/components/schemas/FlowTranslationRead"
+      },
       "unused_headroom": {
         "items": {
           "$ref": "#/components/schemas/FlowHeadroomRead"
@@ -4165,6 +4212,7 @@
       "stale_claims",
       "stale_runs",
       "tasks",
+      "translation",
       "unused_headroom"
     ],
     "title": "FlowResponse",
@@ -4194,6 +4242,12 @@
       "ready": {
         "type": "integer"
       },
+      "recent_failures": {
+        "items": {
+          "$ref": "#/components/schemas/FlowFailureRead"
+        },
+        "type": "array"
+      },
       "state": {
         "enum": [
           "dead",
@@ -4207,6 +4261,16 @@
           "idle"
         ],
         "type": "string"
+      },
+      "tasks": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TaskCountsRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -4214,9 +4278,33 @@
       "id",
       "label",
       "ready",
+      "recent_failures",
       "state"
     ],
     "title": "FlowStageRead",
+    "type": "object"
+  },
+  "FlowTranslationRead": {
+    "properties": {
+      "denominator": {
+        "type": "integer"
+      },
+      "locales": {
+        "items": {
+          "$ref": "#/components/schemas/TranslationLocaleCoverage"
+        },
+        "type": "array"
+      },
+      "snapshot_denominator": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "denominator",
+      "locales",
+      "snapshot_denominator"
+    ],
+    "title": "FlowTranslationRead",
     "type": "object"
   },
   "JurisdictionPathNode": {
