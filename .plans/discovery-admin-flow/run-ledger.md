@@ -12,7 +12,7 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 | C1 | done | a38bf4ae, merged dc6d57bc | `./ci.sh all` @ dc6d57bc, exit 0 | not run (policy) | none (integrated locally) |
 | C2 | done | 75b7cb4b, merged 346c93d1 | `./ci.sh all` @ 346c93d1, exit 0 | not run (policy) | none (integrated locally) |
 | C3 | done | be9a6185, merged e6f9fd64 | `./ci.sh all` @ e6f9fd64, exit 0 | not run (policy) | none (integrated locally) |
-| C4 | pending | - | not run | not run (policy) | none (integrated locally) |
+| C4 | done | 94c2240c, merged 2aa65943 | `./ci.sh all` @ 2aa65943, exit 0 | not run (policy) | none (integrated locally) |
 | C5 | pending | - | not run | not run (policy) | none (integrated locally) |
 | C6 | pending | - | not run | not run (policy) | none (integrated locally) |
 | C7 | pending | - | not run | not run (policy) | none (integrated locally) |
@@ -23,3 +23,6 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 - C3 blocked at its local gate on a stale OpenAPI snapshot and web type mirror, outside its touch list. The chief of staff recorded D20, which gives C3 those two files, and the chapter resumed with them. Recorded in commit 65cb365b.
 - C3 also changed `apps/web/src/test/contract/contract.test.ts` and `apps/web/src/features/discovery-admin/components/FlowView/flowFixture.ts`. Both changes are test data or test maps, and both sit outside the C3 touch list. C1 made the same change in 86d90fdf. C4 still owns the components in `FlowView/`.
 - The C3 gate ran with the lock-file fallback above. The implementer restored `apps/web/package-lock.json` from HEAD before the gate, so no lock file changed.
+- C4 was blocked twice at its gate. The first block was a probe stub in six web test files outside its touch list (D23). The second was English fill in the non-English seed files, which the ingest validator rejects (D24). A guard test that assumed no flow request also needed a count, because the probe itself requests the flow route (D25). The gate passed on `2aa65943`.
+- **Open for the user before release:** the new flow translations in `de`, `ru`, `tr`, `uk`, `pl` and `ro` were written by an agent. They are not accepted by an operator. `apps/discovery-ingest`'s committed manifest, `review.json`, still records every locale as accepted by a named reviewer on 2026-11-13. A committed manifest test pins those values, so the manifest was not changed. Someone who can review translations must accept the new text, and the manifest test then needs its pins updated.
+- C4 fallbacks: the API venv was rebuilt from the `apps/api/uv.lock` pins, installed from pypi.org. `UV_NO_SYNC=1` was set on every gate run. No lock file changed.
