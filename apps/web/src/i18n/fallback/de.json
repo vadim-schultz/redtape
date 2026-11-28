@@ -492,16 +492,16 @@
         }
       },
       "updated": "Aktualisiert {age}",
-      "translation_title": "Übersetzungsabdeckung",
-      "translation_empty": "Noch hat kein Kandidat eine deutsche Karte oder einen Snapshot.",
-      "snapshot_title": "Seiten-Snapshots nach Sprache",
-      "snapshot_denominator": "Seiten mit Snapshot: {count}",
-      "col_skipped": "Übersprungen",
-      "col_stage": "Stufe",
-      "task_counts": "Aufgaben der Stufe",
-      "tasks": "Aufgaben: {count}",
-      "recent_failures": "Letzte Fehlschläge",
-      "failure_attempts": "Versuche: {count}"
+      "translation_title": "Translation coverage",
+      "translation_empty": "No candidate has a German card or a snapshot yet.",
+      "snapshot_title": "Page snapshots by locale",
+      "snapshot_denominator": "Pages with a snapshot: {count}",
+      "col_skipped": "Skipped",
+      "col_stage": "Stage",
+      "task_counts": "Task counts",
+      "tasks": "Tasks: {count}",
+      "recent_failures": "Recent failures",
+      "failure_attempts": "Attempts: {count}"
     }
   },
   "suggest": {
