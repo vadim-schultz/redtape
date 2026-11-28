@@ -88,7 +88,8 @@ it("DiscoveryAdminRoutes · renders the coverage page at /admin/discovery/covera
   ).toBeInTheDocument();
 });
 
-it("DiscoveryAdminRoutes · renders the pipeline flow at /admin/discovery/flow", async () => {
+/** Stub the probe and the flow read with an empty pipeline, the response the flow page renders. */
+function stubFlowPage() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input?: unknown) => {
@@ -116,6 +117,10 @@ it("DiscoveryAdminRoutes · renders the pipeline flow at /admin/discovery/flow",
       return new Response("", { status: 503 });
     }),
   );
+}
+
+it("DiscoveryAdminRoutes · renders the pipeline flow at /admin/discovery/flow", async () => {
+  stubFlowPage();
 
   renderWithProviders(<Mounted />, {
     initialEntries: ["/admin/discovery/flow"],
@@ -126,6 +131,44 @@ it("DiscoveryAdminRoutes · renders the pipeline flow at /admin/discovery/flow",
     await screen.findByText("No pipeline stages yet."),
   ).toBeInTheDocument();
 });
+
+it("redirects_index_to_flow: /admin/discovery opens the flow page", async () => {
+  stubFlowPage();
+
+  renderWithProviders(<Mounted />, {
+    initialEntries: ["/admin/discovery"],
+    authGateway: createFakeAuthGateway({ session }),
+  });
+
+  expect(
+    await screen.findByText("No pipeline stages yet."),
+  ).toBeInTheDocument();
+});
+
+const REMOVED_ADMIN_PATHS = [
+  "catalogue",
+  "coverage",
+  "tasks",
+  "documents",
+  "documents/abc",
+  "pipeline/abc",
+];
+
+it.each(REMOVED_ADMIN_PATHS)(
+  "renders_not_found_for_removed_admin_routes: /admin/discovery/%s shows the not-found view",
+  async (path) => {
+    stubFlowPage();
+
+    renderWithProviders(<Mounted />, {
+      initialEntries: [`/admin/discovery/${path}`],
+      authGateway: createFakeAuthGateway({ session }),
+    });
+
+    expect(
+      await screen.findByRole("heading", { name: "Page not found" }),
+    ).toBeInTheDocument();
+  },
+);
 
 it("DiscoveryAdminRoutes · renders a fallback for an unknown discovery path", async () => {
   stubDiscoveryFetch();
