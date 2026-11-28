@@ -15,7 +15,7 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 | C4 | done | 94c2240c, merged 2aa65943 | `./ci.sh all` @ 2aa65943, exit 0 | not run (policy) | none (integrated locally) |
 | C5 | done | 811bfa74, merged beb5b61d | `./ci.sh all` @ beb5b61d, exit 0 | not run (policy) | none (integrated locally) |
 | C6 | done | 126351da, merged 0acb52af | `./ci.sh all` @ 0acb52af, exit 0 | not run (policy) | none (integrated locally) |
-| C7 | pending | - | not run | not run (policy) | none (integrated locally) |
+| C7 | done | f1ed17b2, merged 5c30546c | `./ci.sh all` @ 5c30546c, exit 0 | not run (policy) | none (integrated locally) |
 | Final gate | pending | - | `./ci.sh all` @ - | not verified | - |
 
 ## Notes
@@ -28,5 +28,6 @@ Fallback for the gate on this machine: `apps/discovery-ingest/uv.lock` points at
 - C4 fallbacks: the API venv was rebuilt from the `apps/api/uv.lock` pins, installed from pypi.org. `UV_NO_SYNC=1` was set on every gate run. No lock file changed.
 - C5 was blocked three times at its gate. The first block was two web test files and a dead fixtures file that import types C5 deletes (D26). The second was the removal of 145 `discovery_admin` keys from the seed and fallback files (D27). The third was the German review list in `docs/operations/crawlers-operator-checklist.md`, which named 81 removed keys. Its structure test then needed a lower minimum and two prefixes dropped, because the removal emptied them (D28). A scratch check showed that the structure test still fails when a surviving listed key is missing. The gate passed on `beb5b61d`.
 - C6 was blocked at its gate by two flow tests that compared the flow with removed routes. D30 replaced each comparison with literal values from the seed fixture, and D31 added the schema package to its list. Each literal test was shown to fail when the flow reported a wrong value. The removal deleted 13 admin routes and 11 modules. The gate passed on `0acb52af`.
+- C7 renamed `docs/operations/admin-tables.md` to `docs/operations/list-query-contract.md` (D32). It removed the sections about removed pages. The final-gate grep matched two negative-path test lists, so D33 and D34 exclude them. C7 also fixed one broken link in `.plans/README.md`, which D13 allows. After the merge, the final-gate grep prints no matches.
 - C6 made one empty commit, `126351da`, whose subject names a change that the earlier commits had already made. The history keeps it, since the commit was local and unpushed.
 - C5 also deleted two mixed web test files and the test-only `adminRoutesApi.ts`. None of their cases covered the flow page or the menu. The types of removed endpoints also went, which D28 confirms.
