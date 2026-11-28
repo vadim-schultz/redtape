@@ -18,7 +18,6 @@ from app.features.discovery.repository.candidate_sources import (
 )
 from app.features.discovery.repository.candidates import CandidateRepository
 from app.features.discovery.repository.catalogue import CatalogueRepository
-from app.features.discovery.repository.catalogue_filter import CatalogueFilter, CatalogueSortKey
 from app.features.discovery.repository.claims import ClaimRepository
 from app.features.discovery.repository.composite import DiscoveryRepository
 from app.features.discovery.repository.coverage import CoverageRepository, DiscoveryCoverageCounts
@@ -26,8 +25,7 @@ from app.features.discovery.repository.edges import EdgeRepository, EdgeRow
 from app.features.discovery.repository.entities import EntityRepository
 from app.features.discovery.repository.queue_metrics import QueueMetricsRepository, TaskStatusCounts, TaskSummary
 from app.features.discovery.repository.runs import RunReport, RunRepository
-from app.features.discovery.repository.task_listing import Page, TaskFilter, TaskListingRepository
-from app.features.discovery.repository.task_sort import TaskSortKey
+from app.features.discovery.repository.task_listing import Page, TaskListingRepository
 from app.features.discovery.repository.tasks import TaskRepository, TaskTarget
 
 __all__ = [
@@ -46,9 +44,7 @@ __all__ = [
     "CandidateSourceRow",
     "CandidateSourceRows",
     "CandidateSortKey",
-    "CatalogueFilter",
     "CatalogueRepository",
-    "CatalogueSortKey",
     "ClaimRepository",
     "CompletenessRepository",
     "CoverageRepository",
@@ -67,10 +63,8 @@ __all__ = [
     "QueueMetricsRepository",
     "RunReport",
     "RunRepository",
-    "TaskFilter",
     "TaskListingRepository",
     "TaskRepository",
-    "TaskSortKey",
     "TaskStatusCounts",
     "TaskSummary",
     "TaskTarget",

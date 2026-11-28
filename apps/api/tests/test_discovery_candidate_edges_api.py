@@ -16,9 +16,8 @@ from litestar.testing import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from discovery_support import _auth, _catalogue, client  # noqa: F401
 from test_db_headroom import LIMIT, SizeProbe, probe  # noqa: F401
-from test_discovery_admin_api import _catalogue, client  # noqa: F401
-from test_discovery_candidates_admin_api import CANDIDATES_URL, _auth
 from test_discovery_machine_api import _issue_key
 
 EDGES_URL = "/api/v1/discovery/machine/candidates/edges"
@@ -201,43 +200,3 @@ def test_the_edge_batch_requires_the_machine_key_and_is_refused_with_507_above_t
     assert anonymous.status_code == 401
     assert (refused.status_code, refused.json()["detail"]) == (507, "database_soft_limit")
     assert _edge_count(db_session) == 0
-
-
-def test_admin_edges_lists_parent_required_procedure_and_basis(
-    client: TestClient[Litestar],  # noqa: F811
-    db_session: Session,
-    procedure: CatalogueService,
-) -> None:
-    _post(client, _issue_key(db_session), _item(procedure, "Reisepass", "Meldebescheinigung", condition="bei Zuzug"))
-    parent = db_session.scalars(
-        select(DiscoveryDocumentCandidate).where(DiscoveryDocumentCandidate.key == "reisepass")
-    ).one()
-    required = db_session.scalars(
-        select(DiscoveryDocumentCandidate).where(DiscoveryDocumentCandidate.key == "meldebescheinigung")
-    ).one()
-
-    from_parent = client.get(f"{CANDIDATES_URL}/{parent.id}/edges", headers=_auth())
-    from_required = client.get(f"{CANDIDATES_URL}/{required.id}/edges", headers=_auth())
-
-    assert from_parent.status_code == 200
-    assert from_parent.json() == from_required.json()
-    (item,) = from_parent.json()["items"]
-    assert item["parent_candidate_id"] == str(parent.id)
-    assert item["parent_title_i18n"] == {"de": "Reisepass"}
-    assert item["required_candidate_id"] == str(required.id)
-    assert item["required_title_i18n"] == {"de": "Meldebescheinigung"}
-    assert (item["basis"], item["condition"]) == ("explicit", "bei Zuzug")
-    assert item["catalogue_service_id"] == str(procedure.id)
-    assert item["procedure_title_i18n"] == {"de": "Leistung"}
-
-
-def test_admin_edges_of_an_unknown_candidate_is_404_and_needs_an_admin(
-    client: TestClient[Litestar],  # noqa: F811
-    db_session: Session,
-    procedure: CatalogueService,
-) -> None:
-    unknown = f"{CANDIDATES_URL}/{uuid.uuid4()}/edges"
-    known = _candidate(db_session, procedure, "lichtbild")
-
-    assert client.get(unknown, headers=_auth()).status_code == 404
-    assert client.get(f"{CANDIDATES_URL}/{known.id}/edges").status_code == 401

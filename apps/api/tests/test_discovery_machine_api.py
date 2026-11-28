@@ -28,7 +28,7 @@ from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 from test_discovery_task_superseded import _artifact, _completed
 
 BATCH_URL = "/api/v1/discovery/machine/catalogue/batch"

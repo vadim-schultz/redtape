@@ -1,16 +1,14 @@
-"""Machine and admin views of the budget ledger."""
+"""Machine views of the budget ledger."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from app.config import settings
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService, BudgetStatus, Reservation
 from app.features.discovery.errors import DiscoveryNotFoundError
-from app.features.discovery.repository import DiscoveryRepository
-from app.schema.discovery.budgets import AdminBudgetListResponse, BudgetListResponse, BudgetRead, BudgetReserveResponse
+from app.schema.discovery.budgets import BudgetListResponse, BudgetRead, BudgetReserveResponse
 
 
 class UnknownBudgetResourceError(DiscoveryNotFoundError):
@@ -32,22 +30,13 @@ def parse_resource(name: str) -> BudgetResource:
 class BudgetApiService:
     """Translate budget routes into ledger calls stamped with the current UTC time."""
 
-    def __init__(self, repository: DiscoveryRepository, budgets: BudgetService) -> None:
-        """Bind the service to ``repository`` (stored bytes) and the ledger ``budgets``."""
-        self._repo = repository
+    def __init__(self, budgets: BudgetService) -> None:
+        """Bind the service to the ledger ``budgets``."""
         self._budgets = budgets
 
     def snapshot(self) -> BudgetListResponse:
         """Return every resource in its current period."""
         return BudgetListResponse(items=self._items())
-
-    def admin_snapshot(self) -> AdminBudgetListResponse:
-        """Return the snapshot with the live stored-bytes figure and its cap."""
-        return AdminBudgetListResponse(
-            items=self._items(),
-            stored_bytes=self._repo.total_artifact_bytes(),
-            stored_bytes_cap=settings.object_store_max_bytes,
-        )
 
     def reserve(self, resource: str, amount: Decimal) -> BudgetReserveResponse:
         """Try to reserve ``amount`` of ``resource``."""

@@ -1,4 +1,4 @@
-"""The relations one admin candidate query joins: mention statistics and, when needed, the completeness model."""
+"""The relations one candidate query joins: mention statistics and, when needed, the completeness model."""
 
 from __future__ import annotations
 

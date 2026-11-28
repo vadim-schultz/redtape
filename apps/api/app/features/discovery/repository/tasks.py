@@ -27,10 +27,6 @@ from app.models.discovery import (
 )
 from app.models.fair_selection_state import FairSelectionState
 
-# Admin/general task listing order (task_sort.py): priority, then created_at, then id. Unaffected by
-# page completeness — that heuristic is claim-order-only, see ``_claim_order`` below.
-QUEUE_ORDER = (DiscoveryTask.priority.asc(), DiscoveryTask.created_at.asc(), DiscoveryTask.id.asc())
-
 
 def get_phase_for_discovery_page(session: Session, catalogue_service_id: UUID) -> int:
     """Read phase for a discovery page; default to phase 1 if not found.

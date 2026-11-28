@@ -1,19 +1,7 @@
 """Discovery staging API schemas."""
 
-from app.schema.discovery.read import (
-    CatalogueListResponse,
-    CataloguePipelineResponse,
-    CatalogueServiceRead,
-    CatalogueSummaryChips,
-    DiscoveryTaskListResponse,
-    DiscoveryTaskRead,
-)
+from app.schema.discovery.read import CatalogueSummaryChips
 
 __all__ = [
-    "CatalogueListResponse",
-    "CataloguePipelineResponse",
-    "CatalogueServiceRead",
     "CatalogueSummaryChips",
-    "DiscoveryTaskListResponse",
-    "DiscoveryTaskRead",
 ]

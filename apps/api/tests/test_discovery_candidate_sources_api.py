@@ -16,8 +16,7 @@ from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
-from test_discovery_candidates_admin_api import _candidate, _mention
+from discovery_support import _candidate, _catalogue, _mention
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 
 SOURCES_URL = "/api/v1/discovery/machine/candidates/sources"

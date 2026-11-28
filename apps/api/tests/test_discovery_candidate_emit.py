@@ -32,13 +32,12 @@ from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from discovery_support import ADMIN_EMAIL, _catalogue, _token
+from discovery_support import client as client  # noqa: F401
 from suggestion_support import compose_suggestion_service
-from test_discovery_admin_api import ADMIN_EMAIL, _catalogue, _token
-from test_discovery_admin_api import client as client  # noqa: F401
 from test_discovery_machine_api import _issue_key
 
 EMIT_URL = "/api/v1/discovery/machine/candidates/emit"
-PREVIEW_URL = "/api/v1/discovery/admin/candidates/{id}/emit-preview"
 PROCEDURE_URL = "https://example.gov/service"
 NOW = datetime(2026, 10, 26, tzinfo=UTC)
 
@@ -211,83 +210,15 @@ def test_emit_rejects_an_empty_or_oversized_batch(client: TestClient[Litestar], 
     assert _emit(client, key, *[uuid.uuid4() for _ in range(51)]).status_code == 422
 
 
-def test_emit_preview_never_writes(client: TestClient[Litestar], db_session: Session) -> None:  # noqa: F811
-    candidate, catalogue = _staged(db_session, official_url="https://example.gov/ausweis")
-
-    response = client.get(PREVIEW_URL.format(id=candidate.id), headers=_bearer())
-
-    body = response.json()
-    assert response.status_code == 200
-    assert body["skip_reason"] is None
-    assert body["suggestion"]["kind"] == "new_document"
-    assert body["suggestion"]["jurisdiction_id"] == str(catalogue.jurisdiction_id)
-    assert body["suggestion"]["source_url"] == PROCEDURE_URL
-    assert body["suggestion"]["payload"]["official_url"] == "https://example.gov/ausweis"
-    assert _count(db_session, Suggestion) == 0
-    assert (candidate.status, candidate.suggestion_id) == (DiscoveryCandidateStatus.STAGED, None)
-
-
-def test_emit_preview_keeps_the_municipality_code_key_as_null_for_a_jurisdiction_candidate(
-    client: TestClient[Litestar], db_session: Session
-) -> None:  # noqa: F811
-    candidate, _catalogue = _staged(db_session, official_url="https://example.gov/ausweis")
-
-    response = client.get(PREVIEW_URL.format(id=candidate.id), headers=_bearer())
-
-    assert response.status_code == 200
-    assert "municipality_code" in response.json()["suggestion"]
-    assert response.json()["suggestion"]["municipality_code"] is None
-
-
-def test_emit_preview_reports_why_a_candidate_would_be_skipped(
-    client: TestClient[Litestar],
-    db_session: Session,  # noqa: F811
-) -> None:
-    candidate, catalogue = _staged(db_session)
-    db_session.add(Document(jurisdiction_id=catalogue.jurisdiction_id, slug="personalausweis", title_i18n={"de": "x"}))
-    db_session.flush()
-
-    body = client.get(PREVIEW_URL.format(id=candidate.id), headers=_bearer()).json()
-
-    assert (body["skip_reason"], body["suggestion"]) == ("duplicate", None)
-    assert [c["type"] for c in body["conflicts"]] == ["document"]
-    assert _count(db_session, Suggestion) == 0
-
-
-def test_emit_preview_of_an_emitted_candidate_reports_already_emitted(
+def test_emit_requires_the_machine_key(
     client: TestClient[Litestar],
     db_session: Session,  # noqa: F811
 ) -> None:
     candidate, _ = _staged(db_session)
-    key = _issue_key(db_session)
-    _emit(client, key, candidate.id)
-
-    response = client.get(PREVIEW_URL.format(id=candidate.id), headers=_bearer())
-
-    body = response.json()
-    assert response.status_code == 200
-    assert body["skip_reason"] == "already_emitted"
-    assert body["suggestion"] is None
-
-
-def test_emit_preview_of_an_unknown_candidate_is_404(client: TestClient[Litestar]) -> None:  # noqa: F811
-    response = client.get(PREVIEW_URL.format(id=uuid.uuid4()), headers=_bearer())
-
-    assert response.status_code == 404
-
-
-def test_emit_requires_the_machine_key_and_preview_requires_an_admin(
-    client: TestClient[Litestar],
-    db_session: Session,  # noqa: F811
-) -> None:
-    candidate, _ = _staged(db_session)
-    preview = PREVIEW_URL.format(id=candidate.id)
     body = {"candidate_ids": [str(candidate.id)]}
 
     assert client.post(EMIT_URL, json=body).status_code == 401
     assert client.post(EMIT_URL, json=body, headers=_bearer()).status_code == 403
-    assert client.get(preview).status_code == 401
-    assert client.get(preview, headers=_bearer("stranger@example.com")).status_code == 403
     assert _count(db_session, Suggestion) == 0
 
 

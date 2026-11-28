@@ -1,4 +1,4 @@
-"""Candidate listings for the admin API."""
+"""Candidate listings for the machine candidate list."""
 
 from __future__ import annotations
 

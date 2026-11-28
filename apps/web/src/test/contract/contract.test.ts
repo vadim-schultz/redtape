@@ -312,8 +312,6 @@ it.each([
   ["PreviewedDocumentPayload"],
   ["PreviewedSuggestion"],
   ["CandidateMentionItem"],
-  ["CandidateMentionRead"],
-  ["CandidateDetailResponse"],
   ["CandidateListItemRead"],
 ])("contract · %s advertises no legacy axis field", (apiName) => {
   const advertised = new Set(propertyNames(API_SCHEMAS, apiName));

@@ -1,4 +1,4 @@
-"""HTTP behaviour of the flow's translation section: the same per-locale coverage the translation admin route serves."""
+"""HTTP behaviour of the flow's translation section: the per-locale counts of a seeded fixture."""
 
 from __future__ import annotations
 
@@ -21,11 +21,12 @@ from translation_support import (
 )
 
 FLOW_URL = "/api/v1/discovery/admin/flow"
-COVERAGE_URL = "/api/v1/admin/translations/coverage"
 EMPTY_SNAPSHOT = {"translated": 0, "skipped": 0, "stale": 0, "pending": 0, "failed": 0}
 
 
-def test_flow_reports_translation_coverage_per_locale(client: TestClient[Litestar], db_session: Session) -> None:
+def test_flow_reports_the_seeded_translation_counts_per_locale(
+    client: TestClient[Litestar], db_session: Session
+) -> None:
     done = unit_candidate(db_session, "Gut")
     replaced = unit_candidate(db_session, "Alt")
     waiting = unit_candidate(db_session, "Neu")
@@ -41,12 +42,33 @@ def test_flow_reports_translation_coverage_per_locale(client: TestClient[Litesta
 
     headers = _admin_headers()
     flow = client.get(FLOW_URL, headers=headers).json()
-    coverage = client.get(COVERAGE_URL, headers=headers).json()
 
-    assert coverage["denominator"] == 5
-    assert flow["translation"]["locales"] == coverage["locales"]
-    assert flow["translation"]["denominator"] == coverage["denominator"]
-    assert flow["translation"]["snapshot_denominator"] == coverage["snapshot_denominator"]
+    translation = flow["translation"]
+    assert translation["denominator"] == 5
+    assert translation["snapshot_denominator"] == 0
+    assert translation["locales"] == [
+        {
+            "locale": "en",
+            "translated": 2,
+            "stale": 1,
+            "pending": 2,
+            "claimed": 1,
+            "failed": 1,
+            "snapshot": EMPTY_SNAPSHOT,
+        },
+        *[
+            {
+                "locale": locale,
+                "translated": 0,
+                "stale": 0,
+                "pending": 0,
+                "claimed": 0,
+                "failed": 0,
+                "snapshot": EMPTY_SNAPSHOT,
+            }
+            for locale in ("tr", "ru", "uk", "pl", "ro")
+        ],
+    ]
 
 
 def test_flow_translation_section_is_empty_without_german_cards(client: TestClient[Litestar]) -> None:

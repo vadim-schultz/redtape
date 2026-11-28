@@ -16,7 +16,7 @@ from app.models.search import CandidateEmbedding, EmbeddingTask
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 
 
 def make_candidate(session: Session, title: str = "Kindergeldantrag") -> DiscoveryDocumentCandidate:

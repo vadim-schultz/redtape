@@ -1,4 +1,4 @@
-"""Response models of the translation admin coverage route."""
+"""Per-locale coverage models of the discovery flow's translation section."""
 
 from __future__ import annotations
 

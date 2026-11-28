@@ -7,11 +7,9 @@ from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _admin_headers
 from test_discovery_machine_api import _issue_key
 
 MACHINE = "/api/v1/discovery/machine/budgets"
-ADMIN = "/api/v1/discovery/admin/budgets"
 RESOURCES = {"r2_class_a", "r2_class_b", "browser_seconds", "neurons", "actions_minutes", "azure_translator_chars"}
 
 
@@ -102,21 +100,3 @@ def test_adjust_rejects_a_non_finite_delta_with_422(client: TestClient[Litestar]
     headers = {"X-API-Key": _issue_key(db_session)}
 
     assert client.post(f"{MACHINE}/neurons/adjust", json={"delta": "NaN"}, headers=headers).status_code == 422
-
-
-def test_admin_budgets_include_the_stored_bytes_and_the_byte_cap(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    response = client.get(ADMIN, headers=_admin_headers())
-
-    body = response.json()
-    assert response.status_code == 200
-    assert {item["resource"] for item in body["items"]} == RESOURCES
-    assert (body["stored_bytes"], body["stored_bytes_cap"]) == (0, 9_500_000_000)
-
-
-def test_admin_budgets_require_an_admin(client: TestClient[Litestar], db_session: Session) -> None:
-    key = _issue_key(db_session)
-
-    assert client.get(ADMIN).status_code == 401
-    assert client.get(ADMIN, headers={"X-API-Key": key}).status_code == 401

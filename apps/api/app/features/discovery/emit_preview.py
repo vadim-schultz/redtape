@@ -3,22 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TypedDict
 from uuid import UUID
 
 from app.features.discovery.url_normalize import normalize_canonical_url
 from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
 from app.models.suggestion import SuggestionKind
 from app.schema.discovery.emit import SkipReason
-
-
-class EmitPreviewItem(TypedDict):
-    """One row in the admin emit preview response."""
-
-    claim_id: str
-    kind: str
-    payload: dict[str, object] | None
-    skip_reason: SkipReason | None
 
 
 def _metadata_skip(payload: dict[str, object]) -> SkipReason | None:
@@ -64,24 +54,3 @@ def claim_to_suggestion_payload(
     if skip_reason is not None:
         return None, skip_reason
     return _suggestion_body(claim, entity, jurisdiction_id), None
-
-
-def _preview_item(claim: DiscoveryClaim, payload: dict[str, object] | None, skip: SkipReason | None) -> EmitPreviewItem:
-    return {"claim_id": str(claim.id), "kind": claim.kind.value, "payload": payload, "skip_reason": skip}
-
-
-def _preview_one(claim: DiscoveryClaim, entity: DiscoveryEntity | None, jurisdiction_id: UUID) -> EmitPreviewItem:
-    if entity is None:
-        return _preview_item(claim, None, SkipReason.MISSING_ENTITY)
-    payload, skip_reason = claim_to_suggestion_payload(claim=claim, entity=entity, jurisdiction_id=jurisdiction_id)
-    return _preview_item(claim, payload, skip_reason)
-
-
-def build_emit_preview_items(
-    *,
-    claims: list[DiscoveryClaim],
-    entities_by_id: dict[UUID, DiscoveryEntity],
-    jurisdiction_id: UUID,
-) -> list[EmitPreviewItem]:
-    """Build preview rows for all claims under a catalogue service."""
-    return [_preview_one(c, entities_by_id.get(c.discovery_entity_id), jurisdiction_id) for c in claims]

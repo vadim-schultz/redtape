@@ -42,7 +42,6 @@ from sqlalchemy.orm import Session
 from auth_support import use_jwt_verifier
 
 FLOW_URL = "/api/v1/discovery/admin/flow"
-COVERAGE_URL = "/api/v1/discovery/admin/coverage"
 ISSUER = "https://example.supabase.co/auth/v1"
 AUDIENCE = "authenticated"
 ADMIN_EMAIL = "discovery-admin@example.com"
@@ -249,24 +248,28 @@ def test_flow_on_empty_database_reports_zero_totals(client: TestClient[Litestar]
     assert body["last_successful_run"] is None
 
 
-def test_flow_reports_coverage_counters_equal_to_coverage_route(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
+def test_flow_reports_the_seeded_coverage_counters(client: TestClient[Litestar], db_session: Session) -> None:
     _seed_coverage_fixture(db_session)
+    succeeded = db_session.scalar(select(DiscoveryRun).where(DiscoveryRun.status == "succeeded"))
 
     flow = _get(client, FLOW_URL)
-    coverage = _get(client, COVERAGE_URL)
 
-    assert coverage["stale_claims"] == 1
-    assert flow["sources"] == coverage["by_source"]
-    assert flow["tasks"] == coverage["task_counts"]
-    assert flow["llm_outcomes"] == coverage["llm_outcomes"]
-    assert flow["artifacts"] == coverage["artifacts"]
-    assert flow["fetch_attempts_total"] == coverage["fetch_attempts_total"] == 2
-    assert flow["stale_claims"] == coverage["stale_claims"]
-    assert flow["stale_runs"] == coverage["stale_runs"] == 1
-    assert flow["failures_by_source"] == coverage["failures_by_source"]
-    assert flow["last_successful_run"] == coverage["last_successful_run"]
+    assert flow["sources"] == {"govdata": 1, "pvog": 1}
+    assert flow["tasks"] == {"total": 5, "pending": 0, "claimed": 1, "completed": 3, "failed": 1}
+    assert flow["llm_outcomes"] == {"extracted": 1, "no_documents": 0, "login_wall": 1, "no_content": 0}
+    assert flow["artifacts"] == {
+        "by_kind": {"html_snapshot": {"count": 1, "bytes": 120}, "screenshot": {"count": 0, "bytes": 0}},
+        "total_bytes": 120,
+        "bytes_cap": 9_500_000_000,
+    }
+    assert flow["fetch_attempts_total"] == 2
+    assert flow["stale_claims"] == 1
+    assert flow["stale_runs"] == 1
+    assert flow["failures_by_source"] == {"pvog": 1}
+    assert succeeded is not None
+    assert flow["last_successful_run"]["id"] == str(succeeded.id)
+    assert flow["last_successful_run"]["status"] == "succeeded"
+    assert flow["last_successful_run"]["claimed_count"] == 7
 
 
 def test_flow_summary_writes_nothing(client: TestClient[Litestar], db_session: Session) -> None:

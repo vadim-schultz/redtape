@@ -85,25 +85,6 @@ class ActivityRepository(SessionRepository):
         )
         return self._session.scalar(stmt)
 
-    def list_catalogue_events(self, catalogue_id: UUID) -> list[DiscoveryEvent]:
-        """Return the events of one catalogue row, oldest first."""
-        stmt = (
-            select(DiscoveryEvent)
-            .where(DiscoveryEvent.catalogue_service_id == catalogue_id)
-            .order_by(DiscoveryEvent.created_at.asc(), DiscoveryEvent.id.asc())
-        )
-        return list(self._session.scalars(stmt).all())
-
-    def list_catalogue_fetch_logs(self, catalogue_id: UUID) -> list[DiscoveryFetchLog]:
-        """Return the fetch logs of one catalogue row, oldest first."""
-        stmt = (
-            select(DiscoveryFetchLog)
-            .join(DiscoveryTask, DiscoveryFetchLog.discovery_task_id == DiscoveryTask.id)
-            .where(DiscoveryTask.catalogue_service_id == catalogue_id)
-            .order_by(DiscoveryFetchLog.fetched_at.asc(), DiscoveryFetchLog.id.asc())
-        )
-        return list(self._session.scalars(stmt).all())
-
     def catalogue_has_fetch_log(self, catalogue_id: UUID) -> bool:
         """Return whether any task of one catalogue row has a fetch log."""
         stmt = select(

@@ -1,4 +1,4 @@
-"""HTTP handlers for the budget ledger: machine reservations and the admin snapshot."""
+"""HTTP handlers for the budget ledger: machine reads, reservations and corrections."""
 
 from __future__ import annotations
 
@@ -6,9 +6,8 @@ from litestar import Controller, Response, get, post
 from litestar.status_codes import HTTP_200_OK, HTTP_409_CONFLICT
 
 from app.features.discovery.budget_access import BudgetApiService
-from app.features.discovery.guards import DISCOVERY_ADMIN_GUARDS, require_discovery_machine
+from app.features.discovery.guards import require_discovery_machine
 from app.schema.discovery.budgets import (
-    AdminBudgetListResponse,
     BudgetAdjustRequest,
     BudgetListResponse,
     BudgetRead,
@@ -47,15 +46,3 @@ class DiscoveryBudgetMachineController(Controller):
     def exhaust_budget(self, discovery_budget_api_service: BudgetApiService, resource: str) -> BudgetRead:
         """Mark a resource exhausted for the current period."""
         return discovery_budget_api_service.exhaust(resource)
-
-
-class DiscoveryBudgetAdminController(Controller):
-    """Allowlisted operators see the same snapshot plus stored bytes."""
-
-    path = "/budgets"
-    guards = DISCOVERY_ADMIN_GUARDS
-
-    @get("/", sync_to_thread=True)
-    def admin_budgets(self, discovery_budget_api_service: BudgetApiService) -> AdminBudgetListResponse:
-        """Return the budget snapshot with the live stored-bytes figure and its cap."""
-        return discovery_budget_api_service.admin_snapshot()
