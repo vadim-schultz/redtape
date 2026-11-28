@@ -244,10 +244,7 @@ edges are never emitted.
 **OP16: Native review of the German strings.** A language model wrote the German copy of the E8 screens. Keys to review
 (`apps/api/scripts/seed_data/translations/de.json`, with an identical fallback in the web app):
 
-- `discovery_admin.documents.role_issued`, `discovery_admin.tasks.note_no_content`, `discovery_admin.tasks.note_no_documents`
-- `discovery_admin.document.col_condition`, `discovery_admin.document.optional`
-- `discovery_admin.document.tags.title`, `.categories`, `.support`, `.empty`, `.accepted`
-- `discovery_admin.document.edges.title`, `.requires`, `.required_by`, `.empty`, `.basis_explicit`, `.basis_derived_single_issued`, `.procedure`
+- `discovery_admin.tasks.note_no_content`, `discovery_admin.tasks.note_no_documents`
 - `discovery_admin.coverage.llm.title`, `.extracted`, `.no_documents`, `.login_wall`, `.no_content`
 
 ## Rotation and rollback
