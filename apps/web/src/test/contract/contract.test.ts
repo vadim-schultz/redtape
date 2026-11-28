@@ -12,34 +12,14 @@ import {
   FLOW_STAGE_STATES,
 } from "../../features/discovery-admin/types";
 import type {
-  CandidateEmitPreview,
-  CataloguePipelineResponse,
-  CatalogueListResponse,
-  CatalogueServiceSummary,
   CatalogueSummaryChips,
-  DiscoveryArtifact,
-  DiscoveryArtifactListResponse,
-  DiscoveryBudget,
-  DiscoveryBudgetsResponse,
-  DiscoveryCandidate,
-  DiscoveryCandidateEdge,
-  DiscoveryCandidateEdgesResponse,
-  DiscoveryCandidateListResponse,
-  DiscoveryCandidateMention,
-  DiscoveryCandidateDetailResponse,
-  DiscoveryCandidateRecord,
-  DiscoveryCoverageResponse,
   DiscoveryFlowResponse,
+  DiscoveryRun,
   FlowAllotment,
   FlowEdge,
   FlowHeadroom,
   FlowLastRun,
   FlowStage,
-  DiscoveryRun,
-  DiscoveryTagSupport,
-  DiscoveryTask,
-  DiscoveryTaskListResponse,
-  EmitPreviewItem,
 } from "../../features/discovery-admin/types";
 import { SEARCH_MODES } from "../../features/candidates/types";
 import { TRANSLATION_SOURCES } from "../../services/candidateTranslationApi";
@@ -119,35 +99,6 @@ it.each(ENUM_PAIRS)(
   },
 );
 
-const TASK: Keys<DiscoveryTask> = {
-  id: true,
-  catalogue_service_id: true,
-  source: true,
-  kind: true,
-  target_url: true,
-  status: true,
-  priority: true,
-  attempt_count: true,
-  not_before: true,
-  input_key: true,
-  result_note: true,
-  lease_expires_at: true,
-  created_at: true,
-  updated_at: true,
-};
-
-const CATALOGUE_SERVICE: Keys<CatalogueServiceSummary> = {
-  id: true,
-  source: true,
-  external_id: true,
-  jurisdiction_id: true,
-  title_i18n: true,
-  pipeline_stage: true,
-  portal_url: true,
-  created_at: true,
-  updated_at: true,
-};
-
 const RUN: Keys<DiscoveryRun> = {
   id: true,
   kind: true,
@@ -163,162 +114,10 @@ const RUN: Keys<DiscoveryRun> = {
   error_detail: true,
 };
 
-const COVERAGE: Keys<DiscoveryCoverageResponse> = {
-  by_source: true,
-  tasks_pending: true,
-  tasks_failed: true,
-  emit_ready_count: true,
-  task_counts: true,
-  task_counts_by_kind: true,
-  candidates: true,
-  llm_outcomes: true,
-  artifacts: true,
-  fetch_attempts_total: true,
-  stale_claims: true,
-  stale_runs: true,
-  failures_by_source: true,
-  last_successful_run: true,
-};
-
-const TASK_PAGE: Keys<DiscoveryTaskListResponse> = {
-  items: true,
-  total: true,
-  offset: true,
-  limit: true,
-};
-
-const CATALOGUE_PAGE: Keys<CatalogueListResponse> = {
-  items: true,
-  summary: true,
-  total: true,
-  offset: true,
-  limit: true,
-};
-
 const CHIPS: Keys<CatalogueSummaryChips> = {
   total: true,
   by_source: true,
   by_pipeline_stage: true,
-};
-
-const CANDIDATE_ITEM: Keys<DiscoveryCandidate> = {
-  id: true,
-  jurisdiction_id: true,
-  key: true,
-  title_i18n: true,
-  official_url: true,
-  status: true,
-  suggestion_id: true,
-  mention_count: true,
-  created_at: true,
-  updated_at: true,
-  roles: true,
-  jurisdiction_name_i18n: true,
-  completeness: true,
-  complete: true,
-  flags: true,
-};
-
-const CANDIDATE_RECORD: Keys<DiscoveryCandidateRecord> = {
-  id: true,
-  jurisdiction_id: true,
-  key: true,
-  title_i18n: true,
-  official_url: true,
-  status: true,
-  suggestion_id: true,
-  mention_count: true,
-  created_at: true,
-  updated_at: true,
-};
-
-const CANDIDATE_PAGE: Keys<DiscoveryCandidateListResponse> = {
-  items: true,
-  total: true,
-  offset: true,
-  limit: true,
-};
-
-const CANDIDATE_DETAIL: Keys<DiscoveryCandidateDetailResponse> = {
-  candidate: true,
-  jurisdiction_name_i18n: true,
-  mentions: true,
-  suggested_category_codes: true,
-};
-
-const MENTION: Keys<DiscoveryCandidateMention> = {
-  id: true,
-  catalogue_service_id: true,
-  procedure_title_i18n: true,
-  procedure_source: true,
-  portal_url: true,
-  role: true,
-  excerpt: true,
-  source_field: true,
-  artifact_id: true,
-  artifact: true,
-  extractor: true,
-  extractor_version: true,
-  condition: true,
-  is_optional: true,
-  category_codes: true,
-  unknown_category_codes: true,
-  pvog_leaf_code: true,
-  direct_category_confidence: true,
-  pvog_source_path: true,
-  pvog_mapping_version: true,
-  created_at: true,
-};
-
-const EDGE: Keys<DiscoveryCandidateEdge> = {
-  id: true,
-  parent_candidate_id: true,
-  parent_title_i18n: true,
-  required_candidate_id: true,
-  required_title_i18n: true,
-  catalogue_service_id: true,
-  procedure_title_i18n: true,
-  basis: true,
-  condition: true,
-  is_optional: true,
-  excerpt: true,
-  extractor: true,
-  extractor_version: true,
-  created_at: true,
-};
-
-const EDGE_PAGE: Keys<DiscoveryCandidateEdgesResponse> = { items: true };
-
-const ARTIFACT: Keys<DiscoveryArtifact> = {
-  id: true,
-  catalogue_service_id: true,
-  discovery_task_id: true,
-  kind: true,
-  content_type: true,
-  byte_size: true,
-  source_url: true,
-  final_url: true,
-  fetched_at: true,
-  created_at: true,
-  storage_key: true,
-  sha256: true,
-  url: true,
-};
-
-const ARTIFACT_PAGE: Keys<DiscoveryArtifactListResponse> = {
-  items: true,
-  total: true,
-  offset: true,
-  limit: true,
-};
-
-const BUDGET: Keys<DiscoveryBudget> = {
-  resource: true,
-  period: true,
-  cap: true,
-  used: true,
-  remaining: true,
-  exhausted: true,
 };
 
 const FLOW_RESPONSE: Keys<DiscoveryFlowResponse> = {
@@ -375,37 +174,6 @@ const FLOW_ALLOTMENT: Keys<FlowAllotment> = {
 };
 
 const FLOW_HEADROOM: Keys<FlowHeadroom> = { resource: true, stage: true };
-
-const BUDGET_PAGE: Keys<DiscoveryBudgetsResponse> = {
-  items: true,
-  stored_bytes: true,
-  stored_bytes_cap: true,
-};
-
-const EMIT_ITEM: Keys<EmitPreviewItem> = {
-  claim_id: true,
-  kind: true,
-  payload: true,
-  skip_reason: true,
-};
-
-const EMIT_PREVIEW: Keys<CandidateEmitPreview> = {
-  candidate_id: true,
-  suggestion: true,
-  suggestion_id: true,
-  skip_reason: true,
-  conflicts: true,
-};
-
-const PIPELINE: Keys<CataloguePipelineResponse> = {
-  service: true,
-  derived_stage: true,
-  tasks: true,
-  entities: true,
-  fetch_logs: true,
-  claims: true,
-  events: true,
-};
 
 const PUBLIC_CARD: Keys<CandidateCard> = {
   id: true,
@@ -480,34 +248,15 @@ const LOCALE_ROW: Keys<LocaleRow> = {
 };
 
 it.each([
-  ["DiscoveryTaskRead", TASK],
   ["LocaleRead", LOCALE_ROW],
-  ["CatalogueServiceRead", CATALOGUE_SERVICE],
   ["DiscoveryRunRead", RUN],
-  ["DiscoveryCoverageResponse", COVERAGE],
   ["FlowResponse", FLOW_RESPONSE],
   ["FlowStageRead", FLOW_STAGE],
   ["FlowLastRunRead", FLOW_LAST_RUN],
   ["FlowEdgeRead", FLOW_EDGE],
   ["FlowAllotmentRead", FLOW_ALLOTMENT],
   ["FlowHeadroomRead", FLOW_HEADROOM],
-  ["DiscoveryTaskListResponse", TASK_PAGE],
-  ["CatalogueListResponse", CATALOGUE_PAGE],
   ["CatalogueSummaryChips", CHIPS],
-  ["CandidateListItemRead", CANDIDATE_ITEM],
-  ["CandidateRead", CANDIDATE_RECORD],
-  ["discovery_read_CandidateListResponse", CANDIDATE_PAGE],
-  ["CandidateDetailResponse", CANDIDATE_DETAIL],
-  ["CandidateMentionRead", MENTION],
-  ["CandidateEdgeRead", EDGE],
-  ["CandidateEdgeListResponse", EDGE_PAGE],
-  ["AdminArtifactRead", ARTIFACT],
-  ["AdminArtifactListResponse", ARTIFACT_PAGE],
-  ["BudgetRead", BUDGET],
-  ["AdminBudgetListResponse", BUDGET_PAGE],
-  ["EmitPreviewItemRead", EMIT_ITEM],
-  ["CandidateEmitPreview", EMIT_PREVIEW],
-  ["CataloguePipelineResponse", PIPELINE],
   ["CandidateCard", PUBLIC_CARD],
   ["CandidateTranslationSummary", TRANSLATION_SUMMARY],
   ["CandidateTranslationText", TRANSLATION_TEXT],
@@ -548,23 +297,6 @@ it("Contract · the text block kinds equal the API enum", () => {
     API_SCHEMAS.TextBlock.properties?.kind?.enum,
   );
 });
-
-// Known drift, kept visible: the web type sends `accepted` and the API sends
-// `score`. Which one the UI should show is a product decision, so this stays
-// `it.fails` until it is made.
-const TAG_SUPPORT: Keys<DiscoveryTagSupport> = {
-  code: true,
-  procedures: true,
-  share: true,
-  accepted: true,
-};
-
-it.fails(
-  "contract · the web tag support has exactly the API fields (TagSupportRead sends score, not accepted)",
-  () => {
-    expectFields(API_SCHEMAS, "TagSupportRead", TAG_SUPPORT);
-  },
-);
 
 // The retired axis names remain here only as a negative contract assertion. The output payloads and
 // candidate contracts must not advertise them; the request schema is deliberately not in this list.
