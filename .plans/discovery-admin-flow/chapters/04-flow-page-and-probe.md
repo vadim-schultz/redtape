@@ -13,6 +13,7 @@ touches:
   - apps/web/src/features/discovery-admin/hooks/useDiscoveryAdminProbe.test.tsx
   - apps/web/src/features/discovery-admin/services/discoveryAdminApi.ts
   - apps/web/src/i18n/fallback/
+  - apps/api/scripts/seed_data/translations/
 execution: chapter-implementer
 isProject: false
 ---
@@ -45,6 +46,7 @@ After C4, the flow page shows every figure of the flow response. The figures are
 
 - `apps/web/src/features/discovery-admin/components/FlowView/FlowView.tsx`: composes the new sections.
 - `apps/web/src/features/discovery-admin/components/FlowView/FlowDetailPanel.tsx`: renders the stage's task counts and `FlowRecentFailures`.
+- `apps/api/scripts/seed_data/translations/{locale}.json`: the ten `discovery_admin.flow` keys, byte-identical with the web fallback bundle of the same locale (D21). Nothing else in the seed changes.
 - `apps/web/src/features/discovery-admin/components/FlowView/FlowStageCard.tsx`: shows the stage's task count, only when the stage has one.
 - `apps/web/src/features/discovery-admin/types/flow.ts`: mirrors the contract of C1 and C3.
 - `apps/web/src/features/discovery-admin/services/discoveryAdminApi.ts`: the probe calls `FLOW_PATH`. The function name `probeDiscoveryAdminAccess` stays.
