@@ -25,7 +25,7 @@ from app.models.discovery import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _jurisdiction
+from discovery_support import _jurisdiction
 
 
 class Row(NamedTuple):

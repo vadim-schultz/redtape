@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.models.discovery import DiscoveryEdgeBasis
 from app.schema.discovery.candidates import MAX_CONDITION_LENGTH, MAX_MENTION_ITEMS
@@ -50,28 +49,3 @@ class CandidateEdgesResponse(BaseModel):
     skipped: list[EdgeSkip]
 
 
-class CandidateEdgeRead(BaseModel):
-    """A staged edge with both candidate titles and the procedure that states it."""
-
-    model_config = ConfigDict(from_attributes=False)
-
-    id: UUID
-    parent_candidate_id: UUID
-    parent_title_i18n: dict[str, str]
-    required_candidate_id: UUID
-    required_title_i18n: dict[str, str]
-    catalogue_service_id: UUID
-    procedure_title_i18n: dict[str, str]
-    basis: DiscoveryEdgeBasis
-    condition: str | None
-    is_optional: bool | None
-    excerpt: str
-    extractor: str
-    extractor_version: str
-    created_at: datetime
-
-
-class CandidateEdgeListResponse(BaseModel):
-    """Every edge that has the candidate as parent or as required end."""
-
-    items: list[CandidateEdgeRead]

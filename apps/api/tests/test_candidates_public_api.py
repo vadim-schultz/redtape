@@ -413,7 +413,7 @@ def _guards_by_path(prefix: str) -> dict[str, list[object]]:
 
 def test_public_routes_have_no_auth_guards() -> None:
     public = _guards_by_path(URL)
-    admin = _guards_by_path("/api/v1/discovery/admin/candidates")
+    admin = _guards_by_path("/api/v1/discovery/admin")
 
     assert len(public) >= 2
     assert all(not guards for guards in public.values())

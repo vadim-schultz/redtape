@@ -5,9 +5,6 @@ from __future__ import annotations
 from app.main import create_app
 
 EXPECTED_QUERY_PARAMETERS = {
-    "/api/v1/discovery/admin/candidates": ["limit", "min_mentions", "offset", "role", "sort", "source", "status"],
-    "/api/v1/discovery/admin/tasks": ["kind", "limit", "offset", "source", "status"],
-    "/api/v1/discovery/admin/catalogue": ["limit", "offset", "source"],
     "/api/v1/discovery/machine/candidates": ["limit", "min_mentions", "offset", "status"],
     "/api/v1/discovery/machine/candidates/sources": [
         "candidate_id",

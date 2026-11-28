@@ -31,9 +31,9 @@ from scripts.backfill_snapshot_translations import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from embedding_support import NOW
 from snapshot_machine_support import SHA_A, SHA_OLD, add_snapshot, stored_row
-from test_discovery_admin_api import _catalogue
 
 
 class OpenHeadroom:

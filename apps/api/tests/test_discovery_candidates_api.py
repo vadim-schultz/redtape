@@ -18,7 +18,7 @@ from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 
 MENTIONS_URL = "/api/v1/discovery/machine/candidates/mentions"

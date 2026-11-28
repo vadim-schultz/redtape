@@ -21,8 +21,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from search_support import make_candidate
-from test_discovery_admin_api import _catalogue
 
 
 class TestFairSelectionStateTableSchema:

@@ -19,8 +19,7 @@ from litestar.testing import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _admin_headers, _catalogue, _kind_task
-from test_discovery_candidates_admin_api import _artifact, _auth, _candidate, _mention
+from discovery_support import _catalogue, _kind_task
 from test_discovery_machine_api import _issue_key
 
 MACHINE = "/api/v1/discovery/machine"
@@ -339,10 +338,6 @@ def _stored(
     return response.json()
 
 
-def _admin_list_url(catalogue_id: uuid.UUID) -> str:
-    return f"/api/v1/discovery/admin/catalogue/{catalogue_id}/artifacts"
-
-
 def test_content_route_returns_the_exact_bytes_and_content_type(
     client: TestClient[Litestar], db_session: Session
 ) -> None:
@@ -383,43 +378,6 @@ def test_content_route_is_404_when_the_object_is_missing_from_the_store(
     assert response.json()["detail"] == "Discovery artifact not found"
 
 
-def test_admin_list_returns_presigned_urls_and_html_urls_carry_an_attachment_disposition(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    html = _stored(client, key, task)
-    shot = _stored(client, key, task, content=PNG, kind="screenshot", content_type="image/png")
-
-    response = client.get(_admin_list_url(task.catalogue_service_id), headers=_admin_headers())
-
-    assert response.status_code == 200
-    urls = {item["id"]: item["url"] for item in response.json()["items"]}
-    assert urls[html["id"]].startswith("memory://") and "expires_in=300" in urls[html["id"]]
-    assert "attachment" in urls[html["id"]]
-    assert "attachment" not in urls[shot["id"]]
-
-
-def test_admin_list_returns_metadata_with_a_null_url_when_storage_is_unset(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    artifact = _stored(client, key, task)
-    slot.store = None
-
-    response = client.get(_admin_list_url(task.catalogue_service_id), headers=_admin_headers())
-
-    assert response.status_code == 200
-    [item] = response.json()["items"]
-    assert (item["id"], item["url"], item["byte_size"]) == (artifact["id"], None, len(HTML))
-
-
-def test_admin_list_is_404_for_an_unknown_catalogue_row(client: TestClient[Litestar]) -> None:
-    response = client.get(_admin_list_url(uuid.uuid4()), headers=_admin_headers())
-
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Catalogue service not found"
-
-
 def test_machine_list_filters_by_kind_and_host_and_caps_the_limit(
     client: TestClient[Litestar], db_session: Session
 ) -> None:
@@ -441,16 +399,12 @@ def test_machine_list_filters_by_kind_and_host_and_caps_the_limit(
     assert client.get(f"{MACHINE}/artifacts", params={"limit": 101}, headers=headers).status_code == 422
 
 
-def test_artifact_read_routes_require_the_machine_key_or_an_admin(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
+def test_artifact_read_routes_require_the_machine_key(client: TestClient[Litestar], db_session: Session) -> None:
     key, task = _issue_key(db_session), _task(db_session)
     artifact = _stored(client, key, task)
 
     assert client.get(f"{MACHINE}/artifacts").status_code == 401
     assert client.get(f"{MACHINE}/artifacts/{artifact['id']}/content").status_code == 401
-    assert client.get(_admin_list_url(task.catalogue_service_id)).status_code == 401
-    assert client.get(_admin_list_url(task.catalogue_service_id), headers={"X-API-Key": key}).status_code == 401
 
 
 def _enqueue_with(client: TestClient[Litestar], key: str, catalogue_id: uuid.UUID, artifact_id: object):
@@ -594,127 +548,6 @@ def test_an_upload_within_the_budget_counts_one_class_a_operation(
     assert _upload(client, key, task.id).status_code == 201
 
     assert _used(db_session, BudgetResource.R2_CLASS_A) == 1
-
-
-def test_the_admin_artifact_list_counts_one_class_b_operation_per_presigned_url(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    _stored(client, key, task)
-    _stored(client, key, task, content=PNG, kind="screenshot", content_type="image/png")
-
-    response = client.get(_admin_list_url(task.catalogue_service_id), headers=_admin_headers())
-
-    assert len(response.json()["items"]) == 2
-    assert _used(db_session, BudgetResource.R2_CLASS_B) == 2
-
-
-def test_the_admin_artifact_list_answers_503_without_minting_urls_when_class_b_is_exhausted(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    _stored(client, key, task)
-    monkeypatch.setattr(settings, "budget_r2_class_b_monthly", 0)
-
-    response = client.get(_admin_list_url(task.catalogue_service_id), headers=_admin_headers())
-
-    assert response.status_code == 503
-
-
-def test_the_admin_artifact_list_counts_nothing_when_storage_is_unset(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    _stored(client, key, task)
-    slot.store = None
-
-    client.get(_admin_list_url(task.catalogue_service_id), headers=_admin_headers())
-
-    assert _used(db_session, BudgetResource.R2_CLASS_B) == 0
-
-
-def _candidate_artifacts_url(candidate_id: uuid.UUID) -> str:
-    return f"/api/v1/discovery/admin/candidates/{candidate_id}/artifacts"
-
-
-def test_candidate_artifacts_returns_referenced_artifacts_and_latest_procedure_screenshots_without_duplicates(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    first, second = _catalogue(db_session), _catalogue(db_session, external_id="svc-2")
-    candidate = _candidate(db_session, first, key="personalausweis")
-    snapshot = _artifact(db_session, first)
-    old_shot = _artifact(db_session, first, DiscoveryArtifactKind.SCREENSHOT, fetched_at=FETCHED_AT)
-    new_shot = _artifact(db_session, first, DiscoveryArtifactKind.SCREENSHOT, fetched_at=FETCHED_AT + timedelta(days=1))
-    other_shot = _artifact(db_session, second, DiscoveryArtifactKind.SCREENSHOT)
-    _artifact(db_session, second)
-    _mention(db_session, candidate, first, "a", artifact=snapshot)
-    _mention(db_session, candidate, first, "b", artifact=snapshot)
-    _mention(db_session, candidate, second, "c")
-
-    body = client.get(_candidate_artifacts_url(candidate.id), headers=_admin_headers()).json()
-
-    ids = [item["id"] for item in body["items"]]
-    assert sorted(ids) == sorted(str(row.id) for row in (snapshot, new_shot, other_shot))
-    assert str(old_shot.id) not in ids
-    assert body["total"] == 3
-    assert all(item["url"].startswith("memory://") for item in body["items"])
-
-
-def test_candidate_artifacts_pages_and_counts_one_class_b_operation_per_minted_url(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    catalogue = _catalogue(db_session)
-    candidate = _candidate(db_session, catalogue, key="personalausweis")
-    _mention(db_session, candidate, catalogue, "a", artifact=_artifact(db_session, catalogue))
-    _artifact(db_session, catalogue, DiscoveryArtifactKind.SCREENSHOT)
-
-    body = client.get(_candidate_artifacts_url(candidate.id), params={"limit": 1}, headers=_admin_headers()).json()
-
-    assert (body["total"], len(body["items"]), body["limit"]) == (2, 1, 1)
-    assert _used(db_session, BudgetResource.R2_CLASS_B) == 1
-
-
-def test_candidate_artifacts_answers_503_without_minting_urls_when_class_b_is_exhausted(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    catalogue = _catalogue(db_session)
-    candidate = _candidate(db_session, catalogue, key="personalausweis")
-    _mention(db_session, candidate, catalogue, "a", artifact=_artifact(db_session, catalogue))
-    monkeypatch.setattr(settings, "budget_r2_class_b_monthly", 0)
-
-    response = client.get(_candidate_artifacts_url(candidate.id), headers=_admin_headers())
-
-    assert response.status_code == 503
-
-
-def test_candidate_artifacts_degrades_to_null_urls_when_storage_is_unset(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
-) -> None:
-    catalogue = _catalogue(db_session)
-    candidate = _candidate(db_session, catalogue, key="personalausweis")
-    snapshot = _artifact(db_session, catalogue)
-    _mention(db_session, candidate, catalogue, "a", artifact=snapshot)
-    slot.store = None
-
-    response = client.get(_candidate_artifacts_url(candidate.id), headers=_admin_headers())
-
-    assert response.status_code == 200
-    [item] = response.json()["items"]
-    assert (item["id"], item["url"]) == (str(snapshot.id), None)
-    assert _used(db_session, BudgetResource.R2_CLASS_B) == 0
-
-
-def test_candidate_artifacts_rejects_non_admins_and_returns_404_for_an_unknown_candidate(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    candidate = _candidate(db_session, _catalogue(db_session), key="personalausweis")
-
-    forbidden = client.get(_candidate_artifacts_url(candidate.id), headers=_auth("stranger@example.com"))
-    anonymous = client.get(_candidate_artifacts_url(candidate.id))
-    unknown = client.get(_candidate_artifacts_url(uuid.uuid4()), headers=_admin_headers())
-
-    assert (forbidden.status_code, anonymous.status_code, unknown.status_code) == (403, 401, 404)
-    assert unknown.json()["detail"] == "Document candidate not found"
 
 
 MISSING_SCREENSHOT = f"{MACHINE}/artifacts/missing-screenshot"

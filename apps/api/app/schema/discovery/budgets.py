@@ -50,8 +50,3 @@ class BudgetListResponse(BaseModel):
     items: list[BudgetRead]
 
 
-class AdminBudgetListResponse(BudgetListResponse):
-    """The snapshot plus the live stored-bytes figure and its cap (a sum, not a ledger counter)."""
-
-    stored_bytes: int
-    stored_bytes_cap: int

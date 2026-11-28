@@ -236,7 +236,6 @@ def test_fetch_log_append_links_task(repo: DiscoveryRepository, country: Jurisdi
         )
     )
     assert row.discovery_task_id == task.id
-    assert repo.list_catalogue_fetch_logs(cat.id) == [row]
 
 
 def test_coverage_metrics_count_sources_tasks_and_t4(repo: DiscoveryRepository, country: Jurisdiction) -> None:

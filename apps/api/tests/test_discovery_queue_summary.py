@@ -10,7 +10,7 @@ from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 from test_discovery_machine_api import SUMMARY_URL, _issue_key, _seed_pending, client  # noqa: F401
 from test_discovery_task_queue import NOW, _seed_task
 

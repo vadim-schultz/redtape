@@ -5,7 +5,6 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.discovery.admin_service import DiscoveryAdminService
 from app.features.discovery.errors import (
     CatalogueNotFoundError,
     DiscoveryEntityNotFoundError,
@@ -115,15 +114,6 @@ def test_batch_upsert_unknown_jurisdiction_raises_without_row(
         machine.batch_upsert(CatalogueBatchRequest(items=[_item(unknown)]))
 
     assert db_session.scalar(select(func.count()).select_from(CatalogueService)) == 0
-
-
-def test_admin_unknown_catalogue_raises_domain_error(repo: DiscoveryRepository) -> None:
-    admin = DiscoveryAdminService(repo)
-
-    with pytest.raises(CatalogueNotFoundError):
-        admin.catalogue_pipeline(uuid.uuid4())
-    with pytest.raises(CatalogueNotFoundError):
-        admin.emit_preview(uuid.uuid4())
 
 
 def test_domain_errors_share_a_base() -> None:

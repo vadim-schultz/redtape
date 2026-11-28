@@ -15,7 +15,7 @@ from litestar.testing import TestClient
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue, _kind_task
+from discovery_support import _catalogue, _kind_task
 from test_discovery_machine_api import _issue_key
 
 MACHINE = "/api/v1/discovery/machine"

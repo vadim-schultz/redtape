@@ -12,8 +12,8 @@ from app.models.snapshot_translation import SnapshotTranslationTask
 from app.models.translation import TranslationTask
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from search_support import make_candidate
-from test_discovery_admin_api import _catalogue
 
 
 def catalogue_page(session: Session) -> CatalogueService:

@@ -15,8 +15,8 @@ from app.models.search import WorkTaskStatus
 from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue, _kind_task
 from snapshot_machine_support import SHA_A, add_snapshot, stored_row, task_in_state, task_rows
-from test_discovery_admin_api import _catalogue, _kind_task
 
 FETCHED_AT = datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
 NEW_HTML = b"<html><body>neue Fassung</body></html>"

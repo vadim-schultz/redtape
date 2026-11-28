@@ -17,7 +17,7 @@ from app.models.jurisdiction import Jurisdiction
 from sqlalchemy import delete, text
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 
 FETCH = (DiscoveryTaskKind.FETCH_URL,)
 

@@ -14,7 +14,7 @@ from pydantic import JsonValue
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 from test_discovery_machine_api import _issue_key
 from test_discovery_machine_api import client as machine_client  # noqa: F401
 

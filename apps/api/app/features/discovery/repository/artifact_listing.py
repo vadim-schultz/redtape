@@ -138,12 +138,3 @@ class ArtifactListingRepository(SessionRepository):
         )
         return list(self._session.scalars(stmt).all())
 
-    def count_candidate_artifacts(self, candidate_id: UUID) -> int:
-        """Count the artifacts that are evidence for ``candidate_id``."""
-        stmt = select(func.count()).select_from(_candidate_evidence(candidate_id).subquery())
-        return int(self._session.scalar(stmt) or 0)
-
-    def list_candidate_artifacts_page(self, candidate_id: UUID, page: Page) -> list[DiscoveryArtifact]:
-        """Return one page of the cited artifacts and latest procedure screenshots of ``candidate_id``."""
-        stmt = _candidate_evidence(candidate_id).order_by(DiscoveryArtifact.fetched_at.desc(), DiscoveryArtifact.id)
-        return list(self._session.scalars(stmt.offset(page.offset).limit(page.limit)).all())

@@ -38,19 +38,6 @@ class CatalogueRepository(SessionRepository):
         self._session.add(row)
         self._session.flush()
 
-    def count_catalogue(self, catalogue_filter: CatalogueFilter | None = None) -> int:
-        """Count the catalogue rows that match ``catalogue_filter``."""
-        stmt = select(func.count()).select_from(catalogue_list_stmt(catalogue_filter or CatalogueFilter()).subquery())
-        return int(self._session.scalar(stmt) or 0)
-
-    def list_catalogue_page(
-        self, *, offset: int, limit: int, catalogue_filter: CatalogueFilter | None = None
-    ) -> list[CatalogueService]:
-        """Return one page of the rows that match ``catalogue_filter``, in its order."""
-        catalogue_filter = catalogue_filter or CatalogueFilter()
-        stmt = catalogue_list_stmt(catalogue_filter).order_by(*catalogue_filter.ordering())
-        return list(self._session.scalars(stmt.offset(offset).limit(limit)).all())
-
     def catalogue_summary(self) -> tuple[int, dict[str, int], dict[str, int]]:
         """Return the total plus counts grouped by source and by pipeline stage of the whole catalogue."""
         base = catalogue_list_stmt(CatalogueFilter()).subquery()
