@@ -8,6 +8,8 @@ touches:
   - apps/api/app/schema/discovery/flow.py
   - apps/api/tests/test_discovery_flow_translation.py
   - apps/api/tests/test_discovery_flow_failures.py
+  - apps/web/src/test/contract/openapi.schemas.json
+  - apps/web/src/features/discovery-admin/types/flow.ts
 execution: chapter-implementer
 isProject: false
 ---
@@ -41,13 +43,15 @@ After C3, the flow response carries three new things. The `translation` section 
 - `apps/api/app/features/discovery/flow/service.py`: wires the three readers into `FlowService.flow()`.
 - `apps/api/app/features/discovery/flow/stage.py` and `apps/api/app/features/discovery/flow/present.py`: the stage mapping gains `tasks` and `recent_failures`.
 - `apps/api/app/schema/discovery/flow.py`: the new response models.
+- `apps/web/src/test/contract/openapi.schemas.json`: regenerate it from the API. Do not edit it by hand (D20).
+- `apps/web/src/features/discovery-admin/types/flow.ts`: type-only mirror of the new fields (D19, D20). No component changes.
 
 **Do not edit:**
 
 - `apps/api/app/features/translation/`. Call `TranslationAdminService.coverage()` from the flow package, and change nothing in that feature. C6 moves the builder out of that service, so this chapter must not change it.
 - `apps/api/app/features/discovery/admin_controller.py` and the other admin controllers. C6 owns the removals.
 - `apps/api/app/features/discovery/repository/`: read only. Add a query to a new reader module instead.
-- `apps/web/`: C4 owns the frontend.
+- `apps/web/`, except the two files listed under Edit. C4 owns the frontend components.
 
 ## Work items
 
