@@ -337,6 +337,7 @@ const FLOW_RESPONSE: Keys<DiscoveryFlowResponse> = {
   stale_runs: true,
   failures_by_source: true,
   last_successful_run: true,
+  translation: true,
 };
 
 const FLOW_STAGE: Keys<FlowStage> = {
@@ -346,6 +347,8 @@ const FLOW_STAGE: Keys<FlowStage> = {
   ready: true,
   failed_24h: true,
   last_run: true,
+  tasks: true,
+  recent_failures: true,
 };
 
 const FLOW_LAST_RUN: Keys<FlowLastRun> = {
