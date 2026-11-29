@@ -8,6 +8,8 @@ touches:
   - apps/api/app/schema/discovery/flow.py
   - apps/api/tests/test_discovery_flow_translation.py
   - apps/api/tests/test_discovery_flow_failures.py
+  - apps/web/src/test/contract/openapi.schemas.json
+  - apps/web/src/features/discovery-admin/types/flow.ts
 execution: chapter-implementer
 isProject: false
 ---
@@ -41,13 +43,15 @@ After C3, the flow response carries three new things. The `translation` section 
 - `apps/api/app/features/discovery/flow/service.py`: wires the three readers into `FlowService.flow()`.
 - `apps/api/app/features/discovery/flow/stage.py` and `apps/api/app/features/discovery/flow/present.py`: the stage mapping gains `tasks` and `recent_failures`.
 - `apps/api/app/schema/discovery/flow.py`: the new response models.
+- `apps/web/src/test/contract/openapi.schemas.json`: regenerate it from the API. Do not edit it by hand (D20).
+- `apps/web/src/features/discovery-admin/types/flow.ts`: type-only mirror of the new fields (D19, D20). No component changes.
 
 **Do not edit:**
 
 - `apps/api/app/features/translation/`. Call `TranslationAdminService.coverage()` from the flow package, and change nothing in that feature. C6 moves the builder out of that service, so this chapter must not change it.
 - `apps/api/app/features/discovery/admin_controller.py` and the other admin controllers. C6 owns the removals.
 - `apps/api/app/features/discovery/repository/`: read only. Add a query to a new reader module instead.
-- `apps/web/`: C4 owns the frontend.
+- `apps/web/`, except the two files listed under Edit. C4 owns the frontend components.
 
 ## Work items
 
@@ -106,7 +110,41 @@ Expected: `pytest` exits 0. `ruff check`, `ruff format --check` and `mypy` exit 
 
 ## Refactor report
 
-_Pending. The implementer fills this in after the refactor pass. It must give the query count of one flow read and the outcome of each refactor candidate._
+Containing entities: `flow/service.py`, `flow/present.py`, `flow/reads.py`, `flow/context.py`, `flow/facts.py`, `flow/task_reads.py`, `flow/failure_reads.py` and `flow/translation.py`.
+
+Refactor gate: smells found -> Move Function (intake helper to `facts.py`, tally helper to `task_reads.py`), Use the alias for the return type of `task_tallies`. One extraction declined, see the table.
+
+| Smell | Evidence | Chosen refactoring | Action |
+| --- | --- | --- | --- |
+| Misplaced helper | `service.py` held `_intake_of`. The file was 104 lines, over the 100-line gate. | Move Function to `facts.py` as `intake_of_stage` | applied. `service.py` is 96 lines. |
+| Feature envy | `present.py` `_stage_tally` used only the tallies and the kinds. | Move Function to `task_reads.py` as `tally_of_kinds` | applied |
+| Duplicated type | `task_tallies` repeated the signature of `TaskTallies`. | Use the alias as the return type | applied |
+| Long function | `FlowService._gather` holds one comprehension for the failures. | Extract Function `_recent_failures` | not applied. The helper adds four lines to `service.py`, which then passes 100 lines. The one-line comprehension reads clearly. |
+| Large module | `present.py` is 119 lines, over the ~100-line guide. | Split Module | observed. A split adds a module that this chapter does not list. Trigger: a fourth section mapper. |
+| Weak primitive | `FailedTask` is a `(task, source)` tuple, unpacked by position in one place. | Replace Primitive with Object | observed. One unpacking site. Trigger: a third field or a second unpacking site. |
+| Repeated branch | `stage.queue is not None` appears in `facts.intake_of_stage` and in `present.stage_tasks_read`. Each decision has two arms. | none | observed. The total is two, which is not more than two. |
+
+Narrow suite: the venv of `apps/api` runs `pytest` on `test_discovery_flow_translation.py`, `test_discovery_flow_failures.py`, `test_discovery_flow_route.py`, `test_translation_admin_api.py` and `test_architecture.py`. It passed after every step, with 34 tests. `ruff format --check`, `ruff check` and `mypy` pass on the flow package and the flow schema.
+
+Query count of one flow read. A temporary probe counted the SQL statements of each read. The probe was deleted before the refactor commit.
+
+- Loop head `0e6ea56f`, before C3: 40 SQL statements.
+- C3 head after the refactor: 55 SQL statements. C3 adds 15:
+  - one grouped task tally query (`task_tallies`),
+  - five failure queries, one for each stage with task kinds; the three queue stages run none,
+  - nine statements of the translation coverage read. This count is derived by subtraction, not measured per query.
+- Elapsed time: median of five requests after one warm-up. C3 head: 0.088 s. Loop head: 0.057 s. The test database holds no flow rows, so these times show the added overhead, not production time.
+
+Outcome of each refactor candidate:
+
+| Candidate | Outcome |
+| --- | --- |
+| `service.py` calls one reader per section, and each reader keeps one concern | no change needed. `_gather` calls one reader per section: `task_tallies`, `recent_failed_tasks` and `TranslationAdminService.coverage`. |
+| `translation.py` maps only | no change needed. `translation_read` maps the coverage response and runs no query. |
+| The query runs once per request, not once per stage | no change needed. `task_tallies` runs one grouped query per flow read. |
+| A small helper sums the counts of the kinds of a stage | applied. `tally_of_kinds` in `task_reads.py`. |
+| `failure_reads.py` holds one function, and `service.py` calls it through one helper | partly applied. `failure_reads.py` holds `recent_failed_tasks` only. The call stays in `_gather` as one comprehension, because a helper would push `service.py` past 100 lines. |
+| The stage count is fixed, so the number of queries stays fixed too | confirmed. The topology has eight stages: five with task kinds and three queues. Every flow read runs five failure queries. |
 
 ## Git workflow
 

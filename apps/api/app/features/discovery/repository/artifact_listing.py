@@ -1,11 +1,11 @@
-"""Paged artifact listings for the machine and admin APIs."""
+"""Paged artifact listings for the machine API."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, ColumnExpressionArgument, Select, exists, func, or_, select
+from sqlalchemy import ColumnElement, ColumnExpressionArgument, Select, exists, func, select
 from sqlalchemy.orm import aliased
 
 from app.features.discovery.repository.base import SessionRepository
@@ -91,11 +91,6 @@ def _has_capture_task() -> ColumnElement[bool]:
     )
 
 
-def _candidate_evidence(candidate_id: UUID) -> Select:
-    evidence = or_(_cited_by(candidate_id), _latest_screenshot_of_each_procedure(candidate_id))
-    return select(DiscoveryArtifact).where(evidence)
-
-
 class ArtifactListingRepository(SessionRepository):
     """List and count artifacts, newest fetch first."""
 
@@ -137,13 +132,3 @@ class ArtifactListingRepository(SessionRepository):
             .limit(limit)
         )
         return list(self._session.scalars(stmt).all())
-
-    def count_candidate_artifacts(self, candidate_id: UUID) -> int:
-        """Count the artifacts that are evidence for ``candidate_id``."""
-        stmt = select(func.count()).select_from(_candidate_evidence(candidate_id).subquery())
-        return int(self._session.scalar(stmt) or 0)
-
-    def list_candidate_artifacts_page(self, candidate_id: UUID, page: Page) -> list[DiscoveryArtifact]:
-        """Return one page of the cited artifacts and latest procedure screenshots of ``candidate_id``."""
-        stmt = _candidate_evidence(candidate_id).order_by(DiscoveryArtifact.fetched_at.desc(), DiscoveryArtifact.id)
-        return list(self._session.scalars(stmt.offset(page.offset).limit(page.limit)).all())

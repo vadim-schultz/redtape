@@ -31,7 +31,7 @@ function stubProbe(status: number) {
           }),
         );
       }
-      if (pathname.endsWith("/api/v1/discovery/admin/tasks")) {
+      if (pathname.endsWith("/api/v1/discovery/admin/flow")) {
         return status === 200
           ? new Response(
               JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),
@@ -43,7 +43,7 @@ function stubProbe(status: number) {
   );
 }
 
-it("the flow link is an admin link that sits after Coverage", async () => {
+it("shows_one_link_to_the_flow_route", async () => {
   stubProbe(200);
 
   renderWithProviders(<DiscoveryAdminMenuLinks />, {
@@ -55,13 +55,7 @@ it("the flow link is an admin link that sits after Coverage", async () => {
   const hrefs = screen
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
-  expect(hrefs).toEqual([
-    "/admin/discovery/catalogue",
-    "/admin/discovery/coverage",
-    "/admin/discovery/flow",
-    "/admin/discovery/tasks",
-    "/admin/discovery/documents",
-  ]);
+  expect(hrefs).toEqual(["/admin/discovery/flow"]);
 });
 
 it("a non-admin does not see the flow link", async () => {

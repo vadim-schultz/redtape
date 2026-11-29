@@ -11,6 +11,8 @@ from app.models import Base
 from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
+from litestar_route_caches import release_route_caches
+
 # pysqlite intercepts BEGIN/SAVEPOINT handling in ways that break nested
 # transactions unless its own implicit transaction control is disabled.
 # No-op against Postgres/other dialects.
@@ -102,7 +104,14 @@ def _set_test_environment() -> None:
     _ = settings.database_url
 
 
-pytest_plugins = ("test_discovery_admin_api",)
+@pytest.fixture(autouse=True)
+def _release_route_caches() -> Generator[None, None, None]:
+    """Clear the Litestar routing caches after each test, so the apps of finished tests can be collected."""
+    yield
+    release_route_caches()
+
+
+pytest_plugins = ("discovery_support",)
 
 from search_api_fixtures import embedder, search_client, search_scene  # noqa: E402,F401
 from translation_read_support import read_client, store_slot  # noqa: E402,F401

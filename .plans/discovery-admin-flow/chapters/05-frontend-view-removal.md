@@ -8,7 +8,12 @@ touches:
   - apps/web/src/app/
   - apps/web/src/components/layout/
   - apps/web/src/test/adminRoutesApi.ts
+  - apps/web/src/test/contract/contract.test.ts
+  - apps/web/src/test/discoveryAdminFixtures.ts
   - apps/web/src/i18n/fallback/
+  - apps/api/scripts/seed_data/translations/
+  - docs/operations/
+  - apps/api/tests/test_crawlers_docs_structure.py
 execution: chapter-implementer
 isProject: false
 ---

@@ -35,42 +35,17 @@ function stubFetch(probeStatus = 200) {
             role: "user",
           }),
         );
-      if (pathname.endsWith("/discovery/admin/tasks"))
+      if (pathname.endsWith("/discovery/admin/flow"))
         return probeStatus === 200
           ? new Response(
-              JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),
+              JSON.stringify({
+                stages: [],
+                edges: [],
+                allotments: [],
+                unused_headroom: [],
+              }),
             )
           : new Response("", { status: probeStatus });
-      if (pathname.endsWith("/discovery/admin/coverage"))
-        return new Response(
-          JSON.stringify({
-            by_source: { govdata: 3 },
-            tasks_pending: 2,
-            tasks_failed: 1,
-            emit_ready_count: 4,
-            task_counts: {
-              total: 3,
-              pending: 2,
-              claimed: 0,
-              completed: 0,
-              failed: 1,
-            },
-            task_counts_by_kind: {},
-            candidates: { total: 0, staged: 0, emitted: 0, mentions: 0 },
-            llm_outcomes: {
-              extracted: 0,
-              no_documents: 0,
-              login_wall: 0,
-              no_content: 0,
-            },
-            artifacts: { by_kind: {}, total_bytes: 0, bytes_cap: 8589934592 },
-            fetch_attempts_total: 0,
-            stale_claims: 0,
-            stale_runs: 0,
-            failures_by_source: {},
-            last_successful_run: null,
-          }),
-        );
       return new Response("", { status: 503 });
     }),
   );
@@ -94,11 +69,19 @@ function renderAppAt(
   );
 }
 
-it("app · renders the discovery coverage page at /admin/discovery/coverage", async () => {
+it("app · renders the flow page at /admin/discovery/flow", async () => {
+  renderAppAt("/admin/discovery/flow");
+
+  expect(
+    await screen.findByText("No pipeline stages yet."),
+  ).toBeInTheDocument();
+});
+
+it("app · renders not-found for a removed discovery path", async () => {
   renderAppAt("/admin/discovery/coverage");
 
   expect(
-    await screen.findByRole("table", { name: "Task queue" }),
+    await screen.findByRole("heading", { name: "Page not found" }),
   ).toBeInTheDocument();
 });
 
@@ -110,19 +93,19 @@ it("app · renders not-found for an unknown discovery path", async () => {
   ).toBeInTheDocument();
 });
 
-it("app · menu Coverage link opens the coverage page", async () => {
+it("app · menu Flow link opens the flow page", async () => {
   const { user } = renderAppAt("/documents");
 
   await user.click(await screen.findByRole("button", { name: "Menu" }));
-  await user.click(await screen.findByRole("link", { name: "Coverage" }));
+  await user.click(await screen.findByRole("link", { name: "Flow" }));
 
   expect(
-    await screen.findByRole("table", { name: "Task queue" }),
+    await screen.findByText("No pipeline stages yet."),
   ).toBeInTheDocument();
 });
 
-it("app · anonymous visitor at /admin/discovery/catalogue lands on login", async () => {
-  renderAppAt("/admin/discovery/catalogue", { signedIn: false });
+it("app · anonymous visitor at /admin/discovery/flow lands on login", async () => {
+  renderAppAt("/admin/discovery/flow", { signedIn: false });
 
   expect(
     await screen.findByRole("button", { name: /send|sign in|log in/i }),
@@ -137,13 +120,13 @@ it.each([
     name: "the disabled message with retry",
   },
 ])("app · probe $status shows $name", async ({ status, text }) => {
-  renderAppAt("/admin/discovery/catalogue", { probeStatus: status });
+  renderAppAt("/admin/discovery/flow", { probeStatus: status });
 
   expect(await screen.findByText(text)).toBeInTheDocument();
 });
 
 it("app · probe 503 offers the retry action", async () => {
-  renderAppAt("/admin/discovery/catalogue", { probeStatus: 503 });
+  renderAppAt("/admin/discovery/flow", { probeStatus: 503 });
 
   expect(
     await screen.findByRole("button", { name: "Try again" }),

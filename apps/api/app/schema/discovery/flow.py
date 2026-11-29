@@ -4,8 +4,20 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.discovery import DiscoverySource, DiscoveryTaskKind
+from app.schema.discovery.read import (
+    ArtifactCoverageRead,
+    CandidateCountsRead,
+    CatalogueSummaryChips,
+    DiscoveryRunRead,
+    LlmOutcomesRead,
+    TaskCountsRead,
+)
+from app.schema.translation.admin import TranslationLocaleCoverage
 
 FlowStageState = Literal[
     "dead",
@@ -40,8 +52,20 @@ class FlowLastRunRead(BaseModel):
     finished_at: datetime | None
 
 
+class FlowFailureRead(BaseModel):
+    """One failed task of a stage: its kind, its catalogue source, its target and its last attempt."""
+
+    id: UUID
+    kind: DiscoveryTaskKind
+    source: DiscoverySource
+    target_url: str
+    attempt_count: int
+    result_note: str | None
+    updated_at: datetime
+
+
 class FlowStageRead(BaseModel):
-    """One stage: its state, its ready work, the tasks it failed in the last day and its last run."""
+    """One stage: its state, ready work, failures of the last day, last run, task counts and newest failures."""
 
     id: str
     label: str
@@ -49,6 +73,16 @@ class FlowStageRead(BaseModel):
     ready: int
     failed_24h: int
     last_run: FlowLastRunRead | None
+    tasks: TaskCountsRead | None
+    recent_failures: list[FlowFailureRead]
+
+
+class FlowTranslationRead(BaseModel):
+    """Translation coverage: the candidates with a German card, the pages with a snapshot, and each locale's counts."""
+
+    denominator: int
+    snapshot_denominator: int
+    locales: list[TranslationLocaleCoverage]
 
 
 class FlowEdgeRead(BaseModel):
@@ -63,9 +97,11 @@ class FlowEdgeRead(BaseModel):
 
 
 class FlowAllotmentRead(BaseModel):
-    """One allotment: its use in the current period, its cap and the spend of the last day by run stage."""
+    """One allotment: its period, whether the period is exhausted, its use, its cap and the spend of the last day."""
 
     resource: FlowResource
+    period: str
+    exhausted: bool
     used: float
     cap: int
     spent_by_stage: dict[str, float]
@@ -78,10 +114,33 @@ class FlowHeadroomRead(BaseModel):
     stage: str
 
 
-class FlowResponse(BaseModel):
-    """The whole pipeline flow: stages, edges, allotments and the unused headroom that waits for work."""
+class FlowCandidatesRead(CandidateCountsRead):
+    """Document candidate totals, plus the catalogue rows that are ready to emit."""
+
+    emit_ready: int
+
+
+class FlowSummary(BaseModel):
+    """The totals of the catalogue, the candidates, the coverage counters and the last successful run."""
+
+    catalogue: CatalogueSummaryChips
+    candidates: FlowCandidatesRead
+    sources: dict[str, int]
+    tasks: TaskCountsRead
+    llm_outcomes: LlmOutcomesRead
+    artifacts: ArtifactCoverageRead
+    fetch_attempts_total: int
+    stale_claims: int
+    stale_runs: int
+    failures_by_source: dict[str, int]
+    last_successful_run: DiscoveryRunRead | None
+
+
+class FlowResponse(FlowSummary):
+    """The whole pipeline flow: stages, edges, allotments, unused headroom, translation and the summary totals."""
 
     stages: list[FlowStageRead]
     edges: list[FlowEdgeRead]
     allotments: list[FlowAllotmentRead]
     unused_headroom: list[FlowHeadroomRead]
+    translation: FlowTranslationRead

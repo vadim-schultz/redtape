@@ -1,137 +1,4 @@
 {
-  "AdminArtifactListResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/AdminArtifactRead"
-        },
-        "type": "array"
-      },
-      "limit": {
-        "type": "integer"
-      },
-      "offset": {
-        "type": "integer"
-      },
-      "total": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "items",
-      "limit",
-      "offset",
-      "total"
-    ],
-    "title": "AdminArtifactListResponse",
-    "type": "object"
-  },
-  "AdminArtifactRead": {
-    "properties": {
-      "byte_size": {
-        "type": "integer"
-      },
-      "catalogue_service_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "content_type": {
-        "type": "string"
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "discovery_task_id": {
-        "oneOf": [
-          {
-            "format": "uuid",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "fetched_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "final_url": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "kind": {
-        "$ref": "#/components/schemas/DiscoveryArtifactKind"
-      },
-      "sha256": {
-        "type": "string"
-      },
-      "source_url": {
-        "type": "string"
-      },
-      "storage_key": {
-        "type": "string"
-      },
-      "url": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      }
-    },
-    "required": [
-      "byte_size",
-      "catalogue_service_id",
-      "content_type",
-      "created_at",
-      "fetched_at",
-      "id",
-      "kind",
-      "sha256",
-      "source_url",
-      "storage_key"
-    ],
-    "title": "AdminArtifactRead",
-    "type": "object"
-  },
-  "AdminBudgetListResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/BudgetRead"
-        },
-        "type": "array"
-      },
-      "stored_bytes": {
-        "type": "integer"
-      },
-      "stored_bytes_cap": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "items",
-      "stored_bytes",
-      "stored_bytes_cap"
-    ],
-    "title": "AdminBudgetListResponse",
-    "type": "object"
-  },
   "ArtifactCoverageRead": {
     "properties": {
       "by_kind": {
@@ -273,28 +140,6 @@
       "storage_enabled"
     ],
     "title": "ArtifactStatusResponse",
-    "type": "object"
-  },
-  "ArtifactSummaryRead": {
-    "properties": {
-      "fetched_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "kind": {
-        "$ref": "#/components/schemas/DiscoveryArtifactKind"
-      }
-    },
-    "required": [
-      "fetched_at",
-      "id",
-      "kind"
-    ],
-    "title": "ArtifactSummaryRead",
     "type": "object"
   },
   "ArtifactTotalsRead": {
@@ -527,30 +372,6 @@
     "title": "CandidateCard",
     "type": "object"
   },
-  "CandidateCountsRead": {
-    "properties": {
-      "emitted": {
-        "type": "integer"
-      },
-      "mentions": {
-        "type": "integer"
-      },
-      "staged": {
-        "type": "integer"
-      },
-      "total": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "emitted",
-      "mentions",
-      "staged",
-      "total"
-    ],
-    "title": "CandidateCountsRead",
-    "type": "object"
-  },
   "CandidateDetail": {
     "properties": {
       "categories": {
@@ -673,39 +494,6 @@
     "title": "CandidateDetail",
     "type": "object"
   },
-  "CandidateDetailResponse": {
-    "properties": {
-      "candidate": {
-        "$ref": "#/components/schemas/CandidateRead"
-      },
-      "jurisdiction_name_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      },
-      "mentions": {
-        "items": {
-          "$ref": "#/components/schemas/CandidateMentionRead"
-        },
-        "type": "array"
-      },
-      "suggested_category_codes": {
-        "items": {
-          "$ref": "#/components/schemas/TagSupportRead"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "candidate",
-      "jurisdiction_name_i18n",
-      "mentions",
-      "suggested_category_codes"
-    ],
-    "title": "CandidateDetailResponse",
-    "type": "object"
-  },
   "CandidateEdgeItem": {
     "properties": {
       "basis": {
@@ -789,111 +577,6 @@
       "required_title_i18n"
     ],
     "title": "CandidateEdgeItem",
-    "type": "object"
-  },
-  "CandidateEdgeListResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/CandidateEdgeRead"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "items"
-    ],
-    "title": "CandidateEdgeListResponse",
-    "type": "object"
-  },
-  "CandidateEdgeRead": {
-    "properties": {
-      "basis": {
-        "$ref": "#/components/schemas/DiscoveryEdgeBasis"
-      },
-      "catalogue_service_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "condition": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "excerpt": {
-        "type": "string"
-      },
-      "extractor": {
-        "type": "string"
-      },
-      "extractor_version": {
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "is_optional": {
-        "oneOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "parent_candidate_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "parent_title_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      },
-      "procedure_title_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      },
-      "required_candidate_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "required_title_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      }
-    },
-    "required": [
-      "basis",
-      "catalogue_service_id",
-      "created_at",
-      "excerpt",
-      "extractor",
-      "extractor_version",
-      "id",
-      "parent_candidate_id",
-      "parent_title_i18n",
-      "procedure_title_i18n",
-      "required_candidate_id",
-      "required_title_i18n"
-    ],
-    "title": "CandidateEdgeRead",
     "type": "object"
   },
   "CandidateEdgesRequest": {
@@ -1352,165 +1035,6 @@
     "title": "CandidateMentionItem",
     "type": "object"
   },
-  "CandidateMentionRead": {
-    "properties": {
-      "artifact": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/ArtifactSummaryRead"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "artifact_id": {
-        "oneOf": [
-          {
-            "format": "uuid",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "catalogue_service_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "category_codes": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "condition": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "direct_category_confidence": {
-        "oneOf": [
-          {
-            "type": "number"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "excerpt": {
-        "type": "string"
-      },
-      "extractor": {
-        "type": "string"
-      },
-      "extractor_version": {
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "is_optional": {
-        "oneOf": [
-          {
-            "type": "boolean"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "portal_url": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "procedure_source": {
-        "$ref": "#/components/schemas/DiscoverySource"
-      },
-      "procedure_title_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      },
-      "pvog_leaf_code": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "pvog_mapping_version": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "pvog_source_path": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/PvogSourcePath"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "role": {
-        "$ref": "#/components/schemas/DiscoveryMentionRole"
-      },
-      "source_field": {
-        "type": "string"
-      },
-      "unknown_category_codes": {
-        "items": {
-          "type": "string"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "catalogue_service_id",
-      "category_codes",
-      "created_at",
-      "excerpt",
-      "extractor",
-      "extractor_version",
-      "id",
-      "procedure_source",
-      "procedure_title_i18n",
-      "role",
-      "source_field",
-      "unknown_category_codes"
-    ],
-    "title": "CandidateMentionRead",
-    "type": "object"
-  },
   "CandidateMentionsRequest": {
     "properties": {
       "items": {
@@ -1605,74 +1129,6 @@
     "title": "CandidateNeighbour",
     "type": "object"
   },
-  "CandidateRead": {
-    "properties": {
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "jurisdiction_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "key": {
-        "type": "string"
-      },
-      "mention_count": {
-        "type": "integer"
-      },
-      "official_url": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "status": {
-        "$ref": "#/components/schemas/DiscoveryCandidateStatus"
-      },
-      "suggestion_id": {
-        "oneOf": [
-          {
-            "format": "uuid",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "title_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      },
-      "updated_at": {
-        "format": "date-time",
-        "type": "string"
-      }
-    },
-    "required": [
-      "created_at",
-      "id",
-      "jurisdiction_id",
-      "key",
-      "mention_count",
-      "status",
-      "title_i18n",
-      "updated_at"
-    ],
-    "title": "CandidateRead",
-    "type": "object"
-  },
   "CandidateScreenshot": {
     "properties": {
       "fetched_at": {
@@ -1689,17 +1145,6 @@
     ],
     "title": "CandidateScreenshot",
     "type": "object"
-  },
-  "CandidateSort": {
-    "default": "mentions_desc",
-    "description": "Legacy combined ``sort`` values, kept as an alias of a key and direction.",
-    "enum": [
-      "mentions_desc",
-      "title_asc",
-      "newest"
-    ],
-    "title": "CandidateSort",
-    "type": "string"
   },
   "CandidateSource": {
     "properties": {
@@ -2048,37 +1493,6 @@
     "title": "CatalogueEmitResponse",
     "type": "object"
   },
-  "CatalogueListResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/CatalogueServiceRead"
-        },
-        "type": "array"
-      },
-      "limit": {
-        "type": "integer"
-      },
-      "offset": {
-        "type": "integer"
-      },
-      "summary": {
-        "$ref": "#/components/schemas/CatalogueSummaryChips"
-      },
-      "total": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "items",
-      "limit",
-      "offset",
-      "summary",
-      "total"
-    ],
-    "title": "CatalogueListResponse",
-    "type": "object"
-  },
   "CatalogueMachineRead": {
     "properties": {
       "id": {
@@ -2124,109 +1538,6 @@
       "title_i18n"
     ],
     "title": "CatalogueMachineRead",
-    "type": "object"
-  },
-  "CataloguePipelineResponse": {
-    "properties": {
-      "claims": {
-        "items": {
-          "$ref": "#/components/schemas/ClaimRow"
-        },
-        "type": "array"
-      },
-      "derived_stage": {
-        "type": "string"
-      },
-      "entities": {
-        "items": {
-          "$ref": "#/components/schemas/PipelineEntityRow"
-        },
-        "type": "array"
-      },
-      "events": {
-        "items": {
-          "$ref": "#/components/schemas/EventRow"
-        },
-        "type": "array"
-      },
-      "fetch_logs": {
-        "items": {
-          "$ref": "#/components/schemas/FetchLogRow"
-        },
-        "type": "array"
-      },
-      "service": {
-        "$ref": "#/components/schemas/CatalogueServiceRead"
-      },
-      "tasks": {
-        "items": {
-          "$ref": "#/components/schemas/DiscoveryTaskRead"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "derived_stage",
-      "service"
-    ],
-    "title": "CataloguePipelineResponse",
-    "type": "object"
-  },
-  "CatalogueServiceRead": {
-    "properties": {
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "external_id": {
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "jurisdiction_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "pipeline_stage": {
-        "type": "string"
-      },
-      "portal_url": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "source": {
-        "$ref": "#/components/schemas/DiscoverySource"
-      },
-      "title_i18n": {
-        "additionalProperties": {
-          "type": "string"
-        },
-        "type": "object"
-      },
-      "updated_at": {
-        "format": "date-time",
-        "type": "string"
-      }
-    },
-    "required": [
-      "created_at",
-      "external_id",
-      "id",
-      "jurisdiction_id",
-      "pipeline_stage",
-      "source",
-      "title_i18n",
-      "updated_at"
-    ],
-    "title": "CatalogueServiceRead",
     "type": "object"
   },
   "CatalogueSummaryChips": {
@@ -2371,74 +1682,6 @@
       "kind"
     ],
     "title": "ClaimAppendResponse",
-    "type": "object"
-  },
-  "ClaimRow": {
-    "properties": {
-      "confidence": {
-        "oneOf": [
-          {
-            "type": "number"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "discovery_entity_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "kind": {
-        "$ref": "#/components/schemas/DiscoveryClaimKind"
-      },
-      "payload": {
-        "additionalProperties": {
-          "oneOf": [
-            {
-              "items": {},
-              "type": "array"
-            },
-            {
-              "additionalProperties": {},
-              "type": "object"
-            },
-            {
-              "type": "string"
-            },
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "integer"
-            },
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "type": "object"
-      }
-    },
-    "required": [
-      "created_at",
-      "discovery_entity_id",
-      "id",
-      "kind",
-      "payload"
-    ],
-    "title": "ClaimRow",
     "type": "object"
   },
   "ClaimedEmbeddingTask": {
@@ -2686,82 +1929,6 @@
     "title": "DiscoveryClaimKind",
     "type": "string"
   },
-  "DiscoveryCoverageResponse": {
-    "properties": {
-      "artifacts": {
-        "$ref": "#/components/schemas/ArtifactCoverageRead"
-      },
-      "by_source": {
-        "additionalProperties": {
-          "type": "integer"
-        },
-        "type": "object"
-      },
-      "candidates": {
-        "$ref": "#/components/schemas/CandidateCountsRead"
-      },
-      "emit_ready_count": {
-        "type": "integer"
-      },
-      "failures_by_source": {
-        "additionalProperties": {
-          "type": "integer"
-        },
-        "type": "object"
-      },
-      "fetch_attempts_total": {
-        "type": "integer"
-      },
-      "last_successful_run": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/DiscoveryRunRead"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "llm_outcomes": {
-        "$ref": "#/components/schemas/LlmOutcomesRead"
-      },
-      "stale_claims": {
-        "type": "integer"
-      },
-      "stale_runs": {
-        "type": "integer"
-      },
-      "task_counts": {
-        "$ref": "#/components/schemas/TaskCountsRead"
-      },
-      "task_counts_by_kind": {
-        "additionalProperties": {
-          "$ref": "#/components/schemas/TaskCountsRead"
-        },
-        "type": "object"
-      },
-      "tasks_failed": {
-        "type": "integer"
-      },
-      "tasks_pending": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "artifacts",
-      "candidates",
-      "emit_ready_count",
-      "fetch_attempts_total",
-      "llm_outcomes",
-      "stale_claims",
-      "stale_runs",
-      "task_counts",
-      "tasks_failed",
-      "tasks_pending"
-    ],
-    "title": "DiscoveryCoverageResponse",
-    "type": "object"
-  },
   "DiscoveryEdgeBasis": {
     "description": "How a staged requirement edge was found.",
     "enum": [
@@ -2769,20 +1936,6 @@
       "derived_single_issued"
     ],
     "title": "DiscoveryEdgeBasis",
-    "type": "string"
-  },
-  "DiscoveryEventType": {
-    "description": "Append-only lineage event labels.",
-    "enum": [
-      "catalogue_upserted",
-      "task_enqueued",
-      "task_claimed",
-      "fetch_logged",
-      "claim_recorded",
-      "emit_attempted",
-      "task_released"
-    ],
-    "title": "DiscoveryEventType",
     "type": "string"
   },
   "DiscoveryFailureClass": {
@@ -2935,127 +2088,6 @@
     ],
     "title": "DiscoveryTaskKind",
     "type": "string"
-  },
-  "DiscoveryTaskListResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/DiscoveryTaskRead"
-        },
-        "type": "array"
-      },
-      "limit": {
-        "type": "integer"
-      },
-      "offset": {
-        "type": "integer"
-      },
-      "total": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "items",
-      "limit",
-      "offset",
-      "total"
-    ],
-    "title": "DiscoveryTaskListResponse",
-    "type": "object"
-  },
-  "DiscoveryTaskRead": {
-    "properties": {
-      "attempt_count": {
-        "type": "integer"
-      },
-      "catalogue_service_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "input_key": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "kind": {
-        "$ref": "#/components/schemas/DiscoveryTaskKind"
-      },
-      "lease_expires_at": {
-        "oneOf": [
-          {
-            "format": "date-time",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "not_before": {
-        "oneOf": [
-          {
-            "format": "date-time",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "priority": {
-        "type": "integer"
-      },
-      "result_note": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "source": {
-        "$ref": "#/components/schemas/DiscoverySource"
-      },
-      "status": {
-        "$ref": "#/components/schemas/DiscoveryTaskStatus"
-      },
-      "target_url": {
-        "type": "string"
-      },
-      "updated_at": {
-        "format": "date-time",
-        "type": "string"
-      }
-    },
-    "required": [
-      "attempt_count",
-      "catalogue_service_id",
-      "created_at",
-      "id",
-      "kind",
-      "priority",
-      "source",
-      "status",
-      "target_url",
-      "updated_at"
-    ],
-    "title": "DiscoveryTaskRead",
-    "type": "object"
   },
   "DiscoveryTaskStatus": {
     "description": "Lifecycle of a queued fetch or enrich task.",
@@ -3564,59 +2596,6 @@
     "title": "EmitConflictRead",
     "type": "object"
   },
-  "EmitPreviewItemRead": {
-    "properties": {
-      "claim_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "kind": {
-        "type": "string"
-      },
-      "payload": {
-        "oneOf": [
-          {
-            "additionalProperties": {},
-            "type": "object"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "skip_reason": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/SkipReason"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      }
-    },
-    "required": [
-      "claim_id",
-      "kind"
-    ],
-    "title": "EmitPreviewItemRead",
-    "type": "object"
-  },
-  "EmitPreviewResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/EmitPreviewItemRead"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "items"
-    ],
-    "title": "EmitPreviewResponse",
-    "type": "object"
-  },
   "EntityUpsertRequest": {
     "properties": {
       "canonical_url": {
@@ -3671,81 +2650,6 @@
       "id"
     ],
     "title": "EntityUpsertResponse",
-    "type": "object"
-  },
-  "EventRow": {
-    "properties": {
-      "catalogue_service_id": {
-        "oneOf": [
-          {
-            "format": "uuid",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "discovery_task_id": {
-        "oneOf": [
-          {
-            "format": "uuid",
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "event_type": {
-        "$ref": "#/components/schemas/DiscoveryEventType"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "payload": {
-        "additionalProperties": {
-          "oneOf": [
-            {
-              "items": {},
-              "type": "array"
-            },
-            {
-              "additionalProperties": {},
-              "type": "object"
-            },
-            {
-              "type": "string"
-            },
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "integer"
-            },
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "type": "object"
-      }
-    },
-    "required": [
-      "created_at",
-      "event_type",
-      "id",
-      "payload"
-    ],
-    "title": "EventRow",
     "type": "object"
   },
   "FetchLogAppendRequest": {
@@ -3853,73 +2757,16 @@
     "title": "FetchLogAppendResponse",
     "type": "object"
   },
-  "FetchLogRow": {
-    "properties": {
-      "byte_length": {
-        "oneOf": [
-          {
-            "type": "integer"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "content_type": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "discovery_task_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "error_message": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "fetched_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "http_status": {
-        "oneOf": [
-          {
-            "type": "integer"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      }
-    },
-    "required": [
-      "discovery_task_id",
-      "fetched_at",
-      "id"
-    ],
-    "title": "FetchLogRow",
-    "type": "object"
-  },
   "FlowAllotmentRead": {
     "properties": {
       "cap": {
         "type": "integer"
+      },
+      "exhausted": {
+        "type": "boolean"
+      },
+      "period": {
+        "type": "string"
       },
       "resource": {
         "enum": [
@@ -3944,11 +2791,41 @@
     },
     "required": [
       "cap",
+      "exhausted",
+      "period",
       "resource",
       "spent_by_stage",
       "used"
     ],
     "title": "FlowAllotmentRead",
+    "type": "object"
+  },
+  "FlowCandidatesRead": {
+    "properties": {
+      "emit_ready": {
+        "type": "integer"
+      },
+      "emitted": {
+        "type": "integer"
+      },
+      "mentions": {
+        "type": "integer"
+      },
+      "staged": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "emit_ready",
+      "emitted",
+      "mentions",
+      "staged",
+      "total"
+    ],
+    "title": "FlowCandidatesRead",
     "type": "object"
   },
   "FlowEdgeRead": {
@@ -3973,6 +2850,50 @@
       "to"
     ],
     "title": "FlowEdgeRead",
+    "type": "object"
+  },
+  "FlowFailureRead": {
+    "properties": {
+      "attempt_count": {
+        "type": "integer"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/DiscoveryTaskKind"
+      },
+      "result_note": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "source": {
+        "$ref": "#/components/schemas/DiscoverySource"
+      },
+      "target_url": {
+        "type": "string"
+      },
+      "updated_at": {
+        "format": "date-time",
+        "type": "string"
+      }
+    },
+    "required": [
+      "attempt_count",
+      "id",
+      "kind",
+      "source",
+      "target_url",
+      "updated_at"
+    ],
+    "title": "FlowFailureRead",
     "type": "object"
   },
   "FlowHeadroomRead": {
@@ -4050,17 +2971,66 @@
         },
         "type": "array"
       },
+      "artifacts": {
+        "$ref": "#/components/schemas/ArtifactCoverageRead"
+      },
+      "candidates": {
+        "$ref": "#/components/schemas/FlowCandidatesRead"
+      },
+      "catalogue": {
+        "$ref": "#/components/schemas/CatalogueSummaryChips"
+      },
       "edges": {
         "items": {
           "$ref": "#/components/schemas/FlowEdgeRead"
         },
         "type": "array"
       },
+      "failures_by_source": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "fetch_attempts_total": {
+        "type": "integer"
+      },
+      "last_successful_run": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DiscoveryRunRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "llm_outcomes": {
+        "$ref": "#/components/schemas/LlmOutcomesRead"
+      },
+      "sources": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
       "stages": {
         "items": {
           "$ref": "#/components/schemas/FlowStageRead"
         },
         "type": "array"
+      },
+      "stale_claims": {
+        "type": "integer"
+      },
+      "stale_runs": {
+        "type": "integer"
+      },
+      "tasks": {
+        "$ref": "#/components/schemas/TaskCountsRead"
+      },
+      "translation": {
+        "$ref": "#/components/schemas/FlowTranslationRead"
       },
       "unused_headroom": {
         "items": {
@@ -4071,8 +3041,19 @@
     },
     "required": [
       "allotments",
+      "artifacts",
+      "candidates",
+      "catalogue",
       "edges",
+      "failures_by_source",
+      "fetch_attempts_total",
+      "llm_outcomes",
+      "sources",
       "stages",
+      "stale_claims",
+      "stale_runs",
+      "tasks",
+      "translation",
       "unused_headroom"
     ],
     "title": "FlowResponse",
@@ -4102,6 +3083,12 @@
       "ready": {
         "type": "integer"
       },
+      "recent_failures": {
+        "items": {
+          "$ref": "#/components/schemas/FlowFailureRead"
+        },
+        "type": "array"
+      },
       "state": {
         "enum": [
           "dead",
@@ -4115,6 +3102,16 @@
           "idle"
         ],
         "type": "string"
+      },
+      "tasks": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TaskCountsRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -4122,9 +3119,33 @@
       "id",
       "label",
       "ready",
+      "recent_failures",
       "state"
     ],
     "title": "FlowStageRead",
+    "type": "object"
+  },
+  "FlowTranslationRead": {
+    "properties": {
+      "denominator": {
+        "type": "integer"
+      },
+      "locales": {
+        "items": {
+          "$ref": "#/components/schemas/TranslationLocaleCoverage"
+        },
+        "type": "array"
+      },
+      "snapshot_denominator": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "denominator",
+      "locales",
+      "snapshot_denominator"
+    ],
+    "title": "FlowTranslationRead",
     "type": "object"
   },
   "JurisdictionPathNode": {
@@ -4386,43 +3407,6 @@
       "required_document_id"
     ],
     "title": "NewRequirementPayload",
-    "type": "object"
-  },
-  "PipelineEntityRow": {
-    "properties": {
-      "canonical_url": {
-        "type": "string"
-      },
-      "catalogue_service_id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "created_at": {
-        "format": "date-time",
-        "type": "string"
-      },
-      "id": {
-        "format": "uuid",
-        "type": "string"
-      },
-      "label": {
-        "oneOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      }
-    },
-    "required": [
-      "canonical_url",
-      "catalogue_service_id",
-      "created_at",
-      "id"
-    ],
-    "title": "PipelineEntityRow",
     "type": "object"
   },
   "PreviewedDocumentPayload": {
@@ -5445,30 +4429,6 @@
     "title": "SuggestionStatus",
     "type": "string"
   },
-  "TagSupportRead": {
-    "properties": {
-      "code": {
-        "type": "string"
-      },
-      "procedures": {
-        "type": "integer"
-      },
-      "score": {
-        "type": "number"
-      },
-      "share": {
-        "type": "number"
-      }
-    },
-    "required": [
-      "code",
-      "procedures",
-      "score",
-      "share"
-    ],
-    "title": "TagSupportRead",
-    "type": "object"
-  },
   "Tally": {
     "properties": {
       "down": {
@@ -6076,29 +5036,6 @@
       "items"
     ],
     "title": "TranslationCompleteResponse",
-    "type": "object"
-  },
-  "TranslationCoverageResponse": {
-    "properties": {
-      "denominator": {
-        "type": "integer"
-      },
-      "locales": {
-        "items": {
-          "$ref": "#/components/schemas/TranslationLocaleCoverage"
-        },
-        "type": "array"
-      },
-      "snapshot_denominator": {
-        "type": "integer"
-      }
-    },
-    "required": [
-      "denominator",
-      "locales",
-      "snapshot_denominator"
-    ],
-    "title": "TranslationCoverageResponse",
     "type": "object"
   },
   "TranslationFailRequest": {

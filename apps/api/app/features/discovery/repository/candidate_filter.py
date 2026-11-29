@@ -1,4 +1,4 @@
-"""Filter options and sort choice for the admin candidate listing."""
+"""Filter options and sort choice for the candidate listing."""
 
 from __future__ import annotations
 

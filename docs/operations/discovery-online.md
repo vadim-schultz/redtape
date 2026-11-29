@@ -139,8 +139,8 @@ The summary route accepts repeated `?kinds=` and returns `pending_ready`, `pendi
 On every stop except `queue_empty`, `batch_limit`, `time_budget` and `error`, the worker releases the in-flight task
 and the tasks it did not start, then ends the run.
 
-The admin Coverage surface (`GET /api/v1/discovery/admin/coverage`) reports task counts (pending,
-claimed, completed, failed) in total and by kind, candidate counts, artifact counts and bytes, `fetch_attempts_total`,
+The flow response (`GET /api/v1/discovery/admin/flow`) reports task counts (pending,
+claimed, completed, failed) in total and per stage, candidate counts, artifact counts and bytes, `fetch_attempts_total`,
 `failures_by_source`, `stale_claims` (claimed tasks with an expired 15-minute lease), `stale_runs` (runs still
 `running` after one hour), and `last_successful_run`. That last value comes from `discovery_run` rows with status
 `succeeded`. A failed or interrupted run is never reported as the last successful run.
@@ -207,7 +207,7 @@ answer that is not usable JSON is retried once under a second reservation; then 
 page, not a limit, was the problem. A ledger that stops answering mid-run falls back to the run budget and the report
 says `ledger_unavailable`.
 
-**Result notes** (the task's `note`, shown on `/admin/discovery/tasks`):
+**Result notes** (the task's `note`; the flow page shows the note of each recent failure):
 
 | Note | Meaning |
 | --- | --- |
@@ -216,7 +216,7 @@ says `ledger_unavailable`.
 | `login_wall` | The model judged the page a login or error page; nothing is posted |
 | `no_content` | The cleaned text is under 200 characters (usually a client-side shell that needs `render_page` first); no call and no reservation |
 
-The Coverage screen counts completed `llm_extract` tasks by outcome (`extracted`, `no_documents`, `login_wall`,
+The flow page counts completed `llm_extract` tasks by outcome (`extracted`, `no_documents`, `login_wall`,
 `no_content`) and shows the neuron meter next to them.
 
 **Optional category codes.** `category_codes` may come back as an empty list; the extraction is still staged and
@@ -283,9 +283,9 @@ Run it at most once a day. The check of the Cloudflare credentials needs only th
 | any | `stale_claims` above zero | A worker died mid-batch. The next claim reclaims expired leases; re-run a bounded drain |
 | any | `stale_runs` above zero | A run never finished. It stays visible as stale and is not counted as successful |
 | any | `last_successful_run` old or empty | Check recent `discovery_run` failures and the drain `stop_reason` |
-| `fetch_url` | Many `failed` with 4xx | Permanent by design. Open the task on `/admin/discovery/tasks` and check the URL |
+| `fetch_url` | Many `failed` with 4xx | Permanent by design. Open the failed task in the recent failures on `/admin/discovery/flow` and check the URL |
 | `fetch_url` | Tasks pending with a future retry time | Backoff in progress (5 minutes, 30 minutes, 3 hours). `remaining` does not count them |
-| `harvest_payload` | Few candidates | Check `/admin/discovery/documents`; only PVOG modules `08` (required) and `14` (form) are read |
+| `harvest_payload` | Few candidates | Check the `candidates` counts on `/admin/discovery/flow`; only PVOG modules `08` (required) and `14` (form) are read |
 | `render_page` | Run ends `browser_budget` or `browser_quota` | Expected. Tasks were released. Try again tomorrow |
 | `render_page` | Notes `login_wall` or `oversize` | The page is skipped on purpose; nothing is stored |
 | `render_page`, `capture_screenshot` | Run ends `storage_unavailable` | Check `GET …/artifacts/status` and the Render `OBJECT_STORE_*` variables |
@@ -294,11 +294,11 @@ Run it at most once a day. The check of the Cloudflare credentials needs only th
 | `llm_extract` | Run ends `llm_budget` | The run budget or today's neurons cannot cover the next reservation. Expected. A budget under about 900 neurons cannot run a 30,000-character page; use at least 2,500 |
 | `llm_extract` | Run ends `llm_quota` | Cloudflare's own allocation is used up (code 4006), possibly by probes the ledger never saw. Tasks were released. Wait for 00:00 UTC |
 | `llm_extract` | Many `no_content` notes | Client-side shells. Run `render_page` for the host first (all of `verwaltung.bund.de` is like this) |
-| `llm_extract` | Many `no_documents` | Check a sample on `/admin/discovery/tasks`; pages that are lists or navigation pages are correct. A host with real documents and a `no_documents` note is a prompt or cleaner finding for the ledger, not a retry |
+| `llm_extract` | Many `no_documents` | Check the `llm_outcomes.no_documents` count on `/admin/discovery/flow` and a sample of the source pages by hand; pages that are lists or navigation pages are correct. A host with real documents and a `no_documents` note is a prompt or cleaner finding for the ledger, not a retry |
 | `llm_extract` | Task `failed` with an invalid-answer error | The model returned unusable JSON twice. Permanent for this model and prompt version; try another model through `llm requeue` |
 | `llm_extract` | Run exits 1 before claiming | The ledger, artifact storage or `GET /machine/taxonomy` cannot be read. Check the API deploy |
 | `llm_extract` | Run exits 2 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_API_TOKEN`, `LLM_MODEL` (empty, or without a price row) or `--neuron-budget` is missing |
-| any | `failures_by_source` growing | Inspect failed tasks on `/admin/discovery/tasks` for that source |
+| any | `failures_by_source` growing | Inspect the recent failures on `/admin/discovery/flow` for that source |
 
 ### Manual dispatch (debugging)
 
@@ -343,7 +343,7 @@ allowlist (`DISCOVERY_ADMIN_EMAILS`) is for the web UI — not used by the GHA d
 
 Scheduled runs never emit. Manual emit follows [discovery-layer.md](discovery-layer.md) § Machine emit.
 
-Admin review after a scheduled run: `/admin/discovery/catalogue` and `/admin/discovery/tasks` on the
+Admin review after a scheduled run: `/admin/discovery/flow` on the
 production web app (allowlisted email).
 
 ### Catalogue batch 500 triage
@@ -424,7 +424,7 @@ curl -fsS "${PVOG_API_BASE_URL:-https://pvog.fitko.net/suchdienst/api}/v7/servic
 | Connection reset / timeout | Corporate proxy not exported — see corporate-build-env |
 
 **Remediation:** Merge and deploy the v7 ingest fix, re-run `gh workflow run platform-maintenance.yml -f job=discovery`.
-Admin check: `/admin/discovery/catalogue` filtered by `source=pvog`.
+Admin check: the `pvog` count in the `sources` figures of `/admin/discovery/flow`.
 
 ## Idempotency and safe re-runs
 

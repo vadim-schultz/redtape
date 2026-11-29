@@ -15,8 +15,8 @@ from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from snapshot_machine_support import SHA_A, add_snapshot, stored_row
-from test_discovery_admin_api import _catalogue
 from test_discovery_candidates_api import _item, _post
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 

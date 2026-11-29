@@ -17,7 +17,7 @@ const session: AuthSession = {
   email: "admin@example.com",
 };
 
-const adminTasksUrl = "/api/v1/discovery/admin/tasks";
+const adminFlowUrl = "/api/v1/discovery/admin/flow";
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));
 afterEach(() => vi.unstubAllGlobals());
@@ -25,7 +25,7 @@ afterEach(() => vi.unstubAllGlobals());
 function stubFetch(adminStatus: number) {
   const fetchMock = vi.fn(async (input?: unknown) => {
     const url = String(input);
-    if (url.includes(adminTasksUrl) && adminStatus === 200) {
+    if (url.includes(adminFlowUrl) && adminStatus === 200) {
       return new Response(
         JSON.stringify({ items: [], total: 0, offset: 0, limit: 1 }),
       );
@@ -51,21 +51,23 @@ function rowOf(link: HTMLElement): HTMLElement {
 it("documents menu row renders browse and discovery links in one container", async () => {
   renderRow(200);
 
-  await screen.findByRole("link", { name: "Tasks" });
+  await screen.findByRole("link", { name: "Flow" });
 
   const links = screen.getAllByRole("link");
-  expect(links).toHaveLength(6);
+  expect(links).toHaveLength(2);
   expect(new Set(links.map(rowOf)).size).toBe(1);
-  expect(rowOf(links[0]).children).toHaveLength(6);
+  expect(rowOf(links[0]).children).toHaveLength(2);
 });
 
-it("documents menu row links the admin documents list as the sixth icon in the same row", async () => {
+it("documents menu row links the flow as the admin icon in the same row", async () => {
   renderRow(200);
 
-  const link = await screen.findByRole("link", { name: "Documents" });
+  const link = await screen.findByRole("link", { name: "Flow" });
 
-  expect(link).toHaveAttribute("href", "/admin/discovery/documents");
-  expect(rowOf(link)).toBe(rowOf(screen.getByRole("link", { name: "Tasks" })));
+  expect(link).toHaveAttribute("href", "/admin/discovery/flow");
+  expect(rowOf(link)).toBe(
+    rowOf(screen.getByRole("link", { name: "Browse Documents" })),
+  );
   expect(link.textContent).toBe("");
 });
 
@@ -93,15 +95,9 @@ it("documents menu row keeps the unavailable hint in the same row", async () => 
 it("every link keeps its aria-label and title", async () => {
   renderRow(200);
 
-  await screen.findByRole("link", { name: "Tasks" });
+  await screen.findByRole("link", { name: "Flow" });
 
-  const names = [
-    "Browse Documents",
-    "Catalogue",
-    "Coverage",
-    "Tasks",
-    "Documents",
-  ];
+  const names = ["Browse Documents", "Flow"];
   for (const name of names) {
     expect(screen.getByRole("link", { name })).toHaveAttribute("title", name);
   }

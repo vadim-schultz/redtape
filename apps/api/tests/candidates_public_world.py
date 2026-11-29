@@ -23,7 +23,7 @@ from app.models.discovery import (
 from app.shared.object_store import ObjectStore
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _jurisdiction
+from discovery_support import _jurisdiction
 
 BASE_TIME = datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
 HOUSING, MOVING = "home-and-housing", "moving-house"

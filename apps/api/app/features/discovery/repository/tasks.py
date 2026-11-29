@@ -27,10 +27,6 @@ from app.models.discovery import (
 )
 from app.models.fair_selection_state import FairSelectionState
 
-# Admin/general task listing order (task_sort.py): priority, then created_at, then id. Unaffected by
-# page completeness — that heuristic is claim-order-only, see ``_claim_order`` below.
-QUEUE_ORDER = (DiscoveryTask.priority.asc(), DiscoveryTask.created_at.asc(), DiscoveryTask.id.asc())
-
 
 def get_phase_for_discovery_page(session: Session, catalogue_service_id: UUID) -> int:
     """Read phase for a discovery page; default to phase 1 if not found.
@@ -130,9 +126,11 @@ class TaskRepository(SessionRepository):
 
         The selected rows are taken ``FOR UPDATE SKIP LOCKED``, so a concurrent requeue skips them.
         """
-        locked = superseded_ids_stmt(kind, input_key, limit).with_for_update(skip_locked=True, of=DiscoveryTask)
-        stmt = requeue_superseded_stmt(locked, input_key)
-        return list(self._session.scalars(stmt).all())
+        locking_select = superseded_ids_stmt(kind, input_key, limit).with_for_update(skip_locked=True, of=DiscoveryTask)
+        ids = list(self._session.scalars(locking_select).all())
+        if not ids:
+            return []
+        return list(self._session.scalars(requeue_superseded_stmt(ids, input_key)).all())
 
     def list_pending_tasks_for_claim(
         self, *, limit: int, kinds: Sequence[DiscoveryTaskKind], now: datetime

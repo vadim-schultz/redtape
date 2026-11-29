@@ -1,7 +1,7 @@
 # Discovery layer operations runbook
 
 GovData and PVOG catalogue ingest, FIM/LeiKa enrich, the queue-based crawl layer (payload harvest, Cloudflare
-rendered snapshots, screenshots, document candidates), admin review, and machine emit to `pending`
+rendered snapshots, screenshots, document candidates), the admin flow page, and machine emit to `pending`
 suggestions. Canon URLs, ingest vs enrich roles, and staging contract pointers:
 [`government-data-sources.md`](../discovery/government-data-sources.md).
 Manual operator steps that unlock the live gates: [crawlers-operator-checklist.md](crawlers-operator-checklist.md).
@@ -16,9 +16,9 @@ emits, votes or promotes a candidate.
 
 | Piece | State |
 | --- | --- |
-| Machine emit routes, `candidates emit`, the admin Emit panel and the emit preview | Kept and working. They create `pending` suggestions; no schedule calls them. |
+| Machine emit routes, `candidates emit` and the machine emit preview | Kept and working. They create `pending` suggestions; no schedule calls them. |
 | Suggestion API, voting (`PUT`/`DELETE /api/v1/suggestions/{id}/vote`) and promotion at +3 votes | Kept and unchanged. Nobody is directed to them. |
-| Web `/suggest` (submit form) and its menu link | Removed. `/suggestions` and `/suggestions/:id` remain (the admin Emit panel links to them). |
+| Web `/suggest` (submit form) and its menu link | Removed. `/suggestions` and `/suggestions/:id` remain. |
 | `document` table, `GET /api/v1/documents`, web `/documents/:id` | Kept, but empty: the sample documents are gone and the list no longer reads them. Category filtering is the only taxonomy browse contract. |
 
 Decisions D1, D3 and the open seam S5 are in
@@ -102,17 +102,11 @@ authorization boundary; the browser does not contain an email allowlist.
 
 | Web route | Behavior |
 | --- | --- |
-| `/admin/discovery` | Redirects to the catalogue page. |
-| `/admin/discovery/catalogue` | Shows catalogue rows with their own summary chips (total, source, pipeline stage) that filter the table, a Title column and a stage filter. |
-| `/admin/discovery/coverage` | Shows the dedicated coverage summary and the budgets. |
-| `/admin/discovery/tasks` | Shows the crawler task queue: kind, status and source filters; columns for attempts, retry time and result note. |
-| `/admin/discovery/documents` | Lists document candidates: toolbar in the table header, every column sorts, filters appear as removable chips, an internal Ready quick filter (the four completeness flags), long titles clipped with a tooltip, paging. |
-| `/admin/discovery/documents/<candidate-id>` | Shows one candidate: mentions, evidence artifacts, emit preview and suggestion state. |
-| `/admin/discovery/pipeline/<catalogue-service-id>` | Shows pipeline stages, row details and the stored artifacts. |
+| `/admin/discovery` | Redirects to the flow page. |
+| `/admin/discovery/flow` | The only discovery admin page. It shows the pipeline stages, their state and their task counts. It shows the recent failed tasks, the edges between stages, and the budget allotments with the unused headroom. It also shows the catalogue, candidate, source, task, LLM outcome, artifact and translation figures. |
 | `/admin/discovery/unknown` | Shows the explicit Page not found fallback; it must not leave an empty outlet. |
 
-Lists and tables share one contract and one set of components, and the release smoke checklist lives in
-[admin-tables.md](admin-tables.md).
+The flow page has no row-level pages. It shows totals per stage and at most 20 recent failed tasks per stage. Its release smoke checks are in [section 5](#5-admin-review-smoke).
 
 The staged candidates also have a **public** read-only view, outside this admin surface and without a guard:
 
@@ -124,7 +118,7 @@ The staged candidates also have a **public** read-only view, outside this admin 
 The public API routes, the deploy order, the screenshot cadence, the showcase candidates and the
 release smoke checks are in [candidate-view.md](candidate-view.md).
 
-The emit preview is a subview of the pipeline page, not a top-level route. Every discovery page has
+The emit preview is a machine route, not an admin page. Every discovery page has
 visible loading, success, empty, and error feedback. A `401` sends the session to login, a `403` shows
 the forbidden view, a `503` explains that discovery is disabled, and network/API failures offer the
 existing retry action.
@@ -132,7 +126,7 @@ existing retry action.
 ## Taxonomy and public presentation
 
 The canonical category tree is the only product browse taxonomy. Search is primary and category
-browsing is secondary. Discovery mentions and admin views may retain source evidence, PVOG leaf/path
+browsing is secondary. Discovery mentions may retain source evidence, PVOG leaf/path
 metadata, confidence, and internal completeness flags, but those technical fields are not rendered
 on the public `/documents` list or candidate detail page. Public category chips use canonical
 category codes and link to the same category-filtered list as the front-page browse control.
@@ -145,11 +139,7 @@ If the probe fails with `503`, a 5xx status, or a network error, the app retries
 fails, the menu shows a muted **Discovery unavailable** hint instead of the links. A `401` or `403`
 shows no hint, because that case looks the same as a non-admin session.
 
-Under **Documents**, an allowlisted user sees icon controls for **Catalogue** (`FaList`), **Coverage**
-(`FaTasks`), **Tasks** (`FaClipboard`) and **Documents** (`FaFileAlt`) after the admin probe returns `200`. All of
-them sit in one row; a new link is a config entry rendered through `MenuIconLink`, never a second row. Each control keeps a
-translated `aria-label` and a title, and the routes are unchanged. Non-admin and anonymous sessions do not see those links,
-and direct navigation remains guarded. The menu also keeps these application links:
+After the admin probe returns `200`, an allowlisted user sees one discovery link, **Flow**, which opens `/admin/discovery/flow`. The probe calls `GET /api/v1/discovery/admin/flow`. The link is a config entry rendered through `MenuIconLink`, and it keeps a translated `aria-label` and a title. Non-admin and anonymous sessions do not see it, and direct navigation remains guarded. The menu also keeps these application links:
 
 | Menu action | Route and behavior |
 | --- | --- |
@@ -167,7 +157,7 @@ Four kinds of state exist. Do not mix them up.
 | Claims | `discovery_entity` and `discovery_claim` | Staged assertions that can become suggestions. |
 | Canonical documents | the document tables | Dormant: reached only through vote and promotion, which the browse flow no longer uses. |
 
-The admin pipeline derives a stage for each catalogue row:
+Each catalogue row has one pipeline stage. The flow page counts the rows per stage:
 
 | Stage | Meaning |
 | --- | --- |
@@ -181,7 +171,7 @@ T4 is an emit-readiness milestone, not a canonical-document state. The handoff s
 suggestion:
 
 ```text
-T4 -> inspect emit preview -> manual machine emit -> pending suggestion
+T4 -> preview the emit payload -> manual machine emit -> pending suggestion
 ```
 
 This process does not vote, promote, attach evidence to suggestions, or emit automatically. Snapshots and
@@ -216,7 +206,7 @@ catalogue row -> fetch_url -> render_page -> snapshot -> extract_page -> mention
 catalogue row -> harvest_payload ----------------------------------> mentions -> candidates
 extract_page (at least one mention) -> capture_screenshot -> screenshot
 snapshot -> llm_extract -> mentions, staged edges, tag codes -> candidates (at least one mention: capture_screenshot)
-candidates -> admin review -> manual emit -> pending new_document suggestion
+candidates -> dry run -> manual emit -> pending new_document suggestion
 ```
 
 Only `llm_extract` queues a capture, and only after it posts mentions. A page that was extracted earlier has none.
@@ -269,8 +259,8 @@ snapshot and stages the result; it emits nothing. Architecture, decisions and th
   Percent-encoded text the model sometimes returns is decoded before the check.
 - **Role `issued`.** The document a procedure results in. When a page has exactly one `issued` document, every
   `required` document of the page gets a `derived_single_issued` edge from it; the model's own `dependencies` become
-  `explicit` edges. Edges live in `discovery_candidate_edge` and are read at
-  `GET /admin/candidates/{id}/edges`. **Edges are staged, not emitted**: no route or schedule turns them into
+  `explicit` edges. Edges live in `discovery_candidate_edge` and are shown on
+  the candidate page, `/candidates/<candidate-id>`. **Edges are staged, not emitted**: no route or schedule turns them into
   requirements, and candidate emit (above) still carries documents only.
 - **Conditions.** A mention keeps the page's condition ("bei Zuzug aus dem Ausland") and an optional flag. Names stay
   German and verbatim; no translation is made.
@@ -282,8 +272,7 @@ snapshot and stages the result; it emits nothing. Architecture, decisions and th
   list and its chip filters use **every** score, with no floor: the score only orders and colours
   ([candidate-view.md](candidate-view.md)). The floor `MIN_SUGGESTED_SCORE` (0.05), a noise floor and not a
   precision claim, applies now only to the emit payload (the codes a `new_document` suggestion carries) and to the
-  completeness flag `has_category`. The admin candidate detail shows each code with its support
-  (`procedures`, `share`, `score`); nothing is written to a document automatically.
+  completeness flag `has_category`. Nothing is written to a document automatically.
 - **Re-extraction is deliberate.** The task key is `llm:` plus eight hex digits of the model, `PROMPT_VERSION`
   (`ext-6`) and `CLEAN_VERSION` (`clean-4`). The identity of a task is the catalogue row, the kind, the target URL and
   that key, so a re-render under the same versions queues no second task; only `llm requeue` after a model, prompt or
@@ -320,10 +309,9 @@ first five are checked.
 Snapshots and screenshots are stored in an S3-compatible object store (Cloudflare R2 in production); Postgres holds only
 metadata rows in `discovery_artifact`. The API proxies uploads and mints five-minute presigned URLs for reads, so
 storage credentials live only in Render ([deployment-checklist.md](deployment-checklist.md)). HTML is never rendered
-inline in the admin: it is a download. The screenshot is the visual.
+inline in the web app: it is a download. The screenshot is the visual.
 
-Each artifacts refetch in the admin costs one R2 Class B read per link, up to 50 links. The admin pages cache for four
-minutes.
+The flow page shows artifact counts and bytes only (`artifacts.by_kind`, `artifacts.total_bytes` and `artifacts.bytes_cap`). It reads no artifact links.
 
 ## Machine and admin routes added by the crawl layer
 
@@ -345,14 +333,7 @@ an allowlisted email and live under `/api/v1/discovery/admin`.
 | `GET /machine/taxonomy` | The closed vocabulary of canonical category codes the prompt uses |
 | `GET /machine/candidates`, `GET …/{id}/emit-preview`, `POST /machine/candidates/emit` | Select, preview and emit candidates (50 per call) |
 | `GET /machine/budgets`, `POST …/budgets/{resource}/{reserve,adjust,exhaust}` | The budget ledger; a denied reserve answers 409 |
-| `GET /admin/candidates`, `GET …/{id}`, `GET …/{id}/emit-preview` | Candidate list (canonical `q`, `sort_by` including `completeness`, `sort_order`, `filter[status\|role\|source\|min_mentions\|jurisdiction\|category]` and the yes/no completeness flags `filter[has_category\|has_edges\|has_snapshot\|has_screenshot\|complete]`; legacy `status`, `role`, `source`, `min_mentions`, `sort` still accepted and overridden by the canonical form; unknown fields or invalid values answer 422 listing each bad parameter), detail and preview |
-| `GET /admin/tasks` | Crawler queue (canonical `q` over the target URL, `sort_by` `target\|kind\|status\|source\|priority\|attempts` with `sort_order`, `filter[status\|source\|kind]`; legacy `status`, `source`, `kind` still accepted and overridden by the canonical form; ties fall back to the queue order; invalid values answer 422) |
-| `GET /admin/catalogue` | Imported catalogue (canonical `q` over the external id, `sort_by` `external_id\|title\|source\|stage` with `sort_order`, `filter[source\|stage]`; legacy `source` still accepted; newest first by default; paged with `offset` and `limit`; `total` and the summary follow the filter) |
-| `GET /admin/candidates/{id}/edges` | Staged edges of a candidate, both directions, with basis, condition and the procedure |
-| `GET /admin/catalogue/{id}/artifacts`, `GET /admin/candidates/{id}/artifacts` | Artifacts with presigned `url` (`null` when storage is unset) |
-| `GET /admin/budgets` | The ledger plus `stored_bytes` and `stored_bytes_cap` |
-
-The admin task list accepts `kind`, `status` and `source`; an invalid value answers 422.
+| `GET /admin/flow` | The flow page's one read: stages, edges, budget allotments and headroom, and the figures that the removed admin views showed. It writes nothing. |
 
 ## Corporate network (ingest only)
 
@@ -412,8 +393,7 @@ Uses `PVOG_API_BASE_URL` when overridden; default host is in
 
 ### 4. FIM / LeiKa enrich
 
-Save an admin catalogue JSON snapshot (array of rows from
-`GET /api/v1/discovery/admin/catalogue`, or a test fixture under
+Save a catalogue JSON snapshot (an array of catalogue rows, or a test fixture under
 `apps/discovery-ingest/tests/fixtures/`). Then:
 
 ```bash
@@ -455,31 +435,26 @@ Unit tests are not a live smoke. They show that the route tree and the guard out
 renderer; they do not show that the deployed API, auth configuration, and web proxy work. Run the
 sequence below against the target environment and record each result.
 
-1. **Worker-origin check.** Send `GET /api/v1/discovery/admin/tasks?limit=1` with a valid bearer token
+1. **Worker-origin check.** Send `GET /api/v1/discovery/admin/flow` with a valid bearer token
    to the web origin. Expect `200` for an allowlisted user. Compare with the direct API origin if the
    status differs (see section 7). Do not paste or commit the token.
 2. **Sign-in check.** Sign in with an email that is on `DISCOVERY_ADMIN_EMAILS`. Open the menu and
-   confirm that **Catalogue**, **Coverage**, **Tasks** and **Documents** appear under **Documents** in one row. A muted
+   confirm that the **Flow** link appears. A muted
    **Discovery unavailable** hint means the probe failed with 503, 5xx, or a network error.
-3. **Page checks.** Open each page and confirm content or a deliberate loading, empty, or error state.
+3. **Page checks.** Open `/admin/discovery/flow` and confirm content or a deliberate loading, empty, or error state.
    The browser console must show no `No routes matched location` warning.
 
 | Surface | URL / route |
 | --- | --- |
-| Discovery admin root | Web: [`/admin/discovery`](http://localhost:5173/admin/discovery), redirects to the catalogue |
-| Crawler queue | Web: [`/admin/discovery/tasks`](http://localhost:5173/admin/discovery/tasks) |
-| Catalogue index and coverage chips | [`/admin/discovery/catalogue`](http://localhost:5173/admin/discovery/catalogue) |
-| Dedicated coverage summary | [`/admin/discovery/coverage`](http://localhost:5173/admin/discovery/coverage) |
-| Document candidates | `/admin/discovery/documents` |
-| Document detail and evidence | `/admin/discovery/documents/<candidate-id>` |
-| Pipeline + emit preview + artifacts | `/admin/discovery/pipeline/<catalogue-service-id>` |
+| Discovery admin root | Web: [`/admin/discovery`](http://localhost:5173/admin/discovery), redirects to the flow page |
+| Pipeline flow (stages, failed tasks, catalogue, candidate, translation and budget figures) | Web: [`/admin/discovery/flow`](http://localhost:5173/admin/discovery/flow) |
 
 Also confirm that an unknown discovery route shows **Page not found**, that a non-allowlisted user sees
 no discovery links and the forbidden view on direct navigation, and that Home and Browse Documents
 keep their menu routes (there is no Suggest link). Locally, use `./scripts/dev-up.sh` or a manual API and web start.
 
 Admin JSON API (session JWT, allowlisted email): prefix
-`http://localhost:8000/api/v1/discovery/admin` — e.g. `GET …/catalogue`, `GET …/coverage`.
+`http://localhost:8000/api/v1/discovery/admin` — e.g. `GET …/flow`.
 
 ### 6. Machine emit to suggestions
 
@@ -497,7 +472,7 @@ curl -s -X POST \
   -H "X-API-Key: rt_<your-key>" | python -m json.tool
 ```
 
-The admin emit preview (`GET …/emit-preview`, shown on the pipeline page) is read-only and does not
+The machine emit preview (`GET /machine/candidates/{id}/emit-preview`) is read-only and does not
 emit. Use it first; mapping code is in
 [`emit_preview.py`](../../apps/api/app/features/discovery/emit_preview.py).
 
@@ -511,9 +486,9 @@ Emit is idempotent by claim identity. A replay returns the existing suggestion a
 duplicate. The suggestion stays `pending` until a vote or a moderator acts on it, which the browse flow no longer
 needs (dormant).
 
-**Emit one verified row first.** Open its pipeline page, confirm T4 and the preview, emit that single
-row, and check the response counts (`created_count`, `skipped_count`, `replayed_count`) and the
-suggestion ID. Do not bulk emit until that smoke is clean. Verify in the admin preview or
+**Emit one verified row first.** Pick one catalogue row at stage T4. The flow page counts the rows per stage. Emit that single
+row. Check the response counts (`created_count`, `skipped_count`, `replayed_count`) and the
+suggestion ID. Do not bulk emit until that smoke is clean. Verify in
 `GET /api/v1/suggestions` (public list).
 
 ### 7. Admin probe triage (blank admin page or missing menu links)
@@ -524,7 +499,7 @@ child paths under the `/admin/discovery/*` mount). Missing menu links mean the p
 return `200`.
 
 The menu shows the discovery admin links only when
-`GET /api/v1/discovery/admin/tasks?limit=1` succeeds for the signed-in user. Read the HTTP status
+`GET /api/v1/discovery/admin/flow` succeeds for the signed-in user. Read the HTTP status
 of that request (browser devtools, then curl against the web origin and
 `https://redtape-api.onrender.com`; never paste or commit tokens) and use this table.
 
@@ -551,7 +526,7 @@ Correction (2026-10-22): the earlier theory that Supabase variables were unset o
 401 came from a request that carried no bearer token. Verified facts:
 
 - `/api/v1/me` returned 200, so JWT auth and the Supabase variables work.
-- `/discovery/admin/tasks`, `/coverage` and `/catalogue` returned 500 every time.
+- The admin read routes (tasks, coverage and catalogue, since removed) returned 500 every time.
 - Alembic was at head (`20261015_claim_fingerprint`), all six discovery tables, the
   `payload_fingerprint` column and five enum types existed, and 1413 catalogue rows were present.
 - Root cause: `require_discovery_admin_allowlist` read `user.email` after its session closed
@@ -589,7 +564,6 @@ mode by default. Until that is changed (follow-up), reproduce locally to see the
 | Drain of a browser kind exits 1 before claiming | `GET …/machine/artifacts/status` shows `storage_enabled: false`; set the Render `OBJECT_STORE_*` variables |
 | Artifact routes answer 503 or 507 | 503: storage unset or an operation cap reached; 507: the byte cap ([deployment-checklist.md](deployment-checklist.md)) |
 | Machine writes answer 507 `database_soft_limit` | Database above 475 MB; free space or raise `DB_SOFT_LIMIT_BYTES` knowingly |
-| Admin tasks filter answers 422 | `kind`, `status` or `source` is not a known value |
 
 Scheduled GitHub Actions ingest uses the same host-root `DISCOVERY_API_URL` and repository secrets
 documented in [`scheduled-jobs.md`](scheduled-jobs.md).

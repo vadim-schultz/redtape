@@ -17,7 +17,7 @@ from app.models.discovery import (
 )
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 
 PAGE_URL = "https://example.gov/leistung/anmeldung"
 INPUT_KEY = "llm:0a1b2c3d"

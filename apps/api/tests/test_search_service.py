@@ -12,8 +12,8 @@ from litestar.testing import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from search_support import make_candidate, make_mention, open_tasks, search_service
-from test_discovery_admin_api import _catalogue
 from test_discovery_candidates_api import _item, _post
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 

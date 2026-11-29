@@ -16,10 +16,8 @@ from litestar.status_codes import (
 from litestar.types import ExceptionHandler, ExceptionHandlersMap
 
 from app.features.discovery.admin_controller import DiscoveryAdminController
-from app.features.discovery.artifact_admin_controller import DiscoveryArtifactAdminController
 from app.features.discovery.artifact_machine_controller import DiscoveryArtifactMachineController
-from app.features.discovery.budget_controllers import DiscoveryBudgetAdminController, DiscoveryBudgetMachineController
-from app.features.discovery.candidate_admin_controller import DiscoveryCandidateAdminController
+from app.features.discovery.budget_controllers import DiscoveryBudgetMachineController
 from app.features.discovery.candidate_machine_controller import DiscoveryCandidateMachineController
 from app.features.discovery.dependencies import router_dependencies
 from app.features.discovery.errors import (
@@ -75,12 +73,7 @@ DISCOVERY_ERROR_HANDLERS: ExceptionHandlersMap = {
 
 discovery_admin_router = Router(
     path="/api/v1/discovery/admin",
-    route_handlers=[
-        DiscoveryAdminController,
-        DiscoveryCandidateAdminController,
-        DiscoveryArtifactAdminController,
-        DiscoveryBudgetAdminController,
-    ],
+    route_handlers=[DiscoveryAdminController],
     dependencies=router_dependencies,
     exception_handlers=DISCOVERY_ERROR_HANDLERS,
     tags=["discovery-admin"],

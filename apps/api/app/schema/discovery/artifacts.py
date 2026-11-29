@@ -40,39 +40,16 @@ class ArtifactRead(BaseModel):
     created_at: datetime
 
 
-class ArtifactSummaryRead(BaseModel):
-    """The few artifact fields a mention shows next to its excerpt."""
-
-    id: UUID
-    kind: DiscoveryArtifactKind
-    fetched_at: datetime
-
-
 class MissingScreenshotResponse(BaseModel):
     """The newest HTML snapshot of each rendered catalogue row that has no screenshot yet, newest first."""
 
     items: list[ArtifactRead]
 
 
-class AdminArtifactRead(ArtifactRead):
-    """Artifact metadata with a short-lived download URL (``None`` while storage is unset)."""
-
-    url: str | None
-
-
 class ArtifactListResponse(BaseModel):
     """One page of artifact metadata."""
 
     items: list[ArtifactRead]
-    total: int
-    offset: int
-    limit: int
-
-
-class AdminArtifactListResponse(BaseModel):
-    """One page of artifacts with download URLs."""
-
-    items: list[AdminArtifactRead]
     total: int
     offset: int
     limit: int

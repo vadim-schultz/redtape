@@ -231,5 +231,5 @@ the probe, the operator records these three things in the run ledger:
    needs migration `20261112_locale_machine_flag` applied to the target database. See [locales.md](locales.md).
 5. Run `backfill_translations.py` for cards, then `backfill_snapshot_translations.py`, as described in Backfill order.
 6. Set `SNAPSHOT_TRANSLATE_SCHEDULE=enabled` after one inspected manual snapshot drain (see Snapshot schedule).
-7. Check the coverage page (`/admin/discovery/coverage`, its Translator section and per-locale translation coverage) and the
+7. Check the flow page (`/admin/discovery/flow`, its Translation coverage section and the per-locale figures of its `translation` field) and the
    monthly meter for two runs, and record them in the run ledger.

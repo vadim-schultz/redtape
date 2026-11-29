@@ -82,6 +82,38 @@ it("the card reports its ready work and its failures in 24 h", () => {
   expect(screen.getByText("Failed in 24 h: 3")).toBeVisible();
 });
 
+it("a stage with tasks shows its task count", () => {
+  renderWithProviders(
+    <FlowStageCard
+      card={{
+        stage: flowStage("render", "Render", {
+          tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
+        }),
+        allotment: null,
+      }}
+      selected={false}
+      onSelect={vi.fn()}
+    />,
+  );
+
+  expect(screen.getByText("Tasks: 9")).toBeVisible();
+});
+
+it("a queue stage with no task counts shows no task count", () => {
+  renderWithProviders(
+    <FlowStageCard
+      card={{
+        stage: flowStage("seed", "Seed", { tasks: null }),
+        allotment: null,
+      }}
+      selected={false}
+      onSelect={vi.fn()}
+    />,
+  );
+
+  expect(screen.queryByText(/^Tasks:/)).not.toBeInTheDocument();
+});
+
 it("selecting the stage name reports its id and marks the card as pressed", async () => {
   const onSelect = vi.fn();
   const { user } = renderWithProviders(

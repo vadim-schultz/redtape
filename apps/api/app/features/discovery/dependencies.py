@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
-from app.features.discovery.admin_service import DiscoveryAdminService
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.artifact_upload import ArtifactUploadService, UploadPolicy
 from app.features.discovery.budget_access import BudgetApiService
@@ -49,11 +48,6 @@ from app.shared.object_store.provider import get_object_store
 def provide_discovery_repository(session: Session) -> DiscoveryRepository:
     """Bind a discovery repository to the request session."""
     return DiscoveryRepository(session)
-
-
-def provide_discovery_admin_service(discovery_repository: DiscoveryRepository) -> DiscoveryAdminService:
-    """Build the admin read service over the discovery repository."""
-    return DiscoveryAdminService(discovery_repository)
 
 
 def provide_discovery_machine_service(discovery_repository: DiscoveryRepository) -> DiscoveryMachineService:
@@ -116,17 +110,10 @@ def provide_discovery_artifact_upload_service(
 
 
 def provide_discovery_artifact_read_service(
-    discovery_repository: DiscoveryRepository,
-    object_store: InjectedObjectStore,
-    discovery_budget_service: BudgetService,
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
 ) -> ArtifactReadService:
-    """Build the artifact read service; its presigned reads are metered against the budget ledger."""
-    return ArtifactReadService(
-        discovery_repository,
-        object_store,
-        max_bytes=settings.object_store_max_bytes,
-        presign_meter=ledger_meter(discovery_budget_service),
-    )
+    """Build the artifact read service over the repository, the object store and the configured byte cap."""
+    return ArtifactReadService(discovery_repository, object_store, max_bytes=settings.object_store_max_bytes)
 
 
 def provide_discovery_budget_service(discovery_repository: DiscoveryRepository) -> BudgetService:
@@ -134,11 +121,9 @@ def provide_discovery_budget_service(discovery_repository: DiscoveryRepository) 
     return BudgetService(discovery_repository)
 
 
-def provide_discovery_budget_api_service(
-    discovery_repository: DiscoveryRepository, discovery_budget_service: BudgetService
-) -> BudgetApiService:
-    """Build the budget API service over the repository and the budget ledger."""
-    return BudgetApiService(discovery_repository, discovery_budget_service)
+def provide_discovery_budget_api_service(discovery_budget_service: BudgetService) -> BudgetApiService:
+    """Build the budget API service over the budget ledger."""
+    return BudgetApiService(discovery_budget_service)
 
 
 def provide_metered_object_store(discovery_budget_service: BudgetService) -> ObjectStore | None:
@@ -174,7 +159,6 @@ router_dependencies = {
     **document_dependencies,
     **event_dependencies,
     "discovery_repository": Provide(provide_discovery_repository, sync_to_thread=False),
-    "discovery_admin_service": Provide(provide_discovery_admin_service, sync_to_thread=False),
     "discovery_machine_service": Provide(provide_discovery_machine_service, sync_to_thread=False),
     "discovery_retention_service": Provide(provide_discovery_retention_service, sync_to_thread=False),
     "discovery_candidate_service": Provide(provide_discovery_candidate_service, sync_to_thread=False),

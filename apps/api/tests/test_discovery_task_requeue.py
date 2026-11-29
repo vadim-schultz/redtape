@@ -11,7 +11,7 @@ from app.models.api_key import ApiKey
 from app.models.discovery import CatalogueService, DiscoveryTask, DiscoveryTaskKind, DiscoveryTaskStatus
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
 FETCH = (DiscoveryTaskKind.FETCH_URL,)

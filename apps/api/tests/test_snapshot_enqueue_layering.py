@@ -10,9 +10,9 @@ from app.models.snapshot_translation import SnapshotTranslationTask
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from snapshot_machine_support import SHA_A, add_snapshot
 from test_architecture import APP_ROOT, module_imports
-from test_discovery_admin_api import _catalogue
 
 
 def _translation_repository_hits(path: Path, source: str | None = None) -> list[tuple[int, str]]:

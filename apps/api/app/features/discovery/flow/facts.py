@@ -8,11 +8,12 @@ from datetime import datetime
 
 from app.features.discovery.budgets import BudgetStatus
 from app.features.discovery.flow.queues import QueueFigures
-from app.features.discovery.flow.reads import Intake, LastRun
-from app.features.discovery.flow.stage import Stage
+from app.features.discovery.flow.reads import NO_INTAKE, Intake, LastRun, sum_intakes
+from app.features.discovery.flow.stage import FlowQueue, Stage
 from app.features.discovery.flow.state import StageFacts, run_overdue
 from app.features.discovery.flow.thresholds import FlowThresholds
 from app.features.discovery.flow.topology import STAGE_BY_ID, upstream_ids
+from app.models.discovery import DiscoveryTaskKind
 
 SECONDS_PER_HOUR = 3600.0
 
@@ -44,6 +45,15 @@ def upstream_overdue(stage: Stage, ages: Mapping[str, float | None], thresholds:
 
 def _overdue_upstream(source: Stage, ages: Mapping[str, float | None], thresholds: FlowThresholds) -> bool:
     return run_overdue(ages.get(source.run_stage.value), source.cadence_hours, thresholds)
+
+
+def intake_of_stage(
+    stage: Stage, tasks: Mapping[DiscoveryTaskKind, Intake], queues: Mapping[FlowQueue, Intake]
+) -> Intake:
+    """Return the intake of ``stage``: its queue's intake for a queue stage, else the sum over its task kinds."""
+    if stage.queue is not None:
+        return queues[stage.queue]
+    return sum_intakes(tasks.get(kind, NO_INTAKE) for kind in stage.task_kinds)
 
 
 def stage_facts(reading: StageReading, thresholds: FlowThresholds) -> StageFacts:

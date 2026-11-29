@@ -11,6 +11,9 @@ touches:
   - apps/api/app/shared/list_query/
   - apps/api/app/main.py
   - apps/api/tests/
+  - apps/web/src/test/contract/openapi.schemas.json
+  - apps/web/src/test/contract/contract.test.ts
+  - apps/api/app/schema/discovery/
 execution: chapter-implementer
 isProject: false
 ---

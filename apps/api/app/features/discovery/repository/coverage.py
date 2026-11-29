@@ -1,4 +1,4 @@
-"""Coverage metrics for the admin catalogue index."""
+"""Coverage metrics read by the discovery flow."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class CandidateCounts:
 
 @dataclass(frozen=True, slots=True)
 class DiscoveryCoverageCounts:
-    """Aggregate coverage and queue metrics for the admin coverage surface."""
+    """Aggregate coverage and queue metrics for the discovery flow."""
 
     by_source: dict[str, int]
     emit_ready_count: int
@@ -56,7 +56,7 @@ class CoverageRepository(QueueMetricsRepository, RunRepository, ArtifactReposito
     """Count catalogue rows, tasks, fetches, and runs for the coverage endpoint."""
 
     def fetch_coverage_metrics(self) -> DiscoveryCoverageCounts:
-        """Return catalogue, queue, and run metrics for the admin coverage endpoint."""
+        """Return catalogue, queue, and run metrics for the discovery flow."""
         now = datetime.now(UTC)
         return DiscoveryCoverageCounts(
             by_source=self._catalogue_counts_by_source(),

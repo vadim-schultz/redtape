@@ -22,9 +22,9 @@ from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
 from auth_support import use_jwt_verifier
-from test_discovery_admin_api import ADMIN_EMAIL, AUDIENCE, ISSUER, PUBLIC_KEY, _token
+from discovery_support import ADMIN_EMAIL, AUDIENCE, ISSUER, PUBLIC_KEY, _token
 
-ADMIN_TASKS_URL = "/api/v1/discovery/admin/tasks"
+ADMIN_FLOW_URL = "/api/v1/discovery/admin/flow"
 CLAIM_URL = "/api/v1/discovery/machine/tasks/claim"
 ME_URL = "/api/v1/me"
 
@@ -86,7 +86,7 @@ def test_machine_claim_verifies_the_api_key_once(
 def test_admin_route_verifies_the_jwt_once(client: TestClient[Litestar], monkeypatch: pytest.MonkeyPatch) -> None:
     calls = _count_calls(monkeypatch, JwtVerifier, "verify")
 
-    response = client.get(ADMIN_TASKS_URL, headers=_admin_headers())
+    response = client.get(ADMIN_FLOW_URL, headers=_admin_headers())
 
     assert response.status_code == 200
     assert len(calls) == 1

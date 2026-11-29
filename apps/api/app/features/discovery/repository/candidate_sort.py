@@ -1,4 +1,4 @@
-"""Orderings of the admin candidate listing: a public sort key plus a direction, always tie-broken."""
+"""Orderings of the candidate listing: a public sort key plus a direction, always tie-broken."""
 
 from __future__ import annotations
 

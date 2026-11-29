@@ -40,8 +40,8 @@ from app.schema.discovery.emit import SkipReason
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from suggestion_support import compose_suggestion_service
-from test_discovery_admin_api import _catalogue
 
 
 def _service(db_session: Session) -> DiscoveryEmitService:

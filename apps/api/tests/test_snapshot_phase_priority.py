@@ -10,9 +10,9 @@ from app.models.snapshot_translation import SnapshotTranslationTask
 from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy.orm import Session
 
+from discovery_support import _catalogue
 from search_support import make_candidate
 from snapshot_machine_support import SHA_A, add_snapshot
-from test_discovery_admin_api import _catalogue
 
 
 def _scored_mention(session: Session, page: CatalogueService, confidence: float) -> None:

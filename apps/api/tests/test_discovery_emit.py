@@ -25,7 +25,7 @@ from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from test_discovery_admin_api import _catalogue
+from discovery_support import _catalogue
 
 EMIT_URL = "/api/v1/discovery/machine/catalogue/{catalogue_id}/emit"
 

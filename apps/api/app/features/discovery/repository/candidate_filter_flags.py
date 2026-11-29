@@ -1,4 +1,4 @@
-"""Filters of the admin candidate list that read the completeness model: the flags and the accepted category codes."""
+"""Filters of the candidate list that read the completeness model: the flags and the accepted category codes."""
 
 from __future__ import annotations
 
