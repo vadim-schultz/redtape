@@ -13,19 +13,35 @@ def page(text: str = "") -> str:
 
 
 class FakeCanaryBrowser:
-    """Serves each URL's /content renders in order and its fused snapshot DOM; records the consent flag of each fused call."""
+    """Serves each URL's /content renders in order, its fused DOM, and its measured DOM for the extra call.
 
-    def __init__(self, *, renders: dict[str, list[str]], fused: dict[str, str], ms: int = 2000) -> None:
+    Records the consent flag and the extra scripts of every screenshot call.
+    """
+
+    def __init__(
+        self,
+        *,
+        renders: dict[str, list[str]],
+        fused: dict[str, str],
+        measured: dict[str, str] | None = None,
+        ms: int = 2000,
+    ) -> None:
         self._renders = {url: list(htmls) for url, htmls in renders.items()}
         self._fused = fused
+        self._measured = measured or {}
         self._ms = ms
         self.consent_clicks: list[bool] = []
+        self.extra_scripts: list[tuple[str, ...]] = []
 
     def render(self, url: str) -> RenderedPage:
         """Return the next scripted DOM of ``url`` at the fake's browser cost."""
         return RenderedPage(self._renders[url].pop(0), self._ms, 200, url)
 
-    def screenshot(self, url: str, *, consent_click: bool = True) -> ScreenshotImage:
-        """Return the fused DOM of ``url`` with a small JPEG, and record ``consent_click``."""
+    def screenshot(
+        self, url: str, *, consent_click: bool = True, extra_scripts: tuple[str, ...] = ()
+    ) -> ScreenshotImage:
+        """Return the DOM of ``url`` with a small JPEG: the measured DOM when extra scripts ran, else the fused DOM."""
         self.consent_clicks.append(consent_click)
-        return ScreenshotImage(JPEG, "image/jpeg", self._ms, self._fused[url], 200, url)
+        self.extra_scripts.append(extra_scripts)
+        dom = self._measured[url] if extra_scripts else self._fused[url]
+        return ScreenshotImage(JPEG, "image/jpeg", self._ms, dom, 200, url)

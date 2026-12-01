@@ -8,6 +8,8 @@ from pathlib import Path
 
 import httpx
 
+from discovery_ingest.browser.canary_measure import PageMeasure, measure_page
+from discovery_ingest.browser.canary_recorder import FusedRecorder, MeasuringBrowser
 from discovery_ingest.browser.canary_report import canary_lines
 from discovery_ingest.browser.canary_run import run_canary
 from discovery_ingest.browser.client import CloudflareBrowserClient
@@ -70,8 +72,31 @@ def canary_probe(
     """Compare /content with the fused /snapshot on ``required`` stable pages from ``urls``; fails when the canary does."""
     with httpx.Client(trust_env=True) as http:
         client = CloudflareBrowserClient(settings, user_agent=load_bot_settings().user_agent, http=http)
-        run = run_canary(client, urls, required=required, max_ms=round(max_browser_seconds * 1000))
-    return ProbeOutcome(canary_lines(run), not run.verdict.passed)
+        return canary_outcome(client, urls, required=required, max_ms=round(max_browser_seconds * 1000))
+
+
+def canary_outcome(browser: MeasuringBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> ProbeOutcome:
+    """Run the fused-render canary, then measure the visible consent widgets of each measured URL on the extra call."""
+    recorder = FusedRecorder(browser)
+    run = run_canary(recorder, urls, required=required, max_ms=max_ms)
+    pages = [measure_page(browser, url) for url in recorder.measured]
+    return ProbeOutcome([*canary_lines(run), *_visible_lines(pages)], not run.verdict.passed)
+
+
+def _visible_lines(pages: Sequence[PageMeasure]) -> list[str]:
+    """Return one line per measured URL, the visible total over the URLs that were measured, and the extra-call cost."""
+    lines = [f"visible={_display(page.visible)} presence={_display(page.presence)} url={page.url}" for page in pages]
+    counted = [page.visible for page in pages if page.visible is not None]
+    browser_ms = sum(page.browser_ms for page in pages)
+    return [
+        *lines,
+        f"consent widgets visible: {sum(counted)} of {len(counted)} measured pages",
+        f"measure browser seconds={browser_ms / 1000:.1f} calls={len(pages)}",
+    ]
+
+
+def _display(value: int | bool | None) -> str:
+    return "unmeasured" if value is None else str(int(value))
 
 
 def llm_probe(settings: LlmSettings, *, models: Sequence[str], fixture: Path, max_neurons: float) -> ProbeOutcome:
