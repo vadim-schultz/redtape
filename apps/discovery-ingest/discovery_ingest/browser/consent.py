@@ -40,6 +40,9 @@ CMP_VENDORS: tuple[CmpVendor, ...] = (
     # there. The CSS hide still works, because inline styles are allowed. The count on this site is "unmeasured",
     # never zero.
     CmpVendor("bzst-cookiebanner", ("#cookiebanner", ".c-cookiebanner")),
+    # verwaltung.bund.de: the Bundesportal feedback banner ("Helfen Sie uns, das Bundesportal zu verbessern!") is not
+    # a consent vendor. Its Content-Security-Policy blocks inline scripts and inline styles, so neither the CSS hide
+    # nor the measure can run there. No selector is added for it. Its count is "unmeasured", never zero.
 )
 GENERIC_HIDE = ('[class*="cookie-banner" i]', '[id*="cookie-consent" i]', '[aria-label*="cookie" i]')
 HIDE_SELECTORS = (*(selector for vendor in CMP_VENDORS for selector in vendor.hide), *GENERIC_HIDE)
