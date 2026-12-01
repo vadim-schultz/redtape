@@ -21,12 +21,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient
+from discovery_ingest.operations.translate_drain import build_translation_engine
 from discovery_ingest.schemas import MAX_SNAPSHOT_BATCH, DrainReport
 from discovery_ingest.translation.character_meter import CharacterMeter
 from discovery_ingest.translation.engine import TranslationEngine
-from discovery_ingest.translation.locale_codes import UnmappedLocaleError
 from discovery_ingest.translation.meter import CHARACTER_RESOURCE, UsageMeter
-from discovery_ingest.translation.registry import EngineConfig, UnknownEngineError, build_engine
+from discovery_ingest.translation.settings import load_translation_settings
 from discovery_ingest.worker.drain_loop import Finish, drain_until_stop, monotonic
 from discovery_ingest.worker.floored_meter import Floor, FlooredMeter
 from discovery_ingest.worker.llm_setup import EXIT_MISSING_SETTINGS, EXIT_NOT_READY, LlmSetupError
@@ -35,8 +35,8 @@ from discovery_ingest.worker.report import build_report, remaining_of
 from discovery_ingest.worker.run import run_recorded
 from discovery_ingest.worker.snapshot_batch import SnapshotContext, run_snapshot_batch
 from discovery_ingest.worker.tally import Tally
+from discovery_ingest.worker.translate_meter import MeterPlan, open_run_meter
 
-AZURE_ENGINE: Final = "azure-translator"
 CARD_BAND_SHARE: Final = 0.4
 """The share of the monthly cap that cards always keep, whatever the documents' demand."""
 DEFAULT_DOCUMENT_BUDGET_SHARE: Final = 0.6
@@ -143,6 +143,8 @@ class SnapshotOptions:
     max_tasks: int = MAX_SNAPSHOT_BATCH
     max_batches: int = 1
     time_budget_seconds: float | None = None
+    neuron_budget: float | None = None
+    """Neurons this run may spend when the engine is billed in neurons; an engine billed in characters ignores it."""
 
     def policy(self) -> DrainPolicy:
         """Return the validated policy, or raise :class:`ValueError` naming the bound that is out of range."""
@@ -162,6 +164,38 @@ class SnapshotDeps:
     share: float = DEFAULT_DOCUMENT_BUDGET_SHARE
     clock: Callable[[], float] = monotonic
     pacing: Pacing = Pacing()
+    neuron_budget: float | None = None
+    reserve: float = 0.0
+    """The neurons kept on the ledger for query embedding; only a neuron-billed engine spends above it."""
+
+
+def meter_for_engine(
+    engine: TranslationEngine,
+    guard: BudgetGuard,
+    *,
+    share: float,
+    pacing: Pacing,
+    neuron_budget: float | None,
+    reserve: float,
+) -> UsageMeter | None:
+    """Return the meter a page run spends through, or ``None`` when nothing may be spent today.
+
+    A neuron-billed engine spends the neuron ledger above the query floor, within ``neuron_budget``. A character-billed
+    engine (Azure) spends the monthly characters above the card band and today's pace.
+    """
+    if engine.usage_unit == "neurons":
+        return _neuron_meter(guard, neuron_budget, reserve)
+    if engine.usage_unit == "characters":
+        return _document_meter(guard, share, pacing)
+    raise ValueError(
+        f"translation engine {engine.name!r} is billed in {engine.usage_unit}; pages need neurons or characters"
+    )
+
+
+def _neuron_meter(guard: BudgetGuard, neuron_budget: float | None, reserve: float) -> UsageMeter | None:
+    if neuron_budget is None:
+        raise ValueError("neuron_budget is required to translate pages on a neuron-billed engine")
+    return open_run_meter("neurons", MeterPlan(guard, limit=neuron_budget, floor=reserve, own={}))
 
 
 def _document_meter(guard: BudgetGuard, share: float, pacing: Pacing) -> UsageMeter | None:
@@ -190,23 +224,32 @@ def run_snapshot_drain(deps: SnapshotDeps, policy: DrainPolicy) -> DrainReport:
     With the documents' share or today's pace used up nothing is claimed, and the drain ends at once with ``llm_budget``.
     """
     guard = BudgetGuard(deps.client.budget)
-    meter = _document_meter(guard, deps.share, deps.pacing)
+    meter = meter_for_engine(
+        deps.engine,
+        guard,
+        share=deps.share,
+        pacing=deps.pacing,
+        neuron_budget=deps.neuron_budget,
+        reserve=deps.reserve,
+    )
     tally = Tally()
     if meter is None:
         finish = Finish("llm_budget")
     else:
         ctx = SnapshotContext(deps.client, deps.engine, meter, policy, tally)
         finish = drain_until_stop(lambda: run_snapshot_batch(ctx), policy, deps.clock)
-    tally.characters_used = 0 if meter is None else round(meter.used)
+    _record_usage(tally, deps.engine.usage_unit, meter)
     tally.ledger_unavailable = guard.ledger_unavailable
     return build_report(tally, finish, remaining_of(lambda: deps.client.snapshots.summary().pending_ready))
 
 
-def _azure_engine(http: httpx.Client) -> TranslationEngine:
-    try:
-        return build_engine(AZURE_ENGINE, EngineConfig(http=http, min_interval_seconds=SNAPSHOT_MIN_INTERVAL_SECONDS))
-    except (ValueError, UnknownEngineError, UnmappedLocaleError) as err:
-        raise LlmSetupError(f"translation engine {AZURE_ENGINE!r} cannot start: {err}", EXIT_MISSING_SETTINGS) from err
+def _record_usage(tally: Tally, unit: str, meter: UsageMeter | None) -> None:
+    """Report what the meter spent in the unit the engine is billed in: neurons, or characters."""
+    used = 0.0 if meter is None else meter.used
+    if unit == "neurons":
+        tally.neurons_used = used
+    else:
+        tally.characters_used = round(used)
 
 
 def _share_of(client: DiscoveryIngestClient) -> float:
@@ -228,9 +271,22 @@ def _pacing_of_environment() -> Pacing:
 
 
 def run_snapshot(options: SnapshotOptions, client: DiscoveryIngestClient) -> DrainReport:
-    """Build the Azure engine from the environment, then run the snapshot drain as a ``snapshot_translate`` run."""
+    """Build the engine ``TRANSLATION_ENGINE`` names, then run the snapshot drain as a ``snapshot_translate`` run.
+
+    The character share and the pace apply to Azure only; a neuron-billed engine takes ``options.neuron_budget``.
+    """
     policy = options.policy()
     pacing = _pacing_of_environment()
+    settings = load_translation_settings()
     with httpx.Client(trust_env=True) as http:
-        deps = SnapshotDeps(client, _azure_engine(http), _share_of(client), pacing=pacing)
+        engine = build_translation_engine(settings, http, SNAPSHOT_MIN_INTERVAL_SECONDS)
+        share = _share_of(client) if engine.usage_unit == "characters" else DEFAULT_DOCUMENT_BUDGET_SHARE
+        deps = SnapshotDeps(
+            client,
+            engine,
+            share,
+            pacing=pacing,
+            neuron_budget=options.neuron_budget,
+            reserve=settings.query_embed_reserve,
+        )
         return run_recorded(client, "snapshot_translate", lambda: run_snapshot_drain(deps, policy))

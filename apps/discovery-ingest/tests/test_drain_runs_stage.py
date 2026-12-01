@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -76,7 +77,11 @@ def _no_real_engines(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embed_drain, "CloudflareEmbeddingClient", lambda *args, **kwargs: object())
     monkeypatch.setattr(translate_drain, "build_translation_engine", lambda settings, http, interval: object())
     monkeypatch.setattr(translate_drain, "_drain_deps", lambda client, engine, settings: object())
-    monkeypatch.setattr(snapshot_drain, "_azure_engine", lambda http: object())
+    monkeypatch.setattr(
+        snapshot_drain,
+        "build_translation_engine",
+        lambda settings, http, interval: SimpleNamespace(name="azure-translator", usage_unit="characters"),
+    )
 
 
 Drain = Callable[[DiscoveryIngestClient], DrainReport]

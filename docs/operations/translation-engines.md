@@ -19,8 +19,9 @@ name must be a registered engine. An unknown name fails at load: the CLI exits 2
 | `azure-translator` (default) | Azure AI Translator, NMT, API version `2026-06-06` | characters | `azure_translator_chars`, monthly (UTC) | Cards and interface strings |
 | `llm` | Cloudflare Workers AI, `@cf/qwen/qwen3-30b-a3b-fp8` | neurons | `neurons`, daily, shared with extraction and embedding | Rollback |
 
-The snapshot drain always uses `azure-translator`, whatever `TRANSLATION_ENGINE` says. `claude-code` is also registered
-in the code. This runbook does not cover it.
+The snapshot drain takes the engine `TRANSLATION_ENGINE` names, as the card drain does (chapter C8). An `llm` snapshot run
+spends the neuron ledger above the `QUERY_EMBED_RESERVE` floor, within `--neuron-budget`; an `azure-translator` run keeps
+the character share and pace described below. `claude-code` is also registered in the code. This runbook does not cover it.
 
 ## Secrets and variables
 
@@ -199,8 +200,8 @@ claims at most five pages a claim, 60 claims, within 600 seconds. It skips witho
 1. Set the repository variable `TRANSLATION_ENGINE` so that `TRANSLATION_ENGINE=llm`. The card drain and `translate-ui`
    then use Workers AI again, on the neuron ledger, above the `QUERY_EMBED_RESERVE` floor. `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` must
    be set as secrets. Setting the variable back to `azure-translator`, or deleting it, returns to Azure.
-2. The snapshot job always uses `azure-translator`. To stop Azure spend on snapshots as well, set
-   `SNAPSHOT_TRANSLATE_SCHEDULE` to any value other than `enabled`, or delete it.
+2. The snapshot job follows `TRANSLATION_ENGINE` too, so the variable above moves pages to Workers AI as well. To stop
+   snapshot translation altogether, set `SNAPSHOT_TRANSLATE_SCHEDULE` to any value other than `enabled`, or delete it.
 3. Stop using Azure once the monthly cap is reached. The drains stop by themselves at the cap: the precheck skips the job,
    and a refused reservation stops the drain without consuming attempts. On F0, do not raise
    `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` to continue past the cap, because Azure stops the free tier at 2,000,000 and

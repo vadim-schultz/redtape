@@ -153,7 +153,9 @@ def translate_drain(
     try:
         if unit == "snapshot":
             _refuse_card_flags(engine, priority_min, priority_max)
-            report = _snapshot_report(ctx, SnapshotOptions(max_tasks, max_batches, time_budget_seconds))
+            report = _snapshot_report(
+                ctx, SnapshotOptions(max_tasks, max_batches, time_budget_seconds, neuron_budget=neuron_budget)
+            )
         else:
             card = TranslateOptions(
                 max_tasks=max_tasks,

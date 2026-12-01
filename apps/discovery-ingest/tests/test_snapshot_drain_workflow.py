@@ -83,8 +83,9 @@ def test_the_azure_secrets_reach_only_this_job_and_are_never_echoed(job: dict[st
     """workflow · the snapshot job reads the Azure key and region from secrets; no step prints them."""
     env = job["env"]
 
-    assert env["AZURE_TRANSLATOR_KEY"] == "${{ secrets.AZURE_TRANSLATOR_KEY }}"
-    assert env["AZURE_TRANSLATOR_REGION"] == "${{ secrets.AZURE_TRANSLATOR_REGION }}"
+    assert "secrets.AZURE_TRANSLATOR_KEY" in env["AZURE_TRANSLATOR_KEY"]
+    assert "secrets.AZURE_TRANSLATOR_REGION" in env["AZURE_TRANSLATOR_REGION"]
+    assert "'azure-translator'" in env["AZURE_TRANSLATOR_KEY"]
     assert job["environment"] == "discovery-translate"
     for step in job["steps"]:
         assert not re.search(r"echo[^\n]*\$\{?AZURE_TRANSLATOR_KEY", str(step.get("run", "")))

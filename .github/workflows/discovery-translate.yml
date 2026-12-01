@@ -185,16 +185,22 @@ jobs:
     if: always() && vars.SNAPSHOT_TRANSLATE_SCHEDULE == 'enabled'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The Azure secrets live in this environment; this job always runs on azure-translator.
+    # The engine is TRANSLATION_ENGINE, as for the card job: page translations take the engine the cards take (chapter C8).
+    # Each engine's secrets reach the job only when that engine runs.
     environment: discovery-translate
     env:
       DISCOVERY_API_URL: ${{ secrets.DISCOVERY_API_URL }}
       DISCOVERY_API_KEY: ${{ secrets.DISCOVERY_API_KEY }}
-      AZURE_TRANSLATOR_KEY: ${{ secrets.AZURE_TRANSLATOR_KEY }}
-      AZURE_TRANSLATOR_REGION: ${{ secrets.AZURE_TRANSLATOR_REGION }}
-      AZURE_TRANSLATOR_ENDPOINT: ${{ secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.TRANSLATION_ENGINE == 'llm' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+      CLOUDFLARE_AI_API_TOKEN: ${{ vars.TRANSLATION_ENGINE == 'llm' && secrets.CLOUDFLARE_AI_API_TOKEN || '' }}
+      AZURE_TRANSLATOR_KEY: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_KEY || '' }}
+      AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}
+      AZURE_TRANSLATOR_ENDPOINT: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
       AZURE_DOCUMENT_BUDGET_SHARE: ${{ vars.AZURE_DOCUMENT_BUDGET_SHARE || '0.6' }}
       AZURE_TRANSLATOR_MIN_REMAINING_CHARS: ${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}
+      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
+      QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
+      NEURON_BUDGET: ${{ inputs.neuron_budget || '2500' }}
       MAX_BATCHES: "60"
       TIME_BUDGET_SECONDS: "600"
     steps:
@@ -218,6 +224,7 @@ jobs:
           pip install -e .
 
       - name: Check the Azure Translator secrets
+        if: env.TRANSLATION_ENGINE == 'azure-translator'
         run: |
           # A secret that is not set fails the job here, naming the secret but never its value.
           for name in AZURE_TRANSLATOR_KEY AZURE_TRANSLATOR_REGION; do
@@ -227,17 +234,22 @@ jobs:
             fi
           done
 
-      - name: Check the character budget
+      - name: Check the budget of the engine
         id: budget
         run: |
-          # Exit 3 means fewer characters than AZURE_TRANSLATOR_MIN_REMAINING_CHARS are left this month. Skip the drain
-          # without failing the run. An unreachable ledger lets the job go on, and the drain itself refuses to claim
-          # without a readable one.
+          # Exit 3 means the engine's own budget is short, as for the card job: llm needs more than 100 neurons above
+          # the query floor, azure-translator needs AZURE_TRANSLATOR_MIN_REMAINING_CHARS characters left this month.
+          # Skip the drain without failing the run.
+          case "${TRANSLATION_ENGINE}" in
+            llm) engine_check=(--resource neurons --require-remaining "neurons=$(( QUERY_EMBED_RESERVE + 100 ))") ;;
+            azure-translator) engine_check=(--resource azure_translator_chars --require-remaining "azure_translator_chars=${AZURE_TRANSLATOR_MIN_REMAINING_CHARS}") ;;
+            *) engine_check=() ;;
+          esac
           code=0
-          python -m discovery_ingest budget show --resource azure_translator_chars --require-remaining "azure_translator_chars=${AZURE_TRANSLATOR_MIN_REMAINING_CHARS}" || code=$?
+          python -m discovery_ingest budget show "${engine_check[@]}" || code=$?
           if [ "${code}" -eq 3 ]; then
             echo "skip=true" >> "${GITHUB_OUTPUT}"
-            echo "### Snapshot translate skipped: the Azure character budget is used up" >> "${GITHUB_STEP_SUMMARY}"
+            echo "### Snapshot translate skipped: the ${TRANSLATION_ENGINE} budget is used up" >> "${GITHUB_STEP_SUMMARY}"
             exit 0
           fi
           exit "${code}"
@@ -266,7 +278,7 @@ jobs:
         if: steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          python -m discovery_ingest translate drain --unit snapshot --max-tasks 5 --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" | tee snapshot-drain-report.json
+          python -m discovery_ingest translate drain --unit snapshot --max-tasks 5 --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" --neuron-budget "${NEURON_BUDGET}" | tee snapshot-drain-report.json
 
       - name: Write snapshot translation drain report to job summary
         if: always() && steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
