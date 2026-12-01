@@ -21,7 +21,14 @@ def content_body(url: str, user_agent: str, *, lean: bool = False) -> Body:
     return body
 
 
-def snapshot_body(url: str, user_agent: str, formats: list[JsonValue], *, consent_click: bool = True) -> Body:
+def snapshot_body(
+    url: str,
+    user_agent: str,
+    formats: list[JsonValue],
+    *,
+    consent_click: bool = True,
+    extra_scripts: tuple[str, ...] = (),
+) -> Body:
     """Return the ``/snapshot`` body for ``formats``; a screenshot is a full-page JPEG.
 
     A screenshot also gets the consent-tiering fields (chapter 1): ``addStyleTag`` (tier 1,

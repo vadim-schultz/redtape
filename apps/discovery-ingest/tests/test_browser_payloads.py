@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+from discovery_ingest.browser.consent_measure import CONSENT_MEASURE_SCRIPT
 from discovery_ingest.browser.payloads import GOTO_OPTIONS, VIEWPORT, snapshot_body
 from selectolax.lexbor import LexborHTMLParser
 
@@ -142,3 +144,20 @@ def test_payload_accept_script_leaves_other_buttons_alone() -> None:
 
     matched = [label for label in OTHER_BUTTONS if re.search(pattern, label, re.IGNORECASE) is not None]
     assert matched == []
+
+
+def test_payload_measure_script_runs_after_the_accept_script() -> None:
+    """snapshot_body · extra_scripts follow the accept script in addScriptTag, in that order."""
+    accept = snapshot_body(URL, USER_AGENT, ["content", "screenshot"])["addScriptTag"][0]["content"]
+
+    body = snapshot_body(URL, USER_AGENT, ["content", "screenshot"], extra_scripts=(CONSENT_MEASURE_SCRIPT,))
+
+    assert [tag["content"] for tag in body["addScriptTag"]] == [accept, CONSENT_MEASURE_SCRIPT]
+
+
+def test_payload_measure_script_needs_the_accept_step() -> None:
+    """snapshot_body · extra scripts without consent_click raise ValueError, because the measure would run before any accept step."""
+    with pytest.raises(ValueError):
+        snapshot_body(
+            URL, USER_AGENT, ["content", "screenshot"], consent_click=False, extra_scripts=(CONSENT_MEASURE_SCRIPT,)
+        )
