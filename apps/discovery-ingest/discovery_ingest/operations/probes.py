@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 import httpx
 
@@ -12,6 +13,7 @@ from discovery_ingest.browser.canary_report import canary_lines
 from discovery_ingest.browser.canary_run import CanaryBrowser, run_canary
 from discovery_ingest.browser.client import CloudflareBrowserClient
 from discovery_ingest.browser.consent import has_leftover_consent_widget
+from discovery_ingest.browser.consent_measure import CONSENT_MEASURE_SCRIPT, read_visible_count
 from discovery_ingest.browser.errors import BrowserError, ScreenshotOversize
 from discovery_ingest.browser.port import RenderedPage, ScreenshotImage
 from discovery_ingest.browser.probe import run_probe as run_browser_probe_plan
@@ -35,6 +37,26 @@ class ProbeOutcome:
 
     lines: list[str]
     failed: bool
+
+
+class _MeasuringBrowser(CanaryBrowser, Protocol):
+    """The canary's two calls plus the extra scripts that the measure sends after the accept step."""
+
+    def screenshot(
+        self, url: str, *, consent_click: bool = True, extra_scripts: tuple[str, ...] = ()
+    ) -> ScreenshotImage:
+        """Return the image and DOM of ``url``."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class _PageMeasure:
+    """One canary URL's extra call: the visible count (``None`` when unmeasured), the presence flag and the browser cost."""
+
+    url: str
+    visible: int | None
+    presence: bool | None
+    browser_ms: int
 
 
 def plain_size(url: str) -> int | None:
@@ -100,36 +122,46 @@ class _FusedRecorder:
         return shot
 
 
-def canary_outcome(browser: CanaryBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> ProbeOutcome:
-    """Run the fused-render canary, then count leftover widgets on the production path for each measured URL."""
+def canary_outcome(browser: _MeasuringBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> ProbeOutcome:
+    """Run the fused-render canary, then measure the visible consent widgets of each measured URL on the extra call."""
     recorder = _FusedRecorder(browser)
     run = run_canary(recorder, urls, required=required, max_ms=max_ms)
-    results = [(url, _has_leftover_widget(browser, url)) for url in recorder.measured]
-    return ProbeOutcome([*canary_lines(run), *_leftover_lines(results)], not run.verdict.passed)
+    pages = [_measure_page(browser, url) for url in recorder.measured]
+    return ProbeOutcome([*canary_lines(run), *_visible_lines(pages)], not run.verdict.passed)
 
 
-def _has_leftover_widget(browser: CanaryBrowser, url: str) -> bool | None:
-    """Return whether the production DOM of ``url`` (accept click on) still shows a widget; ``None`` when unmeasured."""
-    html = _production_dom(browser, url)
-    return None if html is None else has_leftover_consent_widget(html)
-
-
-def _production_dom(browser: CanaryBrowser, url: str) -> str | None:
-    """Return the DOM of the production screenshot of ``url``; ``None`` when Cloudflare sent no DOM or no image."""
+def _measure_page(browser: _MeasuringBrowser, url: str) -> _PageMeasure:
+    """Take the extra call for ``url``: the accept step, then the measure. A failed call is unmeasured, not zero."""
     try:
-        shot = browser.screenshot(url, consent_click=True)
+        shot = browser.screenshot(url, consent_click=True, extra_scripts=(CONSENT_MEASURE_SCRIPT,))
     except ScreenshotOversize as oversize:
-        return None if oversize.page is None else oversize.page.html
-    except BrowserError:
-        return None
-    return shot.html
+        return _page_from_dom(url, None if oversize.page is None else oversize.page.html, oversize.ms_used)
+    except BrowserError as err:
+        return _PageMeasure(url, None, None, err.ms_used or 0)
+    return _page_from_dom(url, shot.html, shot.ms_used)
 
 
-def _leftover_lines(results: Sequence[tuple[str, bool | None]]) -> list[str]:
-    """Return one ``leftover`` line per URL, then the count of leftover pages among the measured URLs."""
-    lines = [f"leftover={'unmeasured' if found is None else int(found)} url={url}" for url, found in results]
-    measured = [found for _, found in results if found is not None]
-    return [*lines, f"leftover consent widgets: {sum(measured)} of {len(measured)} measured pages"]
+def _page_from_dom(url: str, html: str | None, browser_ms: int) -> _PageMeasure:
+    """Read the visible count and the presence flag from the measured DOM; no DOM leaves both unmeasured."""
+    if html is None:
+        return _PageMeasure(url, None, None, browser_ms)
+    return _PageMeasure(url, read_visible_count(html), has_leftover_consent_widget(html), browser_ms)
+
+
+def _visible_lines(pages: Sequence[_PageMeasure]) -> list[str]:
+    """Return one line per measured URL, the visible total over the URLs that were measured, and the extra-call cost."""
+    lines = [f"visible={_cell(page.visible)} presence={_cell(page.presence)} url={page.url}" for page in pages]
+    counted = [page.visible for page in pages if page.visible is not None]
+    browser_ms = sum(page.browser_ms for page in pages)
+    return [
+        *lines,
+        f"consent widgets visible: {sum(counted)} of {len(counted)} measured pages",
+        f"measure browser seconds={browser_ms / 1000:.1f} calls={len(pages)}",
+    ]
+
+
+def _cell(value: int | bool | None) -> str:
+    return "unmeasured" if value is None else str(int(value))
 
 
 def llm_probe(settings: LlmSettings, *, models: Sequence[str], fixture: Path, max_neurons: float) -> ProbeOutcome:

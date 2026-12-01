@@ -35,6 +35,8 @@ def snapshot_body(
     always on) and, when ``consent_click`` is set, ``addScriptTag`` (tier 2, best effort) on this same request,
     never a second call. The fused render turns tier 2 off, because the accept click can navigate away from the page.
     """
+    if extra_scripts and not consent_click:
+        raise ValueError("extra scripts run after the accept step, so they need consent_click")
     body: Body = {"url": url, "gotoOptions": GOTO_OPTIONS, "userAgent": user_agent, "formats": formats}
     if "screenshot" in formats:
         body.update(
@@ -43,7 +45,8 @@ def snapshot_body(
             addStyleTag=[{"content": CONSENT_HIDE_CSS}],
         )
         if consent_click:
-            body["addScriptTag"] = [{"content": CONSENT_ACCEPT_SCRIPT}]
+            extra_tags: list[JsonValue] = [{"content": script} for script in extra_scripts]
+            body["addScriptTag"] = [{"content": CONSENT_ACCEPT_SCRIPT}, *extra_tags]
     return body
 
 

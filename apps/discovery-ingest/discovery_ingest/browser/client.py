@@ -75,7 +75,9 @@ class CloudflareBrowserClient:
         self, url: str, *, consent_click: bool = True, extra_scripts: tuple[str, ...] = ()
     ) -> ScreenshotImage:
         """Return a full-page JPEG and the DOM of the same session from one ``/snapshot`` call (tier 2 when ``consent_click``)."""
-        body = snapshot_body(url, self._user_agent, ["content", "screenshot"], consent_click=consent_click)
+        body = snapshot_body(
+            url, self._user_agent, ["content", "screenshot"], consent_click=consent_click, extra_scripts=extra_scripts
+        )
         payload, ms_used = self._call("snapshot", body)
         return _screenshot_image(payload, ms_used, url)
 
