@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pydantic import JsonValue
 
-from discovery_ingest.browser.consent import CONSENT_ACCEPT_SCRIPT, CONSENT_HIDE_CSS
+from discovery_ingest.browser.consent import CONSENT_HIDE_CSS
+from discovery_ingest.browser.consent_scripts import CONSENT_ACCEPT_SCRIPT
 
 Body = dict[str, JsonValue]
 GOTO_OPTIONS: dict[str, JsonValue] = {"waitUntil": "networkidle2", "timeout": 30000}
@@ -21,13 +22,24 @@ def content_body(url: str, user_agent: str, *, lean: bool = False) -> Body:
     return body
 
 
-def snapshot_body(url: str, user_agent: str, formats: list[JsonValue], *, consent_click: bool = True) -> Body:
+def snapshot_body(
+    url: str,
+    user_agent: str,
+    formats: list[JsonValue],
+    *,
+    consent_click: bool = True,
+    extra_scripts: tuple[str, ...] = (),
+) -> Body:
     """Return the ``/snapshot`` body for ``formats``; a screenshot is a full-page JPEG.
 
     A screenshot also gets the consent-tiering fields (chapter 1): ``addStyleTag`` (tier 1,
     always on) and, when ``consent_click`` is set, ``addScriptTag`` (tier 2, best effort) on this same request,
     never a second call. The fused render turns tier 2 off, because the accept click can navigate away from the page.
+    ``extra_scripts`` run after the accept script on the same call and need ``consent_click``; the canary's
+    extra call uses them for the visible-widget measure.
     """
+    if extra_scripts and not consent_click:
+        raise ValueError("extra scripts run after the accept step, so they need consent_click")
     body: Body = {"url": url, "gotoOptions": GOTO_OPTIONS, "userAgent": user_agent, "formats": formats}
     if "screenshot" in formats:
         body.update(
@@ -36,7 +48,8 @@ def snapshot_body(url: str, user_agent: str, formats: list[JsonValue], *, consen
             addStyleTag=[{"content": CONSENT_HIDE_CSS}],
         )
         if consent_click:
-            body["addScriptTag"] = [{"content": CONSENT_ACCEPT_SCRIPT}]
+            extra_tags: list[JsonValue] = [{"content": script} for script in extra_scripts]
+            body["addScriptTag"] = [{"content": CONSENT_ACCEPT_SCRIPT}, *extra_tags]
     return body
 
 
