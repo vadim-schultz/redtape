@@ -2,18 +2,28 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 from discovery_ingest.browser.consent import CMP_VENDORS
-from discovery_ingest.browser.consent_measure import MEASURE_SELECTORS, read_visible_count
+from discovery_ingest.browser.consent_measure import MEASURE_SELECTORS, MEASURE_WAIT_MS, read_visible_count
+from discovery_ingest.browser.consent_scripts import CONSENT_ACCEPT_SCRIPT
 from selectolax.lexbor import LexborHTMLParser
 
 FIXTURES = Path(__file__).parent / "fixtures" / "consent"
+BUNDESAGENTUR_HIDE_SELECTORS = ("bahf-cookie-disclaimer-dpl3", "#bahf-cookie-disclaimer-modal")
 
 
 def _uncovered(vendor_selectors: list[str], measure_selectors: tuple[str, ...]) -> list[str]:
     return [selector for selector in vendor_selectors if selector not in measure_selectors]
+
+
+def _accept_deadline_ms() -> int:
+    """Return the poll deadline that the accept script runs with, in milliseconds."""
+    match = re.search(r"Date\.now\(\) \+ (\d+)", CONSENT_ACCEPT_SCRIPT)
+    assert match is not None, "the accept script has no poll deadline"
+    return int(match.group(1))
 
 
 def test_measure_reads_the_visible_count_from_the_html_attribute() -> None:
@@ -40,6 +50,21 @@ def test_measure_selectors_cover_every_vendor_hide_selector() -> None:
     vendor_hide = [selector for vendor in CMP_VENDORS for selector in vendor.hide]
 
     assert _uncovered(vendor_hide, MEASURE_SELECTORS) == []
+
+
+def test_measure_selectors_cover_the_bundesagentur_banner() -> None:
+    """MEASURE_SELECTORS · the Bundesagentur host and its dialog, the banner on arbeitsagentur.de, are in the measure list."""
+    missing = [selector for selector in BUNDESAGENTUR_HIDE_SELECTORS if selector not in MEASURE_SELECTORS]
+
+    assert missing == []
+
+
+def test_measure_wait_outlasts_the_accept_deadline_and_its_settle() -> None:
+    """MEASURE_WAIT_MS · the wait is at least the accept deadline (at least 6 s) plus its 300 ms settle."""
+    deadline = _accept_deadline_ms()
+
+    assert deadline >= 6000
+    assert deadline + 300 <= MEASURE_WAIT_MS
 
 
 def test_measure_selectors_leave_content_elements_alone() -> None:

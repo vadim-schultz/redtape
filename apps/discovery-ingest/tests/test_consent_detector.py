@@ -16,6 +16,7 @@ BANNER_FIXTURES = (
     "polish_banner.html",
     "turkish_banner.html",
     "late_banner.html",
+    "arbeitsagentur_bahf.html",
 )
 
 

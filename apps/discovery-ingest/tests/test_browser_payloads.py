@@ -161,3 +161,36 @@ def test_payload_measure_script_needs_the_accept_step() -> None:
         snapshot_body(
             URL, USER_AGENT, ["content", "screenshot"], consent_click=False, extra_scripts=(CONSENT_MEASURE_SCRIPT,)
         )
+
+
+BUNDESAGENTUR_ACCEPT_LABEL = "Alle Cookies akzeptieren"
+BUNDESAGENTUR_OTHER_LABELS = ("Alle Cookies ablehnen", "Auswahl bestätigen")
+BUNDESAGENTUR_HIDE_SELECTORS = ("bahf-cookie-disclaimer-dpl3", "#bahf-cookie-disclaimer-modal")
+
+
+def test_payload_hides_the_bundesagentur_banner() -> None:
+    """snapshot_body · addStyleTag hides the Bundesagentur host and its dialog, the banner on arbeitsagentur.de."""
+    css = _hide_css()
+
+    missing = [selector for selector in BUNDESAGENTUR_HIDE_SELECTORS if selector not in css]
+    assert missing == []
+
+
+def test_payload_accept_deadline_covers_the_shadow_root_timing() -> None:
+    """addScriptTag · the poll deadline is at least 6000 ms, because the Bundesagentur shadow root appears up to 3.9 s after navigation."""
+    match = re.search(r"Date\.now\(\) \+ (\d+)", _accept_script())
+
+    assert match is not None
+    assert int(match.group(1)) >= 6000
+
+
+def test_payload_accept_pattern_matches_the_bundesagentur_accept_label() -> None:
+    """addScriptTag · the label pattern matches "Alle Cookies akzeptieren", the accept button in the Bundesagentur shadow root."""
+    assert re.search(_label_pattern(), BUNDESAGENTUR_ACCEPT_LABEL, re.IGNORECASE) is not None
+
+
+def test_payload_accept_pattern_skips_the_bundesagentur_reject_and_confirm_labels() -> None:
+    """addScriptTag · the label pattern does not match "Alle Cookies ablehnen" or "Auswahl bestätigen" in the same dialog."""
+    matched = [label for label in BUNDESAGENTUR_OTHER_LABELS if re.search(_label_pattern(), label, re.IGNORECASE)]
+
+    assert matched == []
