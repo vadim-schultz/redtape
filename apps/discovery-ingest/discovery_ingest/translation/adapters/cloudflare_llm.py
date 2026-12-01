@@ -39,6 +39,8 @@ OUTPUT_TOKENS_PER_INPUT_TOKEN = 2.0
 DEFAULT_MIN_INTERVAL_SECONDS = 1.0
 DEFAULT_MAX_TOKENS = 4000
 UNITS_PER_CALL = 50
+ANSWER_TRIES = 3
+"""Calls per batch while the answer is unusable: the model sometimes answers with an empty list."""
 """The most units a claim carries, so one locale of a batch is always one prompt."""
 
 
@@ -78,7 +80,16 @@ class LlmTranslator:
         return CallLimits(UNITS_PER_CALL, 1)
 
     def translate(self, batch: TranslationBatch) -> TranslationOutcome:
-        """Return one result per unit in order and the neurons the call cost."""
+        """Return one result per unit in order and the neurons the call cost; an unusable answer is asked again."""
+        for _ in range(ANSWER_TRIES - 1):
+            try:
+                return self._answer(batch)
+            except UnusableOutputError:
+                continue
+        return self._answer(batch)
+
+    def _answer(self, batch: TranslationBatch) -> TranslationOutcome:
+        """Ask once for ``batch`` and parse the answer; an empty or malformed answer raises UnusableOutputError."""
         language = LANGUAGE_NAMES.get(provider_code(NAME, batch.target_locale), batch.target_locale)
         result = self._call(batch, language)
         results = parse_answer(result.parsed_json, batch.units)
