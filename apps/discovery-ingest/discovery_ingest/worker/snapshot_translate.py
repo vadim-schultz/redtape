@@ -10,7 +10,6 @@ from collections.abc import Collection, Mapping, Sequence
 
 from discovery_ingest.schemas import SnapshotRowBlock, SnapshotTextBlock, SnapshotWireBlock
 from discovery_ingest.snapshot_translation import Block, SourcePage
-from discovery_ingest.translation.errors import UnusableOutputError
 from discovery_ingest.translation.glossary import Glossary
 from discovery_ingest.translation.repair import Translator
 from discovery_ingest.translation.units import TranslationBatch, TranslationOutcome, TranslationUnit
@@ -51,25 +50,13 @@ def _units(blocks: Sequence[Block]) -> tuple[TranslationUnit, ...]:
 
 PROMPT_UNITS = 25
 """The most units one prompt carries. A 116-unit page came back with no units at all."""
-ANSWER_TRIES = 3
-"""Prompts per chunk while the answer is unusable: the model sometimes answers with an empty list."""
 
 
 def translate_page(translator: Translator, locale: str, source: SourcePage) -> TranslationOutcome:
     """Send the non-empty texts of ``source`` for ``locale`` in prompts of at most :data:`PROMPT_UNITS` units."""
     units = _units(source.blocks)
     prompts = [units[start : start + PROMPT_UNITS] for start in range(0, len(units), PROMPT_UNITS)] or [()]
-    return _combine([_translate_prompt(translator, locale, prompt) for prompt in prompts])
-
-
-def _translate_prompt(translator: Translator, locale: str, units: tuple[TranslationUnit, ...]) -> TranslationOutcome:
-    """Ask for one prompt, retrying an unusable answer; the last try lets the error through."""
-    for _ in range(ANSWER_TRIES - 1):
-        try:
-            return _ask(translator, locale, units)
-        except UnusableOutputError:
-            continue
-    return _ask(translator, locale, units)
+    return _combine([_ask(translator, locale, prompt) for prompt in prompts])
 
 
 def _ask(translator: Translator, locale: str, units: tuple[TranslationUnit, ...]) -> TranslationOutcome:

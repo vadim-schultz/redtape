@@ -105,16 +105,16 @@ def test_a_sample_that_fails_validation_is_reported_with_its_findings_and_not_dr
 
 
 def test_an_unusable_batch_is_reported_as_failed_units_and_the_probe_goes_on() -> None:
-    """probe · a batch the model answered unusably counts its units as failed (no translation), not as skipped."""
+    """probe · a batch the model answered unusably on every try counts its units as failed, not as skipped."""
     calls: list[int] = []
 
-    def short_then_fine(request: httpx.Request) -> httpx.Response:
+    def empty_on_every_try_then_fine(request: httpx.Request) -> httpx.Response:
         calls.append(1)
-        if len(calls) == 1:
+        if len(calls) <= 3:
             return success({"units": []}, USAGE_PER_CALL)
         return _faithful(request)
 
-    report = run_probe(_engine(short_then_fine), _corpus(), _options()).report
+    report = run_probe(_engine(empty_on_every_try_then_fine), _corpus(), _options()).report
 
     assert report.translated == 5 and report.validated_ok == 5 and report.unusable_units == 5
     assert report.pass_rate == 0.5
