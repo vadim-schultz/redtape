@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 
 from discovery_ingest.browser.canary_report import canary_lines
-from discovery_ingest.browser.canary_run import run_canary
+from discovery_ingest.browser.canary_run import CanaryBrowser, run_canary
 from discovery_ingest.browser.client import CloudflareBrowserClient
 from discovery_ingest.browser.probe import run_probe as run_browser_probe_plan
 from discovery_ingest.browser.probe_plan import probe_plan
@@ -72,6 +72,11 @@ def canary_probe(
         client = CloudflareBrowserClient(settings, user_agent=load_bot_settings().user_agent, http=http)
         run = run_canary(client, urls, required=required, max_ms=round(max_browser_seconds * 1000))
     return ProbeOutcome(canary_lines(run), not run.verdict.passed)
+
+
+def canary_outcome(browser: CanaryBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> ProbeOutcome:
+    """Return no table lines and no failure until the leftover count is implemented."""
+    return ProbeOutcome([], False)
 
 
 def llm_probe(settings: LlmSettings, *, models: Sequence[str], fixture: Path, max_neurons: float) -> ProbeOutcome:
