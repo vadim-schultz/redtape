@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       max_tasks:
-        description: "Tasks per claim request, which is also the embedding batch (1-50)"
+        description: "Tasks per claim request, which is also the embedding batch (1-20)"
         required: false
-        default: "50"
+        default: "20"
         type: string
       max_batches:
         description: "Maximum claim/embed batches"
@@ -48,7 +48,7 @@ jobs:
       DISCOVERY_API_KEY: ${{ secrets.DISCOVERY_API_KEY }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
-      MAX_TASKS: ${{ inputs.max_tasks || '50' }}
+      MAX_TASKS: ${{ inputs.max_tasks || '20' }}
       MAX_BATCHES: ${{ inputs.max_batches || '60' }}
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '600' }}
       NEURON_BUDGET: ${{ inputs.neuron_budget || '3000' }}

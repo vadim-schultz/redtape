@@ -34,6 +34,10 @@ class EmbedOptions:
 
     def policy(self) -> DrainPolicy:
         """Return the validated policy, or raise :class:`ValueError` naming the bound that is out of range."""
+        if self.max_tasks > EMBED_BATCH_LIMIT:
+            raise ValueError(
+                f"max_tasks must be at most {EMBED_BATCH_LIMIT} texts per embedding request; got {self.max_tasks}"
+            )
         return DrainPolicy(
             max_tasks=self.max_tasks,
             max_batches=self.max_batches,

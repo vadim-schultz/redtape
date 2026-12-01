@@ -238,7 +238,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
         "embed",
         "drain",
         (
-            _opt("--max-tasks", "int", default=50),
+            _opt("--max-tasks", "int", default=20),
             _opt("--max-batches", "int", default=1),
             _opt("--time-budget-seconds", "float"),
             _opt("--neuron-budget", "float", default=3000.0),
