@@ -1,4 +1,4 @@
-"""The visible-widget measure: the count reader, and a selector list that covers every vendor hide selector."""
+"""The visible-widget measure: the first write, the interval, the count reader, and the selector lists."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 
 import pytest
+from discovery_ingest.browser import consent_measure
 from discovery_ingest.browser.consent import CMP_VENDORS
-from discovery_ingest.browser.consent_measure import MEASURE_SELECTORS, MEASURE_WAIT_MS, read_visible_count
-from discovery_ingest.browser.consent_scripts import CONSENT_ACCEPT_SCRIPT
+from discovery_ingest.browser.consent_measure import CONSENT_MEASURE_SCRIPT, MEASURE_SELECTORS, read_visible_count
 from selectolax.lexbor import LexborHTMLParser
 
 FIXTURES = Path(__file__).parent / "fixtures" / "consent"
@@ -17,13 +17,6 @@ BUNDESAGENTUR_HIDE_SELECTORS = ("bahf-cookie-disclaimer-dpl3", "#bahf-cookie-dis
 
 def _uncovered(vendor_selectors: list[str], measure_selectors: tuple[str, ...]) -> list[str]:
     return [selector for selector in vendor_selectors if selector not in measure_selectors]
-
-
-def _accept_deadline_ms() -> int:
-    """Return the poll deadline that the accept script runs with, in milliseconds."""
-    match = re.search(r"Date\.now\(\) \+ (\d+)", CONSENT_ACCEPT_SCRIPT)
-    assert match is not None, "the accept script has no poll deadline"
-    return int(match.group(1))
 
 
 def test_measure_reads_the_visible_count_from_the_html_attribute() -> None:
@@ -45,6 +38,35 @@ def test_measure_reports_unmeasured_when_the_attribute_is_missing_or_not_an_inte
     assert read_visible_count(html) is None
 
 
+def test_measure_writes_the_first_value_before_any_wait() -> None:
+    """CONSENT_MEASURE_SCRIPT · the first write of the attribute comes before any await, timeout or interval."""
+    first = CONSENT_MEASURE_SCRIPT.find('write("0")')
+
+    assert first != -1, "the snippet has no initial write of 0"
+    before = CONSENT_MEASURE_SCRIPT[:first]
+    assert "await" not in before
+    assert "setTimeout" not in before
+    assert "setInterval" not in before
+
+
+def test_measure_recomputes_the_count_every_100_ms_or_less() -> None:
+    """CONSENT_MEASURE_SCRIPT · a setInterval recomputes the count every 100 ms or less, so the value at capture is current."""
+    match = re.search(r"setInterval\(\w+, (\d+)\)", CONSENT_MEASURE_SCRIPT)
+
+    assert match is not None, "the snippet has no setInterval"
+    assert int(match.group(1)) <= 100
+
+
+def test_measure_has_no_wait_constant() -> None:
+    """consent_measure · MEASURE_WAIT_MS is removed, because the first write no longer waits for a fixed time."""
+    assert not hasattr(consent_measure, "MEASURE_WAIT_MS")
+
+
+def test_measure_error_branch_writes_error_from_a_catch_block() -> None:
+    """CONSENT_MEASURE_SCRIPT · a failing count writes "error" from a catch block, so a failure is never read as zero."""
+    assert re.search(r'catch \(e\) \{[^}]*"error"', CONSENT_MEASURE_SCRIPT) is not None
+
+
 def test_measure_selectors_cover_every_vendor_hide_selector() -> None:
     """MEASURE_SELECTORS · every hide selector of CMP_VENDORS is in the measure list, so the two cannot drift apart."""
     vendor_hide = [selector for vendor in CMP_VENDORS for selector in vendor.hide]
@@ -57,14 +79,6 @@ def test_measure_selectors_cover_the_bundesagentur_banner() -> None:
     missing = [selector for selector in BUNDESAGENTUR_HIDE_SELECTORS if selector not in MEASURE_SELECTORS]
 
     assert missing == []
-
-
-def test_measure_wait_outlasts_the_accept_deadline_and_its_settle() -> None:
-    """MEASURE_WAIT_MS · the wait is at least the accept deadline (at least 6 s) plus its 300 ms settle."""
-    deadline = _accept_deadline_ms()
-
-    assert deadline >= 6000
-    assert deadline + 300 <= MEASURE_WAIT_MS
 
 
 def test_measure_selectors_leave_content_elements_alone() -> None:
