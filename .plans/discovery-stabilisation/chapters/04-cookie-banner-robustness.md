@@ -52,6 +52,19 @@ After this chapter, the screenshot path hides or accepts the banners of the list
 5. **Green.** Add the new vendor selectors, the 2-second wait for late banners, the removal of fixed-position overlays that carry consent text, and the seven-language labels. Run the three groups until they pass.
 6. **Refactor.** Move the vendor selectors into one table that the CSS, the script and the detector share. Remove the duplicated selector lists. Walk the audit checklist for `consent.py`.
 
+## Canary set and baseline (1 December 2026)
+
+The owner sent seven candidate pages. Their 15 distinct source pages form the canary set, mostly from arbeitsagentur.de:
+
+- `https://www.arbeitsagentur.de/menschen-mit-behinderungen/berufliche-rehabilitation`
+- `https://www.arbeitsagentur.de/link/ozg3-003`, `ozg3-013`, `ozg3-016`, `ozg3-033`, `ozg3-037`, `ozg3-040`, `ozg3-042`, `ozg3-075`
+- `https://www.pharmnet-bund.de/PharmNet/DE/Unternehmen/Chargenfreigabe/_node.html`
+- `https://portal.svlfg.de/svlfg-apps/antrag/lak/beitragszuschuss`
+- `https://www.bzst.de/DE/Unternehmen/Umsatzsteuer/One-Stop-Shop_EU/ElektronischeAbgabe/elektronischeabgabe_oss.html` (and two variants: the same page with `#js-toc-entry1`, and the `One-Stop-Shop_NichtEU` datenuebermittlung page)
+- `https://verwaltung.bund.de/leistungsbeantragung/DE/leistung/99099002067001/herausgeber/LeiKa-102758197/region/000000000000`
+
+Baseline on the production screenshot path, using the existing detector, is 5 of 15 with a leftover banner: svlfg.de, pharmnet-bund.de and the three bzst.de pages. The detector is heuristic. Check a few screenshots by eye before the live gate relies on it.
+
 ## Tests or document checks
 
 | Check | Happy path | Negative path |
