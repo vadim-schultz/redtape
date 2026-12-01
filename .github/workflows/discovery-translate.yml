@@ -58,6 +58,8 @@ jobs:
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
       # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
       LLM_MODEL: ${{ vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
+      # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
+      LLM_REQUEST_TIMEOUT_SECONDS: "240"
       TRANSLATION_GLOSSARY_MODE: ${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}
       AZURE_TRANSLATOR_MIN_REMAINING_CHARS: ${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}
       QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
@@ -203,6 +205,8 @@ jobs:
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
       # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
       LLM_MODEL: ${{ vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
+      # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
+      LLM_REQUEST_TIMEOUT_SECONDS: "240"
       QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
       NEURON_BUDGET: ${{ inputs.neuron_budget || '2500' }}
       MAX_BATCHES: "60"
