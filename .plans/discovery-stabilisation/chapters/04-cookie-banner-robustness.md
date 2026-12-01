@@ -104,7 +104,7 @@ Expected: pytest exits 0. The probe prints one leftover count for each URL. The 
 
 ## Refactor report
 
-_Pending. The chief of staff fills this in after the refactor step._
+Done on the chapter branch, 1 December 2026. The containing entities were `consent.py` (a vendor table with comments), `consent_scripts.py` (the accept script), `consent_measure.py` (the visible-count snippet, a standalone copy of the selector list) and `probes.py` with `canary_recorder.py` and `canary_measure.py`. Each was split by concern. Each function is short and has no decision branches of three or more arms. The duplicated selector list in `consent_measure.py` is kept equal to the vendor table by a test. The accepted duplications and the reasons are recorded in the chapter's review gate.
 
 ## Git workflow
 
