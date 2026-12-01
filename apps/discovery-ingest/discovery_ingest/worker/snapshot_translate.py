@@ -10,6 +10,7 @@ from collections.abc import Collection, Mapping, Sequence
 
 from discovery_ingest.schemas import SnapshotRowBlock, SnapshotTextBlock, SnapshotWireBlock
 from discovery_ingest.snapshot_translation import Block, SourcePage
+from discovery_ingest.translation.errors import UnusableOutputError
 from discovery_ingest.translation.glossary import Glossary
 from discovery_ingest.translation.repair import Translator
 from discovery_ingest.translation.units import TranslationBatch, TranslationOutcome, TranslationUnit
@@ -48,9 +49,41 @@ def _units(blocks: Sequence[Block]) -> tuple[TranslationUnit, ...]:
     )
 
 
+PROMPT_UNITS = 25
+"""The most units one prompt carries. A 116-unit page came back with no units at all."""
+ANSWER_TRIES = 3
+"""Prompts per chunk while the answer is unusable: the model sometimes answers with an empty list."""
+
+
 def translate_page(translator: Translator, locale: str, source: SourcePage) -> TranslationOutcome:
-    """Send the non-empty texts of ``source`` to ``translator`` as one batch for ``locale``; the glossary is empty."""
-    return translator.translate(TranslationBatch(SOURCE_LOCALE, locale, _units(source.blocks), Glossary()))
+    """Send the non-empty texts of ``source`` for ``locale`` in prompts of at most :data:`PROMPT_UNITS` units."""
+    units = _units(source.blocks)
+    prompts = [units[start : start + PROMPT_UNITS] for start in range(0, len(units), PROMPT_UNITS)] or [()]
+    return _combine([_translate_prompt(translator, locale, prompt) for prompt in prompts])
+
+
+def _translate_prompt(translator: Translator, locale: str, units: tuple[TranslationUnit, ...]) -> TranslationOutcome:
+    """Ask for one prompt, retrying an unusable answer; the last try lets the error through."""
+    for _ in range(ANSWER_TRIES - 1):
+        try:
+            return _ask(translator, locale, units)
+        except UnusableOutputError:
+            continue
+    return _ask(translator, locale, units)
+
+
+def _ask(translator: Translator, locale: str, units: tuple[TranslationUnit, ...]) -> TranslationOutcome:
+    """Send one prompt of ``units`` for ``locale``; the glossary is empty."""
+    return translator.translate(TranslationBatch(SOURCE_LOCALE, locale, units, Glossary()))
+
+
+def _combine(outcomes: Sequence[TranslationOutcome]) -> TranslationOutcome:
+    """Join the results of the prompts in order and sum their usage; the first prompt names the model and the login."""
+    usage = outcomes[0].usage
+    for outcome in outcomes[1:]:
+        usage = usage.plus(outcome.usage)
+    results = tuple(result for outcome in outcomes for result in outcome.results)
+    return TranslationOutcome(results, usage, outcomes[0].model, outcomes[0].auth)
 
 
 def _text(slot: Slot, text: str, found: Mapping[str, str]) -> str | None:
