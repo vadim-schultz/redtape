@@ -188,7 +188,7 @@ jobs:
     needs: drain
     if: always() && vars.SNAPSHOT_TRANSLATE_SCHEDULE == 'enabled'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 330
     # The engine is TRANSLATION_ENGINE, as for the card job: page translations take the engine the cards take (chapter C8).
     # Each engine's secrets reach the job only when that engine runs.
     environment: discovery-translate
@@ -208,9 +208,9 @@ jobs:
       # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
       LLM_REQUEST_TIMEOUT_SECONDS: "240"
       QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
-      NEURON_BUDGET: ${{ inputs.neuron_budget || '2500' }}
-      MAX_BATCHES: "60"
-      TIME_BUDGET_SECONDS: "600"
+      NEURON_BUDGET: ${{ inputs.neuron_budget || '52000' }}
+      MAX_BATCHES: "1000"
+      TIME_BUDGET_SECONDS: "18000"
     steps:
       - name: Record the job start time
         run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
