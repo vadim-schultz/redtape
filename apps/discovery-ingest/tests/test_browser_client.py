@@ -9,12 +9,14 @@ from collections.abc import Callable
 import httpx
 import pytest
 from discovery_ingest.browser.client import MAX_SCREENSHOT_BYTES, CloudflareBrowserClient
+from discovery_ingest.browser.consent_measure import CONSENT_MEASURE_SCRIPT
 from discovery_ingest.browser.errors import (
     BrowserAuthError,
     BrowserQuotaExceeded,
     BrowserRequestError,
     ScreenshotOversize,
 )
+from discovery_ingest.browser.payloads import snapshot_body
 from discovery_ingest.browser.throttle import Throttle
 from discovery_ingest.config import load_browser_settings
 
@@ -262,6 +264,21 @@ def test_an_over_limit_screenshot_is_rejected_and_a_broken_image_is_an_error() -
     broken = httpx.Response(200, json={"success": True, "result": {"screenshot": "***", "content": "x"}})
     with pytest.raises(BrowserRequestError):
         _client(lambda request: broken).screenshot(PAGE)
+
+
+def test_screenshot_sends_the_extra_scripts_after_the_accept_script() -> None:
+    """screenshot · extra_scripts reach the /snapshot body after the accept script, in order."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _snapshot(JPEG)
+
+    _client(handler).screenshot(PAGE, extra_scripts=(CONSENT_MEASURE_SCRIPT,))
+
+    body = httpx.Response(200, content=seen[0].content).json()
+    accept = snapshot_body(PAGE, USER_AGENT, ["content", "screenshot"])["addScriptTag"][0]["content"]
+    assert [tag["content"] for tag in body["addScriptTag"]] == [accept, CONSENT_MEASURE_SCRIPT]
 
 
 def test_screenshot_logs_when_a_consent_widget_is_still_present(caplog: pytest.LogCaptureFixture) -> None:

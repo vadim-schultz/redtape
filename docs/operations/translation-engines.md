@@ -51,6 +51,7 @@ GitHub variables (Settings, Secrets and variables, Actions, Variables):
 | `AZURE_DOCUMENT_BUDGET_SHARE` | `0.6` | The ceiling of the share of the monthly cap that snapshot pages may use. The drain takes less when cards have more pending work (see The character ledger below) |
 | `AZURE_WINDOW_ANCHOR` | `2026-11-13` | The first day (UTC) of the Azure allowance window. The daily pace counts the days left to the next anniversary of this day |
 | `AZURE_DAILY_CHAR_PACE` | unset | Characters a run may spend today. Unset, the drain computes the day's share of what the window has left |
+| `DISCOVERY_LLM_MODEL` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | The Workers AI model of the `llm` engine, for cards and pages (the workflow's `LLM_MODEL`). It must be a live model id: the Qwen 30B model is deprecated. The workflow also fixes `LLM_REQUEST_TIMEOUT_SECONDS` to `240`, because a page answer takes about 60 s |
 | `QUERY_EMBED_RESERVE` | `1000` | `llm` only: neurons the drain leaves for query embedding |
 | `DISCOVERY_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the daily card drain. Manual dispatch works either way |
 | `SNAPSHOT_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the snapshot job. Set it after the first inspected drain (see Snapshot schedule) |
@@ -234,3 +235,22 @@ the probe, the operator records these three things in the run ledger:
 6. Set `SNAPSHOT_TRANSLATE_SCHEDULE=enabled` after one inspected manual snapshot drain (see Snapshot schedule).
 7. Check the flow page (`/admin/discovery/flow`, its Translation coverage section and the per-locale figures of its `translation` field) and the
    monthly meter for two runs, and record them in the run ledger.
+
+## Production record
+
+The values below are the ones the production API reported. Each row is dated in UTC.
+
+| Date (UTC) | Item | Value |
+| --- | --- | --- |
+| 2026-12-01 11:30 | `TRANSLATION_TARGET_LOCALES` on the `redtape-api` Render service | `en tr ru uk pl ro`. The owner set it. |
+| 2026-12-01 11:30 | Azure cap, `azure_translator_chars`, period `2026-12` | 1,900,000 characters. This is the approved value and the default. |
+| 2026-12-01 11:30 | Azure use at the check | 1,898,775 characters. 1,225 characters remain for the month. |
+| 2026-12-01 11:30 | Translation summary at the check | Six locales listed. `tr` and `uk` have no pending cards. `en`, `ru`, `pl` and `ro` each have about 1,050 pending cards. |
+
+The six locales are configured. The new locales do not translate yet, for two reasons:
+
+- The Azure allowance for December is used, so the Azure path has no characters left this month. The ledger resets on
+  the first day of January (UTC).
+- The Workers AI `llm` engine is the path after Azure (OPEN-2). Its snapshot path failed in the bounded run
+  46631726173: it made no `llm` calls. The run ledger records the open defect (C8). Until that is fixed, the pending cards
+  of `en`, `ru`, `pl` and `ro` wait for the Azure allowance of the next month.
