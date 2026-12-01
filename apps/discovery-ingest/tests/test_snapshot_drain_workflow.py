@@ -109,3 +109,8 @@ def test_it_reports_its_own_actions_minutes_last(job: dict[str, Any]) -> None:
 
     assert report["if"] == "always()" and report["name"] == steps[-1]["name"] and "+ 1" in report["run"]
     assert "GITHUB_ENV" in steps[0]["run"]
+
+
+def test_the_snapshot_drain_lets_an_llm_call_run_past_the_sixty_second_default(job: dict[str, Any]) -> None:
+    """workflow · LLM_REQUEST_TIMEOUT_SECONDS is at least 240 s; a page answer takes about 60 s and the default cut it off."""
+    assert float(job["env"]["LLM_REQUEST_TIMEOUT_SECONDS"]) >= 240
