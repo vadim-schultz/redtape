@@ -251,3 +251,8 @@ def test_the_glossary_mode_and_the_character_minimum_are_variables_with_safe_def
 
     assert env["TRANSLATION_GLOSSARY_MODE"] == "${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}"
     assert env["AZURE_TRANSLATOR_MIN_REMAINING_CHARS"] == "${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}"
+
+
+def test_the_card_drain_lets_an_llm_call_run_past_the_sixty_second_default(job: dict[str, Any]) -> None:
+    """workflow · LLM_REQUEST_TIMEOUT_SECONDS is at least 240 s; a page answer takes about 60 s and the default cut it off."""
+    assert float(job["env"]["LLM_REQUEST_TIMEOUT_SECONDS"]) >= 240
