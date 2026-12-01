@@ -36,6 +36,10 @@ CMP_VENDORS: tuple[CmpVendor, ...] = (
     # The dialog and its buttons sit in the host's open shadow root. Hiding the host hides that tree, and the
     # accept click reaches the buttons through the shadow-root loop in consent_scripts (text pattern, no selector).
     CmpVendor("bundesagentur-bahf", ("bahf-cookie-disclaimer-dpl3", "#bahf-cookie-disclaimer-modal")),
+    # bzst.de: its Content-Security-Policy blocks inline scripts, so the accept script and the measure never run
+    # there. The CSS hide still works, because inline styles are allowed. The count on this site is "unmeasured",
+    # never zero.
+    CmpVendor("bzst-cookiebanner", ("#cookiebanner", ".c-cookiebanner")),
 )
 GENERIC_HIDE = ('[class*="cookie-banner" i]', '[id*="cookie-consent" i]', '[aria-label*="cookie" i]')
 HIDE_SELECTORS = (*(selector for vendor in CMP_VENDORS for selector in vendor.hide), *GENERIC_HIDE)

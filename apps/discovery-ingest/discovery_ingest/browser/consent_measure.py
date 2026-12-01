@@ -4,6 +4,9 @@ The snippet writes ``data-consent-visible`` on the html element at once, with 0,
 count of widgets that are visible at that moment. The capture therefore reads the state at capture time, to within
 100 ms, and does not depend on a fixed wait. The selector list below must cover every hide selector of the vendor
 table; a test checks that. The reader returns ``None`` when the count is missing or is not an integer.
+
+On a page whose Content-Security-Policy blocks inline scripts, such as bzst.de, the snippet does not run. No count is
+written, and the canary reads that page as "unmeasured", never as zero.
 """
 
 from __future__ import annotations
@@ -26,6 +29,8 @@ VENDOR_HIDE_SELECTORS: tuple[str, ...] = (
     'iframe[id^="sp_message_iframe_"]',
     "bahf-cookie-disclaimer-dpl3",
     "#bahf-cookie-disclaimer-modal",
+    "#cookiebanner",
+    ".c-cookiebanner",
 )
 GENERIC_PATTERNS: tuple[str, ...] = (
     '[class*="cookie-banner" i]',
