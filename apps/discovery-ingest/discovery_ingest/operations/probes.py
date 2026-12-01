@@ -11,6 +11,9 @@ import httpx
 from discovery_ingest.browser.canary_report import canary_lines
 from discovery_ingest.browser.canary_run import CanaryBrowser, run_canary
 from discovery_ingest.browser.client import CloudflareBrowserClient
+from discovery_ingest.browser.consent import has_leftover_consent_widget
+from discovery_ingest.browser.errors import BrowserError, ScreenshotOversize
+from discovery_ingest.browser.port import RenderedPage, ScreenshotImage
 from discovery_ingest.browser.probe import run_probe as run_browser_probe_plan
 from discovery_ingest.browser.probe_plan import probe_plan
 from discovery_ingest.browser.probe_report import report_lines as browser_report_lines
@@ -70,13 +73,59 @@ def canary_probe(
     """Compare /content with the fused /snapshot on ``required`` stable pages from ``urls``; fails when the canary does."""
     with httpx.Client(trust_env=True) as http:
         client = CloudflareBrowserClient(settings, user_agent=load_bot_settings().user_agent, http=http)
-        run = run_canary(client, urls, required=required, max_ms=round(max_browser_seconds * 1000))
-    return ProbeOutcome(canary_lines(run), not run.verdict.passed)
+        return canary_outcome(client, urls, required=required, max_ms=round(max_browser_seconds * 1000))
+
+
+class _FusedRecorder:
+    """Pass the canary's browser calls through and note each URL whose fused call returned a page."""
+
+    def __init__(self, browser: CanaryBrowser) -> None:
+        """Keep the wrapped browser and start with no measured URLs."""
+        self._browser = browser
+        self.measured: list[str] = []
+
+    def render(self, url: str) -> RenderedPage:
+        """Return the /content render of ``url``."""
+        return self._browser.render(url)
+
+    def screenshot(self, url: str, *, consent_click: bool = True) -> ScreenshotImage:
+        """Return the fused image of ``url``; an oversize image counts when its DOM came back with it."""
+        try:
+            shot = self._browser.screenshot(url, consent_click=consent_click)
+        except ScreenshotOversize as oversize:
+            if oversize.page is not None:
+                self.measured.append(url)
+            raise
+        self.measured.append(url)
+        return shot
 
 
 def canary_outcome(browser: CanaryBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> ProbeOutcome:
-    """Return no table lines and no failure until the leftover count is implemented."""
-    return ProbeOutcome([], False)
+    """Run the fused-render canary, then count leftover widgets on the production path for each measured URL."""
+    recorder = _FusedRecorder(browser)
+    run = run_canary(recorder, urls, required=required, max_ms=max_ms)
+    results = [(url, _leftover(browser, url)) for url in recorder.measured]
+    return ProbeOutcome([*canary_lines(run), *_leftover_lines(results)], not run.verdict.passed)
+
+
+def _leftover(browser: CanaryBrowser, url: str) -> bool | None:
+    """Return whether the production DOM of ``url`` (accept click on) still shows a widget; ``None`` when unmeasured."""
+    try:
+        shot = browser.screenshot(url, consent_click=True)
+    except ScreenshotOversize as oversize:
+        html = None if oversize.page is None else oversize.page.html
+    except BrowserError:
+        html = None
+    else:
+        html = shot.html
+    return None if html is None else has_leftover_consent_widget(html)
+
+
+def _leftover_lines(results: Sequence[tuple[str, bool | None]]) -> list[str]:
+    """Return one ``leftover`` line per URL, then the count of leftover pages among the measured URLs."""
+    lines = [f"leftover={'unmeasured' if found is None else int(found)} url={url}" for url, found in results]
+    measured = [found for _, found in results if found is not None]
+    return [*lines, f"leftover consent widgets: {sum(measured)} of {len(measured)} measured pages"]
 
 
 def llm_probe(settings: LlmSettings, *, models: Sequence[str], fixture: Path, max_neurons: float) -> ProbeOutcome:
