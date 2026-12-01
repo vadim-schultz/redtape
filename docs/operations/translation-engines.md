@@ -234,3 +234,22 @@ the probe, the operator records these three things in the run ledger:
 6. Set `SNAPSHOT_TRANSLATE_SCHEDULE=enabled` after one inspected manual snapshot drain (see Snapshot schedule).
 7. Check the flow page (`/admin/discovery/flow`, its Translation coverage section and the per-locale figures of its `translation` field) and the
    monthly meter for two runs, and record them in the run ledger.
+
+## Production record
+
+The values below are the ones the production API reported. Each row is dated in UTC.
+
+| Date (UTC) | Item | Value |
+| --- | --- | --- |
+| 2026-12-01 11:30 | `TRANSLATION_TARGET_LOCALES` on the `redtape-api` Render service | `en tr ru uk pl ro`. The owner set it. |
+| 2026-12-01 11:30 | Azure cap, `azure_translator_chars`, period `2026-12` | 1,900,000 characters. This is the approved value and the default. |
+| 2026-12-01 11:30 | Azure use at the check | 1,898,775 characters. 1,225 characters remain for the month. |
+| 2026-12-01 11:30 | Translation summary at the check | Six locales listed. `tr` and `uk` have no pending cards. `en`, `ru`, `pl` and `ro` each have about 1,050 pending cards. |
+
+The six locales are configured. The new locales do not translate yet, for two reasons:
+
+- The Azure allowance for December is used, so the Azure path has no characters left this month. The ledger resets on
+  the first day of January (UTC).
+- The Workers AI `llm` engine is the path after Azure (OPEN-2). Its snapshot path failed in the bounded run
+  46631726173: it made no `llm` calls. The run ledger records the open defect (C8). Until that is fixed, the pending cards
+  of `en`, `ru`, `pl` and `ro` wait for the Azure allowance of the next month.
