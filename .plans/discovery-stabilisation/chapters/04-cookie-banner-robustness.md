@@ -3,9 +3,7 @@ name: Chapter C4 - Cookie banner robustness
 overview: "Makes banner handling on the screenshot path reliable across CMP vendors, late-loading banners, iframes and the seven site languages."
 id: C4
 depends_on: []
-touches:
-  - apps/discovery-ingest/discovery_ingest/browser/
-  - apps/discovery-ingest/tests/fixtures/consent/
+touches: ["apps/discovery-ingest/discovery_ingest/browser/", "apps/discovery-ingest/tests/fixtures/consent/", "apps/discovery-ingest/discovery_ingest/operations/probes.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -30,6 +28,7 @@ After this chapter, the screenshot path hides or accepts the banners of the list
 
 - `apps/discovery-ingest/tests/fixtures/consent/`: HTML fixtures, one per banner case.
 - `apps/discovery-ingest/tests/test_consent_detector.py`: the detector tests.
+- `apps/discovery-ingest/tests/test_canary_consent_report.py`: the canary report tests.
 
 **Edit:**
 
@@ -37,6 +36,7 @@ After this chapter, the screenshot path hides or accepts the banners of the list
 - `apps/discovery-ingest/discovery_ingest/browser/payloads.py`: pass the new script and CSS through the existing `snapshot_body` fields. Do not change the request shape.
 - `apps/discovery-ingest/tests/test_browser_payloads.py`: update the assertions for the new fields.
 - `apps/discovery-ingest/discovery_ingest/browser/client.py`: change only the leftover-banner log line, if the log needs a field.
+- `apps/discovery-ingest/discovery_ingest/operations/probes.py`: the canary report gets one leftover count for each URL. The live gate reads this count. Today the canary compares only the content and the fused render, so it cannot measure leftover banners.
 
 **Do not edit:**
 
@@ -48,8 +48,9 @@ After this chapter, the screenshot path hides or accepts the banners of the list
 1. **Red, fixtures.** Add fixtures under `tests/fixtures/consent/`: `onetrust.html`, `cookiebot.html`, `usercentrics_shadow.html`, `sourcepoint_iframe.html`, `polish_banner.html`, `turkish_banner.html`, `late_banner.html` (a banner inserted 800 ms after load) and `content_page.html` (no banner, with a footer link named "Cookie-Richtlinie").
 2. **Red, detector.** Add `test_detector_flags_each_banner_fixture` (happy, one case per banner fixture) and `test_detector_passes_content_page_without_banner` (negative: the content page is not flagged). Run both. Confirm that the happy path fails for the new fixtures, and that the negative path passes today. Record which cases fail today.
 3. **Red, payload.** Add `test_payload_hides_each_listed_cmp` (happy: the CSS contains every selector in the vendor table) and `test_payload_accept_script_covers_seven_languages` (happy: the label pattern matches an accept label in each of the seven languages). Add `test_payload_accept_script_leaves_other_buttons_alone` (negative: the pattern does not match "Weiter", "Next" or "Devam").
-4. **Green.** Add the new vendor selectors, the 2-second wait for late banners, the removal of fixed-position overlays that carry consent text, and the seven-language labels. Run the three groups until they pass.
-5. **Refactor.** Move the vendor selectors into one table that the CSS, the script and the detector share. Remove the duplicated selector lists. Walk the audit checklist for `consent.py`.
+4. **Red, canary report.** Add `test_canary_report_counts_leftover_consent_widgets` (happy: a canary run over a banner fixture reports one leftover for that URL) and `test_canary_report_counts_zero_for_clean_pages` (negative: a clean page reports zero). Run both. Confirm that both fail.
+5. **Green.** Add the new vendor selectors, the 2-second wait for late banners, the removal of fixed-position overlays that carry consent text, and the seven-language labels. Run the three groups until they pass.
+6. **Refactor.** Move the vendor selectors into one table that the CSS, the script and the detector share. Remove the duplicated selector lists. Walk the audit checklist for `consent.py`.
 
 ## Tests or document checks
 
@@ -58,7 +59,8 @@ After this chapter, the screenshot path hides or accepts the banners of the list
 | Detector | `test_detector_flags_each_banner_fixture` | `test_detector_passes_content_page_without_banner` |
 | Payload CSS | `test_payload_hides_each_listed_cmp` | (not applicable: the CSS hides only the listed selectors) |
 | Payload script | `test_payload_accept_script_covers_seven_languages` | `test_payload_accept_script_leaves_other_buttons_alone` |
-| Live canary | The canary set of owner-approved URLs has a leftover-banner rate at or below the target in OPEN-3 | A leftover rate above the target stops the chapter at the live gate |
+| Canary report | `test_canary_report_counts_leftover_consent_widgets` | `test_canary_report_counts_zero_for_clean_pages` |
+| Live canary | The owner-approved URL set has a leftover-banner rate at or below the target in OPEN-3 | A leftover rate above the target stops the chapter at the live gate |
 
 The in-browser behavior of the script and the overlay removal cannot run under pytest. The live canary run covers it, on a fixed URL list the owner approves.
 
@@ -78,12 +80,12 @@ The in-browser behavior of the script and the overlay removal cannot run under p
 ## Verification
 
 ```bash
-# Run from the repository root.
-apps/discovery-ingest/.venv/bin/python -m pytest -q apps/discovery-ingest/tests/test_consent_detector.py apps/discovery-ingest/tests/test_browser_payloads.py
-apps/discovery-ingest/.venv/bin/python -m discovery_ingest browser canary --help
+# Each command runs from the app folder that it names.
+(cd apps/discovery-ingest && .venv/bin/python -m pytest -q tests/test_consent_detector.py tests/test_browser_payloads.py tests/test_canary_consent_report.py)
+(cd apps/discovery-ingest && .venv/bin/python -m discovery_ingest browser probe --canary <N> --url <URL-1> ... --url <URL-N>)
 ```
 
-Expected: pytest exits 0. The canary help prints the options. The live canary run is recorded in the run ledger, with its leftover rate.
+Expected: pytest exits 0. The probe prints one leftover count for each URL. The total goes in the run ledger, with the owner's URL list. `<N>` is the number of URLs in the list.
 
 ## Refactor report
 

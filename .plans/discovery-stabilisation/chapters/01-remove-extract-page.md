@@ -81,8 +81,8 @@ After this chapter, the flow page shows seven stages, the render drain completes
 
 ```bash
 # Run from the repository root.
-apps/api/.venv/bin/python -m pytest -q -k "flow"
-apps/discovery-ingest/.venv/bin/python -m pytest -q -k "extract or drain"
+(cd apps/api && .venv/bin/python -m pytest -q -k "flow")
+(cd apps/discovery-ingest && .venv/bin/python -m pytest -q -k "extract or drain")
 cd apps/web && npx vitest run src/features/discovery-admin/components/FlowView
 rg -n "extract_page" apps/discovery-ingest/discovery_ingest
 ```

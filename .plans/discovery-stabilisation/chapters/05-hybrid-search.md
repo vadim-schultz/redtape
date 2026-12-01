@@ -71,7 +71,7 @@ After this chapter, the owner knows that hybrid search works end to end, and has
 
 ```bash
 # Run from the repository root, with a local Postgres running.
-REQUIRE_DB=1 apps/api/.venv/bin/python -m pytest -q apps/api/tests/test_candidates_search_api.py apps/api/tests/test_search_fallback.py apps/api/tests/test_config_search.py
+(cd apps/api && REQUIRE_DB=1 .venv/bin/python -m pytest -q tests/test_candidates_search_api.py tests/test_search_fallback.py tests/test_config_search.py)
 curl -sS -G "$DISCOVERY_API_URL/api/v1/candidates/" --data-urlencode "q=Gewerbe anmelden" --data-urlencode "limit=3"
 ```
 

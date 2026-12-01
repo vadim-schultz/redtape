@@ -73,7 +73,7 @@ After this chapter, an embedding request carries at most 20 texts. The client de
 
 ```bash
 # Run from the repository root.
-apps/discovery-ingest/.venv/bin/python -m pytest -q apps/discovery-ingest/tests/test_embed_drain.py apps/discovery-ingest/tests/test_embed_workflow.py
+(cd apps/discovery-ingest && .venv/bin/python -m pytest -q tests/test_embed_drain.py tests/test_embed_workflow.py)
 rg -n "EMBED_BATCH_LIMIT|MAX_TASKS" apps/discovery-ingest/discovery_ingest .github/workflows/discovery-embed.yml
 ```
 

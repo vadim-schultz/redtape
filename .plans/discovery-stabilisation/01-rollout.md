@@ -4,14 +4,14 @@ The five chapters run in parallel where their paths do not overlap. The release 
 
 ## Scheduling matrix
 
-| ID | Chapter | Depends on | Batch | Touches |
-| --- | --- | --- | ---: | --- |
-| C1 | [Remove the extract page stage](chapters/01-remove-extract-page.md) | none | 1 | `apps/api/app/features/discovery/flow/`, `apps/discovery-ingest/discovery_ingest/worker/`, `apps/web/src/features/discovery-admin/components/FlowView/`, `docs/operations/discovery-layer.md` |
-| C2 | [Embedding batch size of 20](chapters/02-embed-batch-size.md) | none | 1 | `apps/discovery-ingest/discovery_ingest/extract/embedding/`, `apps/discovery-ingest/discovery_ingest/operations/embed_drain.py`, `.github/workflows/discovery-embed.yml` |
-| C3 | [Enable all translation locales](chapters/03-enable-all-translation-locales.md) | none | 1 | `docs/operations/translation-engines.md` |
-| C4 | [Cookie banner robustness](chapters/04-cookie-banner-robustness.md) | none | 1 | `apps/discovery-ingest/discovery_ingest/browser/`, `apps/discovery-ingest/tests/fixtures/consent/` |
-| C5 | [Hybrid search](chapters/05-hybrid-search.md) | none | 1 | `apps/api/tests/`, `docs/operations/search-hybrid.md` |
-| C6 | [Release](chapters/06-release.md) | C1, C2, C3, C4, C5 | 2 | none |
+| ID | Chapter | Depends on | Batch | Execution owner | Gate | Status | Touches |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| C1 | [Remove the extract page stage](chapters/01-remove-extract-page.md) | none | 1 | chapter-implementer | red tests fail for the stated reason; local gate passes | pending | `apps/api/app/features/discovery/flow/`, `apps/discovery-ingest/discovery_ingest/worker/`, `apps/web/src/features/discovery-admin/components/FlowView/`, `docs/operations/discovery-layer.md` |
+| C2 | [Embedding batch size of 20](chapters/02-embed-batch-size.md) | none | 1 | chapter-implementer | red tests fail; live embed run reports `failed: 0` | pending | `apps/discovery-ingest/discovery_ingest/extract/embedding/`, `apps/discovery-ingest/discovery_ingest/operations/embed_drain.py`, `.github/workflows/discovery-embed.yml` |
+| C3 | [Enable all translation locales](chapters/03-enable-all-translation-locales.md) | none | 1 | chief-of-staff | OPEN-1 and OPEN-2 answered; translation summary lists six locales | blocked (OPEN-1, OPEN-2) | `docs/operations/translation-engines.md` |
+| C4 | [Cookie banner robustness](chapters/04-cookie-banner-robustness.md) | none | 1 | chapter-implementer | red tests fail; live canary leftover rate at or below the OPEN-3 target | pending | `apps/discovery-ingest/discovery_ingest/browser/`, `apps/discovery-ingest/tests/fixtures/consent/`, `apps/discovery-ingest/discovery_ingest/operations/probes.py` |
+| C5 | [Hybrid search](chapters/05-hybrid-search.md) | none | 1 | chief-of-staff | existing hybrid tests pass with `REQUIRE_DB=1`; OPEN-4 answered | pending | `apps/api/tests/`, `docs/operations/search-hybrid.md` |
+| C6 | [Release](chapters/06-release.md) | C1, C2, C3, C4, C5 | 2 | chief-of-staff | final gate holds; local gate passes on the loop branch head | pending | none |
 
 Each batch holds chapters whose `touches` paths do not overlap. The disjointness check for batch 1 is:
 
@@ -37,7 +37,7 @@ No two chapters edit the same file.
 5. C3 - Enable all translation locales
 6. C6 - Release
 
-C1 comes after C2 only to keep the flow fixtures stable during integration. Neither chapter depends on the other.
+The order is a choice, not a dependency. No two of C1 to C5 depend on each other.
 
 ## Critical path
 
