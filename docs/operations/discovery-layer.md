@@ -212,6 +212,9 @@ reads them from `GET /machine/candidates/sources`). Its identity is the catalogu
 a repeated run reports `already_queued` and never duplicates. Then drain `capture_screenshot` on a laptop
 ([discovery-online.md](discovery-online.md) § Run a browser drain on a laptop).
 
+`extract_page` is retired (discovery stabilisation C1): no host extractor was ever registered, so the stage and its drain
+were removed. The enum keeps the value for historical rows, and no drain claims it.
+
 The default drain handles `fetch_url`, `enrich_metadata` and `harvest_payload`. The browser kinds are
 drained only by `discovery-render.yml` or an explicit `--kinds`, with a browser budget. Flags, retry rules, stop
 reasons and limits: [discovery-online.md](discovery-online.md) § Bounded drain and § Browser kinds.
