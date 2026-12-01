@@ -49,6 +49,8 @@ ACCEPT_LABELS = (
 )
 OVERLAY_TEXT = "cookie|consent|çerez|einwilligung|zustimmung"
 
+# Tier 2, best effort: poll up to 2 s for a late banner, click its accept button (document or open
+# shadow root), remove small fixed or sticky overlays that carry consent text, then settle 300 ms.
 _ACCEPT_SCRIPT = Template("""
 (async () => {
   const roots = () => {

@@ -104,21 +104,25 @@ def canary_outcome(browser: CanaryBrowser, urls: Sequence[str], *, required: int
     """Run the fused-render canary, then count leftover widgets on the production path for each measured URL."""
     recorder = _FusedRecorder(browser)
     run = run_canary(recorder, urls, required=required, max_ms=max_ms)
-    results = [(url, _leftover(browser, url)) for url in recorder.measured]
+    results = [(url, _has_leftover_widget(browser, url)) for url in recorder.measured]
     return ProbeOutcome([*canary_lines(run), *_leftover_lines(results)], not run.verdict.passed)
 
 
-def _leftover(browser: CanaryBrowser, url: str) -> bool | None:
+def _has_leftover_widget(browser: CanaryBrowser, url: str) -> bool | None:
     """Return whether the production DOM of ``url`` (accept click on) still shows a widget; ``None`` when unmeasured."""
+    html = _production_dom(browser, url)
+    return None if html is None else has_leftover_consent_widget(html)
+
+
+def _production_dom(browser: CanaryBrowser, url: str) -> str | None:
+    """Return the DOM of the production screenshot of ``url``; ``None`` when Cloudflare sent no DOM or no image."""
     try:
         shot = browser.screenshot(url, consent_click=True)
     except ScreenshotOversize as oversize:
-        html = None if oversize.page is None else oversize.page.html
+        return None if oversize.page is None else oversize.page.html
     except BrowserError:
-        html = None
-    else:
-        html = shot.html
-    return None if html is None else has_leftover_consent_widget(html)
+        return None
+    return shot.html
 
 
 def _leftover_lines(results: Sequence[tuple[str, bool | None]]) -> list[str]:
