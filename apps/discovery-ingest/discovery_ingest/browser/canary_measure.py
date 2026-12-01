@@ -1,25 +1,13 @@
-"""The canary's browser side: record the URLs that the fused call measured, and read each one's visible consent widgets."""
+"""The canary's visible-widget read: one extra call per measured URL, with the visible count, presence and cost."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
 
-from discovery_ingest.browser.canary_run import CanaryBrowser
+from discovery_ingest.browser.canary_recorder import MeasuringBrowser
 from discovery_ingest.browser.consent import has_leftover_consent_widget
 from discovery_ingest.browser.consent_measure import CONSENT_MEASURE_SCRIPT, read_visible_count
 from discovery_ingest.browser.errors import BrowserError, ScreenshotOversize
-from discovery_ingest.browser.port import RenderedPage, ScreenshotImage
-
-
-class MeasuringBrowser(CanaryBrowser, Protocol):
-    """The canary's two calls plus the extra scripts that the measure sends after the accept step."""
-
-    def screenshot(
-        self, url: str, *, consent_click: bool = True, extra_scripts: tuple[str, ...] = ()
-    ) -> ScreenshotImage:
-        """Return the image and DOM of ``url``."""
-        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,30 +18,6 @@ class PageMeasure:
     visible: int | None
     presence: bool | None
     browser_ms: int
-
-
-class FusedRecorder:
-    """Pass the canary's browser calls through and note each URL whose fused call returned a page."""
-
-    def __init__(self, browser: CanaryBrowser) -> None:
-        """Keep the wrapped browser and start with no measured URLs."""
-        self._browser = browser
-        self.measured: list[str] = []
-
-    def render(self, url: str) -> RenderedPage:
-        """Return the /content render of ``url``."""
-        return self._browser.render(url)
-
-    def screenshot(self, url: str, *, consent_click: bool = True) -> ScreenshotImage:
-        """Return the fused image of ``url``; an oversize image counts when its DOM came back with it."""
-        try:
-            shot = self._browser.screenshot(url, consent_click=consent_click)
-        except ScreenshotOversize as oversize:
-            if oversize.page is not None:
-                self.measured.append(url)
-            raise
-        self.measured.append(url)
-        return shot
 
 
 def measure_page(browser: MeasuringBrowser, url: str) -> PageMeasure:

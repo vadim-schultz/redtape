@@ -8,7 +8,8 @@ from pathlib import Path
 
 import httpx
 
-from discovery_ingest.browser.canary_measure import FusedRecorder, MeasuringBrowser, PageMeasure, measure_page
+from discovery_ingest.browser.canary_measure import PageMeasure, measure_page
+from discovery_ingest.browser.canary_recorder import FusedRecorder, MeasuringBrowser
 from discovery_ingest.browser.canary_report import canary_lines
 from discovery_ingest.browser.canary_run import run_canary
 from discovery_ingest.browser.client import CloudflareBrowserClient
