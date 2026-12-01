@@ -114,3 +114,21 @@ def test_it_reports_its_own_actions_minutes_last(job: dict[str, Any]) -> None:
 def test_the_snapshot_drain_lets_an_llm_call_run_past_the_sixty_second_default(job: dict[str, Any]) -> None:
     """workflow · LLM_REQUEST_TIMEOUT_SECONDS is at least 240 s; a page answer takes about 60 s and the default cut it off."""
     assert float(job["env"]["LLM_REQUEST_TIMEOUT_SECONDS"]) >= 240
+
+
+def test_the_snapshot_job_may_run_for_more_than_five_hours(job: dict[str, Any]) -> None:
+    """workflow · the job timeout is at least 330 minutes, so a long drain is not cut off by the 20-minute default."""
+    assert job["timeout-minutes"] >= 330
+
+
+def test_a_snapshot_run_has_a_five_hour_time_budget_and_many_batches(job: dict[str, Any]) -> None:
+    """workflow · each run may spend 18000 s and 1000 batches, so a full day of pages fits in one run."""
+    env = job["env"]
+    assert int(env["TIME_BUDGET_SECONDS"]) >= 18000
+    assert int(env["MAX_BATCHES"]) >= 1000
+
+
+def test_a_snapshot_run_budget_covers_a_full_batch_of_pages(job: dict[str, Any]) -> None:
+    """workflow · the default neuron budget of a run covers at least 40 pages at about 1,300 neurons each."""
+    default = int(str(job["env"]["NEURON_BUDGET"]).rsplit("'", 2)[-2])
+    assert default >= 52000
