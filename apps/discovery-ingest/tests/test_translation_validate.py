@@ -121,3 +121,21 @@ def test_strict_mode_fails_the_unit_on_the_same_glossary_finding() -> None:
 
     assert [(finding.check, finding.advisory) for finding in findings] == [("glossary", False)]
     assert checked.valid is False
+
+
+@pytest.mark.parametrize(
+    ("source", "translated"),
+    [
+        ("Antrag nach 2 Wochen", "Başvuru iki hafta sonra"),
+        ("Antrag nach 2 Wochen", "Заявление через два недели"),
+    ],
+)
+def test_a_number_spelled_out_in_a_target_language_keeps_the_promise(source: str, translated: str) -> None:
+    """Happy: a number the model writes as a word (iki, два) is the number of the source, so no finding is reported."""
+    assert [finding.check for finding in validate_text(source, translated, Glossary())] == []
+
+
+def test_a_wrong_number_word_is_still_reported_as_a_lost_number() -> None:
+    """Negative: the translation spells out a different number, so the source's 2 is still not preserved."""
+    findings = validate_text("Antrag nach 2 Wochen", "Başvuru üç hafta sonra", Glossary())
+    assert [finding.detail for finding in findings] == ["numbers not preserved: 2"]
