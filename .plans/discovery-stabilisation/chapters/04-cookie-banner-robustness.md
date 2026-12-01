@@ -14,7 +14,7 @@ isProject: false
 
 ## Goal
 
-After this chapter, the screenshot path hides or accepts the banners of the listed CMP vendors. It also handles banners that load late, overlay banners that carry consent text, and button labels in all seven site languages. The leftover-banner rate on the canary set falls to the target that OPEN-3 sets.
+After this chapter, the screenshot path hides or accepts the banners of the listed CMP vendors. It also handles banners that load late, overlay banners that carry consent text, and button labels in all seven site languages. The leftover-banner rate on the canary set falls as far as this chapter can take it. OPEN-3 sets no hard target: the chapter reports the count against the baseline of 5 of 15.
 
 ## Read first
 
@@ -73,7 +73,7 @@ Baseline on the production screenshot path, using the existing detector, is 5 of
 | Payload CSS | `test_payload_hides_each_listed_cmp` | (not applicable: the CSS hides only the listed selectors) |
 | Payload script | `test_payload_accept_script_covers_seven_languages` | `test_payload_accept_script_leaves_other_buttons_alone` |
 | Canary report | `test_canary_report_counts_leftover_consent_widgets` | `test_canary_report_counts_zero_for_clean_pages` |
-| Live canary | The owner-approved URL set has a leftover-banner rate at or below the target in OPEN-3 | A leftover rate above the target stops the chapter at the live gate |
+| Live canary | The leftover count on the owner-approved URL set is lower than the baseline of 5 of 15, and the count is recorded for each URL | A count at or above the baseline stops the chapter at the live gate |
 
 The in-browser behavior of the script and the overlay removal cannot run under pytest. The live canary run covers it, on a fixed URL list the owner approves.
 
