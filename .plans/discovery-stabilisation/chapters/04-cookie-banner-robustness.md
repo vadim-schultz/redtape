@@ -65,6 +65,8 @@ The owner sent seven candidate pages. Their 15 distinct source pages form the ca
 
 Baseline on the production screenshot path, using the existing detector, is 5 of 15 with a leftover banner: svlfg.de, pharmnet-bund.de and the three bzst.de pages. The detector is heuristic. Check a few screenshots by eye before the live gate relies on it.
 
+**Finding, 1 December 2026: the baseline undercounts arbeitsagentur.de.** Its banner is the Bundesagentur web component `bahf-cookie-disclaimer-dpl3`. The dialog `#bahf-cookie-disclaimer-modal` sits in the component's open shadow root, and its accept button reads "Alle Cookies akzeptieren". The presence detector did not flag it, and the old accept script never searched shadow roots. The shadow root appears 2.7 to 3.9 s after navigation, so the accept poll must run for at least 6 s. The owner reports that most failing pages are on arbeitsagentur.de, which fits the nine arbeitsagentur pages in the canary set. The baseline therefore needs a re-measure with the visible-widget count.
+
 ## Tests or document checks
 
 | Check | Happy path | Negative path |
@@ -80,7 +82,7 @@ The in-browser behavior of the script and the overlay removal cannot run under p
 ## Review gate
 
 - Every red group was committed before the green change, and each failed for the stated reason.
-- The vendor table is the only source of selectors. `rg -n "onetrust-consent-sdk" apps/discovery-ingest/discovery_ingest` finds one match.
+- The vendor table is the only source of selectors for hiding and accepting. `rg -n "onetrust-consent-sdk" apps/discovery-ingest/discovery_ingest` finds two matches: the table in `browser/consent.py` and a standalone copy in `browser/consent_measure.py`. A test keeps the copy equal to the table, and the standalone copy keeps the measure free of imports from the new code, so the same measure can run on the baseline payload.
 - The live canary run has a recorded leftover-banner rate, with the run ID and the URL list.
 - The local gate passes on the chapter branch.
 
