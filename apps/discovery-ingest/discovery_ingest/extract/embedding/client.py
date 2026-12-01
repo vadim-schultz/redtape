@@ -18,8 +18,8 @@ from discovery_ingest.extract.llm.payloads import Body
 from discovery_ingest.llm_settings import LlmSettings
 
 DEFAULT_MIN_INTERVAL_SECONDS = 0.2
-EMBED_BATCH_LIMIT = 50
-"""Most texts of one call: the machine API's claim size, below the 256 the probe of 2026-11-10 saw accepted."""
+EMBED_BATCH_LIMIT = 20
+"""Most texts of one call. Batches of 50 failed with Cloudflare error 3030 ("input too big") on 2026-11-30; 20 succeeded."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -59,9 +59,9 @@ def embed_drain(
     max_tasks: Annotated[
         int,
         typer.Option(
-            "--max-tasks", help="Tasks per claim request, which is also the embedding batch (1-50, default 50)"
+            "--max-tasks", help="Tasks per claim request, which is also the embedding batch (1-20, default 20)"
         ),
-    ] = 50,
+    ] = 20,
     max_batches: Annotated[
         int, typer.Option("--max-batches", help="Maximum claim/embed batches (positive, default 1)")
     ] = 1,
