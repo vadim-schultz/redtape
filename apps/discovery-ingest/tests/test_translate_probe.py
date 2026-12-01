@@ -110,7 +110,7 @@ def test_an_unusable_batch_is_reported_as_failed_units_and_the_probe_goes_on() -
 
     def empty_on_every_try_then_fine(request: httpx.Request) -> httpx.Response:
         calls.append(1)
-        if len(calls) <= 3:
+        if len(calls) <= 6:
             return success({"units": []}, USAGE_PER_CALL)
         return _faithful(request)
 

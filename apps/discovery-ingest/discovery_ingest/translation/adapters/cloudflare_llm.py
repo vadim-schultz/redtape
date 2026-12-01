@@ -39,7 +39,7 @@ OUTPUT_TOKENS_PER_INPUT_TOKEN = 2.0
 DEFAULT_MIN_INTERVAL_SECONDS = 1.0
 DEFAULT_MAX_TOKENS = 4000
 UNITS_PER_CALL = 50
-ANSWER_TRIES = 3
+ANSWER_TRIES = 6
 """Calls per batch while the answer is unusable: the model sometimes answers with an empty list."""
 """The most units a claim carries, so one locale of a batch is always one prompt."""
 

@@ -1,4 +1,4 @@
-"""The Workers AI translator asks again when an answer is unusable, and fails the batch after three tries."""
+"""The Workers AI translator asks again when an answer is unusable, and fails the batch after six tries."""
 
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ def test_an_empty_answer_is_asked_again_and_the_unit_comes_back() -> None:
 
 
 def test_an_answer_that_stays_empty_fails_the_batch_after_three_tries() -> None:
-    """Negative: every answer is an empty list; the batch fails with UnusableOutputError after three calls."""
+    """Negative: every answer is an empty list; the batch fails with UnusableOutputError after six calls."""
     client = _EmptyFirstAnswers(empty_calls=10)
     with pytest.raises(UnusableOutputError):
         LlmTranslator(client, model="fake-model", max_tokens=100).translate(_batch())
-    assert client.calls == 3
+    assert client.calls == 6
