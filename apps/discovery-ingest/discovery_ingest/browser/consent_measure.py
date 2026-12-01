@@ -1,8 +1,9 @@
 """Visible consent-widget measure for the canary's extra call. Imports no consent code, so the baseline run can reuse it.
 
-The snippet runs after the accept script on the extra call and writes its count to ``data-consent-visible``
-on the html element. The selector list below must cover every hide selector of the vendor table; a test
-checks that. The reader returns ``None`` when the count is missing or is not an integer.
+The snippet writes ``data-consent-visible`` on the html element at once, with 0, and then every 100 ms with the
+count of widgets that are visible at that moment. The capture therefore reads the state at capture time, to within
+100 ms, and does not depend on a fixed wait. The selector list below must cover every hide selector of the vendor
+table; a test checks that. The reader returns ``None`` when the count is missing or is not an integer.
 """
 
 from __future__ import annotations
@@ -33,70 +34,78 @@ GENERIC_PATTERNS: tuple[str, ...] = (
 )
 MEASURE_SELECTORS: tuple[str, ...] = (*VENDOR_HIDE_SELECTORS, *GENERIC_PATTERNS)
 VISIBLE_ATTRIBUTE = "data-consent-visible"
-# The accept script ends about 6.4 s after it starts (6 s poll, 100 ms poll step, 300 ms settle). Keep this
-# at least the accept deadline plus 300 ms; a test checks it. The module cannot import the deadline, so it is a literal.
-MEASURE_WAIT_MS = 8000
 
 _MEASURE = Template("""
-(async () => {
-  try {
-    await new Promise((resolve) => setTimeout(resolve, $wait));
-    const vendorSelectors = $vendor;
-    const measureSelectors = $measure;
-    const matchesAny = (el, selectors) => selectors.some((selector) => el.matches(selector));
-    const everyElement = (root, out) => {
-      for (const el of root.querySelectorAll("*")) {
-        out.push(el);
-        if (el.shadowRoot) {
-          everyElement(el.shadowRoot, out);
-        }
+(() => {
+  const attribute = "$attribute";
+  const vendorSelectors = $vendor;
+  const measureSelectors = $measure;
+  const write = (value) => document.documentElement.setAttribute(attribute, value);
+  const matchesAny = (el, selectors) => selectors.some((selector) => el.matches(selector));
+  const everyElement = (root, out) => {
+    for (const el of root.querySelectorAll("*")) {
+      out.push(el);
+      if (el.shadowRoot) {
+        everyElement(el.shadowRoot, out);
       }
-      return out;
-    };
-    const isVisible = (el, style) => {
-      const rect = el.getBoundingClientRect();
-      return (
-        el.getClientRects().length > 0 &&
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        style.opacity !== "0" &&
-        rect.width > 0 &&
-        rect.height > 0
-      );
-    };
-    const isWidget = (el) => {
-      if (!matchesAny(el, measureSelectors)) {
-        return false;
-      }
-      const style = getComputedStyle(el);
-      const role = el.getAttribute("role");
-      const floating = style.position === "fixed" || style.position === "sticky";
-      const dialog = role === "dialog" || role === "alertdialog";
-      return isVisible(el, style) && (matchesAny(el, vendorSelectors) || floating || dialog);
-    };
-    const hasCountedAncestor = (el, counted) => {
-      for (let node = el; node; node = node.parentNode || node.host) {
-        if (counted.has(node)) {
-          return true;
-        }
-      }
+    }
+    return out;
+  };
+  const isVisible = (el, style) => {
+    const rect = el.getBoundingClientRect();
+    return (
+      el.getClientRects().length > 0 &&
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      style.opacity !== "0" &&
+      rect.width > 0 &&
+      rect.height > 0
+    );
+  };
+  const isWidget = (el) => {
+    if (!matchesAny(el, measureSelectors)) {
       return false;
-    };
+    }
+    const style = getComputedStyle(el);
+    const role = el.getAttribute("role");
+    const floating = style.position === "fixed" || style.position === "sticky";
+    const dialog = role === "dialog" || role === "alertdialog";
+    return isVisible(el, style) && (matchesAny(el, vendorSelectors) || floating || dialog);
+  };
+  const hasCountedAncestor = (el, counted) => {
+    for (let node = el; node; node = node.parentNode || node.host) {
+      if (counted.has(node)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const countWidgets = () => {
     const counted = new Set();
     for (const el of everyElement(document, [])) {
       if (isWidget(el) && !hasCountedAncestor(el, counted)) {
         counted.add(el);
       }
     }
-    document.documentElement.setAttribute("$attribute", String(counted.size));
+    return counted.size;
+  };
+  const tick = () => {
+    try {
+      write(String(countWidgets()));
+    } catch (e) {
+      write("error");
+    }
+  };
+  try {
+    write("0");
   } catch (e) {
-    document.documentElement.setAttribute("$attribute", "error");
+    // No document element to write to. The interval below tries again and fails the same way.
   }
+  setInterval(tick, 100);
 })();
 """)
 
 CONSENT_MEASURE_SCRIPT = _MEASURE.substitute(
-    wait=MEASURE_WAIT_MS,
     vendor=json.dumps(list(VENDOR_HIDE_SELECTORS)),
     measure=json.dumps(list(MEASURE_SELECTORS)),
     attribute=VISIBLE_ATTRIBUTE,
