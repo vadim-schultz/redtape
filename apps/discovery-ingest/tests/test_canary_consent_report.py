@@ -49,6 +49,16 @@ def test_canary_report_counts_zero_for_clean_pages() -> None:
     assert "consent widgets visible: 0 of 1 measured pages" in outcome.lines
 
 
+def test_canary_report_marks_the_bzst_page_unmeasured_when_the_script_is_blocked() -> None:
+    """canary_outcome · bzst.de blocks inline scripts, so no count is written; the page reads unmeasured, never zero."""
+    banner = _fixture("bzst_cookiebanner.html")
+    browser = FakeCanaryBrowser(renders={URL: [banner, banner]}, fused={URL: banner}, measured={URL: banner})
+
+    outcome = canary_outcome(browser, [URL], required=1, max_ms=60_000)
+
+    assert f"visible=unmeasured presence=1 url={URL}" in outcome.lines
+
+
 def test_canary_report_marks_a_missing_count_as_unmeasured() -> None:
     """canary_outcome · a measured DOM with no count is unmeasured, never zero; the presence diagnostic still reports."""
     banner = _fixture("onetrust.html")

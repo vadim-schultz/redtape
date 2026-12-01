@@ -13,6 +13,7 @@ from selectolax.lexbor import LexborHTMLParser
 
 FIXTURES = Path(__file__).parent / "fixtures" / "consent"
 BUNDESAGENTUR_HIDE_SELECTORS = ("bahf-cookie-disclaimer-dpl3", "#bahf-cookie-disclaimer-modal")
+BZST_HIDE_SELECTORS = ("#cookiebanner", ".c-cookiebanner")
 
 
 def _uncovered(vendor_selectors: list[str], measure_selectors: tuple[str, ...]) -> list[str]:
@@ -77,6 +78,13 @@ def test_measure_selectors_cover_every_vendor_hide_selector() -> None:
 def test_measure_selectors_cover_the_bundesagentur_banner() -> None:
     """MEASURE_SELECTORS · the Bundesagentur host and its dialog, the banner on arbeitsagentur.de, are in the measure list."""
     missing = [selector for selector in BUNDESAGENTUR_HIDE_SELECTORS if selector not in MEASURE_SELECTORS]
+
+    assert missing == []
+
+
+def test_measure_selectors_cover_the_bzst_banner() -> None:
+    """MEASURE_SELECTORS · the bzst.de section and its class, the Matomo consent banner, are in the measure list."""
+    missing = [selector for selector in BZST_HIDE_SELECTORS if selector not in MEASURE_SELECTORS]
 
     assert missing == []
 

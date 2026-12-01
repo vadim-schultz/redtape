@@ -176,6 +176,14 @@ def test_payload_hides_the_bundesagentur_banner() -> None:
     assert missing == []
 
 
+def test_payload_hides_the_bzst_banner() -> None:
+    """snapshot_body · addStyleTag hides the bzst.de consent banner by its section id and class; the CSS works where the script is blocked."""
+    css = _hide_css()
+
+    missing = [selector for selector in ("#cookiebanner", ".c-cookiebanner") if selector not in css]
+    assert missing == []
+
+
 def test_payload_accept_deadline_covers_the_shadow_root_timing() -> None:
     """addScriptTag · the poll deadline is at least 6000 ms, because the Bundesagentur shadow root appears up to 3.9 s after navigation."""
     match = re.search(r"Date\.now\(\) \+ (\d+)", _accept_script())
