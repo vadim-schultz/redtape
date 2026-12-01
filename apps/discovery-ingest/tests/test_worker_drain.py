@@ -411,8 +411,8 @@ def _claim_bodies_handler(bodies: list[dict[str, object]]) -> Any:
 @pytest.mark.parametrize(
     ("flags", "expected"),
     [
-        ([], ["fetch_url", "enrich_metadata", "harvest_payload", "extract_page"]),
-        (["--kinds", "extract_page,harvest_payload"], ["extract_page", "harvest_payload"]),
+        ([], ["fetch_url", "enrich_metadata", "harvest_payload"]),
+        (["--kinds", "fetch_url,harvest_payload"], ["fetch_url", "harvest_payload"]),
     ],
 )
 def test_worker_drain_sends_the_configured_kinds_when_claiming(
@@ -454,7 +454,7 @@ def test_client_enqueue_task_posts_the_documented_body(monkeypatch: pytest.Monke
 
     result = client.tasks.enqueue(
         TaskEnqueueRequest(
-            catalogue_service_id=CATALOGUE_ID, kind="extract_page", target_url=TARGET_URL, input_key="html@1"
+            catalogue_service_id=CATALOGUE_ID, kind="fetch_url", target_url=TARGET_URL, input_key="html@1"
         )
     )
 
@@ -463,7 +463,7 @@ def test_client_enqueue_task_posts_the_documented_body(monkeypatch: pytest.Monke
     assert seen[0].headers["x-api-key"] == "test-machine-key"
     assert json.loads(seen[0].content.decode()) == {
         "catalogue_service_id": str(CATALOGUE_ID),
-        "kind": "extract_page",
+        "kind": "fetch_url",
         "target_url": TARGET_URL,
         "priority": 100,
         "input_key": "html@1",
@@ -474,7 +474,7 @@ def test_client_enqueue_task_raises_on_an_api_error(monkeypatch: pytest.MonkeyPa
     """A 404 from the enqueue route surfaces as DiscoveryMachineApiError."""
     _patch_httpx_client(monkeypatch, httpx.MockTransport(lambda request: httpx.Response(404, text="gone")))
     client = DiscoveryIngestClient(API_BASE, SecretStr("test-machine-key"))
-    body = TaskEnqueueRequest(catalogue_service_id=CATALOGUE_ID, kind="extract_page", target_url=TARGET_URL)
+    body = TaskEnqueueRequest(catalogue_service_id=CATALOGUE_ID, kind="fetch_url", target_url=TARGET_URL)
 
     with pytest.raises(DiscoveryMachineApiError) as error:
         client.tasks.enqueue(body)

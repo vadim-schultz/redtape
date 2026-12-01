@@ -56,13 +56,11 @@ def test_default_kinds_exclude_llm_extract_and_the_dispatch_table_contains_it(mo
     drain = open_llm_drain(policy, guard, resources(ScriptedLlm(SERVICE)), no_after_extract)
     assert drain is not None
 
-    table = handler_table(deps_for(None, None, extractors=()), (None, None, lambda task, artifact: None), drain)
+    table = handler_table(deps_for(None, None), (None, None, lambda task, artifact: None), drain)
 
     assert "llm_extract" not in WORKER_DEFAULT_TASK_KINDS
     assert isinstance(table["llm_extract"], LlmExtractHandler)
-    assert "llm_extract" not in handler_table(
-        deps_for(None, None, extractors=()), (None, None, lambda task, artifact: None), None
-    )
+    assert "llm_extract" not in handler_table(deps_for(None, None), (None, None, lambda task, artifact: None), None)
 
 
 def test_llm_drains_claim_small_batches_by_default_and_plain_drains_keep_fifty() -> None:

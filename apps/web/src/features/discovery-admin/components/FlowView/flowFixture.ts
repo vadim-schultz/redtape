@@ -47,7 +47,6 @@ export function flowFixture(): DiscoveryFlowResponse {
         failed_24h: 3,
         last_run: finishedRun("time_budget"),
       }),
-      flowStage("extract_page", "Extract (rules)", { state: "dead" }),
       flowStage("llm", "Extract (LLM)", {
         state: "throttled",
         ready: 40,
@@ -63,12 +62,6 @@ export function flowFixture(): DiscoveryFlowResponse {
     ],
     edges: [
       { from: "seed", to: "render", tasks_created_24h: 5, manual_only: false },
-      {
-        from: "render",
-        to: "extract_page",
-        tasks_created_24h: 0,
-        manual_only: false,
-      },
       { from: "render", to: "llm", tasks_created_24h: 9, manual_only: false },
       {
         from: "render",

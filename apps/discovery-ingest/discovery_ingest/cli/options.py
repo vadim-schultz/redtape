@@ -14,7 +14,7 @@ from discovery_ingest.budget_models import BUDGET_RESOURCES, BudgetResource, is_
 from discovery_ingest.fim.keys import STECKBRIEF_KEY_PATTERN
 from discovery_ingest.operations.budget import Requirement
 from discovery_ingest.operations.requeue import DEFAULT_LIMIT, MAX_LIMIT
-from discovery_ingest.schemas import TASK_KINDS, DiscoveryTaskKind, is_task_kind
+from discovery_ingest.schemas import RETIRED_TASK_KINDS, TASK_KINDS, DiscoveryTaskKind, is_task_kind
 
 
 def positive_int(raw: str | int) -> int:
@@ -49,11 +49,12 @@ def steckbrief_keys(raw: str) -> tuple[str, ...]:
 
 
 def task_kinds(raw: str) -> tuple[DiscoveryTaskKind, ...]:
-    """Parse a comma separated ``--kinds`` value into known task kinds."""
+    """Parse a comma separated ``--kinds`` value into claimable task kinds; a retired kind is refused."""
     names = [name.strip() for name in raw.split(",")]
-    kinds = tuple(name for name in names if is_task_kind(name))
+    kinds = tuple(name for name in names if is_task_kind(name) and name not in RETIRED_TASK_KINDS)
     if not kinds or len(kinds) != len(names):
-        raise typer.BadParameter(f"expected a comma separated subset of {', '.join(TASK_KINDS)}; got {raw!r}")
+        claimable = ", ".join(kind for kind in TASK_KINDS if kind not in RETIRED_TASK_KINDS)
+        raise typer.BadParameter(f"expected a comma separated subset of {claimable}; got {raw!r}")
     return kinds
 
 

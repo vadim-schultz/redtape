@@ -35,15 +35,6 @@ STAGES: tuple[Stage, ...] = (
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
     Stage(
-        id="extract_page",
-        label="Extract (rules)",
-        task_kinds=(DiscoveryTaskKind.EXTRACT_PAGE,),
-        queue=None,
-        run_stage=DiscoveryRunStage.WORKER_DRAIN,
-        allotment=None,
-        cadence_hours=DAILY_CADENCE_HOURS,
-    ),
-    Stage(
         id="llm",
         label="Extract (LLM)",
         task_kinds=(DiscoveryTaskKind.LLM_EXTRACT,),
@@ -92,7 +83,6 @@ STAGES: tuple[Stage, ...] = (
 
 EDGES: tuple[Edge, ...] = (
     Edge("seed", "render"),
-    Edge("render", "extract_page"),
     Edge("render", "llm"),
     Edge("render", "capture", manual_only=True),
     Edge("llm", "capture"),

@@ -5,12 +5,15 @@ from __future__ import annotations
 from app.features.discovery.flow.topology import EDGES, STAGES
 from app.models.discovery import DiscoveryRunStage, DiscoveryTaskKind
 
+RETIRED_KINDS = frozenset({DiscoveryTaskKind.EXTRACT_PAGE})
+"""Kinds the enum keeps for historical rows; no stage claims them, since the extract stage was removed."""
+
 
 def test_every_task_kind_and_run_stage_appears_in_the_topology() -> None:
     covered_kinds = {kind for stage in STAGES for kind in stage.task_kinds}
     covered_run_stages = {stage.run_stage for stage in STAGES}
 
-    assert covered_kinds == set(DiscoveryTaskKind)
+    assert covered_kinds == set(DiscoveryTaskKind) - RETIRED_KINDS
     assert covered_run_stages == set(DiscoveryRunStage)
 
 

@@ -11,8 +11,8 @@ from dataclasses import dataclass
 
 PHASE_ONE: tuple[str, ...] = ("seed", "render", "embed", "card_translation", "page_translation")
 """Fetch and drain, the browser render (one process), embedding and the Azure card and page translation."""
-PHASE_TWO: tuple[str, ...] = ("extract_page", "llm", "capture", "card_tail")
-"""Rules extraction (it reads what render stored), llm_extract with concurrency, the screenshot sweeper and the tail."""
+PHASE_TWO: tuple[str, ...] = ("llm", "capture", "card_tail")
+"""llm_extract with concurrency, the screenshot sweeper and the tail."""
 FINAL_PHASE = 3
 """The final pass: every stage with ready work left after phase two, each run under the time that is left."""
 
@@ -74,11 +74,6 @@ STAGES: tuple[StageSpec, ...] = (
         id="page_translation",
         command=("translate", "drain"),
         flags=("--unit", "snapshot", "--max-tasks", "5", "--max-batches", "60"),
-    ),
-    StageSpec(
-        id="extract_page",
-        command=("worker", "drain"),
-        flags=("--max-tasks", "50", "--max-batches", "20", "--kinds", "extract_page"),
     ),
     StageSpec(
         id="llm",

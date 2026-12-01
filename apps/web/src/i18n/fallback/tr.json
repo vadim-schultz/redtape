@@ -206,7 +206,6 @@
       "stage": {
         "seed": "Tohumlama",
         "render": "Oluşturma",
-        "extract_page": "Çıkarma (kurallar)",
         "llm": "Çıkarma (LLM)",
         "capture": "Ekran görüntüsü",
         "embed": "Gömme",

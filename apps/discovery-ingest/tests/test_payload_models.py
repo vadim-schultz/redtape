@@ -30,7 +30,7 @@ from discovery_ingest.govdata.models import GovDataRow
 from discovery_ingest.leika.client import FixtureStammtextSource, LeikaClientError
 from discovery_ingest.pvog.client import PvogClient, PvogClientError, PvogMappingError, PvogStash, map_pvog_record
 from discovery_ingest.pvog.models import PvogRecord
-from discovery_ingest.schemas import TASK_KINDS, WORKER_DEFAULT_TASK_KINDS, CatalogueBatchItem
+from discovery_ingest.schemas import RETIRED_TASK_KINDS, TASK_KINDS, WORKER_DEFAULT_TASK_KINDS, CatalogueBatchItem
 from discovery_ingest.worker.handler_table import handler_table
 from discovery_ingest.worker.llm_drain import open_llm_drain
 from discovery_ingest.worker.llm_extract import no_after_extract
@@ -563,7 +563,7 @@ def test_run_body_messages_are_plain_dicts() -> None:
 
 
 def test_every_task_kind_has_a_handler_when_all_parts_exist(monkeypatch: pytest.MonkeyPatch) -> None:
-    """handler_table · with extractors, browser parts and an LLM drain every task kind has a handler."""
+    """handler_table · with browser parts and an LLM drain every claimable task kind has a handler."""
     _llm_env(monkeypatch)
     api = LlmApi([])
     drain = open_llm_drain(
@@ -574,14 +574,14 @@ def test_every_task_kind_has_a_handler_when_all_parts_exist(monkeypatch: pytest.
     )
     assert drain is not None
 
-    table = handler_table(deps_for(None, None, extractors=()), (object(), object(), lambda task, artifact: None), drain)  # type: ignore[arg-type]
+    table = handler_table(deps_for(None, None), (object(), object(), lambda task, artifact: None), drain)  # type: ignore[arg-type]
 
-    assert set(table) == set(TASK_KINDS)
+    assert set(table) == set(TASK_KINDS) - set(RETIRED_TASK_KINDS)
 
 
 def test_default_table_covers_worker_default_kinds() -> None:
     """handler_table · the worker default kinds always have a handler, even with no browser and no LLM."""
-    table = handler_table(deps_for(None, None, extractors=()), (None, None, lambda task, artifact: None), None)
+    table = handler_table(deps_for(None, None), (None, None, lambda task, artifact: None), None)
 
     assert set(WORKER_DEFAULT_TASK_KINDS) <= set(table)
 

@@ -20,7 +20,7 @@ options:
                         budget is reached, and the last call may pass it by its own cost
                         (positive; required for that kind, no default)
   --kinds KINDS         Comma separated task kinds to claim (default
-                        fetch_url,enrich_metadata,harvest_payload,extract_page; render_page and
+                        fetch_url,enrich_metadata,harvest_payload; render_page and
                         capture_screenshot need Cloudflare settings and artifact storage;
                         llm_extract also needs the Workers AI token, LLM_MODEL, a readable ledger
                         and --neuron-budget)

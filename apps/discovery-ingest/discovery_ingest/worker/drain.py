@@ -13,7 +13,6 @@ from discovery_ingest.worker.browser_spend import BrowserSpend, open_browser_spe
 from discovery_ingest.worker.capture_enqueue import sweep_screenshots
 from discovery_ingest.worker.drain_deps import DrainDeps
 from discovery_ingest.worker.drain_loop import Finish, drain_until_stop
-from discovery_ingest.worker.extract_enqueue import ExtractEnqueuer
 from discovery_ingest.worker.handler_table import handler_table
 from discovery_ingest.worker.llm_drain import LlmDrain, open_llm_drain
 from discovery_ingest.worker.llm_enqueue import LlmEnqueuer
@@ -36,8 +35,8 @@ def run_worker_drain(deps: DrainDeps, policy: DrainPolicy) -> DrainReport:
 
     ``deps.budget`` is probed once so the report says whether the shared ledger was reachable; handlers that spend a
     free allocation reserve against the same guard. A browser kind needs ``deps.browser``; with no browser time left
-    today the drain stops ``browser_budget`` before it claims anything. ``deps.extractors`` serve both ``extract_page``
-    and the default after-snapshot action (queue ``extract_page``); ``deps.after_snapshot`` replaces that action.
+    today the drain stops ``browser_budget`` before it claims anything. ``deps.after_snapshot`` is an optional hook that
+    runs for each rendered page.
 
     Draining ``llm_extract`` needs ``deps.llm`` and ``policy.neuron_budget``; with no neurons left today the drain stops
     ``llm_budget`` before it claims anything. ``deps.after_extract`` runs for each page that staged mentions (no-op by
@@ -54,7 +53,7 @@ def run_worker_drain(deps: DrainDeps, policy: DrainPolicy) -> DrainReport:
     llm_drain = open_llm_drain(policy, guard, deps.llm, deps.after_extract)
     if policy.drains_llm_kinds and llm_drain is None:
         return _report(client, policy, tally, Finish("llm_budget"))
-    hook = chain(deps.after_snapshot or ExtractEnqueuer(client, deps.extractors), deps.llm_enqueue)
+    hook = chain(deps.after_snapshot, deps.llm_enqueue)
     ctx = DrainContext(client, deps.fetcher, policy, handler_table(deps, (deps.browser, spend, hook), llm_drain))
     finish = drain_until_stop(lambda: run_batch(ctx, tally), policy, deps.clock)
     _close_tally(tally, guard, spend, (llm_drain, deps.llm_enqueue))

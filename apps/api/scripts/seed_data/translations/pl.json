@@ -208,7 +208,6 @@
       "stage": {
         "seed": "Zasiewanie",
         "render": "Renderowanie",
-        "extract_page": "Ekstrakcja (reguły)",
         "llm": "Ekstrakcja (LLM)",
         "capture": "Zrzut ekranu",
         "embed": "Osadzanie",

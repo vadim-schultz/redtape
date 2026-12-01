@@ -29,7 +29,7 @@ Workflow: [`.github/workflows/platform-maintenance.yml`](../../.github/workflows
 3. **PVOG Suchdienst** — `python -m discovery_ingest pvog run` → same machine batch endpoint.
 
 The worker drains are not part of this job. [`discovery-drain.yml`](../../.github/workflows/discovery-drain.yml)
-claims the HTTP kinds (`fetch_url`, `enrich_metadata`, `harvest_payload`, `extract_page`) and
+claims the HTTP kinds (`fetch_url`, `enrich_metadata`, `harvest_payload`) and
 [`discovery-render.yml`](../../.github/workflows/discovery-render.yml) claims the browser kinds
 (`render_page`, `capture_screenshot`). See § Bounded drain and § Browser kinds below.
 
@@ -52,13 +52,13 @@ python -m discovery_ingest worker drain --max-tasks 50 --max-batches 5 --time-bu
 | `--time-budget-seconds` | none | Optional positive wall-clock budget for the whole drain |
 | `--browser-budget-seconds` | 570 | Browser seconds this run may spend; read only when a browser kind is drained (positive) |
 | `--neuron-budget` | none | Workers AI neurons this run may spend; required when `llm_extract` is drained (see § LLM kind) |
-| `--kinds` | `fetch_url,enrich_metadata,harvest_payload,extract_page` | Comma separated task kinds to claim; an unknown kind exits 2 before any claim |
+| `--kinds` | `fetch_url,enrich_metadata,harvest_payload` | Comma separated task kinds to claim; an unknown kind exits 2 before any claim |
 
 Invalid bounds exit with code 2. An API failure exits with code 1. A drain that ends on a limit exits 0.
 
 `discovery-drain.yml` passes its inputs to the same flags. `max_tasks` defaults to 50, `max_batches` to 20 and `kinds`
-to `fetch_url,enrich_metadata,harvest_payload` — trimmed from the CLI default above, because `extract_page` has no
-workflow: no extractor is registered, so the drain has nothing to do (`pipeline-optimisation` chapter 15 retired its workflow). The time budget is the
+to `fetch_url,enrich_metadata,harvest_payload` — the same as the CLI default above; the extract stage was removed in discovery stabilisation C1
+The time budget is the
 `time_budget_seconds` input, else the repository variable `DISCOVERY_DRAIN_BUDGET_SECONDS`, else 900 seconds. The
 daily 02:00 UTC schedule runs only when the variable `DISCOVERY_DRAIN_SCHEDULE` is `enabled`; the other three stages
 each drain on their own daily schedule, same-day: `render_page` at 03:00 UTC (`discovery-render.yml`), `llm_extract` at 04:30 UTC (`discovery-llm.yml`) and `capture_screenshot` at
@@ -75,14 +75,12 @@ cannot handle.
 | `fetch_url` | yes | Polite GET of the portal URL: robots.txt, 1 s per-host interval, up to five redirects, 5 MiB cap, no private addresses. Logs the attempt. A 200 `text/html` page whose final URL is not a login URL enqueues `render_page` | yes |
 | `enrich_metadata` | yes | Reads the FIM steckbrief for a GovData or PVOG row that carries a LeiKa key | yes |
 | `harvest_payload` | no | Reads the stored PVOG payload and posts document mentions (roles `required` and `form`) | yes |
-| `extract_page` | no | Reads a stored snapshot, runs the matching extractor and posts mentions. Completes with the note `no_extractor` when none matches, `no_mentions` when the page has none | yes |
 | `render_page` | Cloudflare | Renders the page and stores the DOM as an `html_snapshot` artifact | no |
 | `capture_screenshot` | Cloudflare | Stores a full-page JPEG as a `screenshot` artifact | no |
 | `llm_extract` | Cloudflare Workers AI | Cleans a stored snapshot, asks the model for documents, dependencies and tags, grounds the answer and posts mentions, then edges. Budgeted in neurons | no |
 
-No extractor is registered yet (`discovery_ingest/extract/registry.py` is empty; the first one is chapter 18, which is
-optional), so every `extract_page` task completes with `no_extractor` and no `capture_screenshot` task is queued.
-Document candidates come from `harvest_payload` for now.
+The extract stage (`extract_page`) was removed in discovery stabilisation C1, because no host extractor was ever
+registered. Document candidates come from `harvest_payload` and `llm_extract`.
 
 ### Retry and backoff
 
@@ -238,8 +236,7 @@ queues a second task.
 - **Snapshot:** the rendered DOM as `text/html`, up to 4 MB, the latest two per catalogue row, deduplicated by sha256.
 - **Screenshot:** a full-page JPEG at quality 80 (PNG was 3.4 times slower), up to 8 MB, kept. A screenshot costs about
   1–2.5 seconds of browser time plus the 11 second gap, and 60–300 KB of storage.
-- **Follow-ups:** a stored snapshot enqueues `extract_page` (priority 100, `input_key` `<extractor id>@<version>`) only
-  when an extractor matches. An extraction that posted a mention enqueues `capture_screenshot` (priority 300,
+- **Follow-ups:** an extraction that posted a mention enqueues `capture_screenshot` (priority 300,
   `input_key` `shot@1`). A version bump re-extracts but never re-captures.
 - **Storage unset:** artifact routes answer **503**; a browser drain refuses to start; a run in flight stops
   `storage_unavailable`.
@@ -290,7 +287,6 @@ Run it at most once a day. The check of the Cloudflare credentials needs only th
 | `render_page` | Notes `login_wall` or `oversize` | The page is skipped on purpose; nothing is stored |
 | `render_page`, `capture_screenshot` | Run ends `storage_unavailable` | Check `GET …/artifacts/status` and the Render `OBJECT_STORE_*` variables |
 | any | Run ends `db_limit` | Check the database size against 475 MB (checklist S8) |
-| `extract_page` | All tasks completed with `no_extractor` | No extractor is registered yet. Expected today |
 | `llm_extract` | Run ends `llm_budget` | The run budget or today's neurons cannot cover the next reservation. Expected. A budget under about 900 neurons cannot run a 30,000-character page; use at least 2,500 |
 | `llm_extract` | Run ends `llm_quota` | Cloudflare's own allocation is used up (code 4006), possibly by probes the ledger never saw. Tasks were released. Wait for 00:00 UTC |
 | `llm_extract` | Many `no_content` notes | Client-side shells. Run `render_page` for the host first (all of `verwaltung.bund.de` is like this) |

@@ -1,45 +1,14 @@
-"""A configurable extractor for the extract framework tests."""
+"""Fake machine API and task fixtures for the page-content tests (the extractor fakes were retired with the stage)."""
 
 from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Callable
 from typing import Any
 
 import httpx
-from discovery_ingest.extract.base import PageContext
-from discovery_ingest.mentions import MentionItem
 
 from render_fakes import FakeApi, task_json
-
-
-class FakeExtractor:
-    """Matches URLs containing ``host``; ``extract`` calls ``produce`` and records every page it was given."""
-
-    def __init__(
-        self,
-        id: str = "fake",
-        version: str = "1",
-        *,
-        host: str = "portal.example",
-        produce: Callable[[str, PageContext], list[MentionItem]] | None = None,
-    ) -> None:
-        self.id = id
-        self.version = version
-        self._host = host
-        self._produce = produce or (lambda html, ctx: [])
-        self.pages: list[tuple[str, PageContext]] = []
-
-    def matches(self, url: str, content_type: str | None) -> bool:
-        """Match any URL on ``host``, whatever the content type."""
-        return self._host in url
-
-    def extract(self, html: str, ctx: PageContext) -> list[MentionItem]:
-        """Record the page and return what ``produce`` makes of it."""
-        self.pages.append((html, ctx))
-        return self._produce(html, ctx)
-
 
 ARTIFACT_ID = uuid.UUID("dddddddd-dddd-dddd-dddd-dddddddddddd")
 PAGE_URL = "https://portal.example/service/1"
@@ -48,7 +17,7 @@ PAGE_URL = "https://portal.example/service/1"
 def extract_task(
     *, artifact_id: uuid.UUID | None = ARTIFACT_ID, input_key: str | None = "fake@1", url: str = PAGE_URL
 ) -> dict[str, object]:
-    """Return a claimed ``extract_page`` task as the claim route serves it."""
+    """Return a claimed task of the ``extract_page`` shape as the claim route serves it; callers rename the kind."""
     return {**task_json(uuid.uuid4(), url, "extract_page"), "artifact_id": _text(artifact_id), "input_key": input_key}
 
 
@@ -87,16 +56,3 @@ class ExtractApi(FakeApi):
         self.mention_posts.append(items)
         counts = {"candidates_created": len(items), "mentions_created": len(items), "mentions_updated": 0}
         return httpx.Response(200, json=counts)
-
-
-def mention(ctx: PageContext, title: str = "Meldebescheinigung") -> MentionItem:
-    """Return a valid required-document mention for the page ``ctx`` describes."""
-    return MentionItem(
-        catalogue_service_id=ctx.catalogue_service_id,
-        title_i18n={"de": title},
-        role="required",
-        excerpt=title,
-        source_field="page",
-        extractor="fake",
-        extractor_version="1",
-    )

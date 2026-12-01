@@ -196,15 +196,12 @@ Without one the API serves only the two legacy kinds, `fetch_url` and `enrich_me
 | `fetch_url` | catalogue `portal_url` | fetch log; a follow-up `render_page` for a 200 HTML page that is not a login URL |
 | `enrich_metadata` | FIM steckbrief URL | entity and claims |
 | `harvest_payload` | PVOG `raw_payload` (no network) | document mentions |
-| `extract_page` | stored HTML snapshot (no network) | document mentions |
 | `render_page` | page URL, Cloudflare Browser Run | `html_snapshot` artifact |
 | `capture_screenshot` | page URL, Cloudflare Browser Run | `screenshot` artifact |
 | `llm_extract` | stored HTML snapshot, Cloudflare Workers AI (budgeted: neurons, never in the default kinds) | document mentions with conditions and tag codes, staged edges |
 
 ```text
-catalogue row -> fetch_url -> render_page -> snapshot -> extract_page -> mentions -> candidates
 catalogue row -> harvest_payload ----------------------------------> mentions -> candidates
-extract_page (at least one mention) -> capture_screenshot -> screenshot
 snapshot -> llm_extract -> mentions, staged edges, tag codes -> candidates (at least one mention: capture_screenshot)
 candidates -> dry run -> manual emit -> pending new_document suggestion
 ```
@@ -215,7 +212,10 @@ reads them from `GET /machine/candidates/sources`). Its identity is the catalogu
 a repeated run reports `already_queued` and never duplicates. Then drain `capture_screenshot` on a laptop
 ([discovery-online.md](discovery-online.md) § Run a browser drain on a laptop).
 
-The default drain handles `fetch_url`, `enrich_metadata`, `harvest_payload` and `extract_page`. The browser kinds are
+`extract_page` is retired (discovery stabilisation C1): no host extractor was ever registered, so the stage and its drain
+were removed. The enum keeps the value for historical rows, and no drain claims it.
+
+The default drain handles `fetch_url`, `enrich_metadata` and `harvest_payload`. The browser kinds are
 drained only by `discovery-render.yml` or an explicit `--kinds`, with a browser budget. Flags, retry rules, stop
 reasons and limits: [discovery-online.md](discovery-online.md) § Bounded drain and § Browser kinds.
 
