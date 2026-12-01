@@ -16,6 +16,21 @@ URL = re.compile(r"(?:https?://|www\.)[^\s<>\"']+")
 CITATION = re.compile(r"(?:§§?|Art\.)\s*\d+[a-z]?")
 MARKUP = re.compile(r"<[^>]+>|\*\*|__|`|\[[^\]]*\]\([^)]*\)")
 TRAILING_PUNCTUATION = ".,;:!?)]}"
+SPELLED_NUMBERS: dict[str, tuple[str, ...]] = {
+    "1": ("one", "bir", "один", "одна", "одне", "jeden", "jedna", "unu", "una", "un"),
+    "2": ("two", "iki", "два", "две", "дві", "dwa", "dwie", "două", "doi", "doua"),
+    "3": ("three", "üç", "три", "trzy", "trei"),
+    "4": ("four", "dört", "четыре", "чотири", "cztery", "patru"),
+    "5": ("five", "beş", "пять", "п'ять", "pięć", "cinci"),
+    "6": ("six", "altı", "шесть", "шість", "sześć", "șase"),
+    "7": ("seven", "yedi", "семь", "сім", "siedem", "șapte"),
+    "8": ("eight", "sekiz", "восемь", "вісім", "osiem", "opt"),
+    "9": ("nine", "dokuz", "девять", "дев'ять", "dziewięć", "nouă"),
+    "10": ("ten", "on", "десять", "dziesięć", "zece"),
+    "11": ("eleven", "on bir", "одиннадцать", "одинадцять", "jedenaście", "unsprezece"),
+    "12": ("twelve", "on iki", "двенадцать", "дванадцять", "dwanaście", "doisprezece"),
+}
+"""The cardinal numbers 1 to 12 in the six target languages: a number the model spells out is the same number."""
 
 
 def placeholders(text: str) -> Counter[str]:
@@ -43,6 +58,15 @@ def _placeholder_at(match: re.Match[str], placeholders: Sequence[str]) -> str:
 def numbers(text: str) -> Counter[str]:
     """Return the digit runs of ``text`` without leading zeros, so ``1.000``, ``1,000`` and ``01`` compare by value."""
     return Counter(run.lstrip("0") or "0" for run in NUMBER.findall(text))
+
+
+def spelled_numbers(text: str) -> Counter[str]:
+    """Return the values of the numbers 1 to 12 that ``text`` spells out as words, whole words and case-free."""
+    found: Counter[str] = Counter()
+    for value, words in SPELLED_NUMBERS.items():
+        for word in words:
+            found[value] += len(re.findall(rf"(?<!\w){re.escape(word)}(?!\w)", text, re.IGNORECASE))
+    return found
 
 
 def dates(text: str) -> Counter[str]:
