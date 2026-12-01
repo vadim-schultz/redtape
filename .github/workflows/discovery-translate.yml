@@ -56,6 +56,8 @@ jobs:
       AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}
       AZURE_TRANSLATOR_ENDPOINT: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
+      # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
+      LLM_MODEL: ${{ vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
       TRANSLATION_GLOSSARY_MODE: ${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}
       AZURE_TRANSLATOR_MIN_REMAINING_CHARS: ${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}
       QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
@@ -199,6 +201,8 @@ jobs:
       AZURE_DOCUMENT_BUDGET_SHARE: ${{ vars.AZURE_DOCUMENT_BUDGET_SHARE || '0.6' }}
       AZURE_TRANSLATOR_MIN_REMAINING_CHARS: ${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
+      # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
+      LLM_MODEL: ${{ vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
       QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
       NEURON_BUDGET: ${{ inputs.neuron_budget || '2500' }}
       MAX_BATCHES: "60"
