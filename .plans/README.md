@@ -5,6 +5,18 @@ they version alongside the code they describe.
 
 ## Folders
 
+### [discovery-stabilisation/](discovery-stabilisation/) — Discovery pipeline stabilisation
+
+Five fixes found after the first live LLM pass: remove the dead `extract_page` stage, cap embedding batches at 20, enable all translation locales (after the Azure cost decision), make cookie banner handling robust, and turn on hybrid search. Six chapters and open decisions.
+
+| Doc | What it is |
+| --- | --- |
+| [00-architecture.md](discovery-stabilisation/00-architecture.md) | Purpose, invariants, decided items |
+| [01-rollout.md](discovery-stabilisation/01-rollout.md) | Scheduling matrix, parallel batches, per-chapter gate |
+| [gaps-and-decisions.md](discovery-stabilisation/gaps-and-decisions.md) | Settled decisions, and open questions with their defaults |
+| [run-ledger.md](discovery-stabilisation/run-ledger.md) | Status of each chapter |
+| [chapters/](discovery-stabilisation/chapters/) | One file per chapter, with its tests and gate |
+
 ### [discovery-admin-flow/](discovery-admin-flow/) — Flow-only discovery admin
 
 Make the pipeline flow page the only discovery admin view. Move the figures of the catalogue, coverage, tasks and documents views into the flow response, remove those views and their endpoints, show one discovery menu link, and reduce the language menu to flags. Eight chapters in seven batches.
