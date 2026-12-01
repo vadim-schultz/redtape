@@ -46,8 +46,9 @@ def length_ratio(source: str, translated: str) -> str | None:
 
 
 def numbers_preserved(source: str, translated: str) -> str | None:
-    """Every number of the source appears as often in the translation (compared by value)."""
-    return _missing("numbers", tokens.numbers(source), tokens.numbers(translated))
+    """Every number of the source appears as often in the translation, as a digit or spelled out (iki, два)."""
+    present = tokens.numbers(translated) + tokens.spelled_numbers(translated)
+    return _missing("numbers", tokens.numbers(source), present)
 
 
 def dates_preserved(source: str, translated: str) -> str | None:
