@@ -16,8 +16,10 @@ ACCEPT_LABELS = (
     "|sunt de acord|permite|acceptați"
 )
 OVERLAY_TEXT = "cookie|consent|çerez|einwilligung|zustimmung"
+# The Bundesagentur shadow root appears up to 3.9 s after navigation, so the poll runs for 6 s.
+ACCEPT_DEADLINE_MS = 6000
 
-# Tier 2, best effort: poll up to 2 s for a late banner, click its accept button (document or open
+# Tier 2, best effort: poll up to ACCEPT_DEADLINE_MS for a late banner, click its accept button (document or open
 # shadow root), remove small fixed or sticky overlays that carry consent text, then settle 300 ms.
 _ACCEPT_SCRIPT = Template("""
 (async () => {
@@ -61,7 +63,7 @@ _ACCEPT_SCRIPT = Template("""
     const selectors = $selectors;
     const pattern = /$labels/i;
     const consent = /$consent/i;
-    const deadline = Date.now() + 2000;
+    const deadline = Date.now() + $deadline;
     let clicked = false;
     while (!clicked && Date.now() < deadline) {
       clicked = clickAccept(selectors, pattern);
@@ -80,7 +82,10 @@ _ACCEPT_SCRIPT = Template("""
 
 def _accept_script() -> str:
     return _ACCEPT_SCRIPT.substitute(
-        selectors=json.dumps(list(ACCEPT_SELECTORS)), labels=ACCEPT_LABELS, consent=OVERLAY_TEXT
+        selectors=json.dumps(list(ACCEPT_SELECTORS)),
+        labels=ACCEPT_LABELS,
+        consent=OVERLAY_TEXT,
+        deadline=ACCEPT_DEADLINE_MS,
     )
 
 

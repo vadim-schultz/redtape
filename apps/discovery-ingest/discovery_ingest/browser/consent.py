@@ -33,6 +33,9 @@ CMP_VENDORS: tuple[CmpVendor, ...] = (
     CmpVendor("usercentrics", ("#usercentrics-root",), ('[data-testid="uc-accept-all-button"]',)),
     # No accept selector: the Sourcepoint buttons sit in a cross-origin iframe that page script cannot reach.
     CmpVendor("sourcepoint", ('[id^="sp_message_container_"]', 'iframe[id^="sp_message_iframe_"]')),
+    # The dialog and its buttons sit in the host's open shadow root. Hiding the host hides that tree, and the
+    # accept click reaches the buttons through the shadow-root loop in consent_scripts (text pattern, no selector).
+    CmpVendor("bundesagentur-bahf", ("bahf-cookie-disclaimer-dpl3", "#bahf-cookie-disclaimer-modal")),
 )
 GENERIC_HIDE = ('[class*="cookie-banner" i]', '[id*="cookie-consent" i]', '[aria-label*="cookie" i]')
 HIDE_SELECTORS = (*(selector for vendor in CMP_VENDORS for selector in vendor.hide), *GENERIC_HIDE)

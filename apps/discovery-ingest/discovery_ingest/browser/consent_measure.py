@@ -23,6 +23,8 @@ VENDOR_HIDE_SELECTORS: tuple[str, ...] = (
     "#usercentrics-root",
     '[id^="sp_message_container_"]',
     'iframe[id^="sp_message_iframe_"]',
+    "bahf-cookie-disclaimer-dpl3",
+    "#bahf-cookie-disclaimer-modal",
 )
 GENERIC_PATTERNS: tuple[str, ...] = (
     '[class*="cookie-banner" i]',
@@ -31,8 +33,9 @@ GENERIC_PATTERNS: tuple[str, ...] = (
 )
 MEASURE_SELECTORS: tuple[str, ...] = (*VENDOR_HIDE_SELECTORS, *GENERIC_PATTERNS)
 VISIBLE_ATTRIBUTE = "data-consent-visible"
-# The accept script ends about 2.4 s after it starts (2 s poll, 100 ms poll step, 300 ms settle).
-MEASURE_WAIT_MS = 3000
+# The accept script ends about 6.4 s after it starts (6 s poll, 100 ms poll step, 300 ms settle). Keep this
+# at least the accept deadline plus 300 ms; a test checks it. The module cannot import the deadline, so it is a literal.
+MEASURE_WAIT_MS = 8000
 
 _MEASURE = Template("""
 (async () => {
