@@ -91,7 +91,9 @@ BROWSER_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("render_page", "capture_scr
 """Kinds that spend Cloudflare browser time; never in the default kinds."""
 LLM_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("llm_extract",)
 """Kinds that spend Workers AI neurons; never in the default kinds."""
-WORKER_DEFAULT_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = (*LEGACY_TASK_KINDS, "harvest_payload", "extract_page")
+WORKER_DEFAULT_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = (*LEGACY_TASK_KINDS, "harvest_payload")
+RETIRED_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("extract_page",)
+"""Kinds the enum keeps for historical rows; no drain claims them (the extract stage was removed)."""
 
 
 def is_task_kind(value: str) -> TypeGuard[DiscoveryTaskKind]:

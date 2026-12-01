@@ -51,7 +51,6 @@ it("below the breakpoint the list replaces the graph, in topological order", () 
   ).toEqual([
     "Seed",
     "Render",
-    "Extract (rules)",
     "Extract (LLM)",
     "Screenshot",
     "Embed",

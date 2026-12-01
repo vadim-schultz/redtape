@@ -133,7 +133,6 @@ def test_the_flow_describes_every_stage_for_an_admin(client: TestClient[Litestar
     body = response.json()
     assert [item["id"] for item in body["stages"]] == [stage.id for stage in STAGES]
     assert {item["state"] for item in body["stages"]} <= {state.value for state in StageState}
-    assert _stage(body, "extract_page")["state"] == StageState.DEAD.value
     assert _stage(body, "embed")["last_run"] is None
     assert sorted(item["resource"] for item in body["allotments"]) == sorted(r.value for r in BudgetResource)
 

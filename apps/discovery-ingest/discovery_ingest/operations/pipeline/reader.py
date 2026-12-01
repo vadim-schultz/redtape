@@ -11,7 +11,6 @@ from discovery_ingest.schemas import DiscoveryTaskKind
 
 TASK_GROUPS: Mapping[str, tuple[DiscoveryTaskKind, ...]] = {
     "seed": ("fetch_url", "enrich_metadata", "harvest_payload"),
-    "extract_page": ("extract_page",),
     "render": ("render_page",),
     "llm": ("llm_extract",),
     "capture": ("capture_screenshot",),

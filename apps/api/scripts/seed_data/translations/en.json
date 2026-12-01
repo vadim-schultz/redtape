@@ -276,7 +276,6 @@
       "stage": {
         "seed": "Seed",
         "render": "Render",
-        "extract_page": "Extract (rules)",
         "llm": "Extract (LLM)",
         "capture": "Screenshot",
         "embed": "Embed",

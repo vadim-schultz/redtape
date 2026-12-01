@@ -35,7 +35,7 @@ python -m discovery_ingest worker drain --kinds fetch_url,harvest_payload --max-
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--kinds` | `fetch_url,enrich_metadata,harvest_payload,extract_page` | Task kinds to claim; an unknown kind exits 2 before any claim |
+| `--kinds` | `fetch_url,enrich_metadata,harvest_payload` | Task kinds to claim; an unknown kind exits 2 before any claim |
 | `--max-tasks` | 50 (5 for `llm_extract`) | Tasks per claim request (1–50) |
 | `--max-batches` | 1 | Maximum batches |
 | `--time-budget-seconds` | none | Wall-clock budget for the whole drain |
@@ -386,19 +386,13 @@ A browser limit (`browser_budget`, `browser_quota`), unavailable storage (`stora
 limit (`db_limit`) releases the in-flight and unstarted tasks and ends the run successfully. Only a rejected token or
 an API failure fails it. The manual workflows are `discovery-browser-probe.yml` and `discovery-render.yml`.
 
-A stored snapshot queues `extract_page` when an extractor matches it. An extraction that posts at least one mention
-queues `capture_screenshot` (see the next section). No extractor is registered yet.
+The extract stage (`extract_page`) was removed in discovery stabilisation C1: no host extractor was ever registered. The
+LLM pass, `llm_extract`, extracts documents from stored snapshots.
 
-## Extract mentions from stored snapshots
+## Screenshots after extraction
 
-After a snapshot is stored, the render worker queues an `extract_page` task, but only when a registered extractor
-matches the page (`discovery_ingest/extract/registry.py`; empty until the first host extractor ships). `extract_page`
-needs no network and is in the default kinds. When it posts at least one mention, the worker also queues a
-`capture_screenshot` task for the page (priority 300, `input_key` `shot@1`, so a later re-extraction never queues a
-second capture). An extractor implements `matches(url, content_type)` and
-`extract(html, ctx)`; the task's `input_key` is `<id>@<version>`, so a version bump queues a new task for the same
-snapshot. A task whose extractor is gone completes with the note `no_extractor`; a page without mentions completes with
-`no_mentions`.
+When an extraction posts at least one mention, the worker queues a `capture_screenshot` task for the page (priority 300,
+`input_key` `shot@1`, so a later re-extraction never queues a second capture).
 
 Real markup for extractor tests comes from the stored snapshots:
 

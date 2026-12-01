@@ -29,7 +29,7 @@ it("the detail shows the state, the queue numbers and the spend of the stage's a
 
 it("a stage with no allotment says so and shows no spend", () => {
   const card: FlowCard = {
-    stage: flowStage("extract_page", "Extract (rules)", { state: "dead" }),
+    stage: flowStage("llm", "Extract (LLM)", { state: "dead" }),
     allotment: null,
   };
   renderWithProviders(<FlowDetailPanel card={card} />);
@@ -105,7 +105,7 @@ it("the detail shows the status and the finish time of the stage's last run", ()
 
 it("a stage with no last run shows no status line", () => {
   const card: FlowCard = {
-    stage: flowStage("extract_page", "Extract (rules)", { state: "dead" }),
+    stage: flowStage("llm", "Extract (LLM)", { state: "dead" }),
     allotment: null,
   };
   renderWithProviders(<FlowDetailPanel card={card} />);

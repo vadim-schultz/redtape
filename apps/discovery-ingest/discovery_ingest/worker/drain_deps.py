@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from discovery_ingest.browser.port import BrowserClient
 from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.config import DEFAULT_FIM_PORTAL_URL
-from discovery_ingest.extract.base import Extractor
-from discovery_ingest.extract.registry import EXTRACTORS
 from discovery_ingest.worker.drain_loop import monotonic
 from discovery_ingest.worker.fetcher import PoliteUrlFetcher
 from discovery_ingest.worker.llm_enqueue import LlmEnqueuer
@@ -35,7 +33,6 @@ class DrainDeps:
     after_extract: AfterExtract = no_after_extract
     llm_enqueue: LlmEnqueuer | None = None
     after_snapshot: AfterSnapshot | None = None
-    extractors: Sequence[Extractor] = field(default=EXTRACTORS)
     budget: BudgetGuard | None = None
     clock: Callable[[], float] = monotonic
     fim_base_url: str = DEFAULT_FIM_PORTAL_URL

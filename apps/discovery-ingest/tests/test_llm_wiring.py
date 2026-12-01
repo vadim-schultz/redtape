@@ -34,9 +34,7 @@ def _render(
     policy = DrainPolicy(max_tasks=5, kinds=("render_page",), browser_budget_seconds=480.0)
     browser = FakeBrowser(*[page() for _ in range(tasks)])
     hook = LlmEnqueuer(client, model) if enqueue else None
-    return run_worker_drain(
-        deps_for(client, robots_fetcher(), browser=browser, extractors=(), llm_enqueue=hook), policy
-    )
+    return run_worker_drain(deps_for(client, robots_fetcher(), browser=browser, llm_enqueue=hook), policy)
 
 
 def _enqueues(api: FakeApi) -> list[dict[str, object]]:

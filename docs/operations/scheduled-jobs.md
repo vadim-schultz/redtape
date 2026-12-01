@@ -44,7 +44,7 @@ Discovery ingest never uses `DATABASE_URL` in GHA (machine API boundary). Operat
 ## Worker drains and the budget ledger
 
 Four workflows drain the task queue, one per pipeline stage; a fifth, [`discovery-embed.yml`](../../.github/workflows/discovery-embed.yml), drains the embedding queue and a sixth, [`discovery-translate.yml`](../../.github/workflows/discovery-translate.yml), the translation queue (see below). Chapter 2 of `discovery-throughput` split what used to be
-two bundled workflows (`discovery-drain.yml`'s `extract_page` kind, `discovery-render.yml`'s `capture_screenshot` kind)
+two bundled workflows (`discovery-drain.yml`'s HTTP kinds, `discovery-render.yml`'s `capture_screenshot` kind)
 into their own files and retimed every stage so each hop's consumer runs after its producer on the same UTC day. All
 ship with their schedule switched off.
 

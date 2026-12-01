@@ -82,7 +82,7 @@ def worker_drain(
         typer.Option(
             "--kinds",
             help=(
-                "Comma separated task kinds to claim (default fetch_url,enrich_metadata,harvest_payload,extract_page; "
+                "Comma separated task kinds to claim (default fetch_url,enrich_metadata,harvest_payload; "
                 "render_page and capture_screenshot need Cloudflare settings and artifact storage; llm_extract also "
                 "needs the Workers AI token, LLM_MODEL, a readable ledger and --neuron-budget)"
             ),

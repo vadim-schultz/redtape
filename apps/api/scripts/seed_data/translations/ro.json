@@ -207,7 +207,6 @@
       "stage": {
         "seed": "Semănarea",
         "render": "Randare",
-        "extract_page": "Extracție (reguli)",
         "llm": "Extracție (LLM)",
         "capture": "Captură de ecran",
         "embed": "Embedding",
