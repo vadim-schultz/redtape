@@ -10,7 +10,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from discovery_ingest.translation.errors import RateLimited, TranslationEngineError
+from discovery_ingest.translation.errors import RateLimited, TranslationEngineError, UnusableOutputError
 from discovery_ingest.translation.glossary import GlossaryMode, load_glossary
 from discovery_ingest.translation.repair import Checked, Translator, check_outcome, repair_once
 from discovery_ingest.translation.units import TranslationBatch, TranslationUnit
@@ -20,6 +20,8 @@ from discovery_ingest.worker.stop import StopDrain
 from discovery_ingest.worker.translate_settle import BatchState, GroupSettler, failure_of
 
 SOURCE_LOCALE = "de"
+ANSWER_TRIES = 3
+"""Calls per batch while the first answer is unusable: the model sometimes answers with an empty list."""
 Tasks = list[ClaimedTranslationTask]
 
 
@@ -65,7 +67,7 @@ def translate_call(translator: Translator, batch: TranslationBatch) -> CallResul
     were already valid can still be posted. An engine that cannot repair is not asked again: its invalid units are
     returned as they are and fail when settled.
     """
-    checked = check_outcome(batch, translator.translate(batch))
+    checked = _first_answer(translator, batch)
     failed = [item for item in checked if not item.valid]
     if not failed or not translator.repairs:
         return CallResult(tuple(checked))
@@ -74,6 +76,16 @@ def translate_call(translator: Translator, batch: TranslationBatch) -> CallResul
     except (TranslationEngineError, StopDrain) as err:
         return CallResult(tuple(checked), repair_failure=err)
     return CallResult(_with_repairs(checked, repaired), repaired=sum(item.valid for item in repaired))
+
+
+def _first_answer(translator: Translator, batch: TranslationBatch) -> list[Checked]:
+    """Return the checked answer of the first call, asking again while the answer is unusable; the last try lets it through."""
+    for _ in range(ANSWER_TRIES - 1):
+        try:
+            return check_outcome(batch, translator.translate(batch))
+        except UnusableOutputError:
+            continue
+    return check_outcome(batch, translator.translate(batch))
 
 
 def _with_repairs(checked: list[Checked], repaired: list[Checked]) -> tuple[Checked, ...]:
