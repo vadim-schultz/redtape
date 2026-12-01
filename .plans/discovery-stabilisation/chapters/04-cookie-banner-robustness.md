@@ -52,7 +52,7 @@ After this chapter, the screenshot path hides or accepts the banners of the list
 5. **Green.** Add the new vendor selectors, the 2-second wait for late banners, the removal of fixed-position overlays that carry consent text, and the seven-language labels. Run the three groups until they pass.
 6. **Refactor.** Move the vendor selectors into one table that the CSS, the script and the detector share. Remove the duplicated selector lists. Walk the audit checklist for `consent.py`.
 
-## Canary set and baseline (1 December 2026)
+**Canary set and baseline (1 December 2026).**
 
 The owner sent seven candidate pages. Their 15 distinct source pages form the canary set, mostly from arbeitsagentur.de:
 
