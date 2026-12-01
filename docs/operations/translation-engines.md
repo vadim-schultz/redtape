@@ -51,6 +51,7 @@ GitHub variables (Settings, Secrets and variables, Actions, Variables):
 | `AZURE_DOCUMENT_BUDGET_SHARE` | `0.6` | The ceiling of the share of the monthly cap that snapshot pages may use. The drain takes less when cards have more pending work (see The character ledger below) |
 | `AZURE_WINDOW_ANCHOR` | `2026-11-13` | The first day (UTC) of the Azure allowance window. The daily pace counts the days left to the next anniversary of this day |
 | `AZURE_DAILY_CHAR_PACE` | unset | Characters a run may spend today. Unset, the drain computes the day's share of what the window has left |
+| `DISCOVERY_LLM_MODEL` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | The Workers AI model of the `llm` engine, for cards and pages (the workflow's `LLM_MODEL`). It must be a live model id: the Qwen 30B model is deprecated. The workflow also fixes `LLM_REQUEST_TIMEOUT_SECONDS` to `240`, because a page answer takes about 60 s |
 | `QUERY_EMBED_RESERVE` | `1000` | `llm` only: neurons the drain leaves for query embedding |
 | `DISCOVERY_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the daily card drain. Manual dispatch works either way |
 | `SNAPSHOT_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the snapshot job. Set it after the first inspected drain (see Snapshot schedule) |
