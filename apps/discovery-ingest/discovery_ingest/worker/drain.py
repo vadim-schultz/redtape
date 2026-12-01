@@ -64,7 +64,7 @@ def _sweep_screenshots(deps: DrainDeps, policy: DrainPolicy) -> None:
     """Queue capture_screenshot for rendered pages that lack one, before the drain claims them (chapter 8)."""
     if "capture_screenshot" not in policy.kinds or deps.screenshot_sweep_limit is None:
         return
-    queued = sweep_screenshots(deps.client, limit=deps.screenshot_sweep_limit)
+    queued = sweep_screenshots(deps.client, limit=deps.screenshot_sweep_limit, may_capture=deps.fetcher.robots_allows)
     print(f"screenshot sweep queued={queued}", file=sys.stderr)
 
 

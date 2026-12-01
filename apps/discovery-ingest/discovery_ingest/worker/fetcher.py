@@ -72,6 +72,10 @@ class PoliteUrlFetcher:
             return classified(abort.outcome())
         return None
 
+    def robots_allows(self, url: str) -> bool:
+        """Return whether robots.txt lets this worker fetch ``url``; an unreadable robots.txt answers no."""
+        return self.check_robots(url) is None
+
     def _settle(self, url: str, guard: Guard) -> FetchOutcome:
         return classified(self._attempt(url, guard))
 

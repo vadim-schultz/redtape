@@ -222,7 +222,12 @@ def test_capture_request_is_shared_with_the_extraction_hook(api: Api, monkeypatc
 
     api.gaps = [missing_row(url, row)]
 
-    assert enqueue_screenshot_for_mentions(DiscoveryIngestClient(API_BASE, SecretStr(API_KEY)), task) is True
+    assert (
+        enqueue_screenshot_for_mentions(
+            DiscoveryIngestClient(API_BASE, SecretStr(API_KEY)), task, may_capture=lambda url: True
+        )
+        is True
+    )
 
     request = capture_request(row, url)
     assert api.enqueues == [request.model_dump(mode="json", exclude_none=True)]

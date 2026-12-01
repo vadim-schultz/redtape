@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 from dataclasses import dataclass
+from functools import partial
 
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.config import IngestSettings
@@ -73,12 +74,13 @@ def run_drain(options: DrainOptions, settings: IngestSettings, client: Discovery
             else None
         )
         llm = prepare_llm(settings, client, stack) if policy.drains_llm_kinds else None
+        fetcher = PoliteUrlFetcher(user_agent=settings.user_agent)
         deps = DrainDeps(
             client=client,
-            fetcher=PoliteUrlFetcher(user_agent=settings.user_agent),
+            fetcher=fetcher,
             browser=browser,
             llm=llm,
-            after_extract=enqueue_screenshot_for_mentions,
+            after_extract=partial(enqueue_screenshot_for_mentions, may_capture=fetcher.robots_allows),
             llm_enqueue=llm_enqueue,
             fim_base_url=settings.fim_portal_base_url,
             fused_screenshot=settings.render_fused_screenshot,

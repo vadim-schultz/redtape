@@ -80,9 +80,10 @@ class DiscoveryArtifactMachineController(Controller):
         discovery_artifact_read_service: ArtifactReadService,
         catalogue_service_id: UUID | None = Parameter(query="catalogue_service_id", default=None),
         limit: int = Parameter(query="limit", default=MISSING_SCREENSHOT_LIMIT, ge=1, le=100),
+        offset: int = Parameter(query="offset", default=0, ge=0),
     ) -> MissingScreenshotResponse:
         """Page through rendered pages with no screenshot: the newest HTML snapshot of each, newest first."""
-        return discovery_artifact_read_service.missing_screenshots(catalogue_service_id, limit)
+        return discovery_artifact_read_service.missing_screenshots(catalogue_service_id, limit, offset)
 
     @get(
         "/artifacts",
