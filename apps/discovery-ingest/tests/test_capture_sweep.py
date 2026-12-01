@@ -18,6 +18,11 @@ URL_A = "https://portal.example/service/a"
 URL_B = "https://portal.example/service/b"
 
 
+def _every_page(url: str) -> bool:
+    """A robots check that allows every page, so these tests reach the queue logic."""
+    return True
+
+
 def _client(api: FakeApi, monkeypatch: pytest.MonkeyPatch) -> DiscoveryIngestClient:
     return api.client(monkeypatch)
 
@@ -37,7 +42,7 @@ def test_the_sweeper_queues_one_capture_for_each_rendered_page_without_a_screens
     api = FakeApi([])
     api.missing_screenshots = [missing_row(URL_A), missing_row(URL_B)]
 
-    queued = sweep_screenshots(_client(api, monkeypatch), limit=50)
+    queued = sweep_screenshots(_client(api, monkeypatch), limit=50, may_capture=_every_page)
 
     assert queued == 2
     assert [(body["target_url"], body["priority"], body["input_key"]) for body in _captures(api)] == [
@@ -52,18 +57,18 @@ def test_the_sweeper_queues_nothing_when_every_rendered_page_has_a_screenshot(mo
     api = FakeApi([])
     api.missing_screenshots = []
 
-    assert sweep_screenshots(_client(api, monkeypatch), limit=50) == 0
+    assert sweep_screenshots(_client(api, monkeypatch), limit=50, may_capture=_every_page) == 0
     assert _captures(api) == []
 
 
 def test_the_sweep_is_bounded_by_its_limit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """sweep · five pages lacking a screenshot and a limit of two: the read asks for two and two are queued."""
+    """sweep · five pages lacking a screenshot and a limit of two: one read of a page of fifty, and two are queued."""
     api = FakeApi([])
     api.missing_screenshots = [missing_row(f"https://portal.example/service/{n}") for n in range(5)]
 
-    queued = sweep_screenshots(_client(api, monkeypatch), limit=2)
+    queued = sweep_screenshots(_client(api, monkeypatch), limit=2, may_capture=_every_page)
 
-    assert queued == 2 and api.gap_queries == [{"limit": "2"}]
+    assert queued == 2 and api.gap_queries == [{"limit": "50"}]
     assert len(_captures(api)) == 2
 
 
@@ -72,7 +77,7 @@ def test_a_refused_sweep_read_queues_nothing_and_does_not_raise(monkeypatch: pyt
     api = FakeApi([])
     api.missing_status = 500
 
-    assert sweep_screenshots(_client(api, monkeypatch), limit=50) == 0
+    assert sweep_screenshots(_client(api, monkeypatch), limit=50, may_capture=_every_page) == 0
     assert _captures(api) == []
 
 
@@ -81,7 +86,7 @@ def test_the_hook_queues_a_capture_for_a_page_that_lacks_a_screenshot(monkeypatc
     api = FakeApi([])
     task = _task()
 
-    assert enqueue_screenshot_for_mentions(_client(api, monkeypatch), task) is True
+    assert enqueue_screenshot_for_mentions(_client(api, monkeypatch), task, may_capture=_every_page) is True
     assert [body["target_url"] for body in _captures(api)] == [URL_A]
 
 
@@ -90,7 +95,7 @@ def test_the_hook_is_a_no_op_when_the_page_already_has_a_screenshot(monkeypatch:
     api = FakeApi([])
     api.missing_screenshots = []
 
-    assert enqueue_screenshot_for_mentions(_client(api, monkeypatch), _task()) is True
+    assert enqueue_screenshot_for_mentions(_client(api, monkeypatch), _task(), may_capture=_every_page) is True
     assert _captures(api) == [] and api.gap_queries == [{"catalogue_service_id": str(CATALOGUE_ID), "limit": "1"}]
 
 

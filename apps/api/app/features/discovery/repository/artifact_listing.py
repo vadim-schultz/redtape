@@ -104,7 +104,9 @@ class ArtifactListingRepository(SessionRepository):
         stmt = _artifact_stmt(artifact_filter).order_by(DiscoveryArtifact.fetched_at.desc(), DiscoveryArtifact.id)
         return list(self._session.scalars(stmt.offset(page.offset).limit(page.limit)).all())
 
-    def html_snapshots_without_screenshot(self, catalogue_id: UUID | None, limit: int) -> list[DiscoveryArtifact]:
+    def html_snapshots_without_screenshot(
+        self, catalogue_id: UUID | None, limit: int, offset: int = 0
+    ) -> list[DiscoveryArtifact]:
         """Return the newest HTML snapshot of each rendered catalogue row with no screenshot and no capture task yet.
 
         Newest first, at most ``limit``. A row whose capture already ran is left out, so a page that never gets a
@@ -130,5 +132,6 @@ class ArtifactListingRepository(SessionRepository):
             .where(DiscoveryArtifact.id.in_(newest), ~_has_screenshot(), ~_has_capture_task())
             .order_by(DiscoveryArtifact.fetched_at.desc(), DiscoveryArtifact.id)
             .limit(limit)
+            .offset(offset)
         )
         return list(self._session.scalars(stmt).all())

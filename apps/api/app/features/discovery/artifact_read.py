@@ -65,9 +65,9 @@ class ArtifactReadService:
         items = [artifact_read(row) for row in rows]
         return ArtifactListResponse(items=items, total=total, offset=page.offset, limit=page.limit)
 
-    def missing_screenshots(self, catalogue_id: UUID | None, limit: int) -> MissingScreenshotResponse:
-        """Return the rendered pages that have no screenshot, newest first, at most ``limit``."""
-        rows = self._repo.html_snapshots_without_screenshot(catalogue_id, limit)
+    def missing_screenshots(self, catalogue_id: UUID | None, limit: int, offset: int = 0) -> MissingScreenshotResponse:
+        """Return the rendered pages that have no screenshot, newest first, ``limit`` of them after ``offset``."""
+        rows = self._repo.html_snapshots_without_screenshot(catalogue_id, limit, offset)
         return MissingScreenshotResponse(items=[artifact_read(row) for row in rows])
 
     def status(self) -> ArtifactStatusResponse:

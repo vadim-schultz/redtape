@@ -125,7 +125,8 @@ class FakeApi:
             return httpx.Response(self.missing_status, text="refused")
         catalogue = params.get("catalogue_service_id")
         rows = [row for row in self.missing_screenshots if catalogue in (None, row["catalogue_service_id"])]
-        return httpx.Response(200, json={"items": rows[: int(params.get("limit", "50"))]})
+        start = int(params.get("offset", "0"))
+        return httpx.Response(200, json={"items": rows[start : start + int(params.get("limit", "50"))]})
 
     def _stale_route(self, request: httpx.Request) -> httpx.Response:
         params = dict(request.url.params)

@@ -622,3 +622,22 @@ def test_missing_screenshot_skips_a_page_whose_capture_already_ran(
     items = client.get(MISSING_SCREENSHOT, headers={"X-API-Key": key}).json()["items"]
 
     assert [item["source_url"] for item in items] == ["https://example.gov/fresh"]
+
+
+def test_missing_screenshot_pages_through_its_offset(client: TestClient[Litestar], db_session: Session) -> None:
+    """missing-screenshot · offset skips that many pages, so a sweep reaches the pages behind a refused one; a negative offset is refused."""
+    key = _issue_key(db_session)
+    for number in range(3):
+        _stored(
+            client, key, _task(db_session, f"svc-offset-{number}"), source_url=f"https://example.gov/offset-{number}"
+        )
+    headers = {"X-API-Key": key}
+
+    pages = [
+        client.get(MISSING_SCREENSHOT, params={"limit": 1, "offset": n}, headers=headers).json()["items"]
+        for n in range(4)
+    ]
+
+    assert len({page[0]["source_url"] for page in pages[:3]}) == 3
+    assert pages[3] == []
+    assert client.get(MISSING_SCREENSHOT, params={"offset": -1}, headers=headers).status_code == 422

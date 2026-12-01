@@ -44,9 +44,13 @@ class ArtifactsAPI:
         response = self._http.request("GET", f"/artifacts/{artifact_id}/content")
         return ArtifactContent(response.content, response.headers.get("content-type"))
 
-    def missing_screenshot(self, *, limit: int, catalogue_service_id: UUID | None = None) -> MissingScreenshotPage:
-        """Return rendered pages with no screenshot, newest first, at most ``limit``; one catalogue row when named."""
+    def missing_screenshot(
+        self, *, limit: int, catalogue_service_id: UUID | None = None, offset: int = 0
+    ) -> MissingScreenshotPage:
+        """Return rendered pages with no screenshot, newest first, ``limit`` of them after ``offset``; one row when named."""
         params: dict[str, str | int] = {"limit": limit}
+        if offset:
+            params["offset"] = offset
         if catalogue_service_id is not None:
             params["catalogue_service_id"] = str(catalogue_service_id)
         return self._http.request_model(MissingScreenshotPage, "GET", "/artifacts/missing-screenshot", params=params)
