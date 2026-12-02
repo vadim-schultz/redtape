@@ -27,6 +27,7 @@ Every dispatch, probe and variable change is one row. The chief of staff adds th
 | 46843206570 | C4 (baseline) | discovery-llm.yml, llama, kinds llm_extract, time_budget 2700 | cancelled at 08:59:12 UTC | none (no report printed) | Cancelled by the 20-minute job cap. Its claimed tasks return to pending when their 15-minute leases expire. C0 confirms the stale-claim count. |
 | R1 live checks | R1 | none (read and one 422 check) | 2026-12-02 11:05 UTC | none | Empty kinds: HTTP 422, so the new build is live. render_page kinds: HTTP 200, requeued 0. |
 | Variable | R1 step 11 | `gh variable set TRANSLATION_LLM_MODEL` to @cf/mistralai/mistral-small-3.1-24b-instruct | set 2026-12-02 11:02 UTC | none | Set before the 17:10 UTC scheduled translate run. |
+| Decision | D3 | User decision after the tr and uk gate failure: keep all six locales in the tail. No drain was dispatched. The chief-of-staff session was not started. | 2026-12-02 | none | The package waits for the user to start the session. |
 
 ## Failures
 
