@@ -4728,6 +4728,20 @@
   },
   "TaskRequeueRequest": {
     "properties": {
+      "kinds": {
+        "minLength": 1,
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryTaskKind"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "limit": {
         "default": 50,
         "maximum": 200.0,
