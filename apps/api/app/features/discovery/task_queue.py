@@ -107,9 +107,12 @@ class TaskQueue:
         settle_failure(task, error, retryable=retryable, now=now, failure_class=failure_class)
         return task
 
-    def requeue_transient(self, *, limit: int, now: datetime) -> int:
-        """Return up to ``limit`` transient failures that are at least the cooldown old to pending; return how many."""
-        return self._repo.requeue_transient(cutoff=now - TRANSIENT_COOLDOWN, limit=limit)
+    def requeue_transient(self, *, limit: int, now: datetime, kinds: Sequence[DiscoveryTaskKind] | None = None) -> int:
+        """Return up to ``limit`` cooled-down transient failures to pending; return how many.
+
+        ``kinds`` of ``None`` means every transient kind.
+        """
+        return self._repo.requeue_transient(cutoff=now - TRANSIENT_COOLDOWN, limit=limit, kinds=kinds)
 
     def requeue_superseded(
         self, *, kind: DiscoveryTaskKind, input_key: str, limit: int, dry_run: bool

@@ -95,6 +95,14 @@ due. Other failures stay `failed`.
 A **release** is not a failure. It puts a claimed task back to `pending` and returns the attempt the claim consumed.
 Workers release when a limit, not the page, stopped the work.
 
+To requeue only some kinds, send `kinds` with `limit` to `POST /api/v1/discovery/machine/tasks/requeue-transient`:
+
+```json
+{"limit": 50, "kinds": ["render_page"]}
+```
+
+Only failed transient tasks of the named kinds, failed at least 24 hours ago, return to `pending`. Other transient kinds stay `failed`. Omit `kinds` to requeue every transient kind, as before. An empty `kinds` list is refused with HTTP 422, and nothing changes.
+
 ### Run report
 
 Each drain prints one JSON report and records the run through the machine API (`POST …/runs`, then

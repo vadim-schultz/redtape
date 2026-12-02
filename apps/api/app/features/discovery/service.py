@@ -174,8 +174,9 @@ class DiscoveryMachineService:
         return TaskFailResponse(id=task.id, status=task.status, last_error=body.error)
 
     def requeue_transient(self, body: TaskRequeueRequest) -> TaskRequeueResponse:
-        """Return transient failures that have cooled down to the queue, with a fresh attempt count."""
-        return TaskRequeueResponse(requeued=self._queue.requeue_transient(limit=body.limit, now=datetime.now(UTC)))
+        """Return cooled-down transient failures to the queue with a fresh attempt count; ``kinds`` narrows them."""
+        requeued = self._queue.requeue_transient(limit=body.limit, now=datetime.now(UTC), kinds=body.kinds)
+        return TaskRequeueResponse(requeued=requeued)
 
     def requeue_superseded(self, body: TaskSupersededRequest) -> TaskSupersededResponse:
         """Re-pend completed tasks that completed under an older input key, under the current one, once per page."""
