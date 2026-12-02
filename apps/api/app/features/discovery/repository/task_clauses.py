@@ -58,8 +58,15 @@ def repend_expired_stmt(now: datetime) -> Update:
     )
 
 
-def requeue_transient_stmt(cutoff: datetime, limit: int) -> Update:
-    """Return up to ``limit`` failed transient tasks last failed before ``cutoff`` to pending, with a fresh attempt count.
+def _kind_filter(kinds: Sequence[DiscoveryTaskKind] | None) -> tuple[ColumnElement[bool], ...]:
+    """Return the predicate that limits a task statement to ``kinds``; no predicate when ``kinds`` is ``None``."""
+    if kinds is None:
+        return ()
+    return (DiscoveryTask.kind.in_(kinds),)
+
+
+def requeue_transient_stmt(cutoff: datetime, limit: int, kinds: Sequence[DiscoveryTaskKind] | None) -> Update:
+    """Return up to ``limit`` failed transient tasks of ``kinds`` last failed before ``cutoff`` to pending, fresh attempts.
 
     Only the transient class is selected; a permanent, login-wall, robots, not-found or unclassified failure is left alone.
     """
@@ -69,6 +76,7 @@ def requeue_transient_stmt(cutoff: datetime, limit: int) -> Update:
             DiscoveryTask.status == DiscoveryTaskStatus.FAILED,
             DiscoveryTask.failure_class == DiscoveryFailureClass.TRANSIENT,
             DiscoveryTask.updated_at <= cutoff,
+            *_kind_filter(kinds),
         )
         .order_by(DiscoveryTask.updated_at.asc(), DiscoveryTask.id.asc())
         .limit(limit)
