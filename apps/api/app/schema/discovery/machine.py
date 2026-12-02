@@ -204,9 +204,10 @@ class TaskFailRequest(BaseModel):
 
 
 class TaskRequeueRequest(BaseModel):
-    """How many transient failures, at most, to return to the queue."""
+    """Transient failures to return: at most ``limit``, of the named ``kinds`` or of every kind when omitted."""
 
     limit: int = Field(default=50, ge=1, le=200)
+    kinds: list[DiscoveryTaskKind] | None = Field(default=None, min_length=1)
 
 
 class TaskRequeueResponse(BaseModel):

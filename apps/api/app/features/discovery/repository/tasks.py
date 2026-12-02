@@ -113,9 +113,14 @@ class TaskRepository(SessionRepository):
         )
         return self._session.scalar(stmt)
 
-    def requeue_transient(self, *, cutoff: datetime, limit: int) -> int:
-        """Return up to ``limit`` transient failures last failed before ``cutoff`` to pending; return how many."""
-        return len(self._session.scalars(requeue_transient_stmt(cutoff, limit)).all())
+    def requeue_transient(
+        self, *, cutoff: datetime, limit: int, kinds: Sequence[DiscoveryTaskKind] | None = None
+    ) -> int:
+        """Return up to ``limit`` transient failures last failed before ``cutoff`` to pending; return how many.
+
+        ``kinds`` of ``None`` means every transient kind.
+        """
+        return len(self._session.scalars(requeue_transient_stmt(cutoff, limit, kinds)).all())
 
     def superseded_task_ids(self, *, kind: DiscoveryTaskKind, input_key: str, limit: int) -> list[UUID]:
         """Return the ids of up to ``limit`` superseded tasks of ``kind`` under ``input_key``, changing nothing."""
