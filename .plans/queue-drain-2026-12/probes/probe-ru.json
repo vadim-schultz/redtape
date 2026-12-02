@@ -1,0 +1,34 @@
+{
+  "engine": "llm",
+  "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "locale": "ru",
+  "sample_size": 50,
+  "translated": 50,
+  "validated_ok": 49,
+  "unusable_units": 0,
+  "pass_rate": 0.98,
+  "failures": {
+    "numbers": 1
+  },
+  "failed": [
+    {
+      "key": "f0024390-48fe-4d7d-8cce-b9e9c4f56292",
+      "checks": [
+        "numbers"
+      ]
+    }
+  ],
+  "usage_unit": "neurons",
+  "usage_total": 695.4779739379883,
+  "usage_per_unit": 13.909559478759766,
+  "batches": 10,
+  "latency_ms_per_batch": 19322,
+  "corpus_total": 4818,
+  "target_locales": 6,
+  "projected_usage_locale": 67016.25756866456,
+  "projected_usage_all_locales": 402097.54541198735,
+  "daily_budget": 9500.0,
+  "days_at_daily_budget": 42.33,
+  "sheet": "/mnt/projects/redtape/.plans/queue-drain-2026-12/probes/probe-ru.csv",
+  "stopped": null
+}

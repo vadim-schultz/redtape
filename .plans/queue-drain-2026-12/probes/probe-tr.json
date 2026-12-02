@@ -1,0 +1,65 @@
+{
+  "engine": "llm",
+  "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "locale": "tr",
+  "sample_size": 50,
+  "translated": 45,
+  "validated_ok": 44,
+  "unusable_units": 5,
+  "pass_rate": 0.88,
+  "failures": {
+    "glossary": 1,
+    "unusable_output": 5
+  },
+  "failed": [
+    {
+      "key": "51711834-b0fe-4d73-902d-decc9bddbbb4",
+      "checks": [
+        "glossary"
+      ]
+    },
+    {
+      "key": "b9815811-8f6a-49e6-a795-76dd6c668c5d",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "b9a6b1bf-e3f8-447b-939e-2ceb639c3006",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "ba4ca6fa-3882-458c-9dc5-42c64a5635ff",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "bcbd9eaf-a8ee-450c-81ff-ea91ae4f5a28",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "be2007bb-5239-4be4-b2b4-8304ffae01de",
+      "checks": [
+        "unusable_output"
+      ]
+    }
+  ],
+  "usage_unit": "neurons",
+  "usage_total": 636.9224891662598,
+  "usage_per_unit": 14.15383309258355,
+  "batches": 9,
+  "latency_ms_per_batch": 13133,
+  "corpus_total": 4818,
+  "target_locales": 6,
+  "projected_usage_locale": 68193.16784006754,
+  "projected_usage_all_locales": 409159.0070404053,
+  "daily_budget": 9500.0,
+  "days_at_daily_budget": 43.07,
+  "sheet": "/mnt/projects/redtape/.plans/queue-drain-2026-12/probes/probe-tr.csv",
+  "stopped": null
+}

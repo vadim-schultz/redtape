@@ -1,0 +1,72 @@
+{
+  "engine": "llm",
+  "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "locale": "uk",
+  "sample_size": 50,
+  "translated": 45,
+  "validated_ok": 43,
+  "unusable_units": 5,
+  "pass_rate": 0.86,
+  "failures": {
+    "glossary": 1,
+    "unusable_output": 5,
+    "numbers": 1
+  },
+  "failed": [
+    {
+      "key": "b9a6b1bf-e3f8-447b-939e-2ceb639c3006",
+      "checks": [
+        "glossary"
+      ]
+    },
+    {
+      "key": "bff237f4-1da1-4634-aa99-3ad338075e81",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "c29e8538-a89e-41d3-9de6-fb1cc357196a",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "c44a1b20-f191-4c0f-9c48-39c48439bfa2",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "d4640816-f951-4b89-84d7-3441879752bb",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "e1eba5e6-9b8d-4821-90ab-703825708034",
+      "checks": [
+        "unusable_output"
+      ]
+    },
+    {
+      "key": "f0024390-48fe-4d7d-8cce-b9e9c4f56292",
+      "checks": [
+        "numbers"
+      ]
+    }
+  ],
+  "usage_unit": "neurons",
+  "usage_total": 659.8825378417969,
+  "usage_per_unit": 14.664056396484375,
+  "batches": 9,
+  "latency_ms_per_batch": 13949,
+  "corpus_total": 4818,
+  "target_locales": 6,
+  "projected_usage_locale": 70651.42371826172,
+  "projected_usage_all_locales": 423908.54230957036,
+  "daily_budget": 9500.0,
+  "days_at_daily_budget": 44.62,
+  "sheet": "/mnt/projects/redtape/.plans/queue-drain-2026-12/probes/probe-uk.csv",
+  "stopped": null
+}
