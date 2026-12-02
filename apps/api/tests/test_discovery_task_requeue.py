@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
+import app.features.auth.guard_session as guard_session_module
+import pytest
+from app.config import settings
+from app.features.auth.repository import ApiKeyRepository
+from app.features.auth.service import ApiKeyService
 from app.features.discovery.repository import DiscoveryRepository, TaskTarget
 from app.features.discovery.task_queue import TaskQueue
+from app.main import create_app
 from app.models.api_key import ApiKey
 from app.models.discovery import CatalogueService, DiscoveryTask, DiscoveryTaskKind, DiscoveryTaskStatus
+from litestar import Litestar
+from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
@@ -37,11 +47,12 @@ def _failed(
     failure_class: str | None,
     age: timedelta,
     attempts: int = 3,
+    kind: DiscoveryTaskKind = DiscoveryTaskKind.FETCH_URL,
 ) -> DiscoveryTask:
-    """Return a failed fetch task whose last failure is ``age`` old, with ``failure_class`` recorded."""
+    """Return a failed task of ``kind`` whose last failure is ``age`` old, with ``failure_class`` recorded."""
     target = TaskTarget(
         catalogue_service_id=catalogue.id,
-        kind=DiscoveryTaskKind.FETCH_URL,
+        kind=kind,
         target_url=f"https://example.gov/{uuid.uuid4().hex}",
     )
     task = DiscoveryRepository(session).insert_task(target)
@@ -136,3 +147,65 @@ def test_a_failure_without_a_class_stores_none_and_is_never_requeued(db_session:
 
     assert _row(db_session, task.id).failure_class is None
     assert _requeue(db_session) == 0
+
+
+REQUEUE_URL = "/api/v1/discovery/machine/tasks/requeue-transient"
+
+
+@contextmanager
+def _keep_open(session: Session) -> Iterator[Session]:
+    yield session
+
+
+@pytest.fixture
+def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
+    monkeypatch.setattr(settings, "discovery_machine_opt_in", True)
+    monkeypatch.setattr(guard_session_module, "SessionLocal", lambda: _keep_open(db_session))
+    monkeypatch.setattr("app.main.provide_session", lambda: db_session)
+    app = create_app()
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def _issue_key(db_session: Session) -> str:
+    service = ApiKeyService(ApiKeyRepository(db_session))
+    key = service.issue("discovery-ingest")
+    service.verify(key)
+    db_session.flush()
+    return key
+
+
+def test_transient_requeue_takes_only_the_named_kinds(client: TestClient[Litestar], db_session: Session) -> None:
+    """discovery requeue · happy: a named kind returns to pending and another transient kind stays failed."""
+    key = _issue_key(db_session)
+    catalogue = _catalogue(db_session)
+    named = _failed(
+        db_session, catalogue, failure_class="transient", age=timedelta(hours=25), kind=DiscoveryTaskKind.RENDER_PAGE
+    )
+    other = _failed(
+        db_session, catalogue, failure_class="transient", age=timedelta(hours=25), kind=DiscoveryTaskKind.LLM_EXTRACT
+    )
+
+    response = client.post(REQUEUE_URL, json={"limit": 50, "kinds": ["render_page"]}, headers={"X-API-Key": key})
+
+    assert response.status_code == 200
+    assert response.json() == {"requeued": 1}
+    assert _row(db_session, named.id).status is DiscoveryTaskStatus.PENDING
+    assert _row(db_session, other.id).status is DiscoveryTaskStatus.FAILED
+
+
+def test_an_empty_kinds_list_is_refused_without_side_effects(client: TestClient[Litestar], db_session: Session) -> None:
+    """discovery requeue · negative: an empty kinds list is a validation error and changes no row."""
+    key = _issue_key(db_session)
+    failed = _failed(
+        db_session,
+        _catalogue(db_session),
+        failure_class="transient",
+        age=timedelta(hours=25),
+        kind=DiscoveryTaskKind.RENDER_PAGE,
+    )
+
+    response = client.post(REQUEUE_URL, json={"limit": 50, "kinds": []}, headers={"X-API-Key": key})
+
+    assert response.status_code == 422
+    assert _row(db_session, failed.id).status is DiscoveryTaskStatus.FAILED
