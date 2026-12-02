@@ -65,26 +65,36 @@ def _kind_filter(kinds: Sequence[DiscoveryTaskKind] | None) -> tuple[ColumnEleme
     return (DiscoveryTask.kind.in_(kinds),)
 
 
-def requeue_transient_stmt(cutoff: datetime, limit: int, kinds: Sequence[DiscoveryTaskKind] | None) -> Update:
-    """Return up to ``limit`` failed transient tasks of ``kinds`` last failed before ``cutoff`` to pending, fresh attempts.
+def _transient_failed(cutoff: datetime, kinds: Sequence[DiscoveryTaskKind] | None) -> tuple[ColumnElement[bool], ...]:
+    """Return the predicates of a failed transient task of ``kinds`` last failed before ``cutoff``."""
+    return (
+        DiscoveryTask.status == DiscoveryTaskStatus.FAILED,
+        DiscoveryTask.failure_class == DiscoveryFailureClass.TRANSIENT,
+        DiscoveryTask.updated_at <= cutoff,
+        *_kind_filter(kinds),
+    )
 
-    Only the transient class is selected; a permanent, login-wall, robots, not-found or unclassified failure is left alone.
-    """
-    due = (
+
+def _transient_due(cutoff: datetime, limit: int, kinds: Sequence[DiscoveryTaskKind] | None) -> Select[tuple[UUID]]:
+    """Return the ids of up to ``limit`` transient tasks of ``kinds`` due for requeue, oldest failure first."""
+    return (
         select(DiscoveryTask.id)
-        .where(
-            DiscoveryTask.status == DiscoveryTaskStatus.FAILED,
-            DiscoveryTask.failure_class == DiscoveryFailureClass.TRANSIENT,
-            DiscoveryTask.updated_at <= cutoff,
-            *_kind_filter(kinds),
-        )
+        .where(*_transient_failed(cutoff, kinds))
         .order_by(DiscoveryTask.updated_at.asc(), DiscoveryTask.id.asc())
         .limit(limit)
         .with_for_update(skip_locked=True)
     )
+
+
+def requeue_transient_stmt(cutoff: datetime, limit: int, kinds: Sequence[DiscoveryTaskKind] | None) -> Update:
+    """Return up to ``limit`` failed transient tasks of ``kinds`` last failed before ``cutoff`` to pending.
+
+    Each returned task gets a fresh attempt count. Only the transient class is selected; a permanent, login-wall, robots,
+    not-found or unclassified failure is left alone.
+    """
     return (
         update(DiscoveryTask)
-        .where(DiscoveryTask.id.in_(due))
+        .where(DiscoveryTask.id.in_(_transient_due(cutoff, limit, kinds)))
         .values(status=DiscoveryTaskStatus.PENDING, attempt_count=0, not_before=None, failure_class=None)
         .returning(DiscoveryTask.id)
     )
