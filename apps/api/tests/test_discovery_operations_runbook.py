@@ -272,6 +272,11 @@ def _workflow_names() -> set[str]:
     return set(re.findall(r"\b(?:vars|secrets)\.([A-Z][A-Z0-9_]+)", TRANSLATE_WORKFLOW.read_text(encoding="utf-8")))
 
 
+def _translate_llm_model_expressions() -> list[str]:
+    """Return the text after ``LLM_MODEL:`` on each line of the translate workflow."""
+    return re.findall(r"^\s*LLM_MODEL:\s*(.+?)\s*$", TRANSLATE_WORKFLOW.read_text(encoding="utf-8"), re.MULTILINE)
+
+
 def _translation_variables() -> set[str]:
     """Return every translation environment variable that the settings and the translate workflow read."""
     ingest = {name for name in _ingest_aliases() if TRANSLATION_NAME.match(name)}
@@ -364,3 +369,23 @@ def test_the_translation_runbook_relative_links_resolve() -> None:
     ]
 
     assert missing == []
+
+
+def test_translate_workflow_reads_its_own_model_variable() -> None:
+    """docs · each translate job reads TRANSLATION_LLM_MODEL first, with DISCOVERY_LLM_MODEL as the fallback."""
+    expressions = _translate_llm_model_expressions()
+
+    assert len(expressions) == 2
+    for expression in expressions:
+        assert expression.startswith("${{ vars.TRANSLATION_LLM_MODEL")
+        assert "|| vars.DISCOVERY_LLM_MODEL" in expression
+
+
+def test_translate_workflow_never_hardcodes_a_model_without_the_fallback() -> None:
+    """docs · no translate job takes its model from a literal, or skips TRANSLATION_LLM_MODEL."""
+    expressions = _translate_llm_model_expressions()
+
+    assert len(expressions) == 2
+    for expression in expressions:
+        assert "vars." in expression
+        assert not expression.startswith("${{ vars.DISCOVERY_LLM_MODEL")
