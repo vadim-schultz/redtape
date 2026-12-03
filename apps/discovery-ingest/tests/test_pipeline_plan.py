@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from discovery_ingest.extract.embedding.client import EMBED_BATCH_LIMIT
+from discovery_ingest.operations.embed_drain import EmbedOptions
 from discovery_ingest.operations.pipeline import (
     RUN_CEILING_SECONDS,
     STAGES,
@@ -13,7 +15,7 @@ from discovery_ingest.operations.pipeline import (
     stage_by_id,
 )
 
-from cli_adapters import accepts
+from cli_adapters import accepts, parsed_params
 from pipeline_fakes import FakeMachine, row
 
 
@@ -87,6 +89,38 @@ def test_plan_names_the_fixed_ceiling_the_run_is_held_to() -> None:
     plan = build_plan(facts({"render": 5}))
 
     assert plan.ceiling_seconds == RUN_CEILING_SECONDS
+
+
+def _embed_options(argv: list[str]) -> EmbedOptions:
+    """Return the embedding drain options that the arguments of a stage name."""
+    params = parsed_params(argv)
+    return EmbedOptions(
+        max_tasks=params["max_tasks"],
+        max_batches=params["max_batches"],
+        time_budget_seconds=params["time_budget_seconds"],
+        neuron_budget=params["neuron_budget"],
+    )
+
+
+def test_card_translation_drains_cards_with_the_llm_engine() -> None:
+    argv = stage_by_id("card_translation").argv({"neurons": 2000.0}, 600.0)
+
+    assert argv[argv.index("--engine") + 1] == "llm"
+    assert argv[argv.index("--neuron-budget") + 1] == "2000"
+
+
+def test_no_stage_names_the_azure_engine() -> None:
+    assert all("azure-translator" not in spec.flags for spec in STAGES)
+
+
+def test_embed_stage_bounds_pass_the_embed_policy() -> None:
+    _embed_options(stage_by_id("embed").argv({"neurons": 3000.0}, 600.0)).policy()
+
+
+def test_embed_stage_asks_for_no_more_texts_than_one_request_holds() -> None:
+    options = _embed_options(stage_by_id("embed").argv({"neurons": 3000.0}, 600.0))
+
+    assert options.max_tasks <= EMBED_BATCH_LIMIT
 
 
 def test_every_planned_stage_builds_arguments_the_cli_accepts() -> None:
