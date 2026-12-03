@@ -1,0 +1,39 @@
+name: One-shot enqueue of 153 categorisation rows (throwaway branch)
+
+# Lives only on the branch chore/oneshot-enqueue-153, which is deleted after the run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oneshot-enqueue-153
+  cancel-in-progress: false
+
+jobs:
+  enqueue:
+    name: Select the rows and enqueue them under the llama key
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DISCOVERY_API_URL: ${{ secrets.DISCOVERY_API_URL }}
+      DISCOVERY_API_KEY: ${{ secrets.DISCOVERY_API_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the ingest package and the database driver
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "sqlalchemy>=2,<3" "psycopg[binary]>=3.2,<4"
+          python -m pip install -e apps/discovery-ingest
+
+      - name: Select the rows and enqueue them
+        run: python -I .github/oneshot/enqueue_153.py
