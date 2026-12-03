@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 PHASE_ONE: tuple[str, ...] = ("seed", "render", "embed", "card_translation", "page_translation")
-"""Fetch and drain, the browser render (one process), embedding and the Azure card and page translation."""
+"""Fetch and drain, the browser render (one process), embedding and the card and page translation."""
 PHASE_TWO: tuple[str, ...] = ("llm", "capture", "card_tail")
 """llm_extract with concurrency, the screenshot sweeper and the tail."""
 FINAL_PHASE = 3
@@ -41,6 +41,19 @@ class StageSpec:
         return [*self.command, *self.flags, "--time-budget-seconds", f"{seconds:g}", *cap_args]
 
 
+def _llm_card_stage(stage_id: str) -> StageSpec:
+    """Return a card translation stage that drains with the llm engine under the neuron allotment."""
+    return StageSpec(
+        id=stage_id,
+        command=("translate", "drain"),
+        flags=("--unit", "card", "--engine", "llm", "--max-tasks", "10", "--max-batches", "60"),
+        resource="neurons",
+        cap_flag="--neuron-budget",
+        cap=2500.0,
+        floor=100.0,
+    )
+
+
 STAGES: tuple[StageSpec, ...] = (
     StageSpec(
         id="seed",
@@ -59,17 +72,13 @@ STAGES: tuple[StageSpec, ...] = (
     StageSpec(
         id="embed",
         command=("embed", "drain"),
-        flags=("--max-tasks", "50", "--max-batches", "60"),
+        flags=("--max-tasks", "20", "--max-batches", "60"),
         resource="neurons",
         cap_flag="--neuron-budget",
         cap=3000.0,
         floor=100.0,
     ),
-    StageSpec(
-        id="card_translation",
-        command=("translate", "drain"),
-        flags=("--unit", "card", "--engine", "azure-translator", "--max-tasks", "10", "--max-batches", "60"),
-    ),
+    _llm_card_stage("card_translation"),
     StageSpec(
         id="page_translation",
         command=("translate", "drain"),
@@ -93,15 +102,7 @@ STAGES: tuple[StageSpec, ...] = (
         cap=570.0,
         floor=30.0,
     ),
-    StageSpec(
-        id="card_tail",
-        command=("translate", "drain"),
-        flags=("--unit", "card", "--engine", "llm", "--max-tasks", "10", "--max-batches", "60"),
-        resource="neurons",
-        cap_flag="--neuron-budget",
-        cap=2500.0,
-        floor=100.0,
-    ),
+    _llm_card_stage("card_tail"),
 )
 """Every stage in run order: the first phase's stages, then the second's. Caps are granted in this order."""
 
