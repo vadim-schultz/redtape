@@ -35,6 +35,8 @@ jobs:
       # The render stage enqueues LLM work only when a model is set; LLM_ENQUEUE on without LLM_MODEL is a setup error.
       LLM_ENQUEUE: ${{ vars.DISCOVERY_LLM_MODEL != '' && 'true' || 'false' }}
       LLM_MODEL: ${{ vars.DISCOVERY_LLM_MODEL }}
+      # Card and page translation use the translation model. LLM_MODEL stays the categorisation model (queue-drain D1).
+      TRANSLATION_MODEL: ${{ vars.TRANSLATION_LLM_MODEL || vars.DISCOVERY_LLM_MODEL }}
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
       TRANSLATION_GLOSSARY_MODE: ${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}
       QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
