@@ -111,7 +111,7 @@ A reviewer checks these before the chapter passes:
 - Checking or setting `TRANSLATION_TAIL_LOCALES` on Render. The user already set it to `en tr ru uk pl ro` (D7). This chapter records the user's confirmation of that value, and checks nothing on Render.
 - Setting `TRANSLATION_LLM_MODEL` on GitHub. C5 sets it after the release (R1).
 - Running any drain (`translate drain`). C5 runs the drains.
-- Changing `TRANSLATION_TAIL_PRIORITY_MIN`. It stays at 600 (D3).
+- Changing `TRANSLATION_TAIL_PRIORITY_MIN`. It is 0 on Render (D3, amended 2026-12-03).
 - Snapshot pages, including the tr and uk snapshot pages. Under D4, C5 and C8 translate what is still pending.
 - Any model other than `@cf/mistralai/mistral-small-3.1-24b-instruct`. Only that model is measured (D2), and no other model is tried after a failure.
 - Re-running `en`. Its baseline is already recorded (D3).
