@@ -11,8 +11,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
+from layout_ast import APP_ROOT, module_imports
 from snapshot_machine_support import SHA_A, add_snapshot
-from test_architecture import APP_ROOT, module_imports
 
 
 def _translation_repository_hits(path: Path, source: str | None = None) -> list[tuple[int, str]]:
