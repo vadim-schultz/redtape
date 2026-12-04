@@ -310,6 +310,18 @@ def test_domain_or_adapters_module_importing_litestar_is_flagged(package: str) -
     assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
 
 
+def test_feature_services_package_counts_as_low_layer() -> None:
+    """A module under a feature's ``services/`` package is a low layer, as ``service.py`` is (I3, I4)."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "services" / "cards.py") is True
+
+
+def test_feature_services_module_importing_litestar_is_flagged() -> None:
+    """A module under a feature's ``services/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / "services" / "_synthetic.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
 def test_a_synthetic_schema_importing_an_enum_is_allowed() -> None:
     """Importing a StrEnum from app.models is not an ORM-class import, even though it is under app.models."""
     orm_names = orm_class_names()
