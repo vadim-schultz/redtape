@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from app.features.fair_selection.audit import audit_fair_selection_state
-from app.features.fair_selection.state_machine import check_phase_one_complete
+from app.features.fair_selection.repositories.audit import audit_fair_selection_state
+from app.features.fair_selection.repositories.fair_selection_state import check_phase_one_complete
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import WorkTaskStatus
 from sqlalchemy.orm import Session

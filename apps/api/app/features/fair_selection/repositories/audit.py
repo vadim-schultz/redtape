@@ -6,32 +6,13 @@ actual completed tasks in the database.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
-
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.features.fair_selection.pipelines import PIPELINE_TASKS
+from app.features.fair_selection.domain.audit_report import AuditReport
+from app.features.fair_selection.domain.pipelines import PIPELINE_TASKS
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import WorkTaskStatus
-
-if TYPE_CHECKING:
-    pass
-
-
-@dataclass
-class AuditReport:
-    """Report from fair selection state audit run.
-
-    Tracks entities checked, drift detected, and corrections applied.
-    """
-
-    pipeline: str
-    entities_checked: int = 0
-    drift_detected: int = 0
-    corrected: int = 0
-    errors: list[str] = field(default_factory=list)
 
 
 def _compute_expected_state(pipeline: str, entity_id: str, session: Session) -> tuple[int, int]:
@@ -70,9 +51,21 @@ def _compute_expected_state(pipeline: str, entity_id: str, session: Session) -> 
     # Determine phase based on completion
     # Simple heuristic: if any completed tasks, consider phase 1 done
     # In production, would check "all locales of all documents complete" for phase 1->2
-    expected_phase = 1 if completed_tasks > 0 else 1
+    return 1, coverage_bitmap
 
-    return expected_phase, coverage_bitmap
+
+def _repair_entity(entity: FairSelectionState, session: Session, report: AuditReport) -> None:
+    """Recompute one entity's expected state, correct it when it drifted, and record any error."""
+    try:
+        expected_phase, expected_coverage = _compute_expected_state(report.pipeline, str(entity.entity_id), session)
+        if entity.phase == expected_phase and entity.coverage_bitmap == expected_coverage:
+            return
+        report.drift_detected += 1
+        entity.phase = expected_phase
+        entity.coverage_bitmap = expected_coverage
+        report.corrected += 1
+    except Exception as e:
+        report.errors.append(f"Entity {entity.entity_id}: {str(e)}")
 
 
 def audit_fair_selection_state(pipeline: str, session: Session | None = None) -> AuditReport:
@@ -98,19 +91,7 @@ def audit_fair_selection_state(pipeline: str, session: Session | None = None) ->
 
         for entity in entities:
             report.entities_checked += 1
-
-            try:
-                # Compute expected phase and coverage based on completed tasks
-                expected_phase, expected_coverage = _compute_expected_state(pipeline, str(entity.entity_id), s)
-
-                # Compare with current state
-                if entity.phase != expected_phase or entity.coverage_bitmap != expected_coverage:
-                    report.drift_detected += 1
-                    entity.phase = expected_phase
-                    entity.coverage_bitmap = expected_coverage
-                    report.corrected += 1
-            except Exception as e:
-                report.errors.append(f"Entity {entity.entity_id}: {str(e)}")
+            _repair_entity(entity, s, report)
 
         s.commit()
         return report
