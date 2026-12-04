@@ -11,8 +11,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
+from layout_ast import APP_ROOT, module_imports
 from snapshot_machine_support import SHA_A, add_snapshot
-from test_architecture import APP_ROOT, module_imports
 
 
 def _translation_repository_hits(path: Path, source: str | None = None) -> list[tuple[int, str]]:
@@ -20,16 +20,16 @@ def _translation_repository_hits(path: Path, source: str | None = None) -> list[
     return [
         (lineno, dotted)
         for lineno, dotted in module_imports(path, source=source)
-        if dotted.startswith("app.features.translation.") and "repository" in dotted
+        if dotted.startswith("app.features.translation.") and ("repository" in dotted or "repositories" in dotted)
     ]
 
 
-def _discovery_repository_hits(path: Path) -> list[tuple[int, str]]:
+def _discovery_repository_hits(path: Path, source: str | None = None) -> list[tuple[int, str]]:
     """Every import in ``path`` of a discovery repository module."""
     return [
         (lineno, dotted)
-        for lineno, dotted in module_imports(path)
-        if dotted.startswith("app.features.discovery.repository")
+        for lineno, dotted in module_imports(path, source=source)
+        if dotted.startswith(("app.features.discovery.repository", "app.features.discovery.repositories"))
     ]
 
 
@@ -50,6 +50,26 @@ def test_the_import_check_flags_a_discovery_module_that_imports_a_translation_re
 
     assert _translation_repository_hits(path, source=source) == [
         (1, "app.features.translation.snapshot_repository.SnapshotRepository")
+    ]
+
+
+def test_translation_check_matches_plural_package() -> None:
+    """A translation import from a plural ``repositories`` package is a repository hit."""
+    path = APP_ROOT / "features" / "discovery" / "_synthetic.py"
+    source = "from app.features.translation.repositories.snapshot import SnapshotRepository\n"
+
+    assert _translation_repository_hits(path, source=source) == [
+        (1, "app.features.translation.repositories.snapshot.SnapshotRepository")
+    ]
+
+
+def test_discovery_check_matches_plural_package() -> None:
+    """A discovery import from a plural ``repositories`` package is a repository hit."""
+    path = APP_ROOT / "features" / "translation" / "snapshot_enqueue.py"
+    source = "from app.features.discovery.repositories.tasks import TaskRepository\n"
+
+    assert _discovery_repository_hits(path, source=source) == [
+        (1, "app.features.discovery.repositories.tasks.TaskRepository")
     ]
 
 
