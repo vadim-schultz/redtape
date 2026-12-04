@@ -1,8 +1,8 @@
-import { Card, Link } from "@chakra-ui/react";
+import { Card } from "@chakra-ui/react";
 import { useId, type ReactNode } from "react";
-import { Link as RouterLink } from "react-router-dom";
 
 import { hoverMotion } from "../../theme/transitions";
+import CardOverlayLink, { type AccessibleName } from "./CardOverlayLink";
 
 export interface AppCardProps {
   /** When set, the whole card is a link and lifts on hover. */
@@ -13,9 +13,6 @@ export interface AppCardProps {
   label?: string;
   children: ReactNode;
 }
-
-/** The attributes that name the overlay link: its label, or the card body it points at. */
-type AccessibleName = { "aria-label": string } | { "aria-labelledby": string };
 
 const CARD_SURFACE = { bg: "surface.base", shadow: "card" } as const;
 
@@ -29,35 +26,12 @@ const CHILD_CONTROLS_ABOVE_OVERLAY = {
   "& a:not([data-card-overlay]), & button": { position: "relative", zIndex: 1 },
 } as const;
 
-/** The empty link that covers a linked card and is its only tab stop. */
-function CardOverlayLink({
-  to,
-  state,
-  accessibleName,
-}: Required<Pick<AppCardProps, "to">> &
-  Pick<AppCardProps, "state"> & { accessibleName: AccessibleName }) {
-  return (
-    <Link
-      asChild
-      position="absolute"
-      top="0px"
-      right="0px"
-      bottom="0px"
-      left="0px"
-      _focusVisible={{
-        outline: "2px solid",
-        outlineColor: "focus.ring",
-        outlineOffset: "2px",
-      }}
-    >
-      <RouterLink
-        to={to}
-        state={state}
-        {...accessibleName}
-        data-card-overlay=""
-      />
-    </Link>
-  );
+/** Name the overlay link by its label, or by the card body when there is no label. */
+function overlayName(
+  label: string | undefined,
+  bodyId: string,
+): AccessibleName {
+  return label ? { "aria-label": label } : { "aria-labelledby": bodyId };
 }
 
 function LinkedCard({
@@ -68,9 +42,7 @@ function LinkedCard({
 }: Required<Pick<AppCardProps, "to" | "children">> &
   Pick<AppCardProps, "state" | "label">) {
   const bodyId = useId();
-  const accessibleName: AccessibleName = label
-    ? { "aria-label": label }
-    : { "aria-labelledby": bodyId };
+  const accessibleName = overlayName(label, bodyId);
   return (
     <Card.Root
       {...CARD_SURFACE}
