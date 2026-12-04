@@ -20,7 +20,7 @@ def _translation_repository_hits(path: Path, source: str | None = None) -> list[
     return [
         (lineno, dotted)
         for lineno, dotted in module_imports(path, source=source)
-        if dotted.startswith("app.features.translation.") and "repository" in dotted
+        if dotted.startswith("app.features.translation.") and ("repository" in dotted or "repositories" in dotted)
     ]
 
 
@@ -29,7 +29,7 @@ def _discovery_repository_hits(path: Path, source: str | None = None) -> list[tu
     return [
         (lineno, dotted)
         for lineno, dotted in module_imports(path, source=source)
-        if dotted.startswith("app.features.discovery.repository")
+        if dotted.startswith(("app.features.discovery.repository", "app.features.discovery.repositories"))
     ]
 
 

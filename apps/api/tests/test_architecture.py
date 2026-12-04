@@ -92,7 +92,7 @@ def is_low_layer(path: Path) -> bool:
     parts = rel.parts
     if parts[0] in ("services", "models"):
         return True
-    if path.stem == "repository" or "repository" in parts[:-1]:
+    if path.stem == "repository" or {"repository", "repositories"} & set(parts[:-1]):
         return True
     return path.stem == "service" or path.stem.endswith("_service")
 
