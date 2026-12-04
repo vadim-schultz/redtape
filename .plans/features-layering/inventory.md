@@ -196,9 +196,9 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `locations/__init__.py` | init | `locations/__init__.py` | F02 | 1 | no |
 | `locations/controller.py` | controller | `locations/controller.py` | F02 | 65 | no |
 | `locations/dependencies.py` | dependencies | `locations/dependencies.py` | F02 | 30 | no |
-| `locations/openplz/__init__.py` | adapter | `locations/adapters/openplz/__init__.py` | F02 | 1 | no |
-| `locations/openplz/client.py` | adapter | `locations/adapters/openplz/client.py`, `locations/adapters/openplz/rate_limit.py`, `locations/adapters/openplz/errors.py` | F02 | 197 | yes |
-| `locations/openplz/models.py` | adapter | `locations/adapters/openplz/models.py` | F02 | 73 | no |
+| `locations/adapters/openplz/__init__.py` | init | `locations/adapters/openplz/__init__.py` | F02 | 1 | no |
+| `locations/adapters/openplz/client.py` | adapter | `locations/adapters/openplz/client.py`, `locations/adapters/openplz/rate_limit.py`, `locations/adapters/openplz/errors.py` | F02 | 167 | yes |
+| `locations/adapters/openplz/models.py` | adapter | `locations/adapters/openplz/models.py` | F02 | 73 | no |
 | `locations/repository.py` | repository | `locations/repository.py` | F02 | 56 | no |
 | `locations/router.py` | router | `locations/router.py` | F02 | 15 | no |
 | `locations/service.py` | service | `locations/service.py` | F02 | 115 | yes |
@@ -308,6 +308,9 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `fair_selection/domain/__init__.py` | init | `fair_selection/domain/__init__.py` | F03 | 1 | no |
 | `fair_selection/repositories/__init__.py` | init | `fair_selection/repositories/__init__.py` | F03 | 1 | no |
 | `metrics/adapters/__init__.py` | init | `metrics/adapters/__init__.py` | F03 | 1 | no |
+| `locations/adapters/openplz/rate_limit.py` | adapter | `locations/adapters/openplz/rate_limit.py` | F02 | 24 | no |
+| `locations/adapters/openplz/errors.py` | adapter | `locations/adapters/openplz/errors.py` | F02 | 25 | no |
+| `locations/adapters/__init__.py` | init | `locations/adapters/__init__.py` | F02 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 

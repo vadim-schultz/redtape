@@ -8,7 +8,6 @@ endpoint so callers never see raw JSON.
 from __future__ import annotations
 
 import json
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,55 +16,38 @@ from typing import TypeVar
 
 from pydantic import BaseModel, JsonValue, ValidationError
 
-from app.features.locations.openplz.models import (
+from app.features.locations.adapters.openplz.errors import OpenPLZHTTPError, OpenPLZPayloadError
+from app.features.locations.adapters.openplz.models import (
     OpenPLZDistrict,
     OpenPLZFederalState,
     OpenPLZLocality,
     OpenPLZMunicipality,
 )
+from app.features.locations.adapters.openplz.rate_limit import RateLimiter
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
 _QueryParams = Mapping[str, str | int]
 
 
-class OpenPLZHTTPError(RuntimeError):
-    """Raised when an OpenPLZ HTTP request returns a non-2xx status."""
-
-    def __init__(self, status: int, body: str, url: str) -> None:
-        """Capture the failed request's status, truncated body and url."""
-        super().__init__(f"OpenPLZ request failed: status={status} url={url} body={body[:500]}")
-        self.status = status
-        self.body = body
-        self.url = url
+_PAGE_ITEM_KEYS = ("items", "data")
 
 
-class OpenPLZPayloadError(RuntimeError):
-    """Raised when a paged OpenPLZ response has an unexpected shape."""
-
-    def __init__(self, endpoint: str, page: int, detail: str) -> None:
-        """Capture which endpoint and page produced the malformed payload."""
-        super().__init__(f"OpenPLZ paged payload error: endpoint={endpoint} page={page} detail={detail}")
-        self.endpoint = endpoint
-        self.page = page
-        self.detail = detail
+def _items_under_keys(payload: dict[str, JsonValue], *, endpoint: str, page: int) -> list[JsonValue]:
+    """Return the first list held under a known page key, or raise when no key holds one."""
+    for key in _PAGE_ITEM_KEYS:
+        items = payload.get(key)
+        if isinstance(items, list):
+            return items
+    raise OpenPLZPayloadError(endpoint, page, f"unexpected paged payload shape: keys={list(payload.keys())}")
 
 
-class _RateLimiter:
-    """Simple fixed-interval rate limiter (sync)."""
-
-    def __init__(self, rps: float) -> None:
-        if rps <= 0:
-            raise ValueError("rps must be > 0")
-        self._min_interval_s = 1.0 / rps
-        self._last_ts = 0.0
-
-    def wait(self) -> None:
-        now = time.monotonic()
-        elapsed = now - self._last_ts
-        if elapsed < self._min_interval_s:
-            time.sleep(self._min_interval_s - elapsed)
-        self._last_ts = time.monotonic()
+def _read_error_body(error: urllib.error.HTTPError) -> str:
+    """Return the decoded body of a failed response, or the error text when the body cannot be read."""
+    try:
+        return error.read().decode("utf-8")
+    except Exception:
+        return str(error)
 
 
 class OpenPLZClient:
@@ -91,7 +73,7 @@ class OpenPLZClient:
             "Accept": "application/json",
             "User-Agent": user_agent,
         }
-        self._limiter = _RateLimiter(rate_limit_rps)
+        self._limiter = RateLimiter(rate_limit_rps)
 
     def federal_states(self) -> list[OpenPLZFederalState]:
         """Fetch every OpenPLZ federal state."""
@@ -145,13 +127,7 @@ class OpenPLZClient:
         if isinstance(payload, list):
             return payload
         if isinstance(payload, dict):
-            items = payload.get("items")
-            if isinstance(items, list):
-                return items
-            data = payload.get("data")
-            if isinstance(data, list):
-                return data
-            raise OpenPLZPayloadError(endpoint, page, f"unexpected paged payload shape: keys={list(payload.keys())}")
+            return _items_under_keys(payload, endpoint=endpoint, page=page)
         raise OpenPLZPayloadError(endpoint, page, f"unexpected paged payload type: {type(payload).__name__}")
 
     def _validate_items(self, items: list[JsonValue], model: type[ModelT], *, endpoint: str, page: int) -> list[ModelT]:
@@ -183,15 +159,9 @@ class OpenPLZClient:
         try:
             with urllib.request.urlopen(req, timeout=self._timeout_s) as resp:
                 status: int = resp.status
-                body_bytes: bytes = resp.read()
-                body_text: str = body_bytes.decode("utf-8")
-                if status < 200 or status >= 300:
-                    raise OpenPLZHTTPError(status, body_text, url)
-                return body_text
+                body_text: str = resp.read().decode("utf-8")
         except urllib.error.HTTPError as e:
-            body_text = ""
-            try:
-                body_text = e.read().decode("utf-8")
-            except Exception:
-                body_text = str(e)
-            raise OpenPLZHTTPError(e.code or 0, body_text, url) from e
+            raise OpenPLZHTTPError(e.code or 0, _read_error_body(e), url) from e
+        if status < 200 or status >= 300:
+            raise OpenPLZHTTPError(status, body_text, url)
+        return body_text

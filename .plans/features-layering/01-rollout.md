@@ -9,6 +9,7 @@ Run C0 and C1 first. Then run the feature chapters in dependency batches. Z1 and
 | C0 | Preflight and baseline | none | 0 | none |
 | C1 | Layout guards and inventory | C0 | 1 | `apps/api/tests/` guard files, `apps/api/tests/feature_layout/`, `.plans/features-layering/inventory.md` |
 | C1b | Adapter and domain guard | C1 | 1 | `apps/api/tests/test_architecture.py` |
+| C1c | Feature services package guard | C1b | 1 | `apps/api/tests/test_architecture.py` |
 | F01 | locales | C1 | 2 | 4 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | F02 | locations | C1 | 2 | 7 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | F03 | fair_selection and metrics | C1 | 2 | 10 paths, listed in the chapter frontmatter (generated from inventory.md) |

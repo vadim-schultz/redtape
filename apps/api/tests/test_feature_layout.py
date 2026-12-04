@@ -113,7 +113,7 @@ def test_inventory_lists_every_feature_module() -> None:
 def test_inventory_rejects_unmapped_module(tmp_path: Path) -> None:
     """An inventory that omits one module makes the check report that module as unmapped (D14)."""
     modules = feature_modules(FEATURES_ROOT)
-    omitted = "auth/guards.py"
+    omitted = "auth/repository.py"
     rows = "\n".join(
         f"| `{module}` | controller | `{module}` | F04 | 1 | no |" for module in modules if module != omitted
     )

@@ -7,8 +7,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 import pytest
-from app.features.locations.openplz.client import OpenPLZClient, OpenPLZPayloadError, _RateLimiter
-from app.features.locations.openplz.models import OpenPLZDistrict, OpenPLZFederalState
+from app.features.locations.adapters.openplz.client import OpenPLZClient
+from app.features.locations.adapters.openplz.errors import OpenPLZPayloadError
+from app.features.locations.adapters.openplz.models import OpenPLZDistrict, OpenPLZFederalState
+from app.features.locations.adapters.openplz.rate_limit import RateLimiter
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -116,11 +118,11 @@ def test_max_pages_stops_iteration(server: HTTPServer) -> None:
 
 def test_rate_limiter_rejects_non_positive_rps() -> None:
     with pytest.raises(ValueError, match="rps"):
-        _RateLimiter(0)
+        RateLimiter(0)
 
 
 def test_http_error_carries_status_url_and_truncated_body(server: HTTPServer) -> None:
-    from app.features.locations.openplz.client import OpenPLZHTTPError
+    from app.features.locations.adapters.openplz.errors import OpenPLZHTTPError
 
     client = _client(server)
 
@@ -159,7 +161,7 @@ def test_item_missing_required_key_raises_payload_error(server: HTTPServer) -> N
 
 
 def test_client_has_no_any_in_its_public_signatures() -> None:
-    from app.features.locations.openplz import client as client_module
+    from app.features.locations.adapters.openplz import client as client_module
 
     source = inspect.getsource(client_module)
     tree = ast.parse(source)

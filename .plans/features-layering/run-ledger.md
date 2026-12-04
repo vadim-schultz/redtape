@@ -104,6 +104,11 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 - The sync script is `/tmp/claude-1000/s/571466353899/scratchpad/sync_inventory.py`. It takes the chapter's mapping from each legacy path to its new paths. Moved rows take the first new path as Module, and list every new path as Target. Each further new path gets a row owned by the chapter. Unmoved rows stay byte-identical. Non-row lines stay where they are.
 - After the sync, the Modules table again matches the disk, and the Target column keeps the planned final paths.
 
+## Rulings made during F04
+
+- Omitted module in the inventory negative test (chief of staff). `test_inventory_rejects_unmapped_module` hard-coded `auth/guards.py`, and F04 moves that file. The loop now omits `auth/repository.py` instead. That module keeps its path in the target layout. The change is a single test line in `apps/api/tests/test_feature_layout.py`. It was committed on the loop, outside any chapter's touches list.
+- Feature services package gap (chief of staff). `is_low_layer` covers the top-level `services` package and files named `service.py` or `*_service.py`. It does not cover a plural `services/` package inside a feature, which F04 creates. C1c closes that gap, as C1b did for domain and adapters. C1c must merge before F04 integrates.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
@@ -112,7 +117,7 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 | C1 | done: merged into the loop branch, loop gate exit 0 | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
 | C1b | done: `domain/` and `adapters/` count as low layers. Merged at `feadf7ed`. Chapter gate `./ci.sh` exit 0 at `0c0307c9`. | `0c0307c9` (chapter head), merged at `feadf7ed` | none (local-first) |
 | F01 | done as a no-op. Locales already has the target layout at the loop head. No chapter commit. See the F01 ruling. | none | none |
-| F02 | pending | none | none |
+| F02 | done: merged at `16bcf414`. Locked full gate exit 0 at the chapter head `8aaae0fd`, after the inventory sync and the loop merge. | `8aaae0fd` (chapter), merged at `16bcf414` | none (local-first) |
 | F03 | done: merged at `b5587ef1`. Chapter gate exit 0 at `447f74b9` after the inventory sync. | `447f74b9` (chapter), merged at `b5587ef1` | none (local-first) |
 | F04 | pending | none | none |
 | F05 | pending | none | none |
