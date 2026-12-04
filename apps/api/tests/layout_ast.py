@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NamedTuple
@@ -286,8 +287,8 @@ def inventory_problems(inventory_text: str, modules: Iterable[str]) -> list[str]
     listed = _inventory_modules(inventory_text)
     problems = [f"unmapped: {module}" for module in sorted(wanted - set(listed))]
     problems += [f"unknown: {module}" for module in sorted(set(listed) - wanted)]
-    problems += [f"duplicate: {module}" for module in sorted({m for m in listed if listed.count(m) > 1})]
-    return problems
+    duplicates = sorted(module for module, count in Counter(listed).items() if count > 1)
+    return problems + [f"duplicate: {module}" for module in duplicates]
 
 
 def feature_modules(features_root: Path) -> list[str]:
