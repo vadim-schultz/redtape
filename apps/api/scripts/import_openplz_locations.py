@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.db import SessionLocal
-from app.features.locations.openplz.client import OpenPLZClient
-from app.features.locations.openplz.models import OpenPLZFederalState
+from app.features.locations.adapters.openplz.client import OpenPLZClient
+from app.features.locations.adapters.openplz.models import OpenPLZFederalState
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
