@@ -4,7 +4,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from layout_ast import LayoutViolation, layout_violations
+import pytest
+
+from layout_ast import FEATURES_ROOT, LayoutViolation, feature_names, layout_violations
+
+ALLOW_LIST_DIR = Path(__file__).resolve().parent / "feature_layout"
+
+
+def _read_allow_list(feature: str) -> set[LayoutViolation]:
+    """Return the (module, rule) pairs that ``feature``'s allow-list file holds; the owner column is not checked."""
+    entries: set[LayoutViolation] = set()
+    for line in (ALLOW_LIST_DIR / f"{feature}.txt").read_text(encoding="utf8").splitlines():
+        if line.strip():
+            module, rule, _owner = line.split()
+            entries.add(LayoutViolation(module, rule))
+    return entries
 
 
 def _write_feature(features_root: Path, files: dict[str, str]) -> None:
@@ -63,3 +77,19 @@ def test_repository_importing_service_is_flagged(tmp_path: Path) -> None:
     _write_feature(tmp_path, files)
 
     assert LayoutViolation("synth/repository.py", "I2") in layout_violations(tmp_path, "synth")
+
+
+@pytest.mark.parametrize("feature", feature_names(FEATURES_ROOT))
+def test_no_unlisted_layout_violations(feature: str) -> None:
+    """Every current I1 or I2 violation of a feature appears in its allow-list."""
+    unlisted = set(layout_violations(FEATURES_ROOT, feature)) - _read_allow_list(feature)
+
+    assert not unlisted, sorted(unlisted)
+
+
+@pytest.mark.parametrize("feature", feature_names(FEATURES_ROOT))
+def test_no_stale_layout_allow_list_entries(feature: str) -> None:
+    """Every allow-list entry of a feature still matches a current violation."""
+    stale = _read_allow_list(feature) - set(layout_violations(FEATURES_ROOT, feature))
+
+    assert not stale, sorted(stale)

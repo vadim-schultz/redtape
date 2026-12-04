@@ -1,17 +1,44 @@
-"""AST helpers shared by the layering guards (C1).
+"""AST helpers and layout rules for the feature folders (C1).
 
-The helpers walk the import graph of ``apps/api/app`` without importing it.
-They are pure stdlib: no database fixture and no import of ``app``.
+The helpers walk the import graph without importing ``app``. They are pure
+stdlib: no database fixture. The layout checker enforces the feature layout
+of 00-architecture.md: invariant I1 (root flatness) and invariant I2
+(dependency direction).
 """
 
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 API_ROOT = Path(__file__).resolve().parent.parent
 APP_ROOT = API_ROOT / "app"
+FEATURES_ROOT = APP_ROOT / "features"
+
+ROOT_FILES = frozenset({"__init__.py", "router.py", "dependencies.py", "tasks.py"})
+LAYER_FILES = frozenset({"controller.py", "service.py", "repository.py"})
+LAYER_PACKAGES = frozenset({"controllers", "services", "repositories", "domain", "adapters"})
+_NAMED_LAYERS = {
+    "controller": "controller",
+    "controllers": "controller",
+    "service": "service",
+    "services": "service",
+    "repository": "repository",
+    "repositories": "repository",
+    "domain": "domain",
+    "adapters": "adapter",
+    "router": "router",
+}
+_SUFFIX_LAYERS = (
+    ("_controllers", "controller"),
+    ("_controller", "controller"),
+    ("_services", "service"),
+    ("_service", "service"),
+    ("_repositories", "repository"),
+    ("_repository", "repository"),
+)
 
 
 class LayoutViolation(NamedTuple):
@@ -19,11 +46,6 @@ class LayoutViolation(NamedTuple):
 
     module: str
     rule: str
-
-
-def layout_violations(features_root: Path, feature: str) -> list[LayoutViolation]:
-    """Return the sorted I1 and I2 violations of one feature folder under ``features_root``."""
-    raise NotImplementedError("the layout checker lands in the green step")
 
 
 def module_name_of(path: Path) -> str:
@@ -48,6 +70,19 @@ def _resolve_relative(own_dotted: str, is_init: bool, level: int, module: str | 
     return prefix
 
 
+def parse_imports(text: str, own: str, is_init: bool, filename: str) -> list[tuple[int, str]]:
+    """Return (line, dotted_name) for every import in ``text``, relative imports resolved against ``own``."""
+    tree = ast.parse(text, filename=filename)
+    imports: list[tuple[int, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.extend((node.lineno, alias.name) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = _resolve_relative(own, is_init, node.level, node.module) if node.level else (node.module or "")
+            imports.extend((node.lineno, f"{base}.{alias.name}" if base else alias.name) for alias in node.names)
+    return imports
+
+
 def module_imports(path: Path, source: str | None = None) -> list[tuple[int, str]]:
     """Return (line, dotted_name) for every import anywhere in `path`'s tree.
 
@@ -58,14 +93,160 @@ def module_imports(path: Path, source: str | None = None) -> list[tuple[int, str
     for a `path` that need not exist on disk; real callers pass only `path`.
     """
     text = path.read_text(encoding="utf8") if source is None else source
-    tree = ast.parse(text, filename=str(path))
-    own = module_name_of(path)
-    is_init = path.name == "__init__.py"
-    imports: list[tuple[int, str]] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            imports.extend((node.lineno, alias.name) for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            base = _resolve_relative(own, is_init, node.level, node.module) if node.level else (node.module or "")
-            imports.extend((node.lineno, f"{base}.{alias.name}" if base else alias.name) for alias in node.names)
-    return imports
+    return parse_imports(text, module_name_of(path), path.name == "__init__.py", str(path))
+
+
+def layer_of_name(name: str) -> str | None:
+    """Return the layer a folder or module name stands for, singular or plural, or None."""
+    stem = name.removesuffix(".py")
+    if stem in _NAMED_LAYERS:
+        return _NAMED_LAYERS[stem]
+    for suffix, layer in _SUFFIX_LAYERS:
+        if stem.endswith(suffix):
+            return layer
+    return None
+
+
+def closest_layer(parts: tuple[str, ...]) -> str | None:
+    """Return the layer of the name nearest the module in ``parts``, or None when no name stands for one."""
+    for part in reversed(parts):
+        layer = layer_of_name(part)
+        if layer is not None:
+            return layer
+    return None
+
+
+def _module_key(features_root: Path, path: Path) -> str:
+    """Return the path of ``path`` under the features folder, posix-style, as allow-lists key it."""
+    return path.relative_to(features_root).as_posix()
+
+
+def _dotted(features_root: Path, path: Path) -> str:
+    """Return the absolute dotted name of ``path`` below the features folder."""
+    parts = path.relative_to(features_root).with_suffix("").parts
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(("app", "features", *parts))
+
+
+def _feature_parts(features_root: Path, path: Path) -> tuple[str, ...]:
+    """Return the path parts of ``path`` below its feature folder, without the suffix and ``__init__``."""
+    parts = path.relative_to(features_root).with_suffix("").parts[1:]
+    return parts[:-1] if parts and parts[-1] == "__init__" else parts
+
+
+def _module_index(features_root: Path) -> dict[str, Path]:
+    """Map the dotted name of every module under the features folder to its path."""
+    return {
+        _dotted(features_root, path): path for path in features_root.rglob("*.py") if "__pycache__" not in path.parts
+    }
+
+
+def _resolve(dotted: str, index: dict[str, Path]) -> Path | None:
+    """Return the path of the longest prefix of ``dotted`` that is a known module, or None."""
+    parts = dotted.split(".")
+    while parts:
+        candidate = ".".join(parts)
+        if candidate in index:
+            return index[candidate]
+        parts.pop()
+    return None
+
+
+def _imports_of(features_root: Path, path: Path) -> list[str]:
+    """Return every absolute dotted import in ``path``, relative imports resolved."""
+    return [
+        dotted
+        for _line, dotted in parse_imports(
+            path.read_text(encoding="utf8"),
+            _dotted(features_root, path),
+            path.name == "__init__.py",
+            str(path),
+        )
+    ]
+
+
+def _controller_breaks(target_layers: set[str]) -> bool:
+    """Controllers import services, not repositories or adapters (I2)."""
+    return bool(target_layers & {"repository", "adapter"})
+
+
+def _service_breaks(target_layers: set[str]) -> bool:
+    """Services import no controller or router (I2)."""
+    return bool(target_layers & {"controller", "router"})
+
+
+def _repository_breaks(target_layers: set[str]) -> bool:
+    """Repositories and domain import no service or controller (I2)."""
+    return bool(target_layers & {"service", "controller"})
+
+
+_DIRECTION_RULES: dict[str, Callable[[set[str]], bool]] = {
+    "controller": _controller_breaks,
+    "service": _service_breaks,
+    "repository": _repository_breaks,
+    "domain": _repository_breaks,
+}
+
+
+def _root_file_allowed(name: str) -> bool:
+    """True when a file at a feature root is one that I1 allows."""
+    return name in ROOT_FILES or name in LAYER_FILES
+
+
+def _root_violations(folder: Path, features_root: Path) -> list[LayoutViolation]:
+    """Flag each module at a feature or sub-domain root that I1 does not allow, recursing into sub-domains."""
+    violations: list[LayoutViolation] = []
+    claimed: set[str] = set()
+    for entry in sorted(folder.iterdir()):
+        if entry.name == "__pycache__":
+            continue
+        if entry.is_dir() and entry.name not in LAYER_PACKAGES:
+            violations.extend(_root_violations(entry, features_root))
+        elif entry.is_file() and entry.suffix == ".py" and not _root_file_allowed(entry.name):
+            violations.append(LayoutViolation(_module_key(features_root, entry), "I1"))
+        elif (layer := layer_of_name(entry.name)) is not None and layer != "router":
+            if layer in claimed:
+                violations.append(LayoutViolation(_module_key(features_root, entry), "I1"))
+            claimed.add(layer)
+    return violations
+
+
+def _direction_violations(features_root: Path, feature_dir: Path, index: dict[str, Path]) -> list[LayoutViolation]:
+    """Flag each module whose imports reach a layer its own layer may not import (I2)."""
+    violations: list[LayoutViolation] = []
+    for path in sorted(feature_dir.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        rule = _DIRECTION_RULES.get(closest_layer(_feature_parts(features_root, path)) or "")
+        if rule is None:
+            continue
+        target_layers = {
+            layer
+            for dotted in _imports_of(features_root, path)
+            if (target := _resolve(dotted, index)) is not None
+            and (layer := closest_layer(_feature_parts(features_root, target))) is not None
+        }
+        if rule(target_layers):
+            violations.append(LayoutViolation(_module_key(features_root, path), "I2"))
+    return violations
+
+
+def layout_violations(features_root: Path, feature: str) -> list[LayoutViolation]:
+    """Return the sorted I1 and I2 violations of one feature folder under ``features_root``."""
+    feature_dir = features_root / feature
+    found = _root_violations(feature_dir, features_root)
+    found += _direction_violations(features_root, feature_dir, _module_index(features_root))
+    return sorted(set(found))
+
+
+def feature_names(features_root: Path) -> list[str]:
+    """Return the sorted names of the feature folders under ``features_root``."""
+    return sorted(p.name for p in features_root.iterdir() if p.is_dir() and p.name != "__pycache__")
+
+
+def feature_modules(features_root: Path) -> list[str]:
+    """Return the posix paths, relative to ``features_root``, of every Python module under it."""
+    return sorted(
+        _module_key(features_root, path) for path in features_root.rglob("*.py") if "__pycache__" not in path.parts
+    )

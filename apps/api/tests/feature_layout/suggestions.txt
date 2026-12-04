@@ -1,0 +1,8 @@
+suggestions/filters.py I1 F07
+suggestions/handlers.py I1 F07
+suggestions/query.py I1 F07
+suggestions/slugs.py I1 F07
+suggestions/submission.py I1 F07
+suggestions/submitter.py I1 F07
+suggestions/submitters.py I1 F07
+suggestions/transitions.py I1 F07
