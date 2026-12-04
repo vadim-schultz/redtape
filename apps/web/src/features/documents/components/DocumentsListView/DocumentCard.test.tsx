@@ -325,3 +325,32 @@ it("card · opening the translation does not navigate", async () => {
 
   expect(screen.queryByText("detail")).toBeNull();
 });
+
+it("DocumentCard · a chip links to its category and stays outside the overlay", async () => {
+  renderWithProviders(
+    <DocumentCard
+      document={{
+        ...baseDocument,
+        tags: [{ code: "moving-house", name: "Moving house", confidence: 0.9 }],
+      }}
+    />,
+  );
+
+  const chip = await screen.findByRole("link", { name: "Moving house" });
+  const overlay = screen.getByRole("link", { name: "Residency Registration" });
+
+  expect(chip).toHaveAttribute("href", "/documents?category=moving-house");
+  expect(chip.closest("a")).toBe(chip);
+  expect(overlay.contains(chip)).toBe(false);
+  expect(getComputedStyle(chip).position).toBe("relative");
+  expect(getComputedStyle(chip).zIndex).toBe("1");
+});
+
+it("DocumentCard · an untagged card without a translation has one link and no button", async () => {
+  renderWithProviders(<DocumentCard document={baseDocument} />);
+
+  await screen.findByRole("link");
+
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(screen.queryByRole("button")).toBeNull();
+});
