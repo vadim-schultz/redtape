@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Literal, get_args
 
 from app.features.discovery.budget_resources import BudgetResource
-from app.features.taxonomy.crosswalk import contract_vocabulary
+from app.features.taxonomy.domain.crosswalk import contract_vocabulary
 from app.main import create_app
 from app.models.discovery import (
     LEGACY_TASK_KINDS,

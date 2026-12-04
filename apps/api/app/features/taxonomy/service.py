@@ -6,7 +6,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from uuid import UUID
 
-from app.features.taxonomy.crosswalk import crosswalk_read
+from app.features.taxonomy.domain.crosswalk import crosswalk_read
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.i18n_resolution import pick_i18n
 from app.models.taxonomy import Category
