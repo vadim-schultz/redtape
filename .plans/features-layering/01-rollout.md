@@ -8,6 +8,7 @@ Run C0 and C1 first. Then run the feature chapters in dependency batches. Z1 and
 | --- | --- | --- | ---: | --- |
 | C0 | Preflight and baseline | none | 0 | none |
 | C1 | Layout guards and inventory | C0 | 1 | `apps/api/tests/` guard files, `apps/api/tests/feature_layout/`, `.plans/features-layering/inventory.md` |
+| C1b | Adapter and domain guard | C1 | 1 | `apps/api/tests/test_architecture.py` |
 | F01 | locales | C1 | 2 | 4 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | F02 | locations | C1 | 2 | 7 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | F03 | fair_selection and metrics | C1 | 2 | 10 paths, listed in the chapter frontmatter (generated from inventory.md) |
@@ -40,6 +41,7 @@ Expect little parallelism after batch 3. The chief records any reduction in the 
 ## Integration order
 
 1. C1 - Layout guards and inventory
+1b. C1b - Adapter and domain guard. Merges before F02, F04 and F14 integrate, because their adapter rules depend on it (I3).
 2. F01 - locales
 3. F02 - locations
 4. F03 - fair_selection and metrics

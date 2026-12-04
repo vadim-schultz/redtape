@@ -80,13 +80,30 @@ Open items from the C1 return:
 4. The editorial gate, `on-writing-well`, is not installed on this machine. The implementer applied the technical-writing checklist by hand. D16 expects the skill, so the field is a hand check.
 5. `tests/test_document_translation_api.py` imports `APP_ROOT` and `module_imports` from `test_architecture.py`. The import still works, and the file lies outside the touches list, so it was not changed.
 
+## Execution rules for F01 to R1
+
+Set by the chief of staff when the user asked for the work package to run to the end.
+
+- Full gate `./ci.sh` runs only under `flock /tmp/claude-1000/s/571466353899/scratchpad/ci-gate.lock`. `ci.sh` recreates `redtape_pytest` and `redtape_migrations` on the shared Postgres, so two gates at once corrupt each other.
+- Each parallel chapter runs its narrow pytest on its own database, `redtape_pytest_<id>`.
+- Harness preflight: the loop head `b9c3e89a` passed `./ci.sh`. The chapter branches start from `05832094`, which adds only `.plans/` commits. Each chapter records the preflight as inherited, so chapters do not run the 17-minute gate before Red. This departs from the agent's own preflight step, and the run accepts that cost.
+- Integration: when a chapter branch contains the current loop head, the merged tree equals the gated chapter tree. The chief then skips a second loop gate. When the loop has moved, the chief merges the loop into the chapter, re-gates the chapter under the lock, and merges. The loop gate runs only when the merged tree differs from the gated tree.
+- Batch 3 runs F04 then F05 (the batch 3 overlap check).
+
+## Rulings made during F01 to F03
+
+- F01 ruling (chief of staff). The chapter assumed locales had layout violations and allow-list entries. At the loop head it has neither. Its six modules sit at their target paths, `locations` and `locales` have empty allow-lists, and `test_no_unlisted_layout_violations[locales]` passes. Locales imports no other feature. Its importers already use the target paths. The chapter's goal holds at C1, so F01 is done with no code change. The red-commit rule has no failure to show, so it does not apply. The chapter branch `refactor/features-f01` has no commit and is not merged.
+- C1b gap (chief of staff). Invariant I3 says `test_architecture.py` was widened in C1 to cover `domain/` and `adapters/`. C1 did not do it, so `is_low_layer` misses both packages. F02 found this when it wrote its adapter negative test. C1b closes the gap as a small follow-up chapter. C1b must merge into the loop branch before F02, F04 and F14 integrate. Their adapter rules depend on it.
+- F02 is blocked on C1b. Its chapter branch `refactor/features-f02` holds one red commit, `6c887fb6`. It resumes after C1b merges.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
 | --- | --- | --- | --- |
 | C0 | done: baseline recorded, `./ci.sh` exit 0 after the public-index re-lock | see `git log refactor/features-layering` | none (local-first) |
 | C1 | done: merged into the loop branch, loop gate exit 0 | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
-| F01 | pending | none | none |
+| C1b | pending: adapter and domain guard, a gap in C1 (see the C1b ruling) | none | none (local-first) |
+| F01 | done as a no-op. Locales already has the target layout at the loop head. No chapter commit. See the F01 ruling. | none | none |
 | F02 | pending | none | none |
 | F03 | pending | none | none |
 | F04 | pending | none | none |
