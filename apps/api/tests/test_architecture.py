@@ -12,6 +12,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 from layout_ast import API_ROOT, APP_ROOT, module_imports, module_name_of
 
 # A-1 allow-list: (path relative to apps/api, fully-qualified import) pairs that
@@ -275,6 +277,20 @@ def test_plural_layer_packages_count_as_low_layer() -> None:
 def test_repositories_module_importing_litestar_is_flagged() -> None:
     """A module in a plural ``repositories/`` package that imports litestar is low-layer and flagged."""
     path = APP_ROOT / "features" / "candidates" / "repositories" / "_synthetic.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
+def test_domain_and_adapters_modules_count_as_low_layer() -> None:
+    """A module under a feature's ``domain/`` or ``adapters/`` package is a low layer (I3)."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "domain" / "cards.py") is True
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "adapters" / "openplz.py") is True
+
+
+@pytest.mark.parametrize("package", ["domain", "adapters"])
+def test_domain_or_adapters_module_importing_litestar_is_flagged(package: str) -> None:
+    """A module under a feature's ``domain/`` or ``adapters/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / package / "_synthetic.py"
     assert is_low_layer(path) is True
     assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
 
