@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from app.features.auth import dependencies as auth_dependencies
-from app.features.auth.jwt import JwtVerifier
+from app.features.auth.adapters.jwt import JwtVerifier
 
 
 def use_jwt_verifier(monkeypatch: pytest.MonkeyPatch, verifier: JwtVerifier) -> None:

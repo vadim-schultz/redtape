@@ -7,10 +7,11 @@ from collections.abc import Iterator
 import jwt
 import pytest
 from app.config import settings
+from app.features.auth.adapters.jwt import JwtVerifier
 from app.features.auth.dependencies import router_dependencies
-from app.features.auth.jwt import JwtClaims, JwtVerifier
+from app.features.auth.domain.claims import JwtClaims
 from app.features.auth.repository import UserRepository
-from app.features.auth.service import UserService
+from app.features.auth.services.users import UserService
 from app.models import AppUser
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa

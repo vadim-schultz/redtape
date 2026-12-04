@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from unittest.mock import patch
 
-import app.features.auth.guard_session as guard_session_module
+import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
 from app.features.discovery.catalogue_upsert import CatalogueUpsertService

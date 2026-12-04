@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import functools
 import logging
-import uuid
 
 from litestar import Request
 from litestar.connection import ASGIConnection
@@ -13,10 +12,13 @@ from litestar.exceptions import ClientException, NotAuthorizedException
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.auth.jwt import AuthError, JwtVerifier, jwks_key_resolver
-from app.features.auth.principal import MachinePrincipal, Principal, UserPrincipal
+from app.features.auth.adapters.jwt import JwtVerifier, jwks_key_resolver
+from app.features.auth.domain.claims import AuthError, JwtClaims
+from app.features.auth.domain.principal import MachinePrincipal, Principal, UserPrincipal
 from app.features.auth.repository import ApiKeyRepository, UserRepository
-from app.features.auth.service import ApiKeyError, ApiKeyService, UserService
+from app.features.auth.services.api_keys import ApiKeyError, ApiKeyService
+from app.features.auth.services.principal import bearer_token, resolve_machine_principal, resolve_user
+from app.features.auth.services.users import UserService
 from app.models import AppUser
 
 logger = logging.getLogger(__name__)
@@ -57,24 +59,11 @@ def provide_jwt_verifier() -> JwtVerifier:
     return default_jwt_verifier()
 
 
-def _bearer_token(connection: ASGIConnection) -> str:
-    header = connection.headers.get("Authorization")
-    if header is None:
-        raise AuthError("missing")
-    scheme, _, token = header.partition(" ")
-    if scheme != "Bearer" or not token or " " in token:
-        raise AuthError("malformed")
-    return token
-
-
-_RESOLVED_USER_ID = "auth_user_id"
-_RESOLVED_API_KEY_ID = "auth_api_key_id"
-
-
-def _recall(connection: ASGIConnection, key: str) -> uuid.UUID | None:
-    """Return the identity a guard already resolved on this request, as a plain id."""
-    value = connection.state.get(key)
-    return value if isinstance(value, uuid.UUID) else None
+def _verified_claims(connection: ASGIConnection, jwt_verifier: JwtVerifier) -> JwtClaims:
+    """Verify the bearer token of a connection; every token is refused while auth is disabled."""
+    if not settings.auth_enabled:
+        raise AuthError("auth_disabled")
+    return jwt_verifier.verify(bearer_token(connection.headers))
 
 
 def user_from_connection(connection: ASGIConnection, jwt_verifier: JwtVerifier, user_service: UserService) -> AppUser:
@@ -83,19 +72,11 @@ def user_from_connection(connection: ASGIConnection, jwt_verifier: JwtVerifier, 
     The first call on a request verifies the token and records the user id on the request; later calls on the
     same request load that row by primary key instead of verifying the token again.
     """
-    recalled = _recall(connection, _RESOLVED_USER_ID)
-    if recalled is not None and (user := user_service.get(recalled)) is not None:
-        return user
     try:
-        if not settings.auth_enabled:
-            raise AuthError("auth_disabled")
-        claims = jwt_verifier.verify(_bearer_token(connection))
+        return resolve_user(connection.state, lambda: _verified_claims(connection, jwt_verifier), user_service)
     except AuthError as exc:
         logger.info("current_user rejected: %s", exc.reason)
         raise NotAuthorizedException("Not authenticated") from exc
-    user = user_service.resolve(claims)
-    connection.state[_RESOLVED_USER_ID] = user.id
-    return user
 
 
 def provide_current_user(request: Request, jwt_verifier: JwtVerifier, user_service: UserService) -> AppUser:
@@ -103,28 +84,16 @@ def provide_current_user(request: Request, jwt_verifier: JwtVerifier, user_servi
     return user_from_connection(request, jwt_verifier, user_service)
 
 
-def _api_key_value(connection: ASGIConnection) -> str:
-    header = connection.headers.get("X-API-Key")
-    if header is None:
-        raise AuthError("missing")
-    return header
-
-
 def machine_principal_from_connection(connection: ASGIConnection, api_key_service: ApiKeyService) -> MachinePrincipal:
     """Resolve the machine principal for a connection; shared by the dependency and by guards.
 
     Verifies the key once per request, then reuses the recorded key id like `user_from_connection` does.
     """
-    recalled = _recall(connection, _RESOLVED_API_KEY_ID)
-    if recalled is not None and (record := api_key_service.get(recalled)) is not None:
-        return MachinePrincipal(api_key=record)
     try:
-        record = api_key_service.verify(_api_key_value(connection))
+        return resolve_machine_principal(connection.state, connection.headers, api_key_service)
     except (AuthError, ApiKeyError) as exc:
         logger.info("machine principal rejected: %s", exc)
         raise NotAuthorizedException("Not authenticated") from exc
-    connection.state[_RESOLVED_API_KEY_ID] = record.id
-    return MachinePrincipal(api_key=record)
 
 
 def provide_machine_principal(request: Request, api_key_service: ApiKeyService) -> MachinePrincipal:

@@ -7,8 +7,8 @@ from litestar.exceptions import NotAuthorizedException, PermissionDeniedExceptio
 from litestar.handlers.base import BaseRouteHandler
 
 from app.config import settings
-from app.features.auth.guard_session import read_guard_user
-from app.features.auth.guards import require_machine
+from app.features.auth.controllers.guard_session import read_guard_user
+from app.features.auth.controllers.guards import require_machine
 
 
 def require_discovery_enabled(_: ASGIConnection, __: BaseRouteHandler) -> None:

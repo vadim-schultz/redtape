@@ -8,7 +8,7 @@ from typing import Annotated
 from litestar import Request
 from litestar.params import Dependency, Parameter
 
-from app.features.auth.principal import Principal
+from app.features.auth.domain.principal import Principal
 from app.features.suggestions.submitter import submitter_display_name, submitter_for
 from app.features.suggestions.submitters import Submitter
 
