@@ -96,6 +96,14 @@ Set by the chief of staff when the user asked for the work package to run to the
 - C1b gap (chief of staff). Invariant I3 says `test_architecture.py` was widened in C1 to cover `domain/` and `adapters/`. C1 did not do it, so `is_low_layer` misses both packages. F02 found this when it wrote its adapter negative test. C1b closes the gap as a small follow-up chapter. C1b must merge into the loop branch before F02, F04 and F14 integrate. Their adapter rules depend on it.
 - F02 is blocked on C1b. Its chapter branch `refactor/features-f02` holds one red commit, `6c887fb6`. It resumes after C1b merges.
 
+## Inventory sync rule (added at F03)
+
+The guard `test_inventory_lists_every_feature_module` compares the Module column of `inventory.md` with the files on disk. The first chapter that moves a module breaks it, because the Module column still holds the legacy path. The rule is:
+
+- Chapter implementers do not edit `.plans/`. The chief syncs the Modules table on each chapter branch, as a plan-only commit, before the chapter's full gate runs.
+- The sync script is `/tmp/claude-1000/s/571466353899/scratchpad/sync_inventory.py`. It takes the chapter's mapping from each legacy path to its new paths. Moved rows take the first new path as Module, and list every new path as Target. Each further new path gets a row owned by the chapter. Unmoved rows stay byte-identical. Non-row lines stay where they are.
+- After the sync, the Modules table again matches the disk, and the Target column keeps the planned final paths.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
