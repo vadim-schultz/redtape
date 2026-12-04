@@ -194,22 +194,47 @@ def _root_file_allowed(name: str) -> bool:
     return name in ROOT_FILES or name in LAYER_FILES
 
 
+def _duplicate_layer_violation(entry: Path, key: str, claimed: set[str]) -> list[LayoutViolation]:
+    """Flag the second unit that stands for one layer name at the same root (I1)."""
+    layer = layer_of_name(entry.name)
+    if layer is None or layer == "router":
+        return []
+    if layer in claimed:
+        return [LayoutViolation(key, "I1")]
+    claimed.add(layer)
+    return []
+
+
+def _entry_violations(entry: Path, features_root: Path, claimed: set[str]) -> list[LayoutViolation]:
+    """Return the I1 violations of one entry at a root: a stray module, or a second unit for one layer."""
+    if entry.name == "__pycache__":
+        return []
+    if entry.is_dir() and entry.name not in LAYER_PACKAGES:
+        return _root_violations(entry, features_root)
+    key = _module_key(features_root, entry)
+    if entry.is_file() and entry.suffix == ".py" and not _root_file_allowed(entry.name):
+        return [LayoutViolation(key, "I1")]
+    return _duplicate_layer_violation(entry, key, claimed)
+
+
 def _root_violations(folder: Path, features_root: Path) -> list[LayoutViolation]:
     """Flag each module at a feature or sub-domain root that I1 does not allow, recursing into sub-domains."""
-    violations: list[LayoutViolation] = []
     claimed: set[str] = set()
+    violations: list[LayoutViolation] = []
     for entry in sorted(folder.iterdir()):
-        if entry.name == "__pycache__":
-            continue
-        if entry.is_dir() and entry.name not in LAYER_PACKAGES:
-            violations.extend(_root_violations(entry, features_root))
-        elif entry.is_file() and entry.suffix == ".py" and not _root_file_allowed(entry.name):
-            violations.append(LayoutViolation(_module_key(features_root, entry), "I1"))
-        elif (layer := layer_of_name(entry.name)) is not None and layer != "router":
-            if layer in claimed:
-                violations.append(LayoutViolation(_module_key(features_root, entry), "I1"))
-            claimed.add(layer)
+        violations.extend(_entry_violations(entry, features_root, claimed))
     return violations
+
+
+def _target_layers(features_root: Path, path: Path, index: dict[str, Path]) -> set[str]:
+    """Return the layers of the feature modules that ``path`` imports, resolved through ``index``."""
+    layers: set[str] = set()
+    for dotted in _imports_of(features_root, path):
+        target = _resolve(dotted, index)
+        layer = closest_layer(_feature_parts(features_root, target)) if target is not None else None
+        if layer is not None:
+            layers.add(layer)
+    return layers
 
 
 def _direction_violations(features_root: Path, feature_dir: Path, index: dict[str, Path]) -> list[LayoutViolation]:
@@ -219,15 +244,7 @@ def _direction_violations(features_root: Path, feature_dir: Path, index: dict[st
         if "__pycache__" in path.parts:
             continue
         rule = _DIRECTION_RULES.get(closest_layer(_feature_parts(features_root, path)) or "")
-        if rule is None:
-            continue
-        target_layers = {
-            layer
-            for dotted in _imports_of(features_root, path)
-            if (target := _resolve(dotted, index)) is not None
-            and (layer := closest_layer(_feature_parts(features_root, target))) is not None
-        }
-        if rule(target_layers):
+        if rule is not None and rule(_target_layers(features_root, path, index)):
             violations.append(LayoutViolation(_module_key(features_root, path), "I2"))
     return violations
 
