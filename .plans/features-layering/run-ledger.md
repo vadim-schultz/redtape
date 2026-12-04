@@ -113,7 +113,7 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 | C1b | done: `domain/` and `adapters/` count as low layers. Merged at `feadf7ed`. Chapter gate `./ci.sh` exit 0 at `0c0307c9`. | `0c0307c9` (chapter head), merged at `feadf7ed` | none (local-first) |
 | F01 | done as a no-op. Locales already has the target layout at the loop head. No chapter commit. See the F01 ruling. | none | none |
 | F02 | pending | none | none |
-| F03 | pending | none | none |
+| F03 | done: merged at `b5587ef1`. Chapter gate exit 0 at `447f74b9` after the inventory sync. | `447f74b9` (chapter), merged at `b5587ef1` | none (local-first) |
 | F04 | pending | none | none |
 | F05 | pending | none | none |
 | F06 | pending | none | none |
