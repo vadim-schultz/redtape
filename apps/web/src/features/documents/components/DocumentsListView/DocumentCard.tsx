@@ -1,5 +1,4 @@
-import { Card, Flex, Link } from "@chakra-ui/react";
-import { Link as RouterLink } from "react-router-dom";
+import { Card, Flex } from "@chakra-ui/react";
 
 import AppCard from "../../../../components/data-display/AppCard";
 import { TranslationPopover } from "../../../../components/data-display/TranslationPopover";
@@ -14,17 +13,14 @@ export interface DocumentCardProps {
 /** One listed document: title, description, tags and score rings, linking to its item page. */
 export default function DocumentCard({ document }: DocumentCardProps) {
   return (
-    <AppCard>
+    <AppCard
+      to={`/candidates/${document.id}`}
+      state={{ fromList: true }}
+      label={document.title}
+    >
       <Flex align="flex-start" gap={3} wrap="wrap">
         <Card.Title textStyle="subsectionHeader" flex="1 1 12rem">
-          <Link asChild>
-            <RouterLink
-              to={`/candidates/${document.id}`}
-              state={{ fromList: true }}
-            >
-              {document.title}
-            </RouterLink>
-          </Link>
+          {document.title}
         </Card.Title>
         <TranslationPopover
           candidateId={document.id}
