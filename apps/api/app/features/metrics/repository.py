@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
@@ -18,18 +19,18 @@ from app.models.discovery.discovery_task import DiscoveryTask
 from app.models.discovery.enums import DiscoveryTaskStatus
 from app.models.search import WorkTaskStatus
 
+_PHASE_SETTERS: dict[str, Callable[[str, int, int], None]] = {
+    "pending": set_pending_by_phase,
+    "claimed": set_claimed_by_phase,
+    "completed": set_completed_by_phase,
+}
+
 
 def update_all_metrics(session: Session) -> None:
     """Refresh all queue metrics from current database state."""
     for pipeline in PIPELINE_TASKS:
-        counts = _task_counts_by_status_and_phase(session, pipeline)
-        for (status, phase), count in counts.items():
-            if status == "pending":
-                set_pending_by_phase(pipeline, phase, count)
-            elif status == "claimed":
-                set_claimed_by_phase(pipeline, phase, count)
-            elif status == "completed":
-                set_completed_by_phase(pipeline, phase, count)
+        task_model, _ = PIPELINE_TASKS[pipeline]
+        _publish_counts(pipeline, _query_task_counts(session, task_model))
 
 
 def update_coverage_metrics(session: Session) -> None:
@@ -38,10 +39,12 @@ def update_coverage_metrics(session: Session) -> None:
         set_coverage_pct(pipeline, _calculate_coverage_pct(session, pipeline))
 
 
-def _task_counts_by_status_and_phase(session: Session, pipeline: str) -> dict[tuple[str, int], int]:
-    """Query task counts grouped by status and phase for a given pipeline."""
-    task_model, _ = PIPELINE_TASKS[pipeline]
-    return _query_task_counts(session, task_model)
+def _publish_counts(pipeline: str, counts: dict[tuple[str, int], int]) -> None:
+    """Set the gauge of each (status, phase) count that has one; other statuses are skipped."""
+    for (status, phase), count in counts.items():
+        setter = _PHASE_SETTERS.get(status)
+        if setter is not None:
+            setter(pipeline, phase, count)
 
 
 def _query_task_counts(session: Session, task_model: TaskModel) -> dict[tuple[str, int], int]:
