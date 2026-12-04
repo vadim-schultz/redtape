@@ -7,8 +7,8 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.features.fair_selection.pipelines import PIPELINE_TASKS, TaskModel
-from app.features.metrics.fair_selection_metrics import (
+from app.features.fair_selection.domain.pipelines import PIPELINE_TASKS, TaskModel
+from app.features.metrics.adapters.fair_selection_metrics import (
     set_claimed_by_phase,
     set_completed_by_phase,
     set_coverage_pct,

@@ -6,32 +6,18 @@ actual completed tasks in the database.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.features.fair_selection.pipelines import PIPELINE_TASKS
+from app.features.fair_selection.domain.audit_report import AuditReport
+from app.features.fair_selection.domain.pipelines import PIPELINE_TASKS
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import WorkTaskStatus
 
 if TYPE_CHECKING:
     pass
-
-
-@dataclass
-class AuditReport:
-    """Report from fair selection state audit run.
-
-    Tracks entities checked, drift detected, and corrections applied.
-    """
-
-    pipeline: str
-    entities_checked: int = 0
-    drift_detected: int = 0
-    corrected: int = 0
-    errors: list[str] = field(default_factory=list)
 
 
 def _compute_expected_state(pipeline: str, entity_id: str, session: Session) -> tuple[int, int]:

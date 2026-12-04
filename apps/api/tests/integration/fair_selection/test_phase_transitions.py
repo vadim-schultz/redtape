@@ -6,7 +6,7 @@ and doesn't trigger prematurely while a document is still uncovered.
 
 from __future__ import annotations
 
-from app.features.fair_selection.state_machine import (
+from app.features.fair_selection.repositories.fair_selection_state import (
     check_phase_one_complete,
     transition_phase,
 )
