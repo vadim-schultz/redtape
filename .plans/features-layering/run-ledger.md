@@ -109,6 +109,12 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 - Omitted module in the inventory negative test (chief of staff). `test_inventory_rejects_unmapped_module` hard-coded `auth/guards.py`, and F04 moves that file. The loop now omits `auth/repository.py` instead. That module keeps its path in the target layout. The change is a single test line in `apps/api/tests/test_feature_layout.py`. It was committed on the loop, outside any chapter's touches list.
 - Feature services package gap (chief of staff). `is_low_layer` covers the top-level `services` package and files named `service.py` or `*_service.py`. It does not cover a plural `services/` package inside a feature, which F04 creates. C1c closes that gap, as C1b did for domain and adapters. C1c must merge before F04 integrates.
 
+## F05 ruling (chief of staff)
+
+The chapter assumed events had layout violations. At the loop head its four modules sit at their target paths, its allow-list is empty, the guards pass, and it has no cross-feature import. The chapter's goal holds, so F05 is done with no code change and no chapter commit. The red-first rule has no failure to show.
+
+Open item, outside the layout scope: `EventLogService.record` takes five arguments besides `self`. `code-structure.md` sets three as the limit, and a parameter object would change six importers. It is not part of F05's move, so it stays open for you to decide.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
@@ -121,7 +127,7 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 | F02 | done: merged at `16bcf414`. Locked full gate exit 0 at the chapter head `8aaae0fd`, after the inventory sync and the loop merge. | `8aaae0fd` (chapter), merged at `16bcf414` | none (local-first) |
 | F03 | done: merged at `b5587ef1`. Chapter gate exit 0 at `447f74b9` after the inventory sync. | `447f74b9` (chapter), merged at `b5587ef1` | none (local-first) |
 | F04 | done: merged at `7be367b4`. Locked full gate exit 0 at the merged chapter head `263d50dd`, after the inventory sync and the C1c merge. | `263d50dd` (chapter), merged at `7be367b4` | none (local-first) |
-| F05 | pending | none | none |
+| F05 | done as a no-op. Events already has the target layout at the loop head, and its allow-list is empty. No chapter commit. See the F05 ruling. | none | none |
 | F06 | pending | none | none |
 | F07 | pending | none | none |
 | F08 | pending | none | none |
