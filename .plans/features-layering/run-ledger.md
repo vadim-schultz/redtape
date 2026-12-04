@@ -52,17 +52,18 @@ Commands, run from `apps/api` with `PYTHONPATH=.`:
 - Side effect: the `npm install` in `ci.sh` removed 42 `libc` lines from `apps/web/package-lock.json`. Reverted with `git checkout`. The change was not committed.
 - The lock files are unchanged. `ci.sh` drops and recreates `redtape_migrations` and `redtape_pytest` on every run.
 
-Decision needed before C0 can pass. Choose one:
+Decision (user): use the public index. The plan assumed a corporate index that this machine cannot reach. This is an error in the plan.
 
-1. Re-lock `apps/discovery-ingest/uv.lock` to the public index. CLAUDE.md rule 4 requires the user's request for this.
-2. Make `pypi.packages.rsint.net` reachable from this machine, then re-run `./ci.sh`.
-3. Change the discovery-ingest step in `ci.sh` to run its tools from `.venv` instead of `uv run`. This edits the gate itself.
+- Re-locked `apps/discovery-ingest/uv.lock` with `UV_DEFAULT_INDEX=https://pypi.org/simple uv lock`. This is the fallback that CLAUDE.md rule 4 requires the user to request.
+- Checked against the old lock: package names, versions and all 517 artifact hashes are identical. Only the source URLs changed, from `pypi.packages.rsint.net` to `pypi.org` and `files.pythonhosted.org`.
+- `apps/api/uv.lock` already pointed at the public index before this change, so both API locks now point at public registries.
+- Re-run of `./ci.sh` with the new lock: exit 0. Pytest 2290 passed, 29 skipped, 2 xfailed (2321, equal to the baseline). Web test files 176 passed, tests 1041 passed. Actions scripts 60 passed. Discovery-ingest pytest 2740 passed. The web `package-lock.json` was not changed by this run.
 
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
 | --- | --- | --- | --- |
-| C0 | blocked: `./ci.sh` exit 2 at discovery-ingest `uv run` (see Local gate result) | none | none (local-first) |
+| C0 | done: baseline recorded, `./ci.sh` exit 0 after the public-index re-lock | see `git log refactor/features-layering` | none (local-first) |
 | C1 | pending | none | none (local-first) |
 | F01 | pending | none | none |
 | F02 | pending | none | none |
