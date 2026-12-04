@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import pytest
 import scripts.set_user_role as set_user_role_script
 from app.features.auth.repository import UserRepository
-from app.features.auth.service import UnknownRoleError, UnknownUserError, UserService
+from app.features.auth.services.users import UnknownRoleError, UnknownUserError, UserService
 from app.models import AppUser
 from app.models.user import UserRole
 from scripts.set_user_role import main

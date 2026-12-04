@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.auth.principal import Principal, UserPrincipal
+from app.features.auth.domain.principal import Principal, UserPrincipal
 from app.features.suggestions.submitters import CrawlerSubmitter, HumanSubmitter, Submitter
 
 

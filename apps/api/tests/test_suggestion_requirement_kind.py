@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import jwt
 import pytest
 from app.config import settings
-from app.features.auth.jwt import JwtVerifier
+from app.features.auth.adapters.jwt import JwtVerifier
 from app.features.suggestions.handlers import KIND_HANDLERS
 from app.main import create_app
 from app.models.document import Document, DocumentRequirement

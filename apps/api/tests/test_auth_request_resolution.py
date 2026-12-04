@@ -10,12 +10,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-import app.features.auth.guard_session as guard_session_module
+import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
-from app.features.auth.jwt import JwtVerifier
+from app.features.auth.adapters.jwt import JwtVerifier
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyService
+from app.features.auth.services.api_keys import ApiKeyService
 from app.main import create_app
 from litestar import Litestar
 from litestar.testing import TestClient

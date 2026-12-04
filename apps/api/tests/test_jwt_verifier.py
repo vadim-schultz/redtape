@@ -8,7 +8,8 @@ import time
 
 import jwt
 import pytest
-from app.features.auth.jwt import AuthError, JwtClaims, JwtVerifier, jwks_key_resolver
+from app.features.auth.adapters.jwt import JwtVerifier, jwks_key_resolver
+from app.features.auth.domain.claims import AuthError, JwtClaims
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 

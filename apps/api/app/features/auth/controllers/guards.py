@@ -7,7 +7,7 @@ from litestar.exceptions import PermissionDeniedException
 from litestar.handlers.base import BaseRouteHandler
 from litestar.types import Guard
 
-from app.features.auth.guard_session import read_guard_user, verify_guard_machine
+from app.features.auth.controllers.guard_session import read_guard_user, verify_guard_machine
 from app.models.user import ROLE_RANK, UserRole
 
 

@@ -8,12 +8,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-import app.features.auth.guard_session as guard_session_module
+import app.features.auth.controllers.guard_session as guard_session_module
 import app.features.discovery.fanout as fanout_module
 import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyService
+from app.features.auth.services.api_keys import ApiKeyService
 from app.features.discovery.fanout import apply_fanout_for_service, fanout_specs_for_service
 from app.features.discovery.repository import DiscoveryRepository
 from app.features.discovery.steckbrief_key import steckbrief_key

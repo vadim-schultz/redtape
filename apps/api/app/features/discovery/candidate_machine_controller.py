@@ -8,7 +8,7 @@ from litestar import Controller, get, post
 from litestar.di import Provide
 from litestar.status_codes import HTTP_200_OK
 
-from app.features.auth.principal import MachinePrincipal
+from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.candidate_admin_service import CandidateAdminService
 from app.features.discovery.candidate_emit import DiscoveryCandidateEmitService
 from app.features.discovery.candidate_list_query import provide_machine_candidate_query

@@ -16,15 +16,15 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | --- | --- | --- | --- | --- | --- |
 | `__init__.py` | init | `__init__.py` | F14 | 1 | no |
 | `auth/__init__.py` | init | `auth/__init__.py` | F04 | 1 | no |
-| `auth/controller.py` | controller | `auth/controllers/auth.py` | F04 | 20 | no |
-| `auth/dependencies.py` | dependencies | `auth/dependencies.py`, `auth/services/principal.py` | F04 | 164 | yes |
-| `auth/guard_session.py` | controller | `auth/controllers/guard_session.py` | F04 | 43 | no |
-| `auth/guards.py` | controller | `auth/controllers/guards.py` | F04 | 33 | no |
-| `auth/jwt.py` | adapter | `auth/domain/claims.py`, `auth/adapters/jwt.py` | F04 | 119 | yes |
-| `auth/principal.py` | domain | `auth/domain/principal.py` | F04 | 45 | no |
+| `auth/controllers/auth.py` | controller | `auth/controllers/auth.py` | F04 | 20 | no |
+| `auth/dependencies.py` | dependencies | `auth/dependencies.py`, `auth/services/principal.py` | F04 | 137 | yes |
+| `auth/controllers/guard_session.py` | controller | `auth/controllers/guard_session.py` | F04 | 47 | no |
+| `auth/controllers/guards.py` | controller | `auth/controllers/guards.py` | F04 | 33 | no |
+| `auth/domain/claims.py` | domain | `auth/domain/claims.py`, `auth/adapters/jwt.py` | F04 | 62 | no |
+| `auth/domain/principal.py` | domain | `auth/domain/principal.py` | F04 | 45 | no |
 | `auth/repository.py` | repository | `auth/repository.py` | F04 | 73 | no |
 | `auth/router.py` | router | `auth/router.py` | F04 | 15 | no |
-| `auth/service.py` | service | `auth/services/users.py`, `auth/services/api_keys.py` | F04 | 119 | yes |
+| `auth/services/users.py` | service | `auth/services/users.py`, `auth/services/api_keys.py` | F04 | 59 | no |
 | `candidates/__init__.py` | init | `candidates/__init__.py` | F08 | 1 | no |
 | `candidates/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 68 | no |
 | `candidates/controller.py` | controller | `candidates/controller.py` | F08 | 125 | yes |
@@ -311,6 +311,13 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `locations/adapters/openplz/rate_limit.py` | adapter | `locations/adapters/openplz/rate_limit.py` | F02 | 24 | no |
 | `locations/adapters/openplz/errors.py` | adapter | `locations/adapters/openplz/errors.py` | F02 | 25 | no |
 | `locations/adapters/__init__.py` | init | `locations/adapters/__init__.py` | F02 | 1 | no |
+| `auth/services/principal.py` | service | `auth/services/principal.py` | F04 | 65 | no |
+| `auth/adapters/jwt.py` | adapter | `auth/adapters/jwt.py` | F04 | 64 | no |
+| `auth/services/api_keys.py` | service | `auth/services/api_keys.py` | F04 | 67 | no |
+| `auth/adapters/__init__.py` | init | `auth/adapters/__init__.py` | F04 | 1 | no |
+| `auth/controllers/__init__.py` | init | `auth/controllers/__init__.py` | F04 | 1 | no |
+| `auth/domain/__init__.py` | init | `auth/domain/__init__.py` | F04 | 1 | no |
+| `auth/services/__init__.py` | init | `auth/services/__init__.py` | F04 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 

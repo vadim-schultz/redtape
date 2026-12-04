@@ -11,7 +11,7 @@ import sys
 
 from app.db import SessionLocal
 from app.features.auth.repository import UserRepository
-from app.features.auth.service import UnknownRoleError, UnknownUserError, UserService
+from app.features.auth.services.users import UnknownRoleError, UnknownUserError, UserService
 from app.models import AppUser
 
 

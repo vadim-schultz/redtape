@@ -9,7 +9,7 @@ from litestar import Controller, Response, get, post
 from litestar.params import Parameter
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
-from app.features.auth.principal import MachinePrincipal
+from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.db_headroom import DB_WRITE_GUARDS
 from app.features.discovery.emit import DiscoveryEmitService
 from app.features.discovery.guards import require_discovery_machine

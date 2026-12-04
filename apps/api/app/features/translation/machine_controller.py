@@ -5,7 +5,7 @@ from __future__ import annotations
 from litestar import Controller, get, post
 from litestar.status_codes import HTTP_200_OK
 
-from app.features.auth.principal import MachinePrincipal
+from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.db_headroom import DB_WRITE_GUARDS
 from app.features.discovery.guards import require_discovery_machine
 from app.features.translation.lanes import claim_scope
