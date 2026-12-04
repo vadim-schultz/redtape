@@ -1,2 +1,0 @@
-locations/openplz/client.py I1 F02
-locations/openplz/models.py I1 F02
