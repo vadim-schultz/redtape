@@ -9,6 +9,8 @@ export interface AppCardProps {
   to?: string;
   /** Router state handed to the destination, so it can tell where the visitor came from. */
   state?: unknown;
+  /** Accessible name of the overlay link. Stub for the red step; no behavior yet. */
+  label?: string;
   children: ReactNode;
 }
 
