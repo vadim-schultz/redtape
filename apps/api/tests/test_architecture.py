@@ -59,16 +59,19 @@ def _is_service_module(parts: tuple[str, ...]) -> bool:
     return stem == "service" or stem.endswith("_service")
 
 
-def _is_domain_or_adapter_module(parts: tuple[str, ...]) -> bool:
-    """True when a module sits in a ``domain`` or ``adapters`` package inside a feature (I3)."""
-    return parts[0] == "features" and bool({"domain", "adapters"} & set(parts[2:-1]))
+_FEATURE_LAYER_PACKAGES: frozenset[str] = frozenset({"domain", "adapters", "services"})
+
+
+def _is_feature_layer_module(parts: tuple[str, ...]) -> bool:
+    """True when a module sits in a ``domain``, ``adapters`` or ``services`` package inside a feature (I3, I4)."""
+    return parts[0] == "features" and bool(_FEATURE_LAYER_PACKAGES & set(parts[2:-1]))
 
 
 _LOW_LAYER_RULES: tuple[Callable[[tuple[str, ...]], bool], ...] = (
     _is_low_layer_package,
     _is_repository_module,
     _is_service_module,
-    _is_domain_or_adapter_module,
+    _is_feature_layer_module,
 )
 
 
@@ -306,6 +309,18 @@ def test_domain_and_adapters_modules_count_as_low_layer() -> None:
 def test_domain_or_adapters_module_importing_litestar_is_flagged(package: str) -> None:
     """A module under a feature's ``domain/`` or ``adapters/`` package that imports litestar is low-layer and flagged."""
     path = APP_ROOT / "features" / "candidates" / package / "_synthetic.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
+def test_feature_services_package_counts_as_low_layer() -> None:
+    """A module under a feature's ``services/`` package is a low layer, as ``service.py`` is (I3, I4)."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "services" / "cards.py") is True
+
+
+def test_feature_services_module_importing_litestar_is_flagged() -> None:
+    """A module under a feature's ``services/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / "services" / "_synthetic.py"
     assert is_low_layer(path) is True
     assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
 
