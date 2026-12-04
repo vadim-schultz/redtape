@@ -5,10 +5,10 @@ from __future__ import annotations
 from litestar.di import Provide
 from sqlalchemy.orm import Session
 
-from app.features.documents.promotion import DocumentPromotion
-from app.features.documents.query import provide_document_list_query
+from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.service import DocumentService
+from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.promotion import DocumentPromotion
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
 

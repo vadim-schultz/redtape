@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.documents.promotion import PromotionPort
+from app.features.documents.services.promotion import PromotionPort
 from app.features.events.service import EventLogService
 from app.features.suggestions.handlers import HandlerDeps, build_dispatch
 from app.features.suggestions.repository import SuggestionRepository

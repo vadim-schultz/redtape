@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.documents.document_read import DocumentReadMapper
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.document_read import DocumentReadMapper
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.document.read import (
     DocumentDetail,
