@@ -1,9 +1,8 @@
-import { Card, Flex } from "@chakra-ui/react";
+import { Card } from "@chakra-ui/react";
 
 import AppCard from "../../../../components/data-display/AppCard";
-import { TranslationPopover } from "../../../../components/data-display/TranslationPopover";
 import type { DocumentSummary } from "../../types";
-import CardScores from "./CardScores";
+import DocumentCardHeader from "./DocumentCardHeader";
 import DocumentTagBadges from "./DocumentTagBadges";
 
 export interface DocumentCardProps {
@@ -18,20 +17,7 @@ export default function DocumentCard({ document }: DocumentCardProps) {
       state={{ fromList: true }}
       label={document.title}
     >
-      <Flex align="flex-start" gap={3} wrap="wrap">
-        <Card.Title textStyle="subsectionHeader" flex="1 1 12rem">
-          {document.title}
-        </Card.Title>
-        <TranslationPopover
-          candidateId={document.id}
-          summary={document.translation}
-          label={document.title}
-        />
-        <CardScores
-          confidence={document.confidence}
-          similarity={document.similarity}
-        />
-      </Flex>
+      <DocumentCardHeader document={document} />
       {document.description ? (
         <Card.Description mt={1}>{document.description}</Card.Description>
       ) : null}
