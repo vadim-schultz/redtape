@@ -30,6 +30,26 @@ ModelT = TypeVar("ModelT", bound=BaseModel)
 _QueryParams = Mapping[str, str | int]
 
 
+_PAGE_ITEM_KEYS = ("items", "data")
+
+
+def _items_under_keys(payload: dict[str, JsonValue], *, endpoint: str, page: int) -> list[JsonValue]:
+    """Return the first list held under a known page key, or raise when no key holds one."""
+    for key in _PAGE_ITEM_KEYS:
+        items = payload.get(key)
+        if isinstance(items, list):
+            return items
+    raise OpenPLZPayloadError(endpoint, page, f"unexpected paged payload shape: keys={list(payload.keys())}")
+
+
+def _read_error_body(error: urllib.error.HTTPError) -> str:
+    """Return the decoded body of a failed response, or the error text when the body cannot be read."""
+    try:
+        return error.read().decode("utf-8")
+    except Exception:
+        return str(error)
+
+
 class OpenPLZClient:
     """Minimal OpenPLZ client for import jobs.
 
@@ -107,13 +127,7 @@ class OpenPLZClient:
         if isinstance(payload, list):
             return payload
         if isinstance(payload, dict):
-            items = payload.get("items")
-            if isinstance(items, list):
-                return items
-            data = payload.get("data")
-            if isinstance(data, list):
-                return data
-            raise OpenPLZPayloadError(endpoint, page, f"unexpected paged payload shape: keys={list(payload.keys())}")
+            return _items_under_keys(payload, endpoint=endpoint, page=page)
         raise OpenPLZPayloadError(endpoint, page, f"unexpected paged payload type: {type(payload).__name__}")
 
     def _validate_items(self, items: list[JsonValue], model: type[ModelT], *, endpoint: str, page: int) -> list[ModelT]:
@@ -145,15 +159,9 @@ class OpenPLZClient:
         try:
             with urllib.request.urlopen(req, timeout=self._timeout_s) as resp:
                 status: int = resp.status
-                body_bytes: bytes = resp.read()
-                body_text: str = body_bytes.decode("utf-8")
-                if status < 200 or status >= 300:
-                    raise OpenPLZHTTPError(status, body_text, url)
-                return body_text
+                body_text: str = resp.read().decode("utf-8")
         except urllib.error.HTTPError as e:
-            body_text = ""
-            try:
-                body_text = e.read().decode("utf-8")
-            except Exception:
-                body_text = str(e)
-            raise OpenPLZHTTPError(e.code or 0, body_text, url) from e
+            raise OpenPLZHTTPError(e.code or 0, _read_error_body(e), url) from e
+        if status < 200 or status >= 300:
+            raise OpenPLZHTTPError(status, body_text, url)
+        return body_text
