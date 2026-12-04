@@ -120,7 +120,7 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 | F01 | done as a no-op. Locales already has the target layout at the loop head. No chapter commit. See the F01 ruling. | none | none |
 | F02 | done: merged at `16bcf414`. Locked full gate exit 0 at the chapter head `8aaae0fd`, after the inventory sync and the loop merge. | `8aaae0fd` (chapter), merged at `16bcf414` | none (local-first) |
 | F03 | done: merged at `b5587ef1`. Chapter gate exit 0 at `447f74b9` after the inventory sync. | `447f74b9` (chapter), merged at `b5587ef1` | none (local-first) |
-| F04 | pending | none | none |
+| F04 | done: merged at `7be367b4`. Locked full gate exit 0 at the merged chapter head `263d50dd`, after the inventory sync and the C1c merge. | `263d50dd` (chapter), merged at `7be367b4` | none (local-first) |
 | F05 | pending | none | none |
 | F06 | pending | none | none |
 | F07 | pending | none | none |
