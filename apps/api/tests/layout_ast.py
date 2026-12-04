@@ -9,7 +9,7 @@ of 00-architecture.md: invariant I1 (root flatness) and invariant I2
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -260,6 +260,11 @@ def layout_violations(features_root: Path, feature: str) -> list[LayoutViolation
 def feature_names(features_root: Path) -> list[str]:
     """Return the sorted names of the feature folders under ``features_root``."""
     return sorted(p.name for p in features_root.iterdir() if p.is_dir() and p.name != "__pycache__")
+
+
+def inventory_problems(inventory_text: str, modules: Iterable[str]) -> list[str]:
+    """Return one problem per module without an inventory row, per row for an unknown module, and per duplicate row."""
+    raise NotImplementedError("the inventory check lands in the green step")
 
 
 def feature_modules(features_root: Path) -> list[str]:

@@ -6,9 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from layout_ast import FEATURES_ROOT, LayoutViolation, feature_names, layout_violations
+from layout_ast import (
+    FEATURES_ROOT,
+    LayoutViolation,
+    feature_modules,
+    feature_names,
+    inventory_problems,
+    layout_violations,
+)
 
 ALLOW_LIST_DIR = Path(__file__).resolve().parent / "feature_layout"
+INVENTORY = Path(__file__).resolve().parents[3] / ".plans" / "features-layering" / "inventory.md"
 
 
 def _read_allow_list(feature: str) -> set[LayoutViolation]:
@@ -93,3 +101,29 @@ def test_no_stale_layout_allow_list_entries(feature: str) -> None:
     stale = _read_allow_list(feature) - set(layout_violations(FEATURES_ROOT, feature))
 
     assert not stale, sorted(stale)
+
+
+def test_inventory_lists_every_feature_module() -> None:
+    """Every Python module under app/features has one inventory row with a layer and a target path."""
+    problems = inventory_problems(INVENTORY.read_text(encoding="utf8"), feature_modules(FEATURES_ROOT))
+
+    assert problems == []
+
+
+def test_inventory_rejects_unmapped_module(tmp_path: Path) -> None:
+    """An inventory that omits one module makes the check report that module as unmapped (D14)."""
+    modules = feature_modules(FEATURES_ROOT)
+    omitted = "auth/guards.py"
+    rows = "\n".join(
+        f"| `{module}` | controller | `{module}` | F04 | 1 | no |" for module in modules if module != omitted
+    )
+    inventory = tmp_path / "inventory.md"
+    inventory.write_text(
+        "## Modules\n\n| Module | Layer | Target | Owner | Lines | Over 100 |\n| --- | --- | --- | --- | --- | --- |\n"
+        f"{rows}\n",
+        encoding="utf8",
+    )
+
+    problems = inventory_problems(inventory.read_text(encoding="utf8"), modules)
+
+    assert problems == [f"unmapped: {omitted}"]
