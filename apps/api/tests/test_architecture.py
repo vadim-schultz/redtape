@@ -10,7 +10,10 @@ no import of ``app`` (every check is a static AST walk).
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from pathlib import Path
+
+import pytest
 
 from layout_ast import API_ROOT, APP_ROOT, module_imports, module_name_of
 
@@ -45,20 +48,34 @@ def _is_low_layer_package(parts: tuple[str, ...]) -> bool:
     return parts[0] in ("services", "models")
 
 
-def _is_repository_module(path: Path, parts: tuple[str, ...]) -> bool:
+def _is_repository_module(parts: tuple[str, ...]) -> bool:
     """True when a module is named ``repository`` or sits in a singular or plural ``repositor*`` package."""
-    return path.stem == "repository" or bool({"repository", "repositories"} & set(parts[:-1]))
+    return Path(parts[-1]).stem == "repository" or bool({"repository", "repositories"} & set(parts[:-1]))
 
 
-def _is_service_module(path: Path) -> bool:
+def _is_service_module(parts: tuple[str, ...]) -> bool:
     """True when a module is named ``service`` or ends in ``_service``."""
-    return path.stem == "service" or path.stem.endswith("_service")
+    stem = Path(parts[-1]).stem
+    return stem == "service" or stem.endswith("_service")
+
+
+def _is_domain_or_adapter_module(parts: tuple[str, ...]) -> bool:
+    """True when a module sits in a ``domain`` or ``adapters`` package inside a feature (I3)."""
+    return parts[0] == "features" and bool({"domain", "adapters"} & set(parts[2:-1]))
+
+
+_LOW_LAYER_RULES: tuple[Callable[[tuple[str, ...]], bool], ...] = (
+    _is_low_layer_package,
+    _is_repository_module,
+    _is_service_module,
+    _is_domain_or_adapter_module,
+)
 
 
 def is_low_layer(path: Path) -> bool:
-    """True when `path` is a service, repository or model module the litestar-free rules (A-3, A-4) cover."""
+    """True when `path` is a service, repository, model or feature domain/adapter module (A-3, A-4)."""
     parts = path.relative_to(APP_ROOT).parts
-    return _is_low_layer_package(parts) or _is_repository_module(path, parts) or _is_service_module(path)
+    return any(rule(parts) for rule in _LOW_LAYER_RULES)
 
 
 def low_layer_files() -> list[Path]:
@@ -275,6 +292,20 @@ def test_plural_layer_packages_count_as_low_layer() -> None:
 def test_repositories_module_importing_litestar_is_flagged() -> None:
     """A module in a plural ``repositories/`` package that imports litestar is low-layer and flagged."""
     path = APP_ROOT / "features" / "candidates" / "repositories" / "_synthetic.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
+def test_domain_and_adapters_modules_count_as_low_layer() -> None:
+    """A module under a feature's ``domain/`` or ``adapters/`` package is a low layer (I3)."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "domain" / "cards.py") is True
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "adapters" / "openplz.py") is True
+
+
+@pytest.mark.parametrize("package", ["domain", "adapters"])
+def test_domain_or_adapters_module_importing_litestar_is_flagged(package: str) -> None:
+    """A module under a feature's ``domain/`` or ``adapters/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / package / "_synthetic.py"
     assert is_low_layer(path) is True
     assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
 
