@@ -1,5 +1,5 @@
 import { Card, Link } from "@chakra-ui/react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Link as RouterLink } from "react-router-dom";
 
 import { hoverMotion } from "../../theme/transitions";
@@ -13,6 +13,9 @@ export interface AppCardProps {
   label?: string;
   children: ReactNode;
 }
+
+/** The attributes that name the overlay link: its label, or the card body it points at. */
+type AccessibleName = { "aria-label": string } | { "aria-labelledby": string };
 
 const CARD_SURFACE = { bg: "surface.base", shadow: "card" } as const;
 
@@ -30,8 +33,9 @@ const CHILD_CONTROLS_ABOVE_OVERLAY = {
 function CardOverlayLink({
   to,
   state,
-  label,
-}: Required<Pick<AppCardProps, "to">> & Pick<AppCardProps, "state" | "label">) {
+  accessibleName,
+}: Required<Pick<AppCardProps, "to">> &
+  Pick<AppCardProps, "state"> & { accessibleName: AccessibleName }) {
   return (
     <Link
       asChild
@@ -49,7 +53,7 @@ function CardOverlayLink({
       <RouterLink
         to={to}
         state={state}
-        aria-label={label}
+        {...accessibleName}
         data-card-overlay=""
       />
     </Link>
@@ -63,6 +67,10 @@ function LinkedCard({
   children,
 }: Required<Pick<AppCardProps, "to" | "children">> &
   Pick<AppCardProps, "state" | "label">) {
+  const bodyId = useId();
+  const accessibleName: AccessibleName = label
+    ? { "aria-label": label }
+    : { "aria-labelledby": bodyId };
   return (
     <Card.Root
       {...CARD_SURFACE}
@@ -72,8 +80,8 @@ function LinkedCard({
       _hover={LIFT_ON_HOVER}
       css={CHILD_CONTROLS_ABOVE_OVERLAY}
     >
-      <CardOverlayLink to={to} state={state} label={label} />
-      <Card.Body>{children}</Card.Body>
+      <CardOverlayLink to={to} state={state} accessibleName={accessibleName} />
+      <Card.Body id={bodyId}>{children}</Card.Body>
     </Card.Root>
   );
 }
