@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, Mapping, MutableMapping
+from typing import TypeVar
 
 from app.features.auth.domain.claims import AuthError, JwtClaims
 from app.features.auth.domain.principal import MachinePrincipal
@@ -13,6 +14,8 @@ from app.models import AppUser
 
 _RESOLVED_USER_ID = "auth_user_id"
 _RESOLVED_API_KEY_ID = "auth_api_key_id"
+
+T = TypeVar("T")
 
 
 def bearer_token(headers: Mapping[str, str]) -> str:
@@ -34,18 +37,17 @@ def api_key_value(headers: Mapping[str, str]) -> str:
     return header
 
 
-def _recalled(state: Mapping[str, object], key: str) -> uuid.UUID | None:
-    """Return the identity a guard already resolved on this request, as a plain id."""
+def _recalled_row(state: Mapping[str, object], key: str, load: Callable[[uuid.UUID], T | None]) -> T | None:
+    """Load the row that a guard recorded on this request under ``key``; `None` when no id was recorded."""
     value = state.get(key)
-    return value if isinstance(value, uuid.UUID) else None
+    return load(value) if isinstance(value, uuid.UUID) else None
 
 
 def resolve_user(
     state: MutableMapping[str, object], load_claims: Callable[[], JwtClaims], user_service: UserService
 ) -> AppUser:
     """Return the user of this request; verify the token on the first call and reuse the recorded id after that."""
-    recalled = _recalled(state, _RESOLVED_USER_ID)
-    if recalled is not None and (user := user_service.get(recalled)) is not None:
+    if (user := _recalled_row(state, _RESOLVED_USER_ID, user_service.get)) is not None:
         return user
     user = user_service.resolve(load_claims())
     state[_RESOLVED_USER_ID] = user.id
@@ -56,8 +58,7 @@ def resolve_machine_principal(
     state: MutableMapping[str, object], headers: Mapping[str, str], api_key_service: ApiKeyService
 ) -> MachinePrincipal:
     """Return the API-key principal of this request; verify the key on the first call and reuse the recorded id."""
-    recalled = _recalled(state, _RESOLVED_API_KEY_ID)
-    if recalled is not None and (record := api_key_service.get(recalled)) is not None:
+    if (record := _recalled_row(state, _RESOLVED_API_KEY_ID, api_key_service.get)) is not None:
         return MachinePrincipal(api_key=record)
     record = api_key_service.verify(api_key_value(headers))
     state[_RESOLVED_API_KEY_ID] = record.id
