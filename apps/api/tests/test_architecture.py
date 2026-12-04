@@ -57,10 +57,20 @@ def _is_service_module(path: Path) -> bool:
     return path.stem == "service" or path.stem.endswith("_service")
 
 
+def _is_domain_or_adapter_module(parts: tuple[str, ...]) -> bool:
+    """True when a module sits in a ``domain`` or ``adapters`` package inside a feature (I3)."""
+    return parts[0] == "features" and bool({"domain", "adapters"} & set(parts[2:-1]))
+
+
 def is_low_layer(path: Path) -> bool:
-    """True when `path` is a service, repository or model module the litestar-free rules (A-3, A-4) cover."""
+    """True when `path` is a service, repository, model or feature domain/adapter module (A-3, A-4)."""
     parts = path.relative_to(APP_ROOT).parts
-    return _is_low_layer_package(parts) or _is_repository_module(path, parts) or _is_service_module(path)
+    return (
+        _is_low_layer_package(parts)
+        or _is_repository_module(path, parts)
+        or _is_service_module(path)
+        or _is_domain_or_adapter_module(parts)
+    )
 
 
 def low_layer_files() -> list[Path]:
