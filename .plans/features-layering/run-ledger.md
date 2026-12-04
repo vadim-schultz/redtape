@@ -104,6 +104,11 @@ The guard `test_inventory_lists_every_feature_module` compares the Module column
 - The sync script is `/tmp/claude-1000/s/571466353899/scratchpad/sync_inventory.py`. It takes the chapter's mapping from each legacy path to its new paths. Moved rows take the first new path as Module, and list every new path as Target. Each further new path gets a row owned by the chapter. Unmoved rows stay byte-identical. Non-row lines stay where they are.
 - After the sync, the Modules table again matches the disk, and the Target column keeps the planned final paths.
 
+## Rulings made during F04
+
+- Omitted module in the inventory negative test (chief of staff). `test_inventory_rejects_unmapped_module` hard-coded `auth/guards.py`, and F04 moves that file. The loop now omits `auth/repository.py` instead. That module keeps its path in the target layout. The change is a single test line in `apps/api/tests/test_feature_layout.py`. It was committed on the loop, outside any chapter's touches list.
+- Feature services package gap (chief of staff). `is_low_layer` covers the top-level `services` package and files named `service.py` or `*_service.py`. It does not cover a plural `services/` package inside a feature, which F04 creates. C1c closes that gap, as C1b did for domain and adapters. C1c must merge before F04 integrates.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
