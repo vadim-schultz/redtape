@@ -23,16 +23,35 @@ function StateProbe() {
   return <p data-testid="from-list">{String(Boolean(state?.fromList))}</p>;
 }
 
-it("DocumentCard · renders title inside a card", async () => {
+it("DocumentCard · the whole card is one link to the item page", async () => {
   renderWithProviders(<DocumentCard document={baseDocument} />);
 
-  const link = await screen.findByRole("link");
-  expect(
-    await screen.findByRole("heading", { name: "Residency Registration" }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("heading", { name: "Residency Registration" }),
-  ).toContainElement(link);
+  const link = await screen.findByRole("link", {
+    name: "Residency Registration",
+  });
+  const heading = screen.getByRole("heading", {
+    name: "Residency Registration",
+  });
+  const card = heading.closest(".chakra-card__root")!;
+
+  expect(link).toHaveAttribute("href", "/candidates/doc-1");
+  expect(heading).not.toContainElement(link);
+  expect(getComputedStyle(card).transitionDuration).toBe(
+    "var(--chakra-durations-normal)",
+  );
+  expect(getComputedStyle(card).transitionTimingFunction).toBe(
+    "var(--chakra-easings-ease-out)",
+  );
+});
+
+it("DocumentCard · the title is plain heading text", async () => {
+  renderWithProviders(<DocumentCard document={baseDocument} />);
+
+  const heading = await screen.findByRole("heading", {
+    name: "Residency Registration",
+  });
+
+  expect(heading.querySelector("a")).toBeNull();
 });
 
 it("DocumentCard · links to the candidate item page", async () => {
