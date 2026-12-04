@@ -40,6 +40,22 @@ it("AppCard · a linked card exposes one overlay link named by its label", () =>
   expect(getComputedStyle(link).left).toBe("0px");
 });
 
+it("AppCard · without a label the link is named by the card content", () => {
+  renderWithProviders(<AppCard to="/x">Hello</AppCard>);
+
+  expect(screen.getByRole("link", { name: "Hello" })).toHaveAttribute(
+    "href",
+    "/x",
+  );
+});
+
+it("AppCard · a label without a destination creates no link", () => {
+  renderWithProviders(<AppCard label="Open X">Hello</AppCard>);
+
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  expect(document.querySelector("[aria-labelledby]")).toBeNull();
+});
+
 function renderLinkedCardWithControls() {
   return renderWithProviders(
     <Routes>
