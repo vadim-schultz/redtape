@@ -11,12 +11,7 @@ Database transitions live in ``app.features.fair_selection.repositories.fair_sel
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from app.features.fair_selection.domain.phase_coverage import PhaseCoverage
-
-if TYPE_CHECKING:
-    pass
 
 
 class StateMachine:
