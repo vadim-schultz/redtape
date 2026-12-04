@@ -102,7 +102,7 @@ Set by the chief of staff when the user asked for the work package to run to the
 | --- | --- | --- | --- |
 | C0 | done: baseline recorded, `./ci.sh` exit 0 after the public-index re-lock | see `git log refactor/features-layering` | none (local-first) |
 | C1 | done: merged into the loop branch, loop gate exit 0 | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
-| C1b | pending: adapter and domain guard, a gap in C1 (see the C1b ruling) | none | none (local-first) |
+| C1b | done: `domain/` and `adapters/` count as low layers. Merged at `feadf7ed`. Chapter gate `./ci.sh` exit 0 at `0c0307c9`. | `0c0307c9` (chapter head), merged at `feadf7ed` | none (local-first) |
 | F01 | done as a no-op. Locales already has the target layout at the loop head. No chapter commit. See the F01 ruling. | none | none |
 | F02 | pending | none | none |
 | F03 | pending | none | none |
