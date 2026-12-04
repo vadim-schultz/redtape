@@ -8,9 +8,22 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from typing import NamedTuple
 
 API_ROOT = Path(__file__).resolve().parent.parent
 APP_ROOT = API_ROOT / "app"
+
+
+class LayoutViolation(NamedTuple):
+    """One violation: the module path under the features folder, and the rule it breaks (I1 or I2)."""
+
+    module: str
+    rule: str
+
+
+def layout_violations(features_root: Path, feature: str) -> list[LayoutViolation]:
+    """Return the sorted I1 and I2 violations of one feature folder under ``features_root``."""
+    raise NotImplementedError("the layout checker lands in the green step")
 
 
 def module_name_of(path: Path) -> str:
