@@ -184,9 +184,9 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `events/repository.py` | repository | `events/repository.py` | F05 | 33 | no |
 | `events/service.py` | service | `events/service.py` | F05 | 41 | no |
 | `fair_selection/__init__.py` | init | `fair_selection/__init__.py` | F03 | 12 | no |
-| `fair_selection/audit.py` | repository | `fair_selection/domain/audit_report.py`, `fair_selection/repositories/audit.py` | F03 | 119 | yes |
-| `fair_selection/pipelines.py` | domain | `fair_selection/domain/pipelines.py` | F03 | 23 | no |
-| `fair_selection/state_machine.py` | domain | `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` | F03 | 379 | yes |
+| `fair_selection/repositories/audit.py` | repository | `fair_selection/repositories/audit.py`, `fair_selection/domain/audit_report.py` | F03 | 100 | no |
+| `fair_selection/domain/pipelines.py` | domain | `fair_selection/domain/pipelines.py` | F03 | 23 | no |
+| `fair_selection/domain/state_machine.py` | domain | `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` | F03 | 109 | yes |
 | `locales/__init__.py` | init | `locales/__init__.py` | F01 | 1 | no |
 | `locales/controller.py` | controller | `locales/controller.py` | F01 | 27 | no |
 | `locales/dependencies.py` | dependencies | `locales/dependencies.py` | F01 | 25 | no |
@@ -203,8 +203,8 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `locations/router.py` | router | `locations/router.py` | F02 | 15 | no |
 | `locations/service.py` | service | `locations/service.py` | F02 | 115 | yes |
 | `metrics/__init__.py` | init | `metrics/__init__.py` | F03 | 19 | no |
-| `metrics/fair_selection_metrics.py` | adapter | `metrics/adapters/fair_selection_metrics.py` | F03 | 60 | no |
-| `metrics/fair_selection_registry.py` | repository | `metrics/repository.py` | F03 | 83 | no |
+| `metrics/adapters/fair_selection_metrics.py` | adapter | `metrics/adapters/fair_selection_metrics.py` | F03 | 60 | no |
+| `metrics/repository.py` | repository | `metrics/repository.py` | F03 | 86 | no |
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
@@ -302,6 +302,12 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `voting/router.py` | router | `voting/router.py` | F07 | 26 | no |
 | `voting/service.py` | service | `voting/domain/vote_results.py`, `voting/services/vote.py` | F07 | 109 | yes |
 | `voting/thresholds.py` | domain | `voting/domain/thresholds.py` | F07 | 14 | no |
+| `fair_selection/domain/audit_report.py` | domain | `fair_selection/domain/audit_report.py` | F03 | 19 | no |
+| `fair_selection/domain/phase_coverage.py` | domain | `fair_selection/domain/phase_coverage.py` | F03 | 41 | no |
+| `fair_selection/repositories/fair_selection_state.py` | repository | `fair_selection/repositories/fair_selection_state.py` | F03 | 271 | yes |
+| `fair_selection/domain/__init__.py` | init | `fair_selection/domain/__init__.py` | F03 | 1 | no |
+| `fair_selection/repositories/__init__.py` | init | `fair_selection/repositories/__init__.py` | F03 | 1 | no |
+| `metrics/adapters/__init__.py` | init | `metrics/adapters/__init__.py` | F03 | 1 | no |
 | `locations/adapters/openplz/rate_limit.py` | adapter | `locations/adapters/openplz/rate_limit.py` | F02 | 24 | no |
 | `locations/adapters/openplz/errors.py` | adapter | `locations/adapters/openplz/errors.py` | F02 | 25 | no |
 | `locations/adapters/__init__.py` | init | `locations/adapters/__init__.py` | F02 | 1 | no |

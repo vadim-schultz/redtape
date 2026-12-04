@@ -6,8 +6,8 @@ and coverage tracking mechanism that will be implemented in C2–C10.
 
 from __future__ import annotations
 
-from app.features.fair_selection.state_machine import (
-    PhaseCoverage,
+from app.features.fair_selection.domain.phase_coverage import PhaseCoverage
+from app.features.fair_selection.domain.state_machine import (
     StateMachine,
     calculate_priority,
 )
@@ -298,7 +298,7 @@ class TestDesignSummary:
         # and should be reviewed for clarity, not implementation details.
         # The module docstring and class docstrings serve as the design narrative.
 
-        from app.features.fair_selection.state_machine import __doc__
+        from app.features.fair_selection.domain.state_machine import __doc__
 
         # Design should have a module docstring explaining phases
         assert __doc__ is not None
