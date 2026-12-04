@@ -9,6 +9,7 @@ of 00-architecture.md: invariant I1 (root flatness) and invariant I2
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NamedTuple
@@ -262,9 +263,31 @@ def feature_names(features_root: Path) -> list[str]:
     return sorted(p.name for p in features_root.iterdir() if p.is_dir() and p.name != "__pycache__")
 
 
+_INVENTORY_ROW = re.compile(r"^\| `([^`]+\.py)` \| ([a-z]+) \| (.+) \| (F\d{2}) \| (\d+) \| (yes|no) \|$")
+
+
+def _inventory_modules(inventory_text: str) -> list[str]:
+    """Return the module path of every row in the ``## Modules`` table, in file order."""
+    modules: list[str] = []
+    in_table = False
+    for line in inventory_text.splitlines():
+        if line.startswith("## "):
+            in_table = line == "## Modules"
+            continue
+        match = _INVENTORY_ROW.match(line) if in_table else None
+        if match is not None:
+            modules.append(match.group(1))
+    return modules
+
+
 def inventory_problems(inventory_text: str, modules: Iterable[str]) -> list[str]:
-    """Return one problem per module without an inventory row, per row for an unknown module, and per duplicate row."""
-    raise NotImplementedError("the inventory check lands in the green step")
+    """Return one problem per module without a row, per row for an unknown module, and per duplicate row."""
+    wanted = set(modules)
+    listed = _inventory_modules(inventory_text)
+    problems = [f"unmapped: {module}" for module in sorted(wanted - set(listed))]
+    problems += [f"unknown: {module}" for module in sorted(set(listed) - wanted)]
+    problems += [f"duplicate: {module}" for module in sorted({m for m in listed if listed.count(m) > 1})]
+    return problems
 
 
 def feature_modules(features_root: Path) -> list[str]:
