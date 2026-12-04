@@ -80,6 +80,16 @@ Open items from the C1 return:
 4. The editorial gate, `on-writing-well`, is not installed on this machine. The implementer applied the technical-writing checklist by hand. D16 expects the skill, so the field is a hand check.
 5. `tests/test_document_translation_api.py` imports `APP_ROOT` and `module_imports` from `test_architecture.py`. The import still works, and the file lies outside the touches list, so it was not changed.
 
+## Execution rules for F01 to R1
+
+Set by the chief of staff when the user asked for the work package to run to the end.
+
+- Full gate `./ci.sh` runs only under `flock /tmp/claude-1000/s/571466353899/scratchpad/ci-gate.lock`. `ci.sh` recreates `redtape_pytest` and `redtape_migrations` on the shared Postgres, so two gates at once corrupt each other.
+- Each parallel chapter runs its narrow pytest on its own database, `redtape_pytest_<id>`.
+- Harness preflight: the loop head `b9c3e89a` passed `./ci.sh`. The chapter branches start from `05832094`, which adds only `.plans/` commits. Each chapter records the preflight as inherited, so chapters do not run the 17-minute gate before Red. This departs from the agent's own preflight step, and the run accepts that cost.
+- Integration: when a chapter branch contains the current loop head, the merged tree equals the gated chapter tree. The chief then skips a second loop gate. When the loop has moved, the chief merges the loop into the chapter, re-gates the chapter under the lock, and merges. The loop gate runs only when the merged tree differs from the gated tree.
+- Batch 3 runs F04 then F05 (the batch 3 overlap check).
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
