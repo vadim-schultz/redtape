@@ -59,6 +59,12 @@ def provide_jwt_verifier() -> JwtVerifier:
     return default_jwt_verifier()
 
 
+def _refused(label: str, reason: str) -> NotAuthorizedException:
+    """Log why a credential was refused and return the 401 the client receives."""
+    logger.info("%s rejected: %s", label, reason)
+    return NotAuthorizedException("Not authenticated")
+
+
 def _verified_claims(connection: ASGIConnection, jwt_verifier: JwtVerifier) -> JwtClaims:
     """Verify the bearer token of a connection; every token is refused while auth is disabled."""
     if not settings.auth_enabled:
@@ -75,8 +81,7 @@ def user_from_connection(connection: ASGIConnection, jwt_verifier: JwtVerifier, 
     try:
         return resolve_user(connection.state, lambda: _verified_claims(connection, jwt_verifier), user_service)
     except AuthError as exc:
-        logger.info("current_user rejected: %s", exc.reason)
-        raise NotAuthorizedException("Not authenticated") from exc
+        raise _refused("current_user", exc.reason) from exc
 
 
 def provide_current_user(request: Request, jwt_verifier: JwtVerifier, user_service: UserService) -> AppUser:
@@ -92,8 +97,7 @@ def machine_principal_from_connection(connection: ASGIConnection, api_key_servic
     try:
         return resolve_machine_principal(connection.state, connection.headers, api_key_service)
     except (AuthError, ApiKeyError) as exc:
-        logger.info("machine principal rejected: %s", exc)
-        raise NotAuthorizedException("Not authenticated") from exc
+        raise _refused("machine principal", str(exc)) from exc
 
 
 def provide_machine_principal(request: Request, api_key_service: ApiKeyService) -> MachinePrincipal:
