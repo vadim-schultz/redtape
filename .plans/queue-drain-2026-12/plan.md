@@ -64,7 +64,7 @@ Each decision uses the same ID in every file of the package. The user answered e
 
 - **D1.** A repository variable `TRANSLATION_LLM_MODEL` is read by the translate workflow, with `DISCOVERY_LLM_MODEL` as the fallback. Translation has its own model.
 - **D2.** Translation model: `@cf/mistralai/mistral-small-3.1-24b-instruct`. The C3 gate still measures each locale.
-- **D3.** Tail locales: all six, `en tr ru uk pl ro`. `TRANSLATION_TAIL_PRIORITY_MIN` stays at 600.
+- **D3.** Tail locales: all six, `en tr ru uk pl ro`. `TRANSLATION_TAIL_PRIORITY_MIN` is 0 on Render (amended 2026-12-03; the first version kept it at 600).
 - **D4.** Whatever is still pending is translated with the means available, so that 100% of candidate pages are translated. The `llm` tail is the means now. Azure is used only when its allowance is available.
 - **D5.** The 153 snapshot rows that never had an `llm_extract` task are queued under the llama key.
 - **D6.** The 34 "execution context destroyed" render failures stay failed.
