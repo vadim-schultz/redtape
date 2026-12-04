@@ -7,6 +7,13 @@ import NeighbourSection from "./NeighbourSection";
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));
 
+/** The card that holds a neighbour link. The overlay link is empty, so its text sits in the card body. */
+function cardRootOf(link: HTMLElement): HTMLElement {
+  const card = link.closest<HTMLElement>(".chakra-card__root");
+  if (!card) throw new Error("neighbour link is not inside a card root");
+  return card;
+}
+
 const ingress = [
   neighbourFixture({
     id: "n1",
@@ -26,9 +33,11 @@ it("the ingress content keeps neighbour links and metadata", () => {
     "/candidates/n1",
     "/candidates/n2",
   ]);
-  expect(within(links[0]).getByText("Condition: if born abroad")).toBeVisible();
-  expect(within(links[1]).getByText("Optional")).toBeVisible();
-  expect(within(links[0]).queryByText("Optional")).toBeNull();
+  expect(
+    within(cardRootOf(links[0])).getByText("Condition: if born abroad"),
+  ).toBeVisible();
+  expect(within(cardRootOf(links[1])).getByText("Optional")).toBeVisible();
+  expect(within(cardRootOf(links[0])).queryByText("Optional")).toBeNull();
   expect(screen.queryByText("Ingress")).toBeNull();
 });
 
