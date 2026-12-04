@@ -31,3 +31,22 @@ it("neighbour card links to the neighbour's own page", () => {
 
   expect(screen.getByRole("link")).toHaveAttribute("href", "/candidates/n1");
 });
+
+it("neighbour card · the card fills its fixed-height wrapper", () => {
+  const { container } = renderWithProviders(
+    <NeighbourCard neighbour={neighbourFixture()} />,
+  );
+
+  const card = container.querySelector(".chakra-card__root")!;
+
+  expect(getComputedStyle(card).height).toBe("100%");
+});
+
+it("neighbour card · has one link and no nested anchor", () => {
+  renderWithProviders(<NeighbourCard neighbour={neighbourFixture()} />);
+
+  const links = screen.getAllByRole("link");
+
+  expect(links).toHaveLength(1);
+  expect(links[0].querySelector("a")).toBeNull();
+});
