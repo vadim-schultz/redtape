@@ -59,12 +59,31 @@ Decision (user): use the public index. The plan assumed a corporate index that t
 - `apps/api/uv.lock` already pointed at the public index before this change, so both API locks now point at public registries.
 - Re-run of `./ci.sh` with the new lock: exit 0. Pytest 2290 passed, 29 skipped, 2 xfailed (2321, equal to the baseline). Web test files 176 passed, tests 1041 passed. Actions scripts 60 passed. Discovery-ingest pytest 2740 passed. The web `package-lock.json` was not changed by this run.
 
+## C1 result
+
+- Chapter branch `refactor/features-c1` at `9f3cb322`: nine commits on `refactor/features-layering` at `eaaf6885`. Three red commits, all test-only: `4c13f39f`, `7ee11dc1` and `576b0b27`. Merged with `git merge --no-ff` at `b04b8e53`. Nothing was pushed, and no PR was opened.
+- Chapter gate, run by the implementer on `9f3cb322`: `./ci.sh` exit 0. The loop gate after the merge is recorded in the next section.
+- Changed files: 19, all on the C1 touches list. The chapter worktree was clean.
+- Tests: collected 2360 with `REQUIRE_DB=1` (2329 passed, 29 skipped, 2 xfailed). The baseline is 2321, so the chapter added 39. The OpenAPI, contract and vocabulary hashes match the C0 baseline.
+- Inventory, checked by a count of the module table: 288 rows, equal to the 288 modules on disk. 51 rows are over 100 lines. Allow-list entries total 219, by owner: F02 2, F03 5, F04 4, F06 4, F07 9, F08 23, F09 33, F10 27, F11 37, F12 14, F13 19, F14 42.
+- Derived touches: every F chapter's frontmatter now lists its folders, its allow-list files, and each importer or D19 string target that moves with its modules. `app/main.py` is excluded (D5). The rollout table cells point to the frontmatter. The work-package check reports no findings.
+- Batch 2 (F01, F02, F03): no overlap, so the three chapters may run in parallel.
+- Batch 3 (F04, F05): overlap in `discovery/dependencies.py` and `suggestions/dependencies.py`, so F04 runs first, then F05.
+
+Open items from the C1 return:
+
+1. Two files stay over 100 lines. `apps/api/tests/test_architecture.py` is 288 lines, and `apps/api/tests/layout_ast.py` is 298 lines. The chapter asked for "near 100 lines". The implementer kept them, because a split needs new test files, and those files lie outside the touches list. Decide whether to allow new test files.
+2. D19 count. `gaps-and-decisions.md` says the scan found 13 string targets. The inventory lists 17 rows: 7 runtime module strings, 2 docstring names and 8 guard strings. D19 was not re-decided. Confirm the count.
+3. `features/__init__.py` is listed with owner F14, but no F chapter's touches include it, and it does not move. Confirm the owner.
+4. The editorial gate, `on-writing-well`, is not installed on this machine. The implementer applied the technical-writing checklist by hand. D16 expects the skill, so the field is a hand check.
+5. `tests/test_document_translation_api.py` imports `APP_ROOT` and `module_imports` from `test_architecture.py`. The import still works, and the file lies outside the touches list, so it was not changed.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
 | --- | --- | --- | --- |
 | C0 | done: baseline recorded, `./ci.sh` exit 0 after the public-index re-lock | see `git log refactor/features-layering` | none (local-first) |
-| C1 | pending | none | none (local-first) |
+| C1 | merged into the loop branch (`b04b8e53`). Loop gate after the merge: pending. | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
 | F01 | pending | none | none |
 | F02 | pending | none | none |
 | F03 | pending | none | none |
