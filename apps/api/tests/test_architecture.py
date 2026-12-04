@@ -59,22 +59,19 @@ def _is_service_module(parts: tuple[str, ...]) -> bool:
     return stem == "service" or stem.endswith("_service")
 
 
-def _is_domain_or_adapter_module(parts: tuple[str, ...]) -> bool:
-    """True when a module sits in a ``domain`` or ``adapters`` package inside a feature (I3)."""
-    return parts[0] == "features" and bool({"domain", "adapters"} & set(parts[2:-1]))
+_FEATURE_LAYER_PACKAGES: frozenset[str] = frozenset({"domain", "adapters", "services"})
 
 
-def _is_feature_services_module(parts: tuple[str, ...]) -> bool:
-    """True when a module sits in a ``services`` package inside a feature (I3, I4)."""
-    return parts[0] == "features" and "services" in parts[2:-1]
+def _is_feature_layer_module(parts: tuple[str, ...]) -> bool:
+    """True when a module sits in a ``domain``, ``adapters`` or ``services`` package inside a feature (I3, I4)."""
+    return parts[0] == "features" and bool(_FEATURE_LAYER_PACKAGES & set(parts[2:-1]))
 
 
 _LOW_LAYER_RULES: tuple[Callable[[tuple[str, ...]], bool], ...] = (
     _is_low_layer_package,
     _is_repository_module,
     _is_service_module,
-    _is_domain_or_adapter_module,
-    _is_feature_services_module,
+    _is_feature_layer_module,
 )
 
 
