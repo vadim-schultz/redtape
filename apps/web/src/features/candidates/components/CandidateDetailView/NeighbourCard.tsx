@@ -34,7 +34,7 @@ export default function NeighbourCard({ neighbour }: NeighbourCardProps) {
   return (
     <Box
       height={`${NEIGHBOUR_CARD_HEIGHT}px`}
-      css={{ "& > a": { height: "100%" } }}
+      css={{ "& > .chakra-card__root": { height: "100%" } }}
     >
       <AppCard to={`/candidates/${neighbour.id}`}>
         <Card.Title textStyle="subsectionHeader" lineClamp={1}>

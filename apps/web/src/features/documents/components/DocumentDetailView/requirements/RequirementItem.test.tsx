@@ -52,6 +52,6 @@ it("RequirementItem · is a card like the ones on the front page", async () => {
   renderWithProviders(<RequirementItem requirement={requirement} />);
 
   const link = await screen.findByRole("link", { name: /Passport Renewal/ });
-  expect(link.className).toContain("chakra-card__root");
-  expect(getComputedStyle(link).boxShadow).toBe("var(--chakra-shadows-card)");
+  const card = link.closest(".chakra-card__root")!;
+  expect(getComputedStyle(card).boxShadow).toBe("var(--chakra-shadows-card)");
 });
