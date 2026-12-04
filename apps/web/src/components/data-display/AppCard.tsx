@@ -14,6 +14,48 @@ export interface AppCardProps {
   children: ReactNode;
 }
 
+const CARD_SURFACE = { bg: "surface.base", shadow: "card" } as const;
+
+const LIFT_ON_HOVER = {
+  shadow: "elevated",
+  transform: "translateY(-2px)",
+} as const;
+
+/** Lifts each link and button in a linked card above the overlay, so each keeps its target. */
+const CHILD_CONTROLS_ABOVE_OVERLAY = {
+  "& a:not([data-card-overlay]), & button": { position: "relative", zIndex: 1 },
+} as const;
+
+/** The empty link that covers a linked card and is its only tab stop. */
+function CardOverlayLink({
+  to,
+  state,
+  label,
+}: Required<Pick<AppCardProps, "to">> & Pick<AppCardProps, "state" | "label">) {
+  return (
+    <Link
+      asChild
+      position="absolute"
+      top="0px"
+      right="0px"
+      bottom="0px"
+      left="0px"
+      _focusVisible={{
+        outline: "2px solid",
+        outlineColor: "focus.ring",
+        outlineOffset: "2px",
+      }}
+    >
+      <RouterLink
+        to={to}
+        state={state}
+        aria-label={label}
+        data-card-overlay=""
+      />
+    </Link>
+  );
+}
+
 function LinkedCard({
   to,
   state,
@@ -23,34 +65,14 @@ function LinkedCard({
   Pick<AppCardProps, "state" | "label">) {
   return (
     <Card.Root
+      {...CARD_SURFACE}
       position="relative"
-      bg="surface.base"
-      shadow="card"
       transitionProperty="box-shadow, transform"
       {...hoverMotion}
-      _hover={{ shadow: "elevated", transform: "translateY(-2px)" }}
-      css={{
-        "& a:not([data-card-overlay]), & button": {
-          position: "relative",
-          zIndex: 1,
-        },
-      }}
+      _hover={LIFT_ON_HOVER}
+      css={CHILD_CONTROLS_ABOVE_OVERLAY}
     >
-      <Link
-        asChild
-        position="absolute"
-        top="0px"
-        right="0px"
-        bottom="0px"
-        left="0px"
-        _focusVisible={{
-          outline: "2px solid",
-          outlineColor: "focus.ring",
-          outlineOffset: "2px",
-        }}
-      >
-        <RouterLink to={to} state={state} aria-label={label} data-card-overlay="" />
-      </Link>
+      <CardOverlayLink to={to} state={state} label={label} />
       <Card.Body>{children}</Card.Body>
     </Card.Root>
   );
@@ -58,7 +80,7 @@ function LinkedCard({
 
 function StaticCard({ children }: { children: ReactNode }) {
   return (
-    <Card.Root bg="surface.base" shadow="card">
+    <Card.Root {...CARD_SURFACE}>
       <Card.Body>{children}</Card.Body>
     </Card.Root>
   );
