@@ -8,6 +8,34 @@ touches:
   - apps/api/app/features/discovery/dependencies.py
   - apps/api/app/features/discovery/controllers/
   - apps/api/tests/feature_layout/discovery.txt
+  - apps/api/app/features/candidates/dependencies.py
+  - apps/api/app/features/discovery/candidate_machine_controller.py
+  - apps/api/app/features/discovery/router.py
+  - apps/api/app/features/discovery/taxonomy_machine_controller.py
+  - apps/api/app/features/search/machine_controller.py
+  - apps/api/app/features/translation/machine_controller.py
+  - apps/api/app/features/translation/snapshot_machine_controller.py
+  - apps/api/scripts/backfill_common.py
+  - apps/api/scripts/backfill_search.py
+  - apps/api/scripts/backfill_snapshot_translations.py
+  - apps/api/scripts/backfill_translations.py
+  - apps/api/scripts/upgrade_tail_translations.py
+  - apps/api/tests/test_backfill_search.py
+  - apps/api/tests/test_backfill_search_locale.py
+  - apps/api/tests/test_backfill_translations.py
+  - apps/api/tests/test_candidates_public_api.py
+  - apps/api/tests/test_db_headroom.py
+  - apps/api/tests/test_discovery_artifacts_api.py
+  - apps/api/tests/test_discovery_list_providers.py
+  - apps/api/tests/test_discovery_machine_collaborators.py
+  - apps/api/tests/test_embedding_machine_api.py
+  - apps/api/tests/test_guard_session.py
+  - apps/api/tests/test_shared_paging_locale.py
+  - apps/api/tests/test_snapshot_enqueue_backfill.py
+  - apps/api/tests/test_snapshot_enqueue_upload.py
+  - apps/api/tests/test_translation_machine_api.py
+  - apps/api/tests/test_upgrade_tail_translations.py
+  - apps/api/tests/translation_read_support.py
 execution: chapter-implementer
 isProject: false
 ---

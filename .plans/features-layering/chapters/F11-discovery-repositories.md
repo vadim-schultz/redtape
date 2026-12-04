@@ -7,6 +7,35 @@ touches:
   - apps/api/app/features/discovery/repository/
   - apps/api/app/features/discovery/repositories/
   - apps/api/tests/feature_layout/discovery.txt
+  - apps/api/app/features/candidates/detail.py
+  - apps/api/app/features/candidates/links.py
+  - apps/api/app/features/candidates/repository/card_repository.py
+  - apps/api/app/features/candidates/repository/cards.py
+  - apps/api/app/features/candidates/repository/descriptions.py
+  - apps/api/app/features/candidates/repository/public_filter.py
+  - apps/api/app/features/candidates/repository/public_order.py
+  - apps/api/app/features/candidates/repository/screenshots.py
+  - apps/api/app/features/candidates/repository/tag_scores.py
+  - apps/api/app/features/candidates/repository/translations.py
+  - apps/api/app/features/discovery/candidate_list_items.py
+  - apps/api/app/features/search/embedding_repository.py
+  - apps/api/app/features/search/enqueue.py
+  - apps/api/app/features/search/keyword.py
+  - apps/api/app/features/search/repository.py
+  - apps/api/app/features/translation/repository.py
+  - apps/api/app/features/translation/snapshot_enqueue.py
+  - apps/api/app/features/translation/snapshot_repository.py
+  - apps/api/app/features/translation/source.py
+  - apps/api/app/features/translation/task_repository.py
+  - apps/api/tests/completeness_world.py
+  - apps/api/tests/test_candidate_completeness.py
+  - apps/api/tests/test_candidate_completeness_tags.py
+  - apps/api/tests/test_candidate_tag_scores.py
+  - apps/api/tests/test_discovery_phase_aware_claim_order.py
+  - apps/api/tests/test_discovery_repository_split.py
+  - apps/api/tests/test_snapshot_enqueue_backfill.py
+  - apps/api/tests/test_snapshot_enqueue_layering.py
+  - apps/api/tests/test_task_page_completeness.py
 execution: chapter-implementer
 isProject: false
 ---

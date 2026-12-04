@@ -8,6 +8,38 @@ touches:
   - apps/api/app/features/taxonomy/
   - apps/api/tests/feature_layout/documents.txt
   - apps/api/tests/feature_layout/taxonomy.txt
+  - apps/api/app/features/candidates/dependencies.py
+  - apps/api/app/features/candidates/service.py
+  - apps/api/app/features/discovery/candidate_admin_service.py
+  - apps/api/app/features/discovery/candidate_codes.py
+  - apps/api/app/features/discovery/candidate_list_items.py
+  - apps/api/app/features/discovery/candidate_service.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/taxonomy_machine_controller.py
+  - apps/api/app/features/suggestions/dependencies.py
+  - apps/api/app/features/suggestions/handlers.py
+  - apps/api/app/features/suggestions/service.py
+  - apps/api/scripts/export_machine_contract.py
+  - apps/api/tests/suggestion_support.py
+  - apps/api/tests/test_c4_category_contract.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_document_category_repository.py
+  - apps/api/tests/test_document_conflict_query.py
+  - apps/api/tests/test_document_jurisdiction_path.py
+  - apps/api/tests/test_document_promotion_port.py
+  - apps/api/tests/test_document_repository.py
+  - apps/api/tests/test_document_service.py
+  - apps/api/tests/test_promote_new_document.py
+  - apps/api/tests/test_promote_requirement_edge.py
+  - apps/api/tests/test_shared_paging_locale.py
+  - apps/api/tests/test_suggestion_duplicates.py
+  - apps/api/tests/test_suggestion_list_filters.py
+  - apps/api/tests/test_suggestion_service.py
+  - apps/api/tests/test_suggestion_transitions.py
+  - apps/api/tests/test_taxonomy_repository.py
+  - apps/api/tests/test_taxonomy_service.py
+  - apps/api/tests/test_vote_service.py
 execution: chapter-implementer
 isProject: false
 ---

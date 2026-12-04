@@ -6,6 +6,48 @@ depends_on: [C1]
 touches:
   - apps/api/app/features/auth/
   - apps/api/tests/feature_layout/auth.txt
+  - apps/api/app/features/discovery/candidate_machine_controller.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/guards.py
+  - apps/api/app/features/discovery/machine_controller.py
+  - apps/api/app/features/search/machine_controller.py
+  - apps/api/app/features/suggestions/dependencies.py
+  - apps/api/app/features/suggestions/submission.py
+  - apps/api/app/features/suggestions/submitter.py
+  - apps/api/app/features/translation/machine_controller.py
+  - apps/api/app/features/translation/snapshot_machine_controller.py
+  - apps/api/scripts/issue_api_key.py
+  - apps/api/scripts/set_user_role.py
+  - apps/api/tests/auth_support.py
+  - apps/api/tests/discovery_support.py
+  - apps/api/tests/test_api_key_service.py
+  - apps/api/tests/test_auth_request_resolution.py
+  - apps/api/tests/test_current_user.py
+  - apps/api/tests/test_discovery_emit.py
+  - apps/api/tests/test_discovery_entity_dedup.py
+  - apps/api/tests/test_discovery_fanout.py
+  - apps/api/tests/test_discovery_flow_aggregates.py
+  - apps/api/tests/test_discovery_flow_route.py
+  - apps/api/tests/test_discovery_idempotency.py
+  - apps/api/tests/test_discovery_machine_api.py
+  - apps/api/tests/test_discovery_machine_catalogue_read.py
+  - apps/api/tests/test_discovery_machine_entities.py
+  - apps/api/tests/test_discovery_run.py
+  - apps/api/tests/test_discovery_runs_hygiene.py
+  - apps/api/tests/test_discovery_runs_stage.py
+  - apps/api/tests/test_discovery_task_requeue.py
+  - apps/api/tests/test_guard_session.py
+  - apps/api/tests/test_issue_api_key_script.py
+  - apps/api/tests/test_jwt_verifier.py
+  - apps/api/tests/test_me_endpoint.py
+  - apps/api/tests/test_principal.py
+  - apps/api/tests/test_role_guards.py
+  - apps/api/tests/test_set_user_role.py
+  - apps/api/tests/test_suggestion_requirement_kind.py
+  - apps/api/tests/test_suggestions_machine_submit.py
+  - apps/api/tests/test_suggestions_read.py
+  - apps/api/tests/test_suggestions_submit.py
+  - apps/api/tests/test_vote_endpoints.py
 execution: chapter-implementer
 isProject: false
 ---

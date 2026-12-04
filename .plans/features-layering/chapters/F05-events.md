@@ -6,6 +6,23 @@ depends_on: [C1]
 touches:
   - apps/api/app/features/events/
   - apps/api/tests/feature_layout/events.txt
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/suggestions/dependencies.py
+  - apps/api/app/features/suggestions/service.py
+  - apps/api/app/features/suggestions/transitions.py
+  - apps/api/app/features/voting/dependencies.py
+  - apps/api/app/features/voting/service.py
+  - apps/api/tests/suggestion_support.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_promote_new_document.py
+  - apps/api/tests/test_promote_requirement_edge.py
+  - apps/api/tests/test_suggestion_duplicates.py
+  - apps/api/tests/test_suggestion_event_log.py
+  - apps/api/tests/test_suggestion_list_filters.py
+  - apps/api/tests/test_suggestion_service.py
+  - apps/api/tests/test_suggestion_transitions.py
+  - apps/api/tests/test_vote_service.py
 execution: chapter-implementer
 isProject: false
 ---

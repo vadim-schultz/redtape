@@ -6,6 +6,11 @@ depends_on: [C1]
 touches:
   - apps/api/app/features/locations/
   - apps/api/tests/feature_layout/locations.txt
+  - apps/api/scripts/import_openplz_locations.py
+  - apps/api/tests/test_import_openplz_incremental.py
+  - apps/api/tests/test_locations_repository.py
+  - apps/api/tests/test_openplz_client.py
+  - apps/api/tests/test_shared_paging_locale.py
 execution: chapter-implementer
 isProject: false
 ---

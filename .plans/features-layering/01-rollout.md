@@ -8,31 +8,31 @@ Run C0 and C1 first. Then run the feature chapters in dependency batches. Z1 and
 | --- | --- | --- | ---: | --- |
 | C0 | Preflight and baseline | none | 0 | none |
 | C1 | Layout guards and inventory | C0 | 1 | `apps/api/tests/` guard files, `apps/api/tests/feature_layout/`, `.plans/features-layering/inventory.md` |
-| F01 | locales | C1 | 2 | `features/locales/`, `tests/feature_layout/locales.txt`, importers from inventory |
-| F02 | locations | C1 | 2 | `features/locations/`, `tests/feature_layout/locations.txt`, importers from inventory |
-| F03 | fair_selection and metrics | C1 | 2 | `features/fair_selection/`, `features/metrics/`, two allow-lists, importers from inventory |
-| F04 | auth | C1 | 3 | `features/auth/`, `tests/feature_layout/auth.txt`, importers in discovery, search, suggestions, translation, tests and scripts |
-| F05 | events | C1 | 3 | `features/events/`, `tests/feature_layout/events.txt`, importers from inventory |
-| F06 | documents and taxonomy | F04, F05 | 4 | `features/documents/`, `features/taxonomy/`, two allow-lists, importers from inventory |
-| F07 | suggestions and voting | F04, F05, F06 | 5 | `features/suggestions/`, `features/voting/`, two allow-lists, `tests/test_suggestion_core_structure.py`, importers from inventory |
-| F08 | candidates | F04, F06 | 6 | `features/candidates/`, `tests/feature_layout/candidates.txt`, importers from inventory |
-| F09 | search | F04, F08 | 7 | `features/search/`, `tests/feature_layout/search.txt`, importers from inventory |
-| F10 | translation | F09 | 8 | `features/translation/`, `tests/feature_layout/translation.txt`, `tests/test_snapshot_enqueue_layering.py`, importers from inventory |
-| F11 | discovery: repositories | F10 | 9 | `features/discovery/repository/` becomes `repositories/`, `tests/feature_layout/discovery.txt` (its own entries), importers of moved modules |
-| F12 | discovery: controllers | F11 | 10 | discovery controller modules, `features/discovery/dependencies.py`, `tests/feature_layout/discovery.txt` (its own entries), importers of moved modules |
-| F13 | discovery: services | F12 | 11 | discovery service modules, `tests/feature_layout/discovery.txt` (its own entries), importers of moved modules |
-| F14 | discovery: domain, adapters, flow and leftovers | F13 | 12 | the remaining discovery modules, `tests/feature_layout/discovery.txt` (its own entries), importers of moved modules |
+| F01 | locales | C1 | 2 | 4 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F02 | locations | C1 | 2 | 7 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F03 | fair_selection and metrics | C1 | 2 | 10 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F04 | auth | C1 | 3 | 44 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F05 | events | C1 | 3 | 19 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F06 | documents and taxonomy | F04, F05 | 4 | 36 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F07 | suggestions and voting | F04, F05, F06 | 5 | 31 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F08 | candidates | F04, F06 | 6 | 7 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F09 | search | F04, F08 | 7 | 54 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F10 | translation | F09 | 8 | 37 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F11 | discovery: repositories | F10 | 9 | 32 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F12 | discovery: controllers | F11 | 10 | 32 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F13 | discovery: services | F12 | 11 | 41 paths, listed in the chapter frontmatter (generated from inventory.md) |
+| F14 | discovery: domain, adapters, flow and leftovers | F13 | 12 | 62 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | Z1 | Close | F01 to F14 | 13 | `apps/api/tests/feature_layout/` (deleted), `apps/api/tests/test_feature_layout.py`, five live docs (D11) |
 | R1 | Release | Z1 | 14 | none |
 
-Each batch holds chapters whose touches do not overlap. Batches 0, 1 and 4 to 14 hold one chapter each, so the check is trivial for them. Batch 2 and batch 3 hold two or three chapters each. Their check needs the importer lists that C1 writes. Until C1 merges, every touches list is provisional. The chief rewrites the touches lists in the chapter files and in this table from `inventory.md` before F01 starts.
+Each batch holds chapters whose touches do not overlap. Batches 0, 1 and 4 to 14 hold one chapter each, so the check is trivial for them. Batch 2 and batch 3 hold two or three chapters each. Their check needs the importer lists that C1 writes. C1 merged at `b04b8e53`. The touches lists in the chapter files and in this table were rewritten from `inventory.md` at that merge. Each list is the chapter's own folders and allow-list files, plus each importer that imports a module the chapter owns (from the inventory's owner column) and each D19 string target the chapter owns. `app/main.py` is excluded (D5).
 
 ## Parallel batches
 
 - Batch 0: C0. Chief of staff only.
 - Batch 1: C1. One chapter. The chief stops after C1 for O1.
-- Batch 2: F01, F02, F03. Run them in parallel only if the inventory shows no overlap in their touches. F01 and F02 import no other feature, and no feature imports them. F03 owns two folders that import each other. If the overlap check fails, run the batch in ID order.
-- Batch 3: F04, F05. Run them in parallel only if their importer files differ. Otherwise run F04 first, then F05.
+- Batch 2: F01, F02, F03. Run them in parallel only if the inventory shows no overlap in their touches. F01 and F02 import no other feature, and no feature imports them. F03 owns two folders that import each other. If the overlap check fails, run the batch in ID order. Checked at the C1 merge: no touches overlap, so the three chapters may run in parallel.
+- Batch 3: F04, F05. Run them in parallel only if their importer files differ. Otherwise run F04 first, then F05. Checked at the C1 merge: F04 and F05 share two importer files, `apps/api/app/features/discovery/dependencies.py` and `apps/api/app/features/suggestions/dependencies.py`. Run F04 first, then F05.
 - Batches 4 to 14: one chapter each. These chapters share importer files, and the import graph has cycles. Run them serially. The default places F08 in batch 6, after F07. The chief may move F08 into batch 5 with F07 only if their touches do not overlap.
 
 Expect little parallelism after batch 3. The chief records any reduction in the run ledger.

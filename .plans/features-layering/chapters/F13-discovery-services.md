@@ -7,6 +7,44 @@ touches:
   - apps/api/app/features/discovery/service.py
   - apps/api/app/features/discovery/services/
   - apps/api/tests/feature_layout/discovery.txt
+  - apps/api/app/features/candidates/dependencies.py
+  - apps/api/app/features/discovery/candidate_emit.py
+  - apps/api/app/features/discovery/candidate_machine_controller.py
+  - apps/api/app/features/discovery/candidate_service.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/emit.py
+  - apps/api/app/features/discovery/flow/queues.py
+  - apps/api/app/features/discovery/machine_controller.py
+  - apps/api/app/features/search/embedder_budget.py
+  - apps/api/app/features/translation/document_read_service.py
+  - apps/api/app/features/translation/router.py
+  - apps/api/app/features/translation/snapshot_checks.py
+  - apps/api/app/features/translation/snapshot_completion.py
+  - apps/api/app/features/translation/snapshot_queue.py
+  - apps/api/scripts/backfill_search.py
+  - apps/api/tests/machine_support.py
+  - apps/api/tests/test_candidates_public_api.py
+  - apps/api/tests/test_discovery_artifacts_api.py
+  - apps/api/tests/test_discovery_budgets.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_claim_lock.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_discovery_enqueue_artifact.py
+  - apps/api/tests/test_discovery_flow_aggregates.py
+  - apps/api/tests/test_discovery_idempotency.py
+  - apps/api/tests/test_discovery_machine_collaborators.py
+  - apps/api/tests/test_discovery_repository_characterization.py
+  - apps/api/tests/test_discovery_retention.py
+  - apps/api/tests/test_discovery_service_errors.py
+  - apps/api/tests/test_discovery_stage_sync.py
+  - apps/api/tests/test_discovery_task_queue.py
+  - apps/api/tests/test_discovery_task_requeue.py
+  - apps/api/tests/test_discovery_task_superseded.py
+  - apps/api/tests/test_object_store_metered.py
+  - apps/api/tests/test_query_embedder.py
+  - apps/api/tests/test_search_fallback.py
+  - apps/api/tests/test_snapshot_enqueue_backfill.py
+  - apps/api/tests/test_snapshot_enqueue_upload.py
 execution: chapter-implementer
 isProject: false
 ---
