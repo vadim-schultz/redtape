@@ -62,7 +62,9 @@ Decision (user): use the public index. The plan assumed a corporate index that t
 ## C1 result
 
 - Chapter branch `refactor/features-c1` at `9f3cb322`: nine commits on `refactor/features-layering` at `eaaf6885`. Three red commits, all test-only: `4c13f39f`, `7ee11dc1` and `576b0b27`. Merged with `git merge --no-ff` at `b04b8e53`. Nothing was pushed, and no PR was opened.
-- Chapter gate, run by the implementer on `9f3cb322`: `./ci.sh` exit 0. The loop gate after the merge is recorded in the next section.
+- Chapter gate, run by the implementer on `9f3cb322`: `./ci.sh` exit 0.
+- Loop gate after the merge, run by the chief on the loop worktree at `b04b8e53`: `./ci.sh` exit 0. API pytest 2329 passed, 29 skipped, 2 xfailed. Web tests 1041 passed. Discovery-ingest pytest 2740 passed. The plan-only commits that followed do not change code.
+- Cleanup: `refactor/features-c1` deleted with `git branch -d` after the merge. Its worktree was removed.
 - Changed files: 19, all on the C1 touches list. The chapter worktree was clean.
 - Tests: collected 2360 with `REQUIRE_DB=1` (2329 passed, 29 skipped, 2 xfailed). The baseline is 2321, so the chapter added 39. The OpenAPI, contract and vocabulary hashes match the C0 baseline.
 - Inventory, checked by a count of the module table: 288 rows, equal to the 288 modules on disk. 51 rows are over 100 lines. Allow-list entries total 219, by owner: F02 2, F03 5, F04 4, F06 4, F07 9, F08 23, F09 33, F10 27, F11 37, F12 14, F13 19, F14 42.
@@ -83,7 +85,7 @@ Open items from the C1 return:
 | Chapter | Status | Commit | Pull request |
 | --- | --- | --- | --- |
 | C0 | done: baseline recorded, `./ci.sh` exit 0 after the public-index re-lock | see `git log refactor/features-layering` | none (local-first) |
-| C1 | merged into the loop branch (`b04b8e53`). Loop gate after the merge: pending. | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
+| C1 | done: merged into the loop branch, loop gate exit 0 | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
 | F01 | pending | none | none |
 | F02 | pending | none | none |
 | F03 | pending | none | none |
