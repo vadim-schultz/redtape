@@ -244,19 +244,19 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `search/vector.py` | repository | `search/repositories/vector.py` | F09 | 47 | no |
 | `search/vector_scan.py` | repository | `search/repositories/vector_scan.py` | F09 | 40 | no |
 | `suggestions/__init__.py` | init | `suggestions/__init__.py` | F07 | 1 | no |
-| `suggestions/controller.py` | controller | `suggestions/controllers/suggestions.py` | F07 | 114 | yes |
+| `suggestions/controllers/suggestions.py` | controller | `suggestions/controllers/suggestions.py` | F07 | 114 | yes |
 | `suggestions/dependencies.py` | dependencies | `suggestions/dependencies.py` | F07 | 47 | no |
-| `suggestions/filters.py` | domain | `suggestions/domain/filters.py` | F07 | 19 | no |
-| `suggestions/handlers.py` | service | `suggestions/domain/suggestion_errors.py`, `suggestions/services/suggestion_handlers.py` | F07 | 285 | yes |
-| `suggestions/query.py` | controller | `suggestions/controllers/query.py` | F07 | 34 | no |
+| `suggestions/domain/filters.py` | domain | `suggestions/domain/filters.py` | F07 | 19 | no |
+| `suggestions/services/suggestion_handlers.py` | service | `suggestions/services/suggestion_handlers.py`, `suggestions/services/kind_dispatch.py`, `suggestions/services/new_document_handler.py`, `suggestions/services/new_requirement_handler.py` | F07 | 21 | no |
+| `suggestions/controllers/query.py` | controller | `suggestions/controllers/query.py` | F07 | 34 | no |
 | `suggestions/repository.py` | repository | `suggestions/repository.py` | F07 | 122 | yes |
 | `suggestions/router.py` | router | `suggestions/router.py` | F07 | 26 | no |
-| `suggestions/service.py` | service | `suggestions/domain/suggestion_results.py`, `suggestions/services/suggestion.py` | F07 | 178 | yes |
-| `suggestions/slugs.py` | domain | `suggestions/domain/slugs.py` | F07 | 31 | no |
-| `suggestions/submission.py` | controller | `suggestions/controllers/submission.py` | F07 | 45 | no |
-| `suggestions/submitter.py` | service | `suggestions/services/submitter.py` | F07 | 20 | no |
-| `suggestions/submitters.py` | service | `suggestions/domain/submitter_types.py`, `suggestions/services/submitters.py` | F07 | 116 | yes |
-| `suggestions/transitions.py` | domain | `suggestions/domain/transitions.py` | F07 | 82 | no |
+| `suggestions/services/suggestion.py` | service | `suggestions/services/suggestion.py`, `suggestions/domain/suggestion_results.py`, `suggestions/domain/suggestion_errors.py` | F07 | 139 | yes |
+| `suggestions/domain/slugs.py` | domain | `suggestions/domain/slugs.py` | F07 | 31 | no |
+| `suggestions/controllers/submission.py` | controller | `suggestions/controllers/submission.py` | F07 | 45 | no |
+| `suggestions/services/submitter.py` | service | `suggestions/services/submitter.py` | F07 | 21 | no |
+| `suggestions/domain/submitter_types.py` | domain | `suggestions/domain/submitter_types.py`, `suggestions/services/submitters.py` | F07 | 45 | no |
+| `suggestions/services/transitions.py` | service | `suggestions/services/transitions.py` | F07 | 82 | no |
 | `taxonomy/__init__.py` | init | `taxonomy/__init__.py` | F06 | 1 | no |
 | `taxonomy/controller.py` | controller | `taxonomy/controller.py` | F06 | 20 | no |
 | `taxonomy/domain/crosswalk.py` | domain | `taxonomy/domain/crosswalk.py` | F06 | 52 | no |
@@ -300,8 +300,8 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `voting/dependencies.py` | dependencies | `voting/dependencies.py` | F07 | 31 | no |
 | `voting/repository.py` | repository | `voting/repository.py` | F07 | 75 | no |
 | `voting/router.py` | router | `voting/router.py` | F07 | 26 | no |
-| `voting/service.py` | service | `voting/domain/vote_results.py`, `voting/services/vote.py` | F07 | 109 | yes |
-| `voting/thresholds.py` | domain | `voting/domain/thresholds.py` | F07 | 14 | no |
+| `voting/services/vote.py` | service | `voting/services/vote.py`, `voting/domain/vote_results.py` | F07 | 89 | no |
+| `voting/domain/thresholds.py` | domain | `voting/domain/thresholds.py` | F07 | 14 | no |
 | `fair_selection/domain/audit_report.py` | domain | `fair_selection/domain/audit_report.py` | F03 | 19 | no |
 | `fair_selection/domain/phase_coverage.py` | domain | `fair_selection/domain/phase_coverage.py` | F03 | 41 | no |
 | `fair_selection/repositories/fair_selection_state.py` | repository | `fair_selection/repositories/fair_selection_state.py` | F03 | 271 | yes |
@@ -321,6 +321,18 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `documents/controllers/__init__.py` | init | `documents/controllers/__init__.py` | F06 | 1 | no |
 | `documents/services/__init__.py` | init | `documents/services/__init__.py` | F06 | 1 | no |
 | `taxonomy/domain/__init__.py` | init | `taxonomy/domain/__init__.py` | F06 | 1 | no |
+| `suggestions/services/kind_dispatch.py` | service | `suggestions/services/kind_dispatch.py` | F07 | 103 | yes |
+| `suggestions/services/new_document_handler.py` | service | `suggestions/services/new_document_handler.py` | F07 | 79 | no |
+| `suggestions/services/new_requirement_handler.py` | service | `suggestions/services/new_requirement_handler.py` | F07 | 90 | no |
+| `suggestions/domain/suggestion_results.py` | domain | `suggestions/domain/suggestion_results.py` | F07 | 25 | no |
+| `suggestions/domain/suggestion_errors.py` | domain | `suggestions/domain/suggestion_errors.py` | F07 | 42 | no |
+| `suggestions/services/submitters.py` | service | `suggestions/services/submitters.py` | F07 | 77 | no |
+| `voting/domain/vote_results.py` | domain | `voting/domain/vote_results.py` | F07 | 29 | no |
+| `suggestions/controllers/__init__.py` | init | `suggestions/controllers/__init__.py` | F07 | 1 | no |
+| `suggestions/domain/__init__.py` | init | `suggestions/domain/__init__.py` | F07 | 1 | no |
+| `suggestions/services/__init__.py` | init | `suggestions/services/__init__.py` | F07 | 1 | no |
+| `voting/domain/__init__.py` | init | `voting/domain/__init__.py` | F07 | 1 | no |
+| `voting/services/__init__.py` | init | `voting/services/__init__.py` | F07 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 
