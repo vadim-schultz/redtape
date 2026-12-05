@@ -134,7 +134,7 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 | F03 | done: merged at `b5587ef1`. Chapter gate exit 0 at `447f74b9` after the inventory sync. | `447f74b9` (chapter), merged at `b5587ef1` | none (local-first) |
 | F04 | done: merged at `7be367b4`. Locked full gate exit 0 at the merged chapter head `263d50dd`, after the inventory sync and the C1c merge. | `263d50dd` (chapter), merged at `7be367b4` | none (local-first) |
 | F05 | done as a no-op. Events already has the target layout at the loop head, and its allow-list is empty. No chapter commit. See the F05 ruling. | none | none |
-| F06 | pending | none | none |
+| F06 | done: merged at `b0407615`. Locked full gate exit 0 at the chapter head `4b794b2b`, after the inventory sync. Chapter red commit `32838af0`. | `4b794b2b` (chapter), merged at `b0407615` | none (local-first) |
 | F07 | pending | none | none |
 | F08 | pending | none | none |
 | F09 | pending | none | none |
