@@ -143,7 +143,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/repositories/candidates.py` | repository | `discovery/repositories/candidates.py` | F11 | 65 | no |
 | `discovery/repositories/catalogue.py` | repository | `discovery/repositories/catalogue.py` | F11 | 43 | no |
 | `discovery/repositories/claims.py` | repository | `discovery/repositories/claims.py` | F11 | 59 | no |
-| `discovery/repository/composite.py` | repository | `discovery/repositories/composite.py` | F11 | 45 | no |
+| `discovery/repositories/composite.py` | repository | `discovery/repositories/composite.py` | F11 | 45 | no |
 | `discovery/repositories/coverage.py` | repository | `discovery/repositories/coverage.py` | F11 | 96 | no |
 | `discovery/repositories/edges.py` | repository | `discovery/repositories/edges.py` | F11 | 57 | no |
 | `discovery/repositories/entities.py` | repository | `discovery/repositories/entities.py` | F11 | 53 | no |
