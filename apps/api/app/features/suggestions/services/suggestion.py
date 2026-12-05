@@ -48,19 +48,15 @@ class SuggestionService:
         """Store a pending suggestion, or return the earlier one that a replayed idempotency key names."""
         if (existing := submitter.find_replay(self._repo, idempotency_key)) is not None:
             return SubmissionResult(existing, replayed=True)
-        handler = self._handlers[request.kind]
-        jurisdiction_id = self._resolve_jurisdiction(request)
-        handler.validate(request.payload, jurisdiction_id=jurisdiction_id)
+        handler, jurisdiction_id = self._validated(request)
         submitter.check_source_url(request.source_url)
         self._check_duplicates(handler, jurisdiction_id, request)
-        row = self._build_row(submitter, request, jurisdiction_id, idempotency_key, handler)
+        row = self._build_row(submitter, request, jurisdiction_id, idempotency_key)
         return self._insert(row, submitter, idempotency_key)
 
     def preview_conflicts(self, request: SuggestionCreate) -> list[Conflict]:
         """Validate ``request`` and return what creating it would duplicate; never writes."""
-        handler = self._handlers[request.kind]
-        jurisdiction_id = self._resolve_jurisdiction(request)
-        handler.validate(request.payload, jurisdiction_id=jurisdiction_id)
+        handler, jurisdiction_id = self._validated(request)
         return handler.conflicts(request.payload, jurisdiction_id=jurisdiction_id)
 
     def get(self, suggestion_id: UUID) -> Suggestion | None:
@@ -103,6 +99,13 @@ class SuggestionService:
             suggestion.id, EventType.SUBMITTED, actor_user_id=actor.user_id, actor_api_key_id=actor.api_key_id
         )
 
+    def _validated(self, request: SuggestionCreate) -> tuple[Dispatch, UUID]:
+        """Return the kind's handler and the resolved jurisdiction, after the payload passes the handler's checks."""
+        handler = self._handlers[request.kind]
+        jurisdiction_id = self._resolve_jurisdiction(request)
+        handler.validate(request.payload, jurisdiction_id=jurisdiction_id)
+        return handler, jurisdiction_id
+
     def _resolve_jurisdiction(self, request: SuggestionCreate) -> UUID:
         jurisdiction_id = self._documents.resolve_jurisdiction_id(
             jurisdiction_id=request.jurisdiction_id, municipality_code=request.municipality_code
@@ -122,7 +125,6 @@ class SuggestionService:
         request: SuggestionCreate,
         jurisdiction_id: UUID,
         idempotency_key: str | None,
-        handler: Dispatch,
     ) -> Suggestion:
         return Suggestion(
             kind=request.kind,
@@ -131,7 +133,7 @@ class SuggestionService:
             jurisdiction_id=jurisdiction_id,
             payload=request.payload.model_dump(mode="json"),
             source_url=request.source_url,
-            normalized_url=handler.normalized_url(request.payload),
+            normalized_url=self._handlers[request.kind].normalized_url(request.payload),
             idempotency_key=submitter.stored_idempotency_key(idempotency_key),
             **submitter.row_fields(),
         )
