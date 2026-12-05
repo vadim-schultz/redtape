@@ -131,6 +131,7 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 ## F10 rulings (chief of staff)
 
 - B1, `translation/events.py`: split at the layer seam. `domain/events.py` keeps the pure `StoredSubscriber` alias. `services/events.py` holds `TranslationStoredEvents`, which opens savepoints and calls subscribers, so it does database I/O. The architecture keeps I/O out of domain.
+- B2, `translation/coverage.py`: moves to `services/coverage.py`, not `repositories/coverage.py`. The module builds no SQL and only calls repositories, so the inventory's own rule makes it a service. The guard that forbids discovery from importing a translation repository then passes, because discovery imports a service.
 - N1 to N5: approved as the agent proposed. `test_snapshot_enqueue_layering.py` gets the import, pinned-path and synthetic-input rewrites. `test_translation_complete.py` gets the one import rewrite. The red commit uses the `test(features)` prefix.
 
 ## Chapter status
