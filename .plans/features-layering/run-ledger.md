@@ -121,6 +121,50 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - D2: `documents/repository.py` stays one module. The O2 default and the inventory both keep it, because it is one class.
 - D3: `__init__.py` files for the new packages are approved. The sync adds their inventory rows, owner F06.
 
+## F09 rulings (chief of staff)
+
+- B1: `search/retrieval.py` goes to `search/repositories/retrieval.py`, not `services/`. It builds SQL, and the inventory's own rule makes such a module a repository. Candidate domain and repository modules import it, and I2 forbids those layers from importing a service.
+- B2: `lease_task` moves from `search/task_settle.py` into `search/repositories/leased_queue.py`, next to its only caller. It writes the attempt count, which is I/O, so it does not belong in domain. `leased_queue.py` keeps its "keep" row.
+- Plan defect: the F09 touches list named five `candidates/` paths that F08 had already moved. The touches list now uses the new paths.
+- Forward risk for F14, not an F09 failure: `discovery/flow/queues.py` imports `search.services.queue`, `translation.services.queue` and `translation.services.snapshot_queue`. Its target is a repository, so F14 will hit I2 when it moves that file. Resolve it in F14, not now.
+
+## F10 rulings (chief of staff)
+
+- B1, `translation/events.py`: split at the layer seam. `domain/events.py` keeps the pure `StoredSubscriber` alias. `services/events.py` holds `TranslationStoredEvents`, which opens savepoints and calls subscribers, so it does database I/O. The architecture keeps I/O out of domain.
+- B2, `translation/coverage.py`: moves to `services/coverage.py`, not `repositories/coverage.py`. The module builds no SQL and only calls repositories, so the inventory's own rule makes it a service. The guard that forbids discovery from importing a translation repository then passes, because discovery imports a service.
+- N1 to N5: approved as the agent proposed. `test_snapshot_enqueue_layering.py` gets the import, pinned-path and synthetic-input rewrites. `test_translation_complete.py` gets the one import rewrite. The red commit uses the `test(features)` prefix.
+
+## F11 rulings (chief of staff)
+
+- Blocker 1, importers: F11 touches now include the 72 importer files that the agent found, from inside discovery, candidates, search, translation, scripts and tests. D4 requires the moving chapter to rewrite every importer in the same change, and the inventory's importer section lists only modules outside the feature folder. The touches list also gains `apps/api/app/features/discovery/domain/`. F12 to F14 keep their own edits in those files.
+- Blocker 2, `task_target.py`: re-owned to F11, target `discovery/domain/task_target.py`. It builds SQL clauses and runs none, the same rule as `lanes.py` and `search/domain/task_states.py`. F14 then holds 41 entries. The inventory owner changes at the sync.
+- Defaults accepted: the split modules re-export from `repositories/__init__.py`. The guard keeps its legacy prefix. `repository/tasks.py` stays in `repositories/`.
+
+- F11 blocker 3, stale F12 entry: F11 removes `discovery/machine_controller.py I2 F12` in its Green commit. The repository import that caused it has moved to `domain/task_target.py`. F12 keeps its I1 entry for that module.
+- F11 blocker 4, `page_reads.py`: moves to `discovery/services/page_reads.py`, not `repositories/`. It builds no SQL and calls `DiscoveryRepository`, so the inventory rule makes it a service. The F10 snapshot-enqueue guard then passes.
+- F11 touches gain `discovery/db_errors.py` and `discovery/services/page_reads.py`.
+
+- F11 blocker 5, `page_reads.py`: it stays at the discovery root in F11. Its root I1 allow-list entry moves from F11 to F13, and F13 moves the file into `services/page_reads.py` with the other service modules. Creating `discovery/services/` in F11 would trip the duplicate-layer rule against the root `service.py`, and it would also need an F13-owned entry. The F10 snapshot-enqueue import of this module stays for now. The guard passes, because the root module is not a repository. Open item for you: a dependency-injection port in F10 would remove the translation repository's dependency on a discovery module.
+- F11 blocker 3: F11 removes the stale `discovery/machine_controller.py I2 F12` entry in its Green commit.
+
+## User decisions (answers to the open-decision list)
+
+- Crawlers link test, option A: update the broken link targets to the new paths, per chapter. This amends D7 for link targets only. Each chapter that breaks a link fixes it on its own branch, before its merge.
+- O6: the count gate becomes the C0 baseline less the tests that Z1 retires and records. Accepted.
+- O7: the production base URL is `redtape.cc`. The R1 live check uses it.
+- Stale docstring at `apps/api/app/i18n_resolution.py:21`: fix in its own commit. It names `suggestions/slugs.py`, which moves in F07, so the fix lands right after F07 merges.
+- O2 module sizes: do not change in this pass.
+- D19: 17 string targets. Accepted.
+- `on-writing-well`: the skill is not installed, so that check is skipped.
+- `CLAUDE.md` step 4: updated to say the API locks point at the public index.
+- `EventLogService.record`: fix by creating a DTO. It is a new chapter, F05b, after F14 and before Z1, because its callers move in F07 and in F12 to F14.
+- Local-first git: confirmed. The loop branch stays unpushed, chapters get no PR, and the only PR is the release PR at R1. The loop also gets a CI run after each merge.
+- Plan additions C1b and C1c, the derived touches, and the chief's inventory sync on each chapter branch: confirmed.
+- No-op chapters F01 and F05, and the F06 deviations: confirmed.
+- F10 follow-up: fix with a Litestar DI provider, as a general rule for cross-feature collaborators. It is a new chapter, F10b, after F14 and before Z1.
+- Test commit prefixes: `test(features)` accepted in place of `test(layout)`.
+- Release PR: opened and merged to `main` only after R1 conditions hold. Remote CI must be green, and every chapter must be done. The user's go-ahead on 2026-12-05 covers exactly that condition.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
@@ -135,10 +179,10 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 | F04 | done: merged at `7be367b4`. Locked full gate exit 0 at the merged chapter head `263d50dd`, after the inventory sync and the C1c merge. | `263d50dd` (chapter), merged at `7be367b4` | none (local-first) |
 | F05 | done as a no-op. Events already has the target layout at the loop head, and its allow-list is empty. No chapter commit. See the F05 ruling. | none | none |
 | F06 | done: merged at `b0407615`. Locked full gate exit 0 at the chapter head `4b794b2b`, after the inventory sync. Chapter red commit `32838af0`. | `4b794b2b` (chapter), merged at `b0407615` | none (local-first) |
-| F07 | pending | none | none |
-| F08 | pending | none | none |
-| F09 | pending | none | none |
-| F10 | pending | none | none |
+| F07 | blocked, not merged. Chapter head `e57b0888` plus the promotion-test fix. The crawlers link test fails on the F07 move. Waiting for the user's decision on the crawlers link test (open decision 1). | `e57b0888`, `promotion-test fix` (chapter) | none (local-first) |
+| F08 | done: merged at `31fa807b`. Locked full gate exit 0 at the chapter head `c2775b87`, after the search-plan refactor and the inventory sync. | `c2775b87` (chapter), merged at `31fa807b` | none (local-first) |
+| F09 | done: merged at `deb98150`. Locked full gate exit 0 at the chapter head `bcb4b113`, after the inventory sync. Layer rulings B1 and B2 are recorded in the F09 rulings section. | `bcb4b113` (chapter), merged at `deb98150` | none (local-first) |
+| F10 | done: merged at `7ff295c1`. Locked full gate exit 0 at the chapter head `d8326516`, after the inventory sync. Rulings: events split, coverage to services. | `d8326516` (chapter), merged at `7ff295c1` | none (local-first) |
 | F11 | pending | none | none |
 | F12 | pending | none | none |
 | F13 | pending | none | none |

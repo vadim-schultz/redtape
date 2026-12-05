@@ -9,14 +9,14 @@ from litestar.openapi.datastructures import ResponseSpec
 from litestar.params import Parameter
 from litestar.status_codes import HTTP_304_NOT_MODIFIED
 
-from app.features.candidates.list_query import PUBLIC_CANDIDATE_SPEC, public_filter_from
-from app.features.candidates.screenshot_service import CACHE_CONTROL, ScreenshotReply, ScreenshotService
-from app.features.candidates.service import CandidateReadService
-from app.features.discovery.repository import Page
-from app.features.search.rate_limit import SEARCH_RATE_LIMIT
-from app.features.translation.document_read_service import DocumentReply, DocumentTranslationReadService
-from app.features.translation.read_service import CACHE_CONTROL as TRANSLATION_CACHE_CONTROL
-from app.features.translation.read_service import TranslationReadService, TranslationReply
+from app.features.candidates.domain.list_query import PUBLIC_CANDIDATE_SPEC, public_filter_from
+from app.features.candidates.services.candidates import CandidateReadService
+from app.features.candidates.services.screenshot import CACHE_CONTROL, ScreenshotReply, ScreenshotService
+from app.features.search.controllers.rate_limit import SEARCH_RATE_LIMIT
+from app.features.translation.domain.translation_replies import DocumentReply
+from app.features.translation.services.document_read import DocumentTranslationReadService
+from app.features.translation.services.read import CACHE_CONTROL as TRANSLATION_CACHE_CONTROL
+from app.features.translation.services.read import TranslationReadService, TranslationReply
 from app.schema.candidate import (
     CandidateDetail,
     CandidateListResponse,
@@ -64,9 +64,7 @@ class CandidatesController(Controller):
         self, candidate_service: CandidateReadService, page: PageParams, locale: ResolvedLocale, list_query: ListQuery
     ) -> CandidateListResponse:
         """Page through the public candidates; with ``q`` ranked by search relevance (throttled), else by confidence."""
-        return candidate_service.list_candidates(
-            public_filter_from(list_query), Page(offset=page.offset, limit=page.limit), locale
-        )
+        return candidate_service.list_candidates(public_filter_from(list_query), page, locale)
 
     @get("/{candidate_id:uuid}", sync_to_thread=True)
     def candidate_detail(

@@ -10,9 +10,9 @@ from app.features.discovery.candidate_key import candidate_key
 from app.features.discovery.lookups import require_catalogue
 from app.features.discovery.mention_rows import PreparedMention, new_mention, refresh_mention
 from app.features.discovery.repository import DiscoveryRepository
-from app.features.search.service import SearchTextService
+from app.features.search.services.search import SearchTextService
 from app.features.taxonomy.service import TaxonomyService
-from app.features.translation.enqueue import TranslationEnqueuer
+from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.schema.discovery.candidates import (
     CandidateMentionItem,

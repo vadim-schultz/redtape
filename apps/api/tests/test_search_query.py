@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from app.features.search.query import NormalisedQuery, normalise_query
+from app.features.search.domain.query import NormalisedQuery, normalise_query
 from app.shared.list_query import SEARCH_MAX_LENGTH
 
 

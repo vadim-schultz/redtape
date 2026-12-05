@@ -6,7 +6,7 @@ from collections.abc import Generator
 from uuid import UUID, uuid4
 
 import pytest
-from app.features.search.leased_queue import LeasedQueue
+from app.features.search.repositories.leased_queue import LeasedQueue
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import EmbeddingTask, WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask
@@ -114,7 +114,7 @@ def claim_all_tasks(
     Returns:
         List of all claimed tasks (up to limit if specified).
     """
-    from app.features.search.clock import utc_now
+    from app.features.search.domain.clock import utc_now
 
     queue = LeasedQueue(session, model=task_model)
     claimed_tasks = []

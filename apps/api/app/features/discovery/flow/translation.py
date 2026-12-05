@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
-from app.features.translation.coverage import read_coverage
+from app.features.translation.services.coverage import read_coverage
 from app.schema.discovery.flow import FlowTranslationRead
 from app.schema.translation.admin import SnapshotLocaleCoverage, TranslationCoverageResponse, TranslationLocaleCoverage
 from app.schema.translation.machine import TranslationLocaleSummary

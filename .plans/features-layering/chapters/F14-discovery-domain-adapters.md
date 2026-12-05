@@ -6,23 +6,23 @@ depends_on: [F13]
 touches:
   - apps/api/app/features/discovery/
   - apps/api/tests/feature_layout/discovery.txt
-  - apps/api/app/features/candidates/errors.py
+  - apps/api/app/features/candidates/domain/errors.py
   - apps/api/app/features/candidates/router.py
-  - apps/api/app/features/candidates/screenshot_service.py
-  - apps/api/app/features/candidates/service.py
-  - apps/api/app/features/search/complete.py
-  - apps/api/app/features/search/embedder_budget.py
-  - apps/api/app/features/search/errors.py
-  - apps/api/app/features/search/leased_queue.py
-  - apps/api/app/features/search/leased_settle.py
-  - apps/api/app/features/search/queue.py
-  - apps/api/app/features/search/task_settle.py
-  - apps/api/app/features/translation/document_read_service.py
-  - apps/api/app/features/translation/errors.py
-  - apps/api/app/features/translation/queue.py
-  - apps/api/app/features/translation/service.py
-  - apps/api/app/features/translation/snapshot_completion.py
-  - apps/api/app/features/translation/snapshot_queue.py
+  - apps/api/app/features/candidates/services/screenshot.py
+  - apps/api/app/features/candidates/services/candidates.py
+  - apps/api/app/features/search/services/complete.py
+  - apps/api/app/features/search/services/embedder_budget.py
+  - apps/api/app/features/search/domain/errors.py
+  - apps/api/app/features/search/repositories/leased_queue.py
+  - apps/api/app/features/search/services/leased_settle.py
+  - apps/api/app/features/search/services/queue.py
+  - apps/api/app/features/search/services/task_settle.py
+  - apps/api/app/features/translation/services/document_read.py
+  - apps/api/app/features/translation/domain/errors.py
+  - apps/api/app/features/translation/services/queue.py
+  - apps/api/app/features/translation/services/translation.py
+  - apps/api/app/features/translation/services/snapshot_completion.py
+  - apps/api/app/features/translation/services/snapshot_queue.py
   - apps/api/app/schema/discovery/flow.py
   - apps/api/scripts/backfill_search.py
   - apps/api/scripts/consensus_ceiling_report.py

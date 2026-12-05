@@ -15,9 +15,9 @@ from uuid import UUID
 
 from app.db import SessionLocal
 from app.features.discovery.db_headroom import db_headroom
-from app.features.search.repository import SearchTextRepository
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.plan import EnqueueTotals
+from app.features.search.repositories.search import SearchTextRepository
+from app.features.translation.domain.plan import EnqueueTotals
+from app.features.translation.services.enqueue import TranslationEnqueuer
 from sqlalchemy.orm import Session
 
 from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop

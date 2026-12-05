@@ -25,7 +25,7 @@ from app.features.discovery.flow.task_reads import task_tallies
 from app.features.discovery.flow.thresholds import DEFAULT_THRESHOLDS
 from app.features.discovery.flow.topology import EDGES, STAGES
 from app.features.discovery.flow.translation import translation_coverage, translation_read
-from app.features.search.clock import Clock, utc_now
+from app.features.search.domain.clock import Clock, utc_now
 from app.schema.discovery.flow import FlowResponse
 
 LOOKBACK = timedelta(hours=24)

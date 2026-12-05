@@ -12,9 +12,9 @@ import pytest
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService
 from app.features.discovery.repository import DiscoveryRepository
-from app.features.search.cloudflare_embedder import CloudflareQueryEmbedder
-from app.features.search.embedder_budget import BudgetedQueryEmbedder, LedgerReservation
-from app.features.search.query_embedder import QueryEmbedder, UnavailableQueryEmbedder
+from app.features.search.adapters.cloudflare_embedder import CloudflareQueryEmbedder
+from app.features.search.domain.query_embedder import QueryEmbedder, UnavailableQueryEmbedder
+from app.features.search.services.embedder_budget import BudgetedQueryEmbedder, LedgerReservation
 from sqlalchemy.orm import Session
 
 from query_embedder_support import ACCOUNT, TOKEN, FakeQueryEmbedder, ScriptedWorkersAi

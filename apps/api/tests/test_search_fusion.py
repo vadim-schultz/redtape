@@ -6,10 +6,10 @@ import uuid
 from collections.abc import Sequence
 
 import pytest
-from app.features.search.fusion import fuse
-from app.features.search.keyword import keyword_leg
-from app.features.search.query import NormalisedQuery
-from app.features.search.vector import vector_leg
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.repositories.fusion import fuse
+from app.features.search.repositories.keyword import keyword_leg
+from app.features.search.repositories.vector import vector_leg
 from app.schema.search import SearchMode
 from sqlalchemy import Float, Integer, Select, Uuid, cast, column, false, select, values
 from sqlalchemy.orm import Session

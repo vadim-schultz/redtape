@@ -31,15 +31,15 @@ from app.features.discovery.service import DiscoveryMachineService
 from app.features.discovery.task_queue import TaskQueue
 from app.features.documents.dependencies import router_dependencies as document_dependencies
 from app.features.events.dependencies import router_dependencies as event_dependencies
-from app.features.search.service import SearchTextService
+from app.features.search.services.search import SearchTextService
 from app.features.suggestions.dependencies import (
     provide_suggestion_repository,
     provide_suggestion_service,
 )
 from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.taxonomy.service import TaxonomyService
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.snapshot_enqueue import SnapshotEnqueuer
+from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
 from app.shared.object_store.provider import get_object_store

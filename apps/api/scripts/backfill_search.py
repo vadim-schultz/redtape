@@ -20,10 +20,10 @@ from app.features.discovery.budget_meter import ledger_meter
 from app.features.discovery.budgets import BudgetService
 from app.features.discovery.db_headroom import db_headroom
 from app.features.discovery.repository import DiscoveryRepository
-from app.features.search.repository import LengthStats, SearchTextRepository
-from app.features.search.results import RefreshTotals
-from app.features.search.service import SearchTextService
-from app.features.search.text import TS_CONFIG_BY_LOCALE
+from app.features.search.domain.results import RefreshTotals
+from app.features.search.domain.text import TS_CONFIG_BY_LOCALE
+from app.features.search.repositories.search import LengthStats, SearchTextRepository
+from app.features.search.services.search import SearchTextService
 from app.models.search import CANONICAL_LOCALE
 from app.shared.object_store.provider import get_object_store
 from sqlalchemy.orm import Session

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 from app.config import settings
-from app.features.search.service import SearchTextService
+from app.features.search.services.search import SearchTextService
 from app.models.discovery import (
     CatalogueService,
     DiscoveryCandidateMention,

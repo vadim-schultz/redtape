@@ -31,7 +31,7 @@ The dependency graph needs document nodes before edges. Existing claims are keye
 
 ## Contract
 
-**Key.** `candidate_key(title_i18n)` returns `slugify(pick_title(title_i18n))` from [slugs.py](../../../apps/api/app/features/suggestions/slugs.py), the exact rule `NewDocumentHandler.promote` uses. A title with no usable characters is rejected (422 at the route, not a 500). The function is pure and has no database access.
+**Key.** `candidate_key(title_i18n)` returns `slugify(pick_title(title_i18n))` from [slugs.py](../../../apps/api/app/features/suggestions/domain/slugs.py), the exact rule `NewDocumentHandler.promote` uses. A title with no usable characters is rejected (422 at the route, not a 500). The function is pure and has no database access.
 
 **Tables** (models under `apps/api/app/models/discovery/`, exported from `__init__.py`; new enums `DiscoveryCandidateStatus` = `staged|emitted`, `DiscoveryMentionRole` = `required|form`):
 

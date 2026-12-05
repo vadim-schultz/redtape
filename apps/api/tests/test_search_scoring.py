@@ -1,11 +1,11 @@
-"""``features/search/scoring``: the combined relevance and confidence score, as a function and as SQL."""
+"""``features/search/domain/scoring``: the combined relevance and confidence score, as a function and as SQL."""
 
 from __future__ import annotations
 
 import itertools
 
 import pytest
-from app.features.search.scoring import combined_expression, combined_score
+from app.features.search.domain.scoring import combined_expression, combined_score
 from sqlalchemy import Float, cast, literal, select
 from sqlalchemy.orm import Session
 

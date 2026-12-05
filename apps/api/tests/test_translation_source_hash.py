@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.translation.source_hash import source_hash
+from app.features.translation.domain.source_hash import source_hash
 
 
 def test_the_hash_is_stable_and_changes_with_the_title_the_description_or_the_recipe() -> None:

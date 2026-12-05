@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from app.features.search.errors import UnsupportedSearchLocaleError
-from app.features.search.results import RefreshStatus
+from app.features.search.domain.errors import UnsupportedSearchLocaleError
+from app.features.search.domain.results import RefreshStatus
 from app.features.translation.router import provide_translation_completion
 from app.models.search import WorkTaskStatus
 from app.schema.translation.machine import TranslationOutcome

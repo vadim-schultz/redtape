@@ -7,8 +7,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 import httpx
-from app.features.search.query import NormalisedQuery
-from app.features.search.query_embedder import QueryVector
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.domain.query_embedder import QueryVector
 
 ACCOUNT = "acct-123"
 TOKEN = "tok-secret-456"

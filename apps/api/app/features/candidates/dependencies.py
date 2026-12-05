@@ -6,10 +6,10 @@ from litestar.di import Provide
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.candidates.repository import PublicCandidateRepository
-from app.features.candidates.screenshot_service import ScreenshotService
-from app.features.candidates.search_plan import SearchPlanner
-from app.features.candidates.service import CandidateReadService
+from app.features.candidates.domain.search_plan import SearchPlanner
+from app.features.candidates.repositories import PublicCandidateRepository
+from app.features.candidates.services.candidates import CandidateReadService
+from app.features.candidates.services.screenshot import ScreenshotService
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.dependencies import (
     provide_discovery_artifact_read_service,
@@ -18,13 +18,13 @@ from app.features.discovery.dependencies import (
     provide_metered_object_store,
 )
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
-from app.features.search.params import RetrievalParams
+from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
-from app.features.translation.document_read_service import DocumentTranslationReadService
-from app.features.translation.read_service import TranslationReadService
-from app.features.translation.snapshot_repository import SnapshotRepository
-from app.features.translation.source import SourceRepository
+from app.features.translation.repositories.snapshot import SnapshotRepository
+from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.services.document_read import DocumentTranslationReadService
+from app.features.translation.services.read import TranslationReadService
 from app.shared.object_store.http import InjectedObjectStore
 
 

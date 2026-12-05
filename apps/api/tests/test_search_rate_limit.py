@@ -6,7 +6,7 @@ from collections.abc import Iterator
 
 import pytest
 from app.config import settings
-from app.features.search.rate_limit import client_address
+from app.features.search.controllers.rate_limit import client_address
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session

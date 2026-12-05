@@ -6,9 +6,9 @@ from litestar import Router
 from litestar.di import Provide
 from sqlalchemy.orm import Session
 
-from app.features.search.complete import EmbeddingCompletion
-from app.features.search.machine_controller import EmbeddingMachineController
-from app.features.search.queue import EmbeddingQueue
+from app.features.search.controllers.machine import EmbeddingMachineController
+from app.features.search.services.complete import EmbeddingCompletion
+from app.features.search.services.queue import EmbeddingQueue
 
 
 def provide_embedding_queue(session: Session) -> EmbeddingQueue:

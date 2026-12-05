@@ -15,12 +15,12 @@ touches:
   - apps/api/app/features/discovery/emit.py
   - apps/api/app/features/discovery/flow/queues.py
   - apps/api/app/features/discovery/machine_controller.py
-  - apps/api/app/features/search/embedder_budget.py
-  - apps/api/app/features/translation/document_read_service.py
+  - apps/api/app/features/search/services/embedder_budget.py
+  - apps/api/app/features/translation/services/document_read.py
   - apps/api/app/features/translation/router.py
-  - apps/api/app/features/translation/snapshot_checks.py
-  - apps/api/app/features/translation/snapshot_completion.py
-  - apps/api/app/features/translation/snapshot_queue.py
+  - apps/api/app/features/translation/domain/snapshot_checks.py
+  - apps/api/app/features/translation/services/snapshot_completion.py
+  - apps/api/app/features/translation/services/snapshot_queue.py
   - apps/api/scripts/backfill_search.py
   - apps/api/tests/machine_support.py
   - apps/api/tests/test_candidates_public_api.py

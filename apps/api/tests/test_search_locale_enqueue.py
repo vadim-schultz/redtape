@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 from app.config import settings
-from app.features.search.enqueue import EmbeddingEnqueuer, EnqueueOutcome
-from app.features.search.hashing import content_hash
-from app.features.search.text import BuiltText
+from app.features.search.domain.hashing import content_hash
+from app.features.search.domain.text import BuiltText
+from app.features.search.services.enqueue import EmbeddingEnqueuer, EnqueueOutcome
 from sqlalchemy.orm import Session
 
 from search_locale_support import embedding_tasks, payload, search_text_row

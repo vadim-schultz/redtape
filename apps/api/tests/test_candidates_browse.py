@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from app.features.candidates.list_query import codes_filter
+from app.features.candidates.domain.list_query import codes_filter
 from app.main import create_app
 from litestar import Litestar
 from litestar.testing import TestClient
