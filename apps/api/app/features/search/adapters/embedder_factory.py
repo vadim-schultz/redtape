@@ -5,11 +5,11 @@ from __future__ import annotations
 import httpx
 
 from app.config import Settings
-from app.features.search.cloudflare_embedder import CloudflareQueryEmbedder
-from app.features.search.embedder_breaker import CircuitBreakerQueryEmbedder
-from app.features.search.embedder_budget import BudgetedQueryEmbedder, Reserve
-from app.features.search.embedder_cache import CachedQueryEmbedder
-from app.features.search.query_embedder import QueryEmbedder, UnavailableQueryEmbedder
+from app.features.search.adapters.cloudflare_embedder import CloudflareQueryEmbedder
+from app.features.search.adapters.embedder_breaker import CircuitBreakerQueryEmbedder
+from app.features.search.adapters.embedder_cache import CachedQueryEmbedder
+from app.features.search.domain.query_embedder import QueryEmbedder, UnavailableQueryEmbedder
+from app.features.search.services.embedder_budget import BudgetedQueryEmbedder, Reserve
 
 
 def build_query_embedder(config: Settings, reserve: Reserve, *, http: httpx.Client | None = None) -> QueryEmbedder:

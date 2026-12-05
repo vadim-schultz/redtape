@@ -7,7 +7,7 @@ from litestar.di import Provide
 from sqlalchemy.orm import Session
 
 from app.features.discovery.artifact_read import ArtifactReadService
-from app.features.search.translation_subscriber import refresh_search_text_on_stored
+from app.features.search.services.translation_subscriber import refresh_search_text_on_stored
 from app.features.translation.machine_controller import TranslationMachineController
 from app.features.translation.queue import TranslationQueue
 from app.features.translation.service import TranslationCompletion

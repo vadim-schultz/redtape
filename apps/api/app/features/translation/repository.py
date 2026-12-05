@@ -10,7 +10,7 @@ from uuid import UUID
 from sqlalchemy import distinct, func, select
 
 from app.features.discovery.repository.base import SessionRepository
-from app.features.search.leased_queue import ready_clause
+from app.features.search.repositories.leased_queue import ready_clause
 from app.features.translation.store import StoredObject, TranslationPayload
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate

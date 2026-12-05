@@ -8,10 +8,10 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.search.enqueue import EmbeddingEnqueuer, EnqueueOutcome
-from app.features.search.repository import SearchTextRepository
-from app.features.search.results import RefreshResult, RefreshStatus, RefreshTotals
-from app.features.search.text import BuiltText, build, build_translated
+from app.features.search.domain.results import RefreshResult, RefreshStatus, RefreshTotals
+from app.features.search.domain.text import BuiltText, build, build_translated
+from app.features.search.repositories.search import SearchTextRepository
+from app.features.search.services.enqueue import EmbeddingEnqueuer, EnqueueOutcome
 from app.features.translation.store import TranslationPayload
 from app.models.search import CANONICAL_LOCALE
 

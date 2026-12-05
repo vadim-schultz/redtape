@@ -13,8 +13,8 @@ from app.config import settings
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.flow.stage import FlowQueue, Stage
 from app.features.discovery.repository import DiscoveryRepository
-from app.features.search.clock import Clock
-from app.features.search.queue import EmbeddingQueue
+from app.features.search.domain.clock import Clock
+from app.features.search.services.queue import EmbeddingQueue
 from app.features.translation.queue import TranslationQueue
 from app.features.translation.snapshot_queue import SnapshotQueue
 

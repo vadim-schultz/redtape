@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.features.discovery.repository.base import SessionRepository
-from app.features.search.phase import embedding_priority, get_phase_for_embedding
-from app.features.search.task_states import OPEN_TASK_PREDICATE
-from app.features.search.text import BuiltText
+from app.features.search.domain.phase_rules import embedding_priority
+from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.phase import get_phase_for_embedding
 from app.models.search import CandidateEmbedding, EmbeddingTask, WorkTaskStatus
 
 

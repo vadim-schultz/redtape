@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import OrderedDict
 from threading import Lock
 
-from app.features.search.query import NormalisedQuery
-from app.features.search.query_embedder import QueryEmbedder, QueryVector
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.domain.query_embedder import QueryEmbedder, QueryVector
 
 
 class CachedQueryEmbedder:

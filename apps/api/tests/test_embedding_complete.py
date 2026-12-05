@@ -7,10 +7,10 @@ from datetime import timedelta
 
 import pytest
 from app.db import engine as db_engine
-from app.features.search.complete import EmbeddingCompletion
-from app.features.search.enqueue import EmbeddingEnqueuer
-from app.features.search.queue import EmbeddingQueue
-from app.features.search.text import BuiltText
+from app.features.search.domain.text import BuiltText
+from app.features.search.services.complete import EmbeddingCompletion
+from app.features.search.services.enqueue import EmbeddingEnqueuer
+from app.features.search.services.queue import EmbeddingQueue
 from app.models.api_key import ApiKey
 from app.models.search import EMBEDDING_DIM, CandidateEmbedding, CandidateSearchText, EmbeddingTask, WorkTaskStatus
 from app.schema.search.machine import EmbeddingCompleteItem, EmbeddingItemResult, EmbeddingOutcome

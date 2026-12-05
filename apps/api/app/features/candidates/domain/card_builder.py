@@ -9,8 +9,8 @@ from uuid import UUID
 from app.features.candidates.domain.localize import localized
 from app.features.candidates.domain.translation_summary import translation_summary
 from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
-from app.features.search.scoring import displayed_score
-from app.features.search.similarity import rescaled_similarity
+from app.features.search.domain.scoring import displayed_score
+from app.features.search.domain.similarity import rescaled_similarity
 from app.features.translation.unit import TranslationUnit
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.schema.candidate import CandidateCard, CandidateTranslationSummary

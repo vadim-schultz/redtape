@@ -11,7 +11,7 @@ import pytest
 from app.config import settings
 from app.db import engine as db_engine
 from app.features.discovery.task_retry import BACKOFF, MAX_ATTEMPTS
-from app.features.search.errors import TaskNotOwnedError
+from app.features.search.domain.errors import TaskNotOwnedError
 from app.features.translation.lanes import ClaimScope
 from app.features.translation.priority import PriorityRange
 from app.features.translation.queue import TranslationQueue

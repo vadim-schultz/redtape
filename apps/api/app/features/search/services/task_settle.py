@@ -8,22 +8,15 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.discovery.task_lease import LeaseFields, attempts_after_hand_back, clear_claim, clear_lease, lease
+from app.features.discovery.task_lease import LeaseFields, attempts_after_hand_back, clear_claim, clear_lease
 from app.features.discovery.task_retry import FailureKind, RetryFields, apply_retry_policy
-from app.features.search.task_states import HasStatus, move
+from app.features.search.domain.task_states import HasStatus, move
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import CandidateSearchText, WorkTaskStatus
 
 
 class WorkTaskFields(HasStatus, RetryFields, LeaseFields, Protocol):
     """The columns the settle steps touch; every work-task table has them."""
-
-
-def lease_task(task: WorkTaskFields, api_key_id: UUID, now: datetime) -> None:
-    """Claim ``task`` for ``api_key_id``: lease it and count the attempt."""
-    move(task, WorkTaskStatus.CLAIMED)
-    lease(task, api_key_id, now)
-    task.attempt_count += 1
 
 
 def complete_task(task: WorkTaskFields) -> None:

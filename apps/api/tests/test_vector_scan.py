@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from app.features.search import vector_scan
-from app.features.search.vector import _nearest
+from app.features.search.repositories import vector_scan
+from app.features.search.repositories.vector import _nearest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 

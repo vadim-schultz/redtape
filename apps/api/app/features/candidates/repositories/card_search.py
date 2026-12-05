@@ -9,8 +9,8 @@ from sqlalchemy import ColumnElement, Select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.search.retrieval import Retrieval
-from app.features.search.scoring import combined_expression
+from app.features.search.domain.scoring import combined_expression
+from app.features.search.repositories.retrieval import Retrieval
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 
 

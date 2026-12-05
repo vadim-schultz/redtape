@@ -7,7 +7,7 @@ from typing import Final, Protocol
 
 from sqlalchemy import text
 
-from app.features.search.errors import InvalidTaskMoveError
+from app.features.search.domain.errors import InvalidTaskMoveError
 from app.models.search import WorkTaskStatus
 
 TRANSITIONS: Final[Mapping[WorkTaskStatus, frozenset[WorkTaskStatus]]] = {

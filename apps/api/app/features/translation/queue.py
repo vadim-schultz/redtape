@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.features.discovery.task_retry import FailureKind
-from app.features.search.clock import Clock, utc_now
-from app.features.search.leased_queue import LeasedQueue
-from app.features.search.leased_settle import fail_owned, release_owned
-from app.features.search.task_settle import fail_task
+from app.features.search.domain.clock import Clock, utc_now
+from app.features.search.repositories.leased_queue import LeasedQueue
+from app.features.search.services.leased_settle import fail_owned, release_owned
+from app.features.search.services.task_settle import fail_task
 from app.features.translation.lanes import ClaimScope, scope_clauses
 from app.features.translation.repository import TranslationRepository
 from app.features.translation.source import SourceRepository

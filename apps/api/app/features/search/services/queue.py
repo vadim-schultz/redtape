@@ -9,12 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.features.discovery.task_retry import FailureKind
-from app.features.search.clock import Clock, utc_now
-from app.features.search.embedding_repository import EmbeddingRepository, TextKey
-from app.features.search.leased_queue import LeasedQueue
-from app.features.search.leased_settle import fail_owned, release_owned
-from app.features.search.task_settle import fail_task
-from app.features.search.text import BuiltText
+from app.features.search.domain.clock import Clock, utc_now
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.embedding import EmbeddingRepository, TextKey
+from app.features.search.repositories.leased_queue import LeasedQueue
+from app.features.search.services.leased_settle import fail_owned, release_owned
+from app.features.search.services.task_settle import fail_task
 from app.models.search import EmbeddingTask
 from app.schema.search.machine import (
     ClaimedEmbeddingTask,

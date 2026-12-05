@@ -31,7 +31,7 @@ from app.features.discovery.errors import (
 )
 from app.features.discovery.machine_controller import DiscoveryMachineController
 from app.features.discovery.taxonomy_machine_controller import DiscoveryTaxonomyMachineController
-from app.features.search.errors import TaskNotOwnedError
+from app.features.search.domain.errors import TaskNotOwnedError
 from app.features.search.router import embedding_machine_router
 from app.features.translation.router import snapshot_machine_router, translation_machine_router
 

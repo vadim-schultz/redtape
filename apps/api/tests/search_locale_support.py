@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import uuid
 
-from app.features.search.keyword import keyword_leg
-from app.features.search.query import NormalisedQuery
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.repositories.keyword import keyword_leg
 from app.features.translation.repository import TranslationRepository
 from app.features.translation.store import StoredObject, TranslationPayload, TranslationStore
 from app.models.discovery import DiscoveryDocumentCandidate

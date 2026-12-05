@@ -10,8 +10,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pytest
-from app.features.search.clock import utc_now
-from app.features.search.leased_queue import LeasedQueue
+from app.features.search.domain.clock import utc_now
+from app.features.search.repositories.leased_queue import LeasedQueue
 from app.models.fair_selection_state import FairSelectionState
 from app.models.translation import TranslationTask
 from sqlalchemy.orm import Session

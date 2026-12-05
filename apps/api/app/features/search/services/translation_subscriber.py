@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.search.service import SearchTextService
+from app.features.search.services.search import SearchTextService
 from app.features.translation.events import StoredSubscriber
 from app.features.translation.store import TranslationPayload
 

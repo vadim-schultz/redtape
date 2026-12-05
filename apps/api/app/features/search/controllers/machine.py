@@ -8,8 +8,8 @@ from litestar.status_codes import HTTP_200_OK
 from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.db_headroom import DB_WRITE_GUARDS
 from app.features.discovery.guards import require_discovery_machine
-from app.features.search.complete import EmbeddingCompletion
-from app.features.search.queue import EmbeddingQueue
+from app.features.search.services.complete import EmbeddingCompletion
+from app.features.search.services.queue import EmbeddingQueue
 from app.schema.search.machine import (
     MAX_BODY_BYTES,
     EmbeddingClaimRequest,

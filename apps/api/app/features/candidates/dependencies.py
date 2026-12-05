@@ -18,7 +18,7 @@ from app.features.discovery.dependencies import (
     provide_metered_object_store,
 )
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
-from app.features.search.params import RetrievalParams
+from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
 from app.features.translation.document_read_service import DocumentTranslationReadService

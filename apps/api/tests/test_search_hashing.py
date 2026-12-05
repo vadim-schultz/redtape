@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import hashlib
 
-import app.features.search.hashing as hashing
+import app.features.search.domain.hashing as hashing
 import pytest
-from app.features.search.hashing import RECIPE_VERSION, content_hash
+from app.features.search.domain.hashing import RECIPE_VERSION, content_hash
 
 
 def test_hash_is_sha256_of_recipe_version_newline_text() -> None:

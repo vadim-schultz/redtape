@@ -12,7 +12,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, select
 
 from app.features.discovery.repository.base import SessionRepository
-from app.features.search.leased_queue import ready_clause
+from app.features.search.repositories.leased_queue import ready_clause
 from app.features.translation.repository import QueueCounts
 from app.models.search import WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslation, SnapshotTranslationTask

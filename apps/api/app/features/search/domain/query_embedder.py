@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Final, Protocol
 
-from app.features.search.query import NormalisedQuery
+from app.features.search.domain.query import NormalisedQuery
 
 QueryVector = tuple[float, ...]
 """One query embedding, as wide as the stored document vectors."""

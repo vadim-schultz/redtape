@@ -8,9 +8,9 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.features.discovery.task_retry import FailureKind
-from app.features.search.clock import Clock, utc_now
-from app.features.search.leased_queue import LeasedQueue
-from app.features.search.task_settle import complete_task, fail_task, release_task
+from app.features.search.domain.clock import Clock, utc_now
+from app.features.search.repositories.leased_queue import LeasedQueue
+from app.features.search.services.task_settle import complete_task, fail_task, release_task
 from app.features.translation.checks import Facts, Refusal, Settlement, first_refusal
 from app.features.translation.deferred import AfterCommitDeletes
 from app.features.translation.enqueue import TranslationEnqueuer

@@ -10,9 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.task_retry import FailureKind
-from app.features.search.clock import utc_now
-from app.features.search.leased_queue import LeasedQueue
-from app.features.search.task_settle import complete_task, fail_task
+from app.features.search.domain.clock import utc_now
+from app.features.search.repositories.leased_queue import LeasedQueue
+from app.features.search.services.task_settle import complete_task, fail_task
 from app.features.translation.snapshot_checks import Facts, Refusal, Settlement, first_refusal
 from app.features.translation.snapshot_outcomes import SnapshotOutcomes, result
 from app.features.translation.snapshot_repository import SnapshotRepository, page_key

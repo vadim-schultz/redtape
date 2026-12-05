@@ -7,10 +7,10 @@ from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 from app.features.candidates.repositories import PublicCandidateFilter
-from app.features.search.params import RetrievalParams
-from app.features.search.query import NormalisedQuery, normalise_query
-from app.features.search.query_embedder import QueryEmbedder
-from app.features.search.retrieval import HybridRetrieval, KeywordRetrieval, Retrieval
+from app.features.search.domain.params import RetrievalParams
+from app.features.search.domain.query import NormalisedQuery, normalise_query
+from app.features.search.domain.query_embedder import QueryEmbedder
+from app.features.search.repositories.retrieval import HybridRetrieval, KeywordRetrieval, Retrieval
 from app.schema.search import SearchMode
 
 
