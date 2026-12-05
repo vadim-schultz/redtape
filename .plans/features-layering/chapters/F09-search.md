@@ -6,13 +6,13 @@ depends_on: [F04, F08]
 touches:
   - apps/api/app/features/search/
   - apps/api/tests/feature_layout/search.txt
-  - apps/api/app/features/candidates/card_builder.py
+  - apps/api/app/features/candidates/domain/card_builder.py
   - apps/api/app/features/candidates/controller.py
   - apps/api/app/features/candidates/dependencies.py
-  - apps/api/app/features/candidates/repository/card_search.py
-  - apps/api/app/features/candidates/repository/cards.py
-  - apps/api/app/features/candidates/repository/public_filter.py
-  - apps/api/app/features/candidates/search_plan.py
+  - apps/api/app/features/candidates/repositories/card_search.py
+  - apps/api/app/features/candidates/repositories/cards.py
+  - apps/api/app/features/candidates/repositories/public_filter.py
+  - apps/api/app/features/candidates/domain/search_plan.py
   - apps/api/app/features/discovery/candidate_service.py
   - apps/api/app/features/discovery/dependencies.py
   - apps/api/app/features/discovery/flow/queues.py

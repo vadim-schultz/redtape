@@ -121,6 +121,13 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - D2: `documents/repository.py` stays one module. The O2 default and the inventory both keep it, because it is one class.
 - D3: `__init__.py` files for the new packages are approved. The sync adds their inventory rows, owner F06.
 
+## F09 rulings (chief of staff)
+
+- B1: `search/retrieval.py` goes to `search/repositories/retrieval.py`, not `services/`. It builds SQL, and the inventory's own rule makes such a module a repository. Candidate domain and repository modules import it, and I2 forbids those layers from importing a service.
+- B2: `lease_task` moves from `search/task_settle.py` into `search/repositories/leased_queue.py`, next to its only caller. It writes the attempt count, which is I/O, so it does not belong in domain. `leased_queue.py` keeps its "keep" row.
+- Plan defect: the F09 touches list named five `candidates/` paths that F08 had already moved. The touches list now uses the new paths.
+- Forward risk for F14, not an F09 failure: `discovery/flow/queues.py` imports `search.services.queue`, `translation.services.queue` and `translation.services.snapshot_queue`. Its target is a repository, so F14 will hit I2 when it moves that file. Resolve it in F14, not now.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
