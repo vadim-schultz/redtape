@@ -128,6 +128,11 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - Plan defect: the F09 touches list named five `candidates/` paths that F08 had already moved. The touches list now uses the new paths.
 - Forward risk for F14, not an F09 failure: `discovery/flow/queues.py` imports `search.services.queue`, `translation.services.queue` and `translation.services.snapshot_queue`. Its target is a repository, so F14 will hit I2 when it moves that file. Resolve it in F14, not now.
 
+## F10 rulings (chief of staff)
+
+- B1, `translation/events.py`: split at the layer seam. `domain/events.py` keeps the pure `StoredSubscriber` alias. `services/events.py` holds `TranslationStoredEvents`, which opens savepoints and calls subscribers, so it does database I/O. The architecture keeps I/O out of domain.
+- N1 to N5: approved as the agent proposed. `test_snapshot_enqueue_layering.py` gets the import, pinned-path and synthetic-input rewrites. `test_translation_complete.py` gets the one import rewrite. The red commit uses the `test(features)` prefix.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
