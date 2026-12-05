@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.db_headroom import DatabaseSoftLimitError
+from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.search import WorkTaskStatus
 from scripts.upgrade_tail_translations import StopReason, run_upgrade
 from sqlalchemy.orm import Session
