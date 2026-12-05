@@ -179,11 +179,11 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 | F04 | done: merged at `7be367b4`. Locked full gate exit 0 at the merged chapter head `263d50dd`, after the inventory sync and the C1c merge. | `263d50dd` (chapter), merged at `7be367b4` | none (local-first) |
 | F05 | done as a no-op. Events already has the target layout at the loop head, and its allow-list is empty. No chapter commit. See the F05 ruling. | none | none |
 | F06 | done: merged at `b0407615`. Locked full gate exit 0 at the chapter head `4b794b2b`, after the inventory sync. Chapter red commit `32838af0`. | `4b794b2b` (chapter), merged at `b0407615` | none (local-first) |
-| F07 | blocked, not merged. Chapter head `e57b0888` plus the promotion-test fix. The crawlers link test fails on the F07 move. Waiting for the user's decision on the crawlers link test (open decision 1). | `e57b0888`, `promotion-test fix` (chapter) | none (local-first) |
+| F07 | done: merged at `12228961`. Locked full gate exit 0 on the merged tree `cfc2125a`. Crawlers links fixed on the branch (option A). |
 | F08 | done: merged at `31fa807b`. Locked full gate exit 0 at the chapter head `c2775b87`, after the search-plan refactor and the inventory sync. | `c2775b87` (chapter), merged at `31fa807b` | none (local-first) |
 | F09 | done: merged at `deb98150`. Locked full gate exit 0 at the chapter head `bcb4b113`, after the inventory sync. Layer rulings B1 and B2 are recorded in the F09 rulings section. | `bcb4b113` (chapter), merged at `deb98150` | none (local-first) |
 | F10 | done: merged at `7ff295c1`. Locked full gate exit 0 at the chapter head `d8326516`, after the inventory sync. Rulings: events split, coverage to services. | `d8326516` (chapter), merged at `7ff295c1` | none (local-first) |
-| F11 | pending | none | none |
+| F11 | done: merged at `39628ed6`. Locked full gate exit 0 at `b38b501f`, after the inventory sync, the composite row fix and the crawlers links (option A). `page_reads.py` stays at the root until F13. |
 | F12 | pending | none | none |
 | F13 | pending | none | none |
 | F14 | pending | none | none |
