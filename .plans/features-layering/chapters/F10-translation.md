@@ -7,18 +7,18 @@ touches:
   - apps/api/app/features/translation/
   - apps/api/tests/feature_layout/translation.txt
   - apps/api/tests/test_snapshot_enqueue_layering.py
-  - apps/api/app/features/candidates/card_builder.py
+  - apps/api/app/features/candidates/domain/card_builder.py
   - apps/api/app/features/candidates/controller.py
   - apps/api/app/features/candidates/dependencies.py
   - apps/api/app/features/candidates/router.py
-  - apps/api/app/features/candidates/translation_summary.py
+  - apps/api/app/features/candidates/domain/translation_summary.py
   - apps/api/app/features/discovery/candidate_service.py
   - apps/api/app/features/discovery/dependencies.py
   - apps/api/app/features/discovery/flow/queues.py
   - apps/api/app/features/discovery/flow/translation.py
   - apps/api/app/features/discovery/router.py
-  - apps/api/app/features/search/service.py
-  - apps/api/app/features/search/translation_subscriber.py
+  - apps/api/app/features/search/services/search.py
+  - apps/api/app/features/search/services/translation_subscriber.py
   - apps/api/scripts/backfill_search_locale.py
   - apps/api/scripts/backfill_snapshot_translations.py
   - apps/api/scripts/backfill_translations.py

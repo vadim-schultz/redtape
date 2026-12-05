@@ -15,7 +15,7 @@ touches:
   - apps/api/app/features/discovery/emit.py
   - apps/api/app/features/discovery/flow/queues.py
   - apps/api/app/features/discovery/machine_controller.py
-  - apps/api/app/features/search/embedder_budget.py
+  - apps/api/app/features/search/services/embedder_budget.py
   - apps/api/app/features/translation/document_read_service.py
   - apps/api/app/features/translation/router.py
   - apps/api/app/features/translation/snapshot_checks.py

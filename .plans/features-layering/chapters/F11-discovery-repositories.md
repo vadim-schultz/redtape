@@ -7,21 +7,21 @@ touches:
   - apps/api/app/features/discovery/repository/
   - apps/api/app/features/discovery/repositories/
   - apps/api/tests/feature_layout/discovery.txt
-  - apps/api/app/features/candidates/detail.py
-  - apps/api/app/features/candidates/links.py
-  - apps/api/app/features/candidates/repository/card_repository.py
-  - apps/api/app/features/candidates/repository/cards.py
-  - apps/api/app/features/candidates/repository/descriptions.py
-  - apps/api/app/features/candidates/repository/public_filter.py
-  - apps/api/app/features/candidates/repository/public_order.py
-  - apps/api/app/features/candidates/repository/screenshots.py
-  - apps/api/app/features/candidates/repository/tag_scores.py
-  - apps/api/app/features/candidates/repository/translations.py
+  - apps/api/app/features/candidates/domain/detail.py
+  - apps/api/app/features/candidates/domain/links.py
+  - apps/api/app/features/candidates/repositories/card_repository.py
+  - apps/api/app/features/candidates/repositories/cards.py
+  - apps/api/app/features/candidates/repositories/descriptions.py
+  - apps/api/app/features/candidates/repositories/public_filter.py
+  - apps/api/app/features/candidates/repositories/public_order.py
+  - apps/api/app/features/candidates/repositories/screenshots.py
+  - apps/api/app/features/candidates/repositories/tag_scores.py
+  - apps/api/app/features/candidates/repositories/translations.py
   - apps/api/app/features/discovery/candidate_list_items.py
-  - apps/api/app/features/search/embedding_repository.py
-  - apps/api/app/features/search/enqueue.py
-  - apps/api/app/features/search/keyword.py
-  - apps/api/app/features/search/repository.py
+  - apps/api/app/features/search/repositories/embedding.py
+  - apps/api/app/features/search/services/enqueue.py
+  - apps/api/app/features/search/repositories/keyword.py
+  - apps/api/app/features/search/repositories/search.py
   - apps/api/app/features/translation/repository.py
   - apps/api/app/features/translation/snapshot_enqueue.py
   - apps/api/app/features/translation/snapshot_repository.py
