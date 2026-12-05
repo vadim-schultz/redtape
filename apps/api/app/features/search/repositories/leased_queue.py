@@ -89,26 +89,10 @@ class LeasedQueue(Generic[TaskT]):
             phase_field: Column to sort by before priority (e.g., task.phase).
         """
         self.reclaim_expired(now)
-        model = self._model
-        order_clauses: list[ColumnElement] = []
-
-        # Phase first (if provided)
-        if phase_field is not None:
-            order_clauses.append(phase_field.expression)
-
-        # Priority always comes next
-        order_clauses.append(model.priority.expression)
-
-        # Grouping fields (if provided)
-        order_clauses.extend(column.expression for column in grouping)
-
-        # Age and id as final tie-breakers
-        order_clauses.extend([model.created_at.expression, model.id.expression])
-
         stmt = (
-            select(model)
-            .where(*ready_clause(model, now), *scope)
-            .order_by(*order_clauses)
+            select(self._model)
+            .where(*ready_clause(self._model, now), *scope)
+            .order_by(*self._order_clauses(phase_field, grouping))
             .limit(limit)
             .with_for_update(skip_locked=True)
             .execution_options(populate_existing=True)
@@ -117,6 +101,21 @@ class LeasedQueue(Generic[TaskT]):
         for task in tasks:
             lease_task(task, api_key_id, now)
         return tasks
+
+    def _order_clauses(
+        self,
+        phase_field: InstrumentedAttribute[int] | None,
+        grouping: Sequence[InstrumentedAttribute[UUID]],
+    ) -> list[ColumnElement]:
+        """Return the sort keys of a claim: phase when given, then priority, grouping, then age and id."""
+        model = self._model
+        clauses: list[ColumnElement] = []
+        if phase_field is not None:
+            clauses.append(phase_field.expression)
+        clauses.append(model.priority.expression)
+        clauses.extend(column.expression for column in grouping)
+        clauses.extend([model.created_at.expression, model.id.expression])
+        return clauses
 
     def owned(self, task_id: UUID, api_key_id: UUID) -> TaskT | None:
         """Lock and return the task when it is claimed by ``api_key_id``; ``None`` for an unknown or foreign task.

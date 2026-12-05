@@ -40,7 +40,10 @@ class CircuitBreakerQueryEmbedder:
         if self._open():
             return None
         vector = self._inner.embed(query)
-        self._record(hit=vector is not None)
+        if vector is None:
+            self._count_miss()
+        else:
+            self._count_hit()
         return vector
 
     def _open(self) -> bool:
@@ -53,8 +56,19 @@ class CircuitBreakerQueryEmbedder:
             self._retry_at = self._clock() + self._cooldown
             return False
 
-    def _record(self, *, hit: bool) -> None:
+    def _count_hit(self) -> None:
+        """Close the breaker's miss run after a successful call."""
         with self._lock:
-            self._misses = 0 if hit else self._misses + 1
-            if self._misses >= self._threshold:
-                self._retry_at = self._clock() + self._cooldown
+            self._misses = 0
+            self._arm_if_open()
+
+    def _count_miss(self) -> None:
+        """Extend the miss run after a call that returned no vector."""
+        with self._lock:
+            self._misses += 1
+            self._arm_if_open()
+
+    def _arm_if_open(self) -> None:
+        """Start a cooldown when the miss run reaches the threshold. The caller holds the lock."""
+        if self._misses >= self._threshold:
+            self._retry_at = self._clock() + self._cooldown

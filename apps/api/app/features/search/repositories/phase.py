@@ -12,10 +12,22 @@ from __future__ import annotations
 from uuid import UUID
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import CandidateSearchText
+
+
+def _embedding_state(session: Session, candidate_id: UUID) -> FairSelectionState | None:
+    """Return the embedding state row of ``candidate_id``, or ``None`` when it has none."""
+    return (
+        session.query(FairSelectionState)
+        .filter(
+            FairSelectionState.pipeline == "embedding",
+            FairSelectionState.entity_id == candidate_id,
+        )
+        .first()
+    )
 
 
 def get_phase_for_embedding(session: Session, candidate_id: UUID) -> int:
@@ -28,14 +40,7 @@ def get_phase_for_embedding(session: Session, candidate_id: UUID) -> int:
     Returns:
         The phase (default 1 if no state entry exists)
     """
-    state = (
-        session.query(FairSelectionState)
-        .filter(
-            FairSelectionState.pipeline == "embedding",
-            FairSelectionState.entity_id == candidate_id,
-        )
-        .first()
-    )
+    state = _embedding_state(session, candidate_id)
     return state.phase if state else 1
 
 
@@ -52,15 +57,27 @@ def get_embedding_coverage_for_candidate(session: Session, candidate_id: UUID) -
     Returns:
         The coverage bitmap (0 if no state entry exists)
     """
-    state = (
-        session.query(FairSelectionState)
+    state = _embedding_state(session, candidate_id)
+    return state.coverage_bitmap if state else 0
+
+
+def _distinct_count(session: Session, column: InstrumentedAttribute[UUID] | InstrumentedAttribute[str]) -> int:
+    """Count the distinct values of ``column`` across the search texts; 0 when there are none."""
+    return session.query(func.count(func.distinct(column))).scalar() or 0
+
+
+def _phase_one_complete_count(session: Session, full_mask: int) -> int:
+    """Count the candidates still in phase 1 whose coverage bitmap is ``full_mask``."""
+    return (
+        session.query(func.count(func.distinct(FairSelectionState.entity_id)))
         .filter(
             FairSelectionState.pipeline == "embedding",
-            FairSelectionState.entity_id == candidate_id,
+            FairSelectionState.phase == 1,
+            FairSelectionState.coverage_bitmap == full_mask,
         )
-        .first()
+        .scalar()
+        or 0
     )
-    return state.coverage_bitmap if state else 0
 
 
 def should_transition_embedding_phase_1_to_2(session: Session) -> bool:
@@ -77,34 +94,20 @@ def should_transition_embedding_phase_1_to_2(session: Session) -> bool:
         True if phase 1 → 2 transition should occur, False otherwise
     """
     # Count total candidates with embeddings
-    total_candidates = session.query(func.count(func.distinct(CandidateSearchText.candidate_id))).scalar() or 0
-
+    total_candidates = _distinct_count(session, CandidateSearchText.candidate_id)
     if total_candidates == 0:
         return False
 
     # Count distinct locales
-    num_locales = session.query(func.count(func.distinct(CandidateSearchText.locale))).scalar() or 0
-
+    num_locales = _distinct_count(session, CandidateSearchText.locale)
     if num_locales == 0:
         return False
 
     # Full mask for all locales: (1 << num_locales) - 1
     full_mask = (1 << num_locales) - 1
 
-    # Count candidates in phase 1 with full coverage
-    complete_count = (
-        session.query(func.count(func.distinct(FairSelectionState.entity_id)))
-        .filter(
-            FairSelectionState.pipeline == "embedding",
-            FairSelectionState.phase == 1,
-            FairSelectionState.coverage_bitmap == full_mask,
-        )
-        .scalar()
-        or 0
-    )
-
     # Phase 1 → 2 when ALL candidates have full coverage
-    return complete_count >= total_candidates
+    return _phase_one_complete_count(session, full_mask) >= total_candidates
 
 
 def apply_embedding_phase_transition(session: Session) -> int:
