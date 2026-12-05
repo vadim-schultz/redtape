@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from sqlalchemy import ColumnElement
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.discovery.repository.candidate_completeness import completeness_order
-from app.features.discovery.repository.candidate_sort import (
+from app.features.discovery.repositories.candidate_completeness import completeness_order
+from app.features.discovery.repositories.candidate_sort import (
     CandidateSortKey,
     MentionCount,
     Ordering,

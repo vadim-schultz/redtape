@@ -14,7 +14,7 @@ import pytest
 from app.features.discovery.candidate_emit_skip import EmitSkip
 from app.features.discovery.emit import DiscoveryEmitService
 from app.features.discovery.emit_submit import SUGGESTION_RULE_REASONS, idempotency_key, submit_or_skip
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository

@@ -9,8 +9,8 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.features.discovery.repository.base import SessionRepository
-from app.features.discovery.repository.candidate_tag_scores import tag_scores_subquery
+from app.features.discovery.repositories.base import SessionRepository
+from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 
 
 class ScoredCode(NamedTuple):

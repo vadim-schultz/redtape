@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from app.features.discovery.pipeline import PipelineStage, derive_pipeline_stage, stage_input
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import CatalogueService
 
 

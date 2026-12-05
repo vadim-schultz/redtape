@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from app.features.discovery.repository import DiscoveryRepository
-from app.features.discovery.repository.retention import PruneBatch
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.repositories.retention import PruneBatch
 
 MAX_BATCHES = 100
 """The most batches one prune call runs; a larger backlog is cleared by the next call."""

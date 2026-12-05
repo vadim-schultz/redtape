@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import LEGACY_TASK_KINDS, DiscoveryTask, DiscoveryTaskKind, DiscoveryTaskStatus
 from litestar import Litestar
 from litestar.testing import TestClient

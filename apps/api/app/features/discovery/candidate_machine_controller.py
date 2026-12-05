@@ -18,7 +18,7 @@ from app.features.discovery.db_headroom import DB_WRITE_GUARDS
 from app.features.discovery.edge_service import EdgeService
 from app.features.discovery.guards import require_discovery_machine
 from app.features.discovery.list_query import DiscoveryListQuery
-from app.features.discovery.repository import CandidateFilter, CandidateSourceFilter
+from app.features.discovery.repositories import CandidateFilter, CandidateSourceFilter
 from app.schema.discovery.candidate_edges import CandidateEdgesRequest, CandidateEdgesResponse
 from app.schema.discovery.candidate_emit import CandidateEmitPreview, CandidateEmitRequest, CandidateEmitResponse
 from app.schema.discovery.candidate_sources import CandidateSourceListResponse

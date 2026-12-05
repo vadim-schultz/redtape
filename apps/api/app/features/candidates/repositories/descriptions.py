@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from app.features.candidates.domain.roles import role_rank_column
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.models.discovery import CatalogueService
 from app.models.discovery import DiscoveryCandidateMention as Mention
 

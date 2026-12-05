@@ -8,8 +8,8 @@ from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.sql.expression import Subquery
 
 from app.features.candidates.repositories.public_order import RANKS, PublicSortKey, RankColumns
-from app.features.discovery.repository.candidate_filter import title_matches, when
-from app.features.discovery.repository.candidate_sort import Ordering
+from app.features.discovery.repositories.candidate_filter import title_matches, when
+from app.features.discovery.repositories.candidate_sort import Ordering
 from app.features.search.repositories.retrieval import Retrieval
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.shared.list_query import SortOrder

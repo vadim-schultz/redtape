@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.features.discovery.candidate_list_query import provide_machine_candidate_query
-from app.features.discovery.repository import CandidateSort, Page
+from app.features.discovery.repositories import CandidateSort, Page
 from app.models.discovery import DiscoveryCandidateStatus
 from app.shared.paging import PageParams
 

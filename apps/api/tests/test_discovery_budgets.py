@@ -12,7 +12,7 @@ from app.config import Settings
 from app.db import engine
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import DiscoveryBudgetLedger
 from sqlalchemy import delete
 from sqlalchemy.orm import Session

@@ -6,7 +6,7 @@ from dataclasses import asdict
 from urllib.parse import urlparse
 
 from app.features.discovery.candidate_list_items import list_item, reject_unknown_codes
-from app.features.discovery.repository import (
+from app.features.discovery.repositories import (
     CandidateFilter,
     CandidateSourceFilter,
     CandidateSourceRow,

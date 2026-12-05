@@ -84,7 +84,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/claim_ingest.py` | service | `discovery/services/claim_ingest.py` | F13 | 71 | no |
 | `discovery/claim_service.py` | service | `discovery/services/claim.py` | F13 | 77 | no |
 | `discovery/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
-| `discovery/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
+| `discovery/repositories/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
 | `discovery/db_headroom.py` | controller | `discovery/controllers/database_headroom.py`, `discovery/repositories/database_size.py`, `discovery/domain/database_limit.py` | F12 | 101 | yes |
 | `discovery/dependencies.py` | dependencies | `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` | F12 | 179 | yes |
 | `discovery/edge_rows.py` | domain | `discovery/domain/edge_rows.py` | F14 | 29 | no |
@@ -115,48 +115,48 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/lookups.py` | service | `discovery/services/lookups.py` | F13 | 61 | no |
 | `discovery/machine_controller.py` | controller | `discovery/controllers/machine_ingest.py`, `discovery/controllers/machine_tasks.py`, `discovery/controllers/machine_reads.py` | F12 | 254 | yes |
 | `discovery/mention_rows.py` | domain | `discovery/domain/mention_rows.py` | F14 | 61 | no |
-| `discovery/page_reads.py` | repository | `discovery/repositories/page_reads.py` | F11 | 44 | no |
+| `discovery/page_reads.py` | service | `discovery/services/page_reads.py` | F13 | 44 | no |
 | `discovery/pipeline.py` | domain | `discovery/domain/pipeline.py` | F14 | 89 | no |
 | `discovery/read_mappers.py` | domain | `discovery/domain/read_mappers.py` | F14 | 46 | no |
 | `discovery/render_gate.py` | domain | `discovery/domain/render_gate.py` | F14 | 61 | no |
-| `discovery/repository/__init__.py` | repository | `discovery/repositories/__init__.py` | F11 | 71 | no |
-| `discovery/repository/activity.py` | repository | `discovery/repositories/activity.py` | F11 | 96 | no |
-| `discovery/repository/artifact_listing.py` | repository | `discovery/domain/artifact_filter.py`, `discovery/repositories/artifact_listing.py` | F11 | 137 | yes |
-| `discovery/repository/artifacts.py` | repository | `discovery/domain/artifact_values.py`, `discovery/repositories/artifacts.py` | F11 | 137 | yes |
-| `discovery/repository/base.py` | repository | `discovery/repositories/base.py` | F11 | 26 | no |
-| `discovery/repository/budgets.py` | repository | `discovery/repositories/budgets.py` | F11 | 83 | no |
-| `discovery/repository/candidate_category_support.py` | repository | `discovery/repositories/candidate_category_support.py` | F11 | 62 | no |
-| `discovery/repository/candidate_completeness.py` | repository | `discovery/repositories/candidate_completeness.py` | F11 | 70 | no |
-| `discovery/repository/candidate_completeness_flags.py` | repository | `discovery/repositories/candidate_completeness_flags.py` | F11 | 53 | no |
-| `discovery/repository/candidate_completeness_repository.py` | repository | `discovery/repositories/candidate_completeness_repository.py` | F11 | 28 | no |
-| `discovery/repository/candidate_completeness_tags.py` | repository | `discovery/repositories/candidate_completeness_tags.py` | F11 | 131 | yes |
-| `discovery/repository/candidate_filter.py` | repository | `discovery/repositories/candidate_filter.py` | F11 | 99 | no |
-| `discovery/repository/candidate_filter_flags.py` | repository | `discovery/repositories/candidate_filter_flags.py` | F11 | 47 | no |
-| `discovery/repository/candidate_leaf_codes.py` | repository | `discovery/repositories/candidate_leaf_codes.py` | F11 | 31 | no |
-| `discovery/repository/candidate_listing.py` | repository | `discovery/repositories/candidate_listing.py` | F11 | 82 | no |
-| `discovery/repository/candidate_relations.py` | repository | `discovery/repositories/candidate_relations.py` | F11 | 71 | no |
-| `discovery/repository/candidate_sort.py` | repository | `discovery/repositories/candidate_sort.py` | F11 | 94 | no |
-| `discovery/repository/candidate_sort_expressions.py` | repository | `discovery/repositories/candidate_sort_expressions.py` | F11 | 23 | no |
-| `discovery/repository/candidate_source_filter.py` | repository | `discovery/repositories/candidate_source_filter.py` | F11 | 37 | no |
-| `discovery/repository/candidate_sources.py` | repository | `discovery/repositories/candidate_sources.py` | F11 | 83 | no |
-| `discovery/repository/candidate_tag_scores.py` | repository | `discovery/repositories/candidate_tag_scores.py` | F11 | 55 | no |
-| `discovery/repository/candidates.py` | repository | `discovery/repositories/candidates.py` | F11 | 65 | no |
-| `discovery/repository/catalogue.py` | repository | `discovery/repositories/catalogue.py` | F11 | 43 | no |
-| `discovery/repository/claims.py` | repository | `discovery/repositories/claims.py` | F11 | 59 | no |
-| `discovery/repository/composite.py` | repository | `discovery/repositories/composite.py` | F11 | 45 | no |
-| `discovery/repository/coverage.py` | repository | `discovery/repositories/coverage.py` | F11 | 94 | no |
-| `discovery/repository/edges.py` | repository | `discovery/repositories/edges.py` | F11 | 57 | no |
-| `discovery/repository/entities.py` | repository | `discovery/repositories/entities.py` | F11 | 53 | no |
-| `discovery/repository/llm_outcomes.py` | repository | `discovery/repositories/llm_outcomes.py` | F11 | 51 | no |
-| `discovery/repository/queue_metrics.py` | repository | `discovery/domain/task_summary.py`, `discovery/repositories/queue_metrics.py` | F11 | 150 | yes |
-| `discovery/repository/retention.py` | repository | `discovery/repositories/retention.py` | F11 | 74 | no |
-| `discovery/repository/runs.py` | repository | `discovery/repositories/runs.py` | F11 | 99 | no |
-| `discovery/repository/stale_fetches.py` | repository | `discovery/repositories/stale_fetches.py` | F11 | 84 | no |
-| `discovery/repository/task_clauses.py` | repository | `discovery/repositories/task_clauses.py` | F11 | 154 | yes |
-| `discovery/repository/task_listing.py` | repository | `discovery/repositories/task_listing.py` | F11 | 30 | no |
-| `discovery/repository/task_page_completeness.py` | repository | `discovery/repositories/task_page_completeness.py` | F11 | 68 | no |
-| `discovery/repository/task_target.py` | domain | `discovery/domain/task_target.py` | F14 | 44 | no |
-| `discovery/repository/tasks.py` | repository | `discovery/repositories/tasks.py` | F11 | 160 | yes |
+| `discovery/repositories/__init__.py` | init | `discovery/repositories/__init__.py` | F11 | 74 | no |
+| `discovery/repositories/activity.py` | repository | `discovery/repositories/activity.py` | F11 | 96 | no |
+| `discovery/repositories/artifact_listing.py` | repository | `discovery/repositories/artifact_listing.py`, `discovery/domain/artifact_filter.py` | F11 | 118 | yes |
+| `discovery/repositories/artifacts.py` | repository | `discovery/repositories/artifacts.py`, `discovery/domain/artifact_values.py` | F11 | 113 | yes |
+| `discovery/repositories/base.py` | repository | `discovery/repositories/base.py` | F11 | 26 | no |
+| `discovery/repositories/budgets.py` | repository | `discovery/repositories/budgets.py` | F11 | 83 | no |
+| `discovery/repositories/candidate_category_support.py` | repository | `discovery/repositories/candidate_category_support.py` | F11 | 62 | no |
+| `discovery/repositories/candidate_completeness.py` | repository | `discovery/repositories/candidate_completeness.py` | F11 | 70 | no |
+| `discovery/repositories/candidate_completeness_flags.py` | repository | `discovery/repositories/candidate_completeness_flags.py` | F11 | 53 | no |
+| `discovery/repositories/candidate_completeness_repository.py` | repository | `discovery/repositories/candidate_completeness_repository.py` | F11 | 28 | no |
+| `discovery/repositories/candidate_completeness_tags.py` | repository | `discovery/repositories/candidate_completeness_tags.py` | F11 | 131 | yes |
+| `discovery/repositories/candidate_filter.py` | repository | `discovery/repositories/candidate_filter.py` | F11 | 99 | no |
+| `discovery/repositories/candidate_filter_flags.py` | repository | `discovery/repositories/candidate_filter_flags.py` | F11 | 47 | no |
+| `discovery/repositories/candidate_leaf_codes.py` | repository | `discovery/repositories/candidate_leaf_codes.py` | F11 | 31 | no |
+| `discovery/repositories/candidate_listing.py` | repository | `discovery/repositories/candidate_listing.py` | F11 | 82 | no |
+| `discovery/repositories/candidate_relations.py` | repository | `discovery/repositories/candidate_relations.py` | F11 | 71 | no |
+| `discovery/repositories/candidate_sort.py` | repository | `discovery/repositories/candidate_sort.py` | F11 | 94 | no |
+| `discovery/repositories/candidate_sort_expressions.py` | repository | `discovery/repositories/candidate_sort_expressions.py` | F11 | 23 | no |
+| `discovery/repositories/candidate_source_filter.py` | repository | `discovery/repositories/candidate_source_filter.py` | F11 | 37 | no |
+| `discovery/repositories/candidate_sources.py` | repository | `discovery/repositories/candidate_sources.py` | F11 | 83 | no |
+| `discovery/repositories/candidate_tag_scores.py` | repository | `discovery/repositories/candidate_tag_scores.py` | F11 | 55 | no |
+| `discovery/repositories/candidates.py` | repository | `discovery/repositories/candidates.py` | F11 | 65 | no |
+| `discovery/repositories/catalogue.py` | repository | `discovery/repositories/catalogue.py` | F11 | 43 | no |
+| `discovery/repositories/claims.py` | repository | `discovery/repositories/claims.py` | F11 | 59 | no |
+| `discovery/repositories/composite.py` | repository | `discovery/repositories/composite.py` | F11 | 45 | no |
+| `discovery/repositories/coverage.py` | repository | `discovery/repositories/coverage.py` | F11 | 96 | no |
+| `discovery/repositories/edges.py` | repository | `discovery/repositories/edges.py` | F11 | 57 | no |
+| `discovery/repositories/entities.py` | repository | `discovery/repositories/entities.py` | F11 | 53 | no |
+| `discovery/repositories/llm_outcomes.py` | repository | `discovery/repositories/llm_outcomes.py` | F11 | 51 | no |
+| `discovery/repositories/queue_metrics.py` | repository | `discovery/repositories/queue_metrics.py`, `discovery/domain/task_summary.py` | F11 | 120 | yes |
+| `discovery/repositories/retention.py` | repository | `discovery/repositories/retention.py` | F11 | 74 | no |
+| `discovery/repositories/runs.py` | repository | `discovery/repositories/runs.py` | F11 | 99 | no |
+| `discovery/repositories/stale_fetches.py` | repository | `discovery/repositories/stale_fetches.py` | F11 | 84 | no |
+| `discovery/repositories/task_clauses.py` | repository | `discovery/repositories/task_clauses.py` | F11 | 154 | yes |
+| `discovery/repositories/task_listing.py` | repository | `discovery/repositories/task_listing.py` | F11 | 30 | no |
+| `discovery/repositories/task_page_completeness.py` | repository | `discovery/repositories/task_page_completeness.py` | F11 | 68 | no |
+| `discovery/domain/task_target.py` | domain | `discovery/domain/task_target.py` | F11 | 44 | no |
+| `discovery/repositories/tasks.py` | tasks | `discovery/repositories/tasks.py` | F11 | 160 | yes |
 | `discovery/retention.py` | service | `discovery/services/retention.py` | F13 | 40 | no |
 | `discovery/router.py` | router | `discovery/router.py` | F14 | 97 | no |
 | `discovery/run_service.py` | service | `discovery/services/run.py` | F13 | 57 | no |
@@ -341,6 +341,10 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `translation/domain/__init__.py` | init | `translation/domain/__init__.py` | F10 | 1 | no |
 | `translation/repositories/__init__.py` | init | `translation/repositories/__init__.py` | F10 | 1 | no |
 | `translation/services/__init__.py` | init | `translation/services/__init__.py` | F10 | 1 | no |
+| `discovery/domain/artifact_filter.py` | domain | `discovery/domain/artifact_filter.py` | F11 | 35 | no |
+| `discovery/domain/artifact_values.py` | domain | `discovery/domain/artifact_values.py` | F11 | 33 | no |
+| `discovery/domain/task_summary.py` | domain | `discovery/domain/task_summary.py` | F11 | 35 | no |
+| `discovery/domain/__init__.py` | init | `discovery/domain/__init__.py` | F11 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 
@@ -465,7 +469,6 @@ Each entry is one current violation. The owner is the chapter that removes it (D
 | `discovery/claim_ingest.py` | I1 | F13 |
 | `discovery/claim_service.py` | I1 | F13 |
 | `discovery/consensus_ceiling.py` | I1 | F14 |
-| `discovery/db_errors.py` | I1 | F11 |
 | `discovery/db_headroom.py` | I1 | F12 |
 | `discovery/edge_rows.py` | I1 | F14 |
 | `discovery/edge_service.py` | I1 | F13 |
@@ -492,48 +495,11 @@ Each entry is one current violation. The owner is the chapter that removes it (D
 | `discovery/list_query.py` | I1 | F14 |
 | `discovery/lookups.py` | I1 | F13 |
 | `discovery/machine_controller.py` | I1 | F12 |
-| `discovery/machine_controller.py` | I2 | F12 |
 | `discovery/mention_rows.py` | I1 | F14 |
-| `discovery/page_reads.py` | I1 | F11 |
+| `discovery/page_reads.py` | I1 | F13 |
 | `discovery/pipeline.py` | I1 | F14 |
 | `discovery/read_mappers.py` | I1 | F14 |
 | `discovery/render_gate.py` | I1 | F14 |
-| `discovery/repository/activity.py` | I1 | F11 |
-| `discovery/repository/artifact_listing.py` | I1 | F11 |
-| `discovery/repository/artifacts.py` | I1 | F11 |
-| `discovery/repository/base.py` | I1 | F11 |
-| `discovery/repository/budgets.py` | I1 | F11 |
-| `discovery/repository/candidate_category_support.py` | I1 | F11 |
-| `discovery/repository/candidate_completeness.py` | I1 | F11 |
-| `discovery/repository/candidate_completeness_flags.py` | I1 | F11 |
-| `discovery/repository/candidate_completeness_repository.py` | I1 | F11 |
-| `discovery/repository/candidate_completeness_tags.py` | I1 | F11 |
-| `discovery/repository/candidate_filter.py` | I1 | F11 |
-| `discovery/repository/candidate_filter_flags.py` | I1 | F11 |
-| `discovery/repository/candidate_leaf_codes.py` | I1 | F11 |
-| `discovery/repository/candidate_listing.py` | I1 | F11 |
-| `discovery/repository/candidate_relations.py` | I1 | F11 |
-| `discovery/repository/candidate_sort.py` | I1 | F11 |
-| `discovery/repository/candidate_sort_expressions.py` | I1 | F11 |
-| `discovery/repository/candidate_source_filter.py` | I1 | F11 |
-| `discovery/repository/candidate_sources.py` | I1 | F11 |
-| `discovery/repository/candidate_tag_scores.py` | I1 | F11 |
-| `discovery/repository/candidates.py` | I1 | F11 |
-| `discovery/repository/catalogue.py` | I1 | F11 |
-| `discovery/repository/claims.py` | I1 | F11 |
-| `discovery/repository/composite.py` | I1 | F11 |
-| `discovery/repository/coverage.py` | I1 | F11 |
-| `discovery/repository/edges.py` | I1 | F11 |
-| `discovery/repository/entities.py` | I1 | F11 |
-| `discovery/repository/llm_outcomes.py` | I1 | F11 |
-| `discovery/repository/queue_metrics.py` | I1 | F11 |
-| `discovery/repository/retention.py` | I1 | F11 |
-| `discovery/repository/runs.py` | I1 | F11 |
-| `discovery/repository/stale_fetches.py` | I1 | F11 |
-| `discovery/repository/task_clauses.py` | I1 | F11 |
-| `discovery/repository/task_listing.py` | I1 | F11 |
-| `discovery/repository/task_page_completeness.py` | I1 | F11 |
-| `discovery/repository/task_target.py` | I1 | F14 |
 | `discovery/retention.py` | I1 | F13 |
 | `discovery/run_service.py` | I1 | F13 |
 | `discovery/stage_sync.py` | I1 | F13 |

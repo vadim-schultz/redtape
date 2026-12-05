@@ -13,7 +13,7 @@ from app.db import engine as db_engine
 from app.features.discovery.catalogue_upsert import CatalogueUpsertService
 from app.features.discovery.claim_service import ClaimDraft, ClaimService
 from app.features.discovery.pipeline import PipelineStage
-from app.features.discovery.repository import DiscoveryRepository, FetchLogEntry, TaskTarget
+from app.features.discovery.repositories import DiscoveryRepository, FetchLogEntry, TaskTarget
 from app.features.discovery.stage_sync import advance_stage, derive_stage_for
 from app.models.discovery import (
     CatalogueService,

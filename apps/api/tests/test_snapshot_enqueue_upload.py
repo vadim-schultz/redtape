@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from app.config import settings
 from app.features.discovery.artifact_upload import ArtifactUpload, ArtifactUploadService, UploadOutcome
 from app.features.discovery.dependencies import provide_discovery_artifact_upload_service
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import CatalogueService, DiscoveryArtifactKind, DiscoveryTaskKind
 from app.models.search import WorkTaskStatus
 from app.shared.object_store import InMemoryObjectStore

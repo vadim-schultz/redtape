@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.orm import QueryableAttribute
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.discovery.repository.candidate_filter import title_matches
+from app.features.discovery.repositories.candidate_filter import title_matches
 from app.features.search.domain.legs import CANDIDATE_ID, ranked_leg
 from app.features.search.domain.params import RetrievalParams
 from app.features.search.domain.query import NormalisedQuery

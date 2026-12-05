@@ -8,7 +8,7 @@ from uuid import UUID
 from litestar.params import Parameter
 
 from app.features.discovery.list_query import DiscoveryListQuery
-from app.features.discovery.repository import CandidateSourceFilter, Page
+from app.features.discovery.repositories import CandidateSourceFilter, Page
 from app.shared.paging import PageParams
 
 

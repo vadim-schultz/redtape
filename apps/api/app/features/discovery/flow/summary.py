@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from app.config import settings
-from app.features.discovery.repository import DiscoveryRepository, TaskStatusCounts
-from app.features.discovery.repository.coverage import DiscoveryCoverageCounts
+from app.features.discovery.repositories import DiscoveryRepository, TaskStatusCounts
+from app.features.discovery.repositories.coverage import DiscoveryCoverageCounts
 from app.models.discovery import DiscoveryRun
 from app.schema.discovery.flow import FlowCandidatesRead, FlowSummary
 from app.schema.discovery.read import (
