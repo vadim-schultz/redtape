@@ -3,40 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from uuid import UUID
 
 from app.config import settings
 from app.features.events.service import EventLogService
-from app.features.suggestions.service import PromotionConflictError, SuggestionService
+from app.features.suggestions.domain.suggestion_errors import PromotionConflictError
+from app.features.suggestions.services.suggestion import SuggestionService
+from app.features.voting.domain.thresholds import decide_status
+from app.features.voting.domain.vote_results import CastResult, NotFoundError, SelfVoteError, SuggestionNotVotableError
 from app.features.voting.repository import VoteRepository
-from app.features.voting.thresholds import decide_status
 from app.models.suggestion import Suggestion, SuggestionStatus
 from app.models.suggestion_event import EventType
-from app.models.suggestion_vote import SuggestionVote
 from app.schema.suggestion.read import Tally
 
-__all__ = ["CastResult", "NotFoundError", "SelfVoteError", "SuggestionNotVotableError", "VoteService"]
-
-
-class NotFoundError(ValueError):
-    """Raised when the suggestion being voted on does not exist."""
-
-
-class SuggestionNotVotableError(ValueError):
-    """Raised when the suggestion is not `pending`."""
-
-
-class SelfVoteError(ValueError):
-    """Raised when the caller is the suggestion's submitter (D2)."""
-
-
-@dataclass(frozen=True, slots=True)
-class CastResult:
-    """Outcome of casting a vote: the stored vote, and why the suggestion was not decided if a threshold was crossed."""
-
-    vote: SuggestionVote
-    promotion_blocked: str | None = None
+__all__ = ["VoteService"]
 
 
 class VoteService:

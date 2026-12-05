@@ -8,11 +8,13 @@ from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import AlreadyDecidedError, SuggestionService
+from app.features.suggestions.services.suggestion import SuggestionService
+from app.features.suggestions.services.transitions import AlreadyDecidedError
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
+from app.features.voting.domain.vote_results import NotFoundError, SelfVoteError, SuggestionNotVotableError
 from app.features.voting.repository import VoteRepository
-from app.features.voting.service import NotFoundError, SelfVoteError, SuggestionNotVotableError, VoteService
+from app.features.voting.services.vote import VoteService
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, SuggestionStatus

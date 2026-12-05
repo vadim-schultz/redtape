@@ -31,7 +31,7 @@ Turn reviewed candidates into pending `new_document` suggestions so the existing
 
 ## The URL problem (decision D8)
 
-`NewDocumentPayload.official_url` is required ([payload.py](../../../apps/api/app/schema/suggestion/payload.py)), and duplicates are detected on `slug` or normalized `official_url` per jurisdiction, against both documents and pending suggestions ([handlers.py](../../../apps/api/app/features/suggestions/handlers.py), `find_pending_by_url`). `normalize_url` drops fragments, so using the procedure page as a fallback URL would reject every second document found on that page. Many candidates ("Personalausweis") have no URL at all. The fix is additive:
+`NewDocumentPayload.official_url` is required ([payload.py](../../../apps/api/app/schema/suggestion/payload.py)), and duplicates are detected on `slug` or normalized `official_url` per jurisdiction, against both documents and pending suggestions ([handlers.py](../../../apps/api/app/features/suggestions/services/suggestion_handlers.py), `find_pending_by_url`). `normalize_url` drops fragments, so using the procedure page as a fallback URL would reject every second document found on that page. Many candidates ("Personalausweis") have no URL at all. The fix is additive:
 
 - `official_url: str | None = None` in `NewDocumentPayload`; when present it is validated exactly as today (an empty string is still invalid);
 - `NewDocumentHandler.normalized_url` returns `None` when absent; `conflicts` and `_check_still_free` compare the slug only; `find_pending_by_url` is skipped for `None`;

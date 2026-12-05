@@ -11,12 +11,10 @@ from app.features.discovery.candidate_emit_skip import EmitSkip
 from app.features.discovery.emit_submit import SUGGESTION_RULE_REASONS, idempotency_key, submit_or_skip
 from app.features.discovery.lookups import require_candidate
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.suggestions.service import (
-    SubmissionResult,
-    SuggestionService,
-    UnknownTaxonomyCodeError,
-)
-from app.features.suggestions.submitters import CrawlerSubmitter
+from app.features.suggestions.domain.suggestion_errors import UnknownTaxonomyCodeError
+from app.features.suggestions.domain.suggestion_results import SubmissionResult
+from app.features.suggestions.services.submitters import CrawlerSubmitter
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryCandidateStatus, DiscoveryDocumentCandidate
 from app.schema.discovery.candidate_emit import (

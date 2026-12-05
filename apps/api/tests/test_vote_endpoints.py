@@ -10,7 +10,7 @@ import jwt
 import pytest
 from app.config import settings
 from app.features.auth.adapters.jwt import JwtVerifier
-from app.features.suggestions.transitions import AlreadyDecidedError, SuggestionTransitions
+from app.features.suggestions.services.transitions import AlreadyDecidedError, SuggestionTransitions
 from app.main import create_app
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from app.features.voting.thresholds import decide_status
+from app.features.voting.domain.thresholds import decide_status
 from app.models.suggestion import SuggestionStatus
 
 

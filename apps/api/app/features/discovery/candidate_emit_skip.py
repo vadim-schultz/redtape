@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.features.suggestions.handlers import Conflict
+from app.features.suggestions.domain.suggestion_results import Conflict
 from app.schema.discovery.emit import SkipReason
 
 

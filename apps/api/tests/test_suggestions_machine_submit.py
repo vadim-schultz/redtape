@@ -13,7 +13,7 @@ from app.features.auth.adapters.jwt import JwtVerifier
 from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.submitters import CrawlerSubmitter
+from app.features.suggestions.services.submitters import CrawlerSubmitter
 from app.main import create_app
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

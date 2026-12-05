@@ -1,68 +1,27 @@
-"""Domain logic for creating and reading suggestions."""
+"""Create and read suggestions: validate, check duplicates, store the row and record its event."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 
 from app.features.documents.services.promotion import PromotionPort
 from app.features.events.service import EventLogService
-from app.features.suggestions.filters import SuggestionFilters
-from app.features.suggestions.handlers import (
-    Conflict,
-    CycleError,
-    Dispatch,
-    PromotionConflictError,
-    UnknownDocumentError,
-    UnknownTaxonomyCodeError,
-)
+from app.features.suggestions.domain.filters import SuggestionFilters
+from app.features.suggestions.domain.submitter_types import Submitter
+from app.features.suggestions.domain.suggestion_errors import DuplicateSuggestionError, UnknownJurisdictionError
+from app.features.suggestions.domain.suggestion_results import Conflict, SubmissionResult
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.submitters import MissingSourceUrlError, Submitter
-from app.features.suggestions.transitions import AlreadyDecidedError, SuggestionNotFoundError, SuggestionTransitions
+from app.features.suggestions.services.kind_dispatch import Dispatch
+from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
 from app.models.suggestion_event import EventType
 from app.models.user import AppUser
 from app.schema.suggestion.create import SuggestionCreate
 from app.schema.suggestion.read import SuggestionListResponse, SuggestionRead
 
-__all__ = [
-    "AlreadyDecidedError",
-    "Conflict",
-    "CycleError",
-    "DuplicateSuggestionError",
-    "MissingSourceUrlError",
-    "PromotionConflictError",
-    "SubmissionResult",
-    "SuggestionFilters",
-    "SuggestionNotFoundError",
-    "SuggestionService",
-    "UnknownDocumentError",
-    "UnknownJurisdictionError",
-    "UnknownTaxonomyCodeError",
-]
-
-
-class UnknownJurisdictionError(ValueError):
-    """Raised when neither the jurisdiction id nor the municipality code resolves."""
-
-
-class DuplicateSuggestionError(ValueError):
-    """Raised when a suggestion matches existing catalogue entities or pending suggestions."""
-
-    def __init__(self, conflicts: list[Conflict]) -> None:
-        """Keep the conflicts so the controller can list each duplicate in the 409 body."""
-        super().__init__(f"duplicate suggestion: {len(conflicts)} conflict(s)")
-        self.conflicts = conflicts
-
-
-@dataclass(frozen=True)
-class SubmissionResult:
-    """Outcome of `SuggestionService.create`: the row, and whether it's an idempotent replay (D8)."""
-
-    suggestion: Suggestion
-    replayed: bool
+__all__ = ["SuggestionService"]
 
 
 class SuggestionService:
@@ -89,19 +48,15 @@ class SuggestionService:
         """Store a pending suggestion, or return the earlier one that a replayed idempotency key names."""
         if (existing := submitter.find_replay(self._repo, idempotency_key)) is not None:
             return SubmissionResult(existing, replayed=True)
-        handler = self._handlers[request.kind]
-        jurisdiction_id = self._resolve_jurisdiction(request)
-        handler.validate(request.payload, jurisdiction_id=jurisdiction_id)
+        handler, jurisdiction_id = self._validated(request)
         submitter.check_source_url(request.source_url)
         self._check_duplicates(handler, jurisdiction_id, request)
-        row = self._build_row(submitter, request, jurisdiction_id, idempotency_key, handler)
+        row = self._build_row(submitter, request, jurisdiction_id, idempotency_key)
         return self._insert(row, submitter, idempotency_key)
 
     def preview_conflicts(self, request: SuggestionCreate) -> list[Conflict]:
         """Validate ``request`` and return what creating it would duplicate; never writes."""
-        handler = self._handlers[request.kind]
-        jurisdiction_id = self._resolve_jurisdiction(request)
-        handler.validate(request.payload, jurisdiction_id=jurisdiction_id)
+        handler, jurisdiction_id = self._validated(request)
         return handler.conflicts(request.payload, jurisdiction_id=jurisdiction_id)
 
     def get(self, suggestion_id: UUID) -> Suggestion | None:
@@ -144,6 +99,13 @@ class SuggestionService:
             suggestion.id, EventType.SUBMITTED, actor_user_id=actor.user_id, actor_api_key_id=actor.api_key_id
         )
 
+    def _validated(self, request: SuggestionCreate) -> tuple[Dispatch, UUID]:
+        """Return the kind's handler and the resolved jurisdiction, after the payload passes the handler's checks."""
+        handler = self._handlers[request.kind]
+        jurisdiction_id = self._resolve_jurisdiction(request)
+        handler.validate(request.payload, jurisdiction_id=jurisdiction_id)
+        return handler, jurisdiction_id
+
     def _resolve_jurisdiction(self, request: SuggestionCreate) -> UUID:
         jurisdiction_id = self._documents.resolve_jurisdiction_id(
             jurisdiction_id=request.jurisdiction_id, municipality_code=request.municipality_code
@@ -163,7 +125,6 @@ class SuggestionService:
         request: SuggestionCreate,
         jurisdiction_id: UUID,
         idempotency_key: str | None,
-        handler: Dispatch,
     ) -> Suggestion:
         return Suggestion(
             kind=request.kind,
@@ -172,7 +133,7 @@ class SuggestionService:
             jurisdiction_id=jurisdiction_id,
             payload=request.payload.model_dump(mode="json"),
             source_url=request.source_url,
-            normalized_url=handler.normalized_url(request.payload),
+            normalized_url=self._handlers[request.kind].normalized_url(request.payload),
             idempotency_key=submitter.stored_idempotency_key(idempotency_key),
             **submitter.row_fields(),
         )

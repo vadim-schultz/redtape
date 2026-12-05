@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.features.events.service import EventLogService
 from app.features.suggestions.dependencies import router_dependencies as suggestion_dependencies
-from app.features.suggestions.service import SuggestionService
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.voting.repository import VoteRepository
-from app.features.voting.service import VoteService
+from app.features.voting.services.vote import VoteService
 
 
 def provide_vote_repository(session: Session) -> VoteRepository:

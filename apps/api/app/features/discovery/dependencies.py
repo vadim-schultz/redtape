@@ -36,7 +36,7 @@ from app.features.suggestions.dependencies import (
     provide_suggestion_repository,
     provide_suggestion_service,
 )
-from app.features.suggestions.service import SuggestionService
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.taxonomy.service import TaxonomyService
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer

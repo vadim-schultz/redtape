@@ -9,19 +9,19 @@ from litestar.datastructures import CacheControlHeader
 from litestar.exceptions import HTTPException, NotFoundException
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED, HTTP_409_CONFLICT, HTTP_422_UNPROCESSABLE_ENTITY
 
-from app.features.suggestions.query import SuggestionListQuery
-from app.features.suggestions.service import (
+from app.features.suggestions.controllers.query import SuggestionListQuery
+from app.features.suggestions.controllers.submission import Submission
+from app.features.suggestions.domain.suggestion_errors import (
     CycleError,
     DuplicateSuggestionError,
     MissingSourceUrlError,
-    SubmissionResult,
-    SuggestionService,
     UnknownDocumentError,
     UnknownJurisdictionError,
     UnknownTaxonomyCodeError,
 )
-from app.features.suggestions.submission import Submission
-from app.features.voting.service import VoteService
+from app.features.suggestions.domain.suggestion_results import SubmissionResult
+from app.features.suggestions.services.suggestion import SuggestionService
+from app.features.voting.services.vote import VoteService
 from app.models import AppUser
 from app.schema.suggestion.create import SuggestionCreate
 from app.schema.suggestion.read import ConflictRead, SuggestionListResponse, SuggestionRead, Tally

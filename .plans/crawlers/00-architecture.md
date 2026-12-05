@@ -97,7 +97,7 @@ There are six kinds in total. `render_page` is added to the enum in chapter 14's
 1. **Harvest** candidate nodes: PVOG payload first (no network), then page extractors.
 2. **Deduplicate** by a key equal to `slugify(pick_title(title_i18n))`, the exact rule `NewDocumentHandler.promote` uses, so a candidate collision is a promotion collision.
 3. **Review** in the admin Documents screens: titles, mention counts, excerpts, evidence.
-4. **Emit manually** as pending `new_document` suggestions. Votes and promotion already exist in the API ([handlers.py](../../apps/api/app/features/suggestions/handlers.py), [transitions.py](../../apps/api/app/features/suggestions/transitions.py)); a web voting UI does not exist yet and is outside this suite.
+4. **Emit manually** as pending `new_document` suggestions. Votes and promotion already exist in the API ([handlers.py](../../apps/api/app/features/suggestions/services/suggestion_handlers.py), [transitions.py](../../apps/api/app/features/suggestions/services/transitions.py)); a web voting UI does not exist yet and is outside this suite.
 5. **Edges later.** Mentions with roles preserve the procedure-to-document `requires` relation. Resolving mentions to canonical documents and emitting `new_requirement` suggestions is a later suite; it needs promoted documents to reference.
 
 Procedures are **not** document nodes. The FIM enrichment claims that carry a service title as `new_document` stay staged and are excluded from this path.

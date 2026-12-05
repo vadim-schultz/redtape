@@ -6,7 +6,8 @@ import uuid
 from typing import Any
 
 import pytest
-from app.features.suggestions.submitters import CrawlerSubmitter, HumanSubmitter, MissingSourceUrlError
+from app.features.suggestions.domain.suggestion_errors import MissingSourceUrlError
+from app.features.suggestions.services.submitters import CrawlerSubmitter, HumanSubmitter
 from app.models.suggestion import SuggestionSource
 
 

@@ -12,8 +12,9 @@ from app.features.discovery.emit_preview import claim_to_suggestion_payload
 from app.features.discovery.emit_submit import idempotency_key, submit_or_skip
 from app.features.discovery.lookups import require_catalogue
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent
-from app.features.suggestions.service import SuggestionService
-from app.features.suggestions.submitters import CrawlerSubmitter, Submitter
+from app.features.suggestions.domain.submitter_types import Submitter
+from app.features.suggestions.services.submitters import CrawlerSubmitter
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryClaim, DiscoveryEntity, DiscoveryEventType
 from app.models.suggestion import SuggestionKind
