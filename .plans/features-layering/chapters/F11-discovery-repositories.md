@@ -22,11 +22,11 @@ touches:
   - apps/api/app/features/search/services/enqueue.py
   - apps/api/app/features/search/repositories/keyword.py
   - apps/api/app/features/search/repositories/search.py
-  - apps/api/app/features/translation/repository.py
-  - apps/api/app/features/translation/snapshot_enqueue.py
-  - apps/api/app/features/translation/snapshot_repository.py
-  - apps/api/app/features/translation/source.py
-  - apps/api/app/features/translation/task_repository.py
+  - apps/api/app/features/translation/repositories/translation.py
+  - apps/api/app/features/translation/services/snapshot_enqueue.py
+  - apps/api/app/features/translation/repositories/snapshot.py
+  - apps/api/app/features/translation/repositories/source.py
+  - apps/api/app/features/translation/repositories/task.py
   - apps/api/tests/completeness_world.py
   - apps/api/tests/test_candidate_completeness.py
   - apps/api/tests/test_candidate_completeness_tags.py

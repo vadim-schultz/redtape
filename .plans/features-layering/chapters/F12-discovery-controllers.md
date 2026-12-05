@@ -13,8 +13,8 @@ touches:
   - apps/api/app/features/discovery/router.py
   - apps/api/app/features/discovery/taxonomy_machine_controller.py
   - apps/api/app/features/search/controllers/machine.py
-  - apps/api/app/features/translation/machine_controller.py
-  - apps/api/app/features/translation/snapshot_machine_controller.py
+  - apps/api/app/features/translation/controllers/machine.py
+  - apps/api/app/features/translation/controllers/snapshot_machine.py
   - apps/api/scripts/backfill_common.py
   - apps/api/scripts/backfill_search.py
   - apps/api/scripts/backfill_snapshot_translations.py

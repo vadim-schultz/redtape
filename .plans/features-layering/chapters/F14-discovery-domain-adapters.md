@@ -17,12 +17,12 @@ touches:
   - apps/api/app/features/search/services/leased_settle.py
   - apps/api/app/features/search/services/queue.py
   - apps/api/app/features/search/services/task_settle.py
-  - apps/api/app/features/translation/document_read_service.py
-  - apps/api/app/features/translation/errors.py
-  - apps/api/app/features/translation/queue.py
-  - apps/api/app/features/translation/service.py
-  - apps/api/app/features/translation/snapshot_completion.py
-  - apps/api/app/features/translation/snapshot_queue.py
+  - apps/api/app/features/translation/services/document_read.py
+  - apps/api/app/features/translation/domain/errors.py
+  - apps/api/app/features/translation/services/queue.py
+  - apps/api/app/features/translation/services/translation.py
+  - apps/api/app/features/translation/services/snapshot_completion.py
+  - apps/api/app/features/translation/services/snapshot_queue.py
   - apps/api/app/schema/discovery/flow.py
   - apps/api/scripts/backfill_search.py
   - apps/api/scripts/consensus_ceiling_report.py
