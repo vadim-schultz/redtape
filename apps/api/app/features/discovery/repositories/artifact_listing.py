@@ -66,6 +66,23 @@ def _has_capture_task() -> ColumnElement[bool]:
     )
 
 
+def _newest_html_snapshot_ids(catalogue_id: UUID | None) -> Select:
+    """Select the id of the newest HTML snapshot of each catalogue row, narrowed to ``catalogue_id`` when it is set."""
+    return (
+        select(DiscoveryArtifact.id)
+        .where(
+            *ArtifactFilter(catalogue_service_id=catalogue_id, kind=DiscoveryArtifactKind.HTML_SNAPSHOT).conditions()
+        )
+        .distinct(DiscoveryArtifact.catalogue_service_id)
+        .order_by(
+            DiscoveryArtifact.catalogue_service_id,
+            DiscoveryArtifact.fetched_at.desc(),
+            DiscoveryArtifact.created_at.desc(),
+            DiscoveryArtifact.id,
+        )
+    )
+
+
 class ArtifactListingRepository(SessionRepository):
     """List and count artifacts, newest fetch first."""
 
@@ -87,24 +104,13 @@ class ArtifactListingRepository(SessionRepository):
         Newest first, at most ``limit``. A row whose capture already ran is left out, so a page that never gets a
         screenshot does not hold every sweep slot.
         """
-        newest = (
-            select(DiscoveryArtifact.id)
-            .where(
-                *ArtifactFilter(
-                    catalogue_service_id=catalogue_id, kind=DiscoveryArtifactKind.HTML_SNAPSHOT
-                ).conditions()
-            )
-            .distinct(DiscoveryArtifact.catalogue_service_id)
-            .order_by(
-                DiscoveryArtifact.catalogue_service_id,
-                DiscoveryArtifact.fetched_at.desc(),
-                DiscoveryArtifact.created_at.desc(),
-                DiscoveryArtifact.id,
-            )
-        )
         stmt = (
             select(DiscoveryArtifact)
-            .where(DiscoveryArtifact.id.in_(newest), ~_has_screenshot(), ~_has_capture_task())
+            .where(
+                DiscoveryArtifact.id.in_(_newest_html_snapshot_ids(catalogue_id)),
+                ~_has_screenshot(),
+                ~_has_capture_task(),
+            )
             .order_by(DiscoveryArtifact.fetched_at.desc(), DiscoveryArtifact.id)
             .limit(limit)
             .offset(offset)
