@@ -147,6 +147,24 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - F11 blocker 5, `page_reads.py`: it stays at the discovery root in F11. Its root I1 allow-list entry moves from F11 to F13, and F13 moves the file into `services/page_reads.py` with the other service modules. Creating `discovery/services/` in F11 would trip the duplicate-layer rule against the root `service.py`, and it would also need an F13-owned entry. The F10 snapshot-enqueue import of this module stays for now. The guard passes, because the root module is not a repository. Open item for you: a dependency-injection port in F10 would remove the translation repository's dependency on a discovery module.
 - F11 blocker 3: F11 removes the stale `discovery/machine_controller.py I2 F12` entry in its Green commit.
 
+## User decisions (answers to the open-decision list)
+
+- Crawlers link test, option A: update the broken link targets to the new paths, per chapter. This amends D7 for link targets only. Each chapter that breaks a link fixes it on its own branch, before its merge.
+- O6: the count gate becomes the C0 baseline less the tests that Z1 retires and records. Accepted.
+- O7: the production base URL is `redtape.cc`. The R1 live check uses it.
+- Stale docstring at `apps/api/app/i18n_resolution.py:21`: fix in its own commit. It names `suggestions/slugs.py`, which moves in F07, so the fix lands right after F07 merges.
+- O2 module sizes: do not change in this pass.
+- D19: 17 string targets. Accepted.
+- `on-writing-well`: the skill is not installed, so that check is skipped.
+- `CLAUDE.md` step 4: updated to say the API locks point at the public index.
+- `EventLogService.record`: fix by creating a DTO. It is a new chapter, F05b, after F14 and before Z1, because its callers move in F07 and in F12 to F14.
+- Local-first git: confirmed. The loop branch stays unpushed, chapters get no PR, and the only PR is the release PR at R1. The loop also gets a CI run after each merge.
+- Plan additions C1b and C1c, the derived touches, and the chief's inventory sync on each chapter branch: confirmed.
+- No-op chapters F01 and F05, and the F06 deviations: confirmed.
+- F10 follow-up: fix with a Litestar DI provider, as a general rule for cross-feature collaborators. It is a new chapter, F10b, after F14 and before Z1.
+- Test commit prefixes: `test(features)` accepted in place of `test(layout)`.
+- Release PR: opened and merged to `main` only after R1 conditions hold. Remote CI must be green, and every chapter must be done. The user's go-ahead on 2026-12-05 covers exactly that condition.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
