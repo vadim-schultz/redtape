@@ -19,8 +19,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
-from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import (
+from app.features.suggestions.domain.suggestion_errors import (
     CycleError,
     DuplicateSuggestionError,
     MissingSourceUrlError,
@@ -28,7 +27,8 @@ from app.features.suggestions.service import (
     UnknownJurisdictionError,
     UnknownTaxonomyCodeError,
 )
-from app.features.suggestions.submitters import CrawlerSubmitter
+from app.features.suggestions.repository import SuggestionRepository
+from app.features.suggestions.services.submitters import CrawlerSubmitter
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.api_key import ApiKey

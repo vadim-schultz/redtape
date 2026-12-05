@@ -8,19 +8,17 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from app.features.suggestions.filters import SuggestionFilters
-from app.features.suggestions.handlers import (
-    HandlerDeps,
-    KindDispatch,
-    NewDocumentHandler,
-    PayloadKindMismatchError,
-)
+from app.features.suggestions.domain.filters import SuggestionFilters
+from app.features.suggestions.domain.suggestion_errors import PayloadKindMismatchError
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import SuggestionService
-from app.features.suggestions.transitions import SuggestionTransitions
+from app.features.suggestions.services.suggestion import SuggestionService
+from app.features.suggestions.services.suggestion_handlers import HandlerDeps, KindDispatch, NewDocumentHandler
+from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.schema.suggestion.payload import NewRequirementPayload
 
-SERVICE_PATH = Path(__file__).resolve().parent.parent / "app" / "features" / "suggestions" / "services" / "suggestion.py"
+SERVICE_PATH = (
+    Path(__file__).resolve().parent.parent / "app" / "features" / "suggestions" / "services" / "suggestion.py"
+)
 
 
 def test_service_has_no_submitter_kind_switch() -> None:

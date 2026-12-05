@@ -10,12 +10,12 @@ from app.features.documents.dependencies import router_dependencies as document_
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.dependencies import router_dependencies as event_dependencies
 from app.features.events.service import EventLogService
-from app.features.suggestions.handlers import HandlerDeps, build_dispatch
-from app.features.suggestions.query import provide_suggestion_list_query
+from app.features.suggestions.controllers.query import provide_suggestion_list_query
+from app.features.suggestions.controllers.submission import provide_submission
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import SuggestionService
-from app.features.suggestions.submission import provide_submission
-from app.features.suggestions.transitions import SuggestionTransitions
+from app.features.suggestions.services.suggestion import SuggestionService
+from app.features.suggestions.services.suggestion_handlers import HandlerDeps, build_dispatch
+from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.features.taxonomy.service import TaxonomyService
 
 

@@ -9,10 +9,11 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
-from app.features.suggestions.filters import SuggestionFilters
+from app.features.suggestions.domain.filters import SuggestionFilters
+from app.features.suggestions.domain.submitter_types import Submitter
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import SuggestionService
-from app.features.suggestions.submitters import CrawlerSubmitter, HumanSubmitter, Submitter
+from app.features.suggestions.services.submitters import CrawlerSubmitter, HumanSubmitter
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.api_key import ApiKey

@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar, Generic, Literal, NamedTuple, Protocol, TypeVar
+from typing import ClassVar, Generic, NamedTuple, Protocol, TypeVar
 from uuid import UUID
 
 from app.features.documents.services.promotion import PromotionPort
+from app.features.suggestions.domain.slugs import pick_title, slugify
+from app.features.suggestions.domain.suggestion_errors import (
+    CycleError,
+    PayloadKindMismatchError,
+    PromotionConflictError,
+    UnknownDocumentError,
+    UnknownTaxonomyCodeError,
+)
+from app.features.suggestions.domain.suggestion_results import Conflict
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.slugs import pick_title, slugify
 from app.features.taxonomy.service import TaxonomyCodeError, TaxonomyService
 from app.models.suggestion import Suggestion, SuggestionKind
 from app.schema.suggestion.payload import NewDocumentPayload, NewRequirementPayload
@@ -16,34 +24,6 @@ from app.url_normalization import normalize_url
 
 SuggestionPayload = NewDocumentPayload | NewRequirementPayload
 PayloadT = TypeVar("PayloadT", bound=NewDocumentPayload | NewRequirementPayload)
-
-
-class UnknownTaxonomyCodeError(ValueError):
-    """Raised when a canonical category code does not exist."""
-
-
-class UnknownDocumentError(ValueError):
-    """Raised when a requirement edge names a document outside the suggestion's jurisdiction."""
-
-
-class CycleError(ValueError):
-    """Raised when a requirement edge would create a direct dependency cycle."""
-
-
-class PromotionConflictError(ValueError):
-    """Raised when a competing suggestion won the race to promote onto the same slug or URL."""
-
-
-class PayloadKindMismatchError(ValueError):
-    """Raised when a payload reaches the handler of a different kind than its own."""
-
-
-@dataclass(frozen=True)
-class Conflict:
-    """A catalogue entity that already matches an incoming suggestion (D4)."""
-
-    type: Literal["document", "suggestion", "document_requirement"]
-    id: UUID
 
 
 @dataclass(frozen=True)

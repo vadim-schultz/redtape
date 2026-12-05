@@ -5,16 +5,16 @@ from __future__ import annotations
 from uuid import UUID
 
 from app.features.discovery.candidate_emit_skip import EmitSkip
-from app.features.suggestions.service import (
+from app.features.suggestions.domain.submitter_types import Submitter
+from app.features.suggestions.domain.suggestion_errors import (
     CycleError,
     DuplicateSuggestionError,
     MissingSourceUrlError,
-    SubmissionResult,
-    SuggestionService,
     UnknownDocumentError,
     UnknownTaxonomyCodeError,
 )
-from app.features.suggestions.submitters import Submitter
+from app.features.suggestions.domain.suggestion_results import SubmissionResult
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.schema.discovery.emit import SkipReason
 from app.schema.suggestion.create import SuggestionCreate
 

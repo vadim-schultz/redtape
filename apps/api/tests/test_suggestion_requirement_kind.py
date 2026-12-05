@@ -10,7 +10,7 @@ import jwt
 import pytest
 from app.config import settings
 from app.features.auth.adapters.jwt import JwtVerifier
-from app.features.suggestions.handlers import KIND_HANDLERS
+from app.features.suggestions.services.suggestion_handlers import KIND_HANDLERS
 from app.main import create_app
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

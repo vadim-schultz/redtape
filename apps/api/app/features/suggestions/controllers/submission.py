@@ -9,8 +9,8 @@ from litestar import Request
 from litestar.params import Dependency, Parameter
 
 from app.features.auth.domain.principal import Principal
-from app.features.suggestions.submitter import submitter_display_name, submitter_for
-from app.features.suggestions.submitters import Submitter
+from app.features.suggestions.domain.submitter_types import Submitter
+from app.features.suggestions.services.submitter import submitter_display_name, submitter_for
 
 IDEMPOTENCY_KEY_MAX_LENGTH = 128
 IDEMPOTENCY_KEY_PATTERN = r"^[\x20-\x7e]+$"

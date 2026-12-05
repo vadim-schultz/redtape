@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from app.features.suggestions.filters import SuggestionFilters
+from app.features.suggestions.domain.filters import SuggestionFilters
 from app.models.api_key import ApiKey
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
 from app.models.user import AppUser

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.features.discovery.errors import InvalidDiscoveryInputError
-from app.features.suggestions.slugs import pick_title, slugify
+from app.features.suggestions.domain.slugs import pick_title, slugify
 
 
 def candidate_key(title_i18n: dict[str, str]) -> str:

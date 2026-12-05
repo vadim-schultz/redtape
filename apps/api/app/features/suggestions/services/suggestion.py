@@ -1,68 +1,27 @@
-"""Domain logic for creating and reading suggestions."""
+"""Create and read suggestions: validate, check duplicates, store the row and record its event."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 
 from app.features.documents.services.promotion import PromotionPort
 from app.features.events.service import EventLogService
-from app.features.suggestions.filters import SuggestionFilters
-from app.features.suggestions.handlers import (
-    Conflict,
-    CycleError,
-    Dispatch,
-    PromotionConflictError,
-    UnknownDocumentError,
-    UnknownTaxonomyCodeError,
-)
+from app.features.suggestions.domain.filters import SuggestionFilters
+from app.features.suggestions.domain.submitter_types import Submitter
+from app.features.suggestions.domain.suggestion_errors import DuplicateSuggestionError, UnknownJurisdictionError
+from app.features.suggestions.domain.suggestion_results import Conflict, SubmissionResult
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.submitters import MissingSourceUrlError, Submitter
-from app.features.suggestions.transitions import AlreadyDecidedError, SuggestionNotFoundError, SuggestionTransitions
+from app.features.suggestions.services.suggestion_handlers import Dispatch
+from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
 from app.models.suggestion_event import EventType
 from app.models.user import AppUser
 from app.schema.suggestion.create import SuggestionCreate
 from app.schema.suggestion.read import SuggestionListResponse, SuggestionRead
 
-__all__ = [
-    "AlreadyDecidedError",
-    "Conflict",
-    "CycleError",
-    "DuplicateSuggestionError",
-    "MissingSourceUrlError",
-    "PromotionConflictError",
-    "SubmissionResult",
-    "SuggestionFilters",
-    "SuggestionNotFoundError",
-    "SuggestionService",
-    "UnknownDocumentError",
-    "UnknownJurisdictionError",
-    "UnknownTaxonomyCodeError",
-]
-
-
-class UnknownJurisdictionError(ValueError):
-    """Raised when neither the jurisdiction id nor the municipality code resolves."""
-
-
-class DuplicateSuggestionError(ValueError):
-    """Raised when a suggestion matches existing catalogue entities or pending suggestions."""
-
-    def __init__(self, conflicts: list[Conflict]) -> None:
-        """Keep the conflicts so the controller can list each duplicate in the 409 body."""
-        super().__init__(f"duplicate suggestion: {len(conflicts)} conflict(s)")
-        self.conflicts = conflicts
-
-
-@dataclass(frozen=True)
-class SubmissionResult:
-    """Outcome of `SuggestionService.create`: the row, and whether it's an idempotent replay (D8)."""
-
-    suggestion: Suggestion
-    replayed: bool
+__all__ = ["SuggestionService"]
 
 
 class SuggestionService:
