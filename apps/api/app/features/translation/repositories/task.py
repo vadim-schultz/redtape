@@ -25,16 +25,17 @@ _UPGRADE_COLUMNS = ("id", "candidate_id", "locale", "source_hash", "priority")
 class TaskRepository(SessionRepository):
     """Queue and unqueue translation tasks."""
 
-    def upsert_pending(self, candidate_id: UUID, locale: str, source_hash: str, priority: int) -> bool:
-        """Queue the unit, or move an open pending task to ``source_hash`` and ``priority``; ``True`` when a row changed.
-
-        A claimed task and a pending task that is already up to date are left untouched, so a repeat changes nothing.
-        """
-        insert = pg_insert(TranslationTask).values(
-            candidate_id=candidate_id, locale=locale, source_hash=source_hash, priority=priority
-        )
+    def _upsert_open_pending(
+        self,
+        model: type[TranslationTask] | type[SnapshotTranslationTask],
+        key: dict[str, UUID | str],
+        source_hash: str,
+        priority: int,
+    ) -> bool:
+        """Insert the pending row of ``key``, or move its open pending row to ``source_hash`` and ``priority``."""
+        insert = pg_insert(model).values(**key, source_hash=source_hash, priority=priority)
         upsert = insert.on_conflict_do_update(
-            index_elements=[TranslationTask.candidate_id, TranslationTask.locale],
+            index_elements=list(key),
             index_where=OPEN_TASK_PREDICATE,
             set_={
                 "source_hash": insert.excluded.source_hash,
@@ -42,11 +43,20 @@ class TaskRepository(SessionRepository):
                 "updated_at": func.now(),
             },
             where=and_(
-                TranslationTask.status == WorkTaskStatus.PENDING,
-                or_(TranslationTask.source_hash != source_hash, TranslationTask.priority != priority),
+                model.status == WorkTaskStatus.PENDING,
+                or_(model.source_hash != source_hash, model.priority != priority),
             ),
         )
-        return self._session.execute(upsert.returning(TranslationTask.id)).first() is not None
+        return self._session.execute(upsert.returning(model.id)).first() is not None
+
+    def upsert_pending(self, candidate_id: UUID, locale: str, source_hash: str, priority: int) -> bool:
+        """Queue the unit, or move an open pending task to ``source_hash`` and ``priority``; ``True`` when a row changed.
+
+        A claimed task and a pending task that is already up to date are left untouched, so a repeat changes nothing.
+        """
+        return self._upsert_open_pending(
+            TranslationTask, {"candidate_id": candidate_id, "locale": locale}, source_hash, priority
+        )
 
     def upsert_snapshot_pending(self, key: tuple[UUID, str], source_hash: str, priority: int) -> bool:
         """Queue the snapshot of ``key`` (catalogue row, locale), or move its open pending task; ``True`` if a row changed.
@@ -55,26 +65,12 @@ class TaskRepository(SessionRepository):
         a separate pending row, and whether new work is needed at all is decided by the caller.
         """
         catalogue_service_id, locale = key
-        insert = pg_insert(SnapshotTranslationTask).values(
-            catalogue_service_id=catalogue_service_id, locale=locale, source_hash=source_hash, priority=priority
+        return self._upsert_open_pending(
+            SnapshotTranslationTask,
+            {"catalogue_service_id": catalogue_service_id, "locale": locale},
+            source_hash,
+            priority,
         )
-        upsert = insert.on_conflict_do_update(
-            index_elements=[SnapshotTranslationTask.catalogue_service_id, SnapshotTranslationTask.locale],
-            index_where=OPEN_TASK_PREDICATE,
-            set_={
-                "source_hash": insert.excluded.source_hash,
-                "priority": insert.excluded.priority,
-                "updated_at": func.now(),
-            },
-            where=and_(
-                SnapshotTranslationTask.status == WorkTaskStatus.PENDING,
-                or_(
-                    SnapshotTranslationTask.source_hash != source_hash,
-                    SnapshotTranslationTask.priority != priority,
-                ),
-            ),
-        )
-        return self._session.execute(upsert.returning(SnapshotTranslationTask.id)).first() is not None
 
     def retire_pending(self, slots: Collection[tuple[UUID, str]]) -> None:
         """Delete the pending first and re-translation tasks of ``(candidate, locale)`` pairs that need no work.
