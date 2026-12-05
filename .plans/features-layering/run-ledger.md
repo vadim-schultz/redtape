@@ -140,6 +140,13 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - Blocker 2, `task_target.py`: re-owned to F11, target `discovery/domain/task_target.py`. It builds SQL clauses and runs none, the same rule as `lanes.py` and `search/domain/task_states.py`. F14 then holds 41 entries. The inventory owner changes at the sync.
 - Defaults accepted: the split modules re-export from `repositories/__init__.py`. The guard keeps its legacy prefix. `repository/tasks.py` stays in `repositories/`.
 
+- F11 blocker 3, stale F12 entry: F11 removes `discovery/machine_controller.py I2 F12` in its Green commit. The repository import that caused it has moved to `domain/task_target.py`. F12 keeps its I1 entry for that module.
+- F11 blocker 4, `page_reads.py`: moves to `discovery/services/page_reads.py`, not `repositories/`. It builds no SQL and calls `DiscoveryRepository`, so the inventory rule makes it a service. The F10 snapshot-enqueue guard then passes.
+- F11 touches gain `discovery/db_errors.py` and `discovery/services/page_reads.py`.
+
+- F11 blocker 5, `page_reads.py`: it stays at the discovery root in F11. Its root I1 allow-list entry moves from F11 to F13, and F13 moves the file into `services/page_reads.py` with the other service modules. Creating `discovery/services/` in F11 would trip the duplicate-layer rule against the root `service.py`, and it would also need an F13-owned entry. The F10 snapshot-enqueue import of this module stays for now. The guard passes, because the root module is not a repository. Open item for you: a dependency-injection port in F10 would remove the translation repository's dependency on a discovery module.
+- F11 blocker 3: F11 removes the stale `discovery/machine_controller.py I2 F12` entry in its Green commit.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |

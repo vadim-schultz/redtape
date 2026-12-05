@@ -109,6 +109,8 @@ touches:
   - apps/api/tests/test_search_fallback.py
   - apps/api/tests/test_snapshot_enqueue_upload.py
   - apps/api/app/features/discovery/domain/
+  - apps/api/app/features/discovery/db_errors.py
+  - apps/api/app/features/discovery/services/page_reads.py
 execution: chapter-implementer
 isProject: false
 ---
