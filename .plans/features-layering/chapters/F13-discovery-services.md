@@ -45,6 +45,7 @@ touches:
   - apps/api/tests/test_search_fallback.py
   - apps/api/tests/test_snapshot_enqueue_backfill.py
   - apps/api/tests/test_snapshot_enqueue_upload.py
+  - apps/api/app/features/discovery/page_reads.py
 execution: chapter-implementer
 isProject: false
 ---
