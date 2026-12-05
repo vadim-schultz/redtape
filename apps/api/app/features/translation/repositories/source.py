@@ -56,76 +56,58 @@ def _description(row: DescriptionRow | None) -> str:
     return "" if row is None else row.excerpt[:DESCRIPTION_MAX_LENGTH]
 
 
-def get_phase_for_candidate(session: Session, candidate_id: UUID) -> int:
-    """Read phase for a candidate; default to phase 1 if not found."""
+def _phase_of(session: Session, pipeline: str, entity_id: UUID) -> int:
+    """Return the phase of ``entity_id`` in ``pipeline``; phase 1 when it has no state yet."""
     state = (
         session.query(FairSelectionState)
         .filter(
-            FairSelectionState.pipeline == CANDIDATE_PIPELINE,
-            FairSelectionState.entity_id == candidate_id,
+            FairSelectionState.pipeline == pipeline,
+            FairSelectionState.entity_id == entity_id,
         )
         .first()
     )
     return state.phase if state else 1
+
+
+def get_phase_for_candidate(session: Session, candidate_id: UUID) -> int:
+    """Read phase for a candidate; default to phase 1 if not found."""
+    return _phase_of(session, CANDIDATE_PIPELINE, candidate_id)
+
+
+def _phases_of(session: Session, pipeline: str, entity_ids: Sequence[UUID]) -> dict[UUID, int]:
+    """Return the phase of each entity in ``entity_ids`` in ``pipeline`` in one query; phase 1 when it has no state."""
+    if not entity_ids:
+        return {}
+
+    states = (
+        session.query(FairSelectionState)
+        .filter(
+            FairSelectionState.pipeline == pipeline,
+            FairSelectionState.entity_id.in_(entity_ids),
+        )
+        .all()
+    )
+
+    result = {s.entity_id: s.phase for s in states}
+
+    # Fill in defaults for missing entries
+    for entity_id in entity_ids:
+        if entity_id not in result:
+            result[entity_id] = 1
+
+    return result
 
 
 def get_phases_for_candidates(session: Session, candidate_ids: Sequence[UUID]) -> dict[UUID, int]:
     """Read phases for multiple candidates; fill in defaults for missing entries."""
-    if not candidate_ids:
-        return {}
-
-    states = (
-        session.query(FairSelectionState)
-        .filter(
-            FairSelectionState.pipeline == CANDIDATE_PIPELINE,
-            FairSelectionState.entity_id.in_(candidate_ids),
-        )
-        .all()
-    )
-
-    result = {s.entity_id: s.phase for s in states}
-
-    # Fill in defaults for missing entries
-    for cid in candidate_ids:
-        if cid not in result:
-            result[cid] = 1
-
-    return result
+    return _phases_of(session, CANDIDATE_PIPELINE, candidate_ids)
 
 
 def get_phase_for_page(session: Session, catalogue_service_id: UUID) -> int:
     """Read phase for a page; default to phase 1 if not found."""
-    state = (
-        session.query(FairSelectionState)
-        .filter(
-            FairSelectionState.pipeline == PAGE_PIPELINE,
-            FairSelectionState.entity_id == catalogue_service_id,
-        )
-        .first()
-    )
-    return state.phase if state else 1
+    return _phase_of(session, PAGE_PIPELINE, catalogue_service_id)
 
 
 def get_phases_for_pages(session: Session, page_ids: Iterable[UUID]) -> dict[UUID, int]:
     """Read phases for multiple pages in one batch query; fill in defaults for missing entries."""
-    page_ids_list = list(page_ids)
-    if not page_ids_list:
-        return {}
-
-    states = (
-        session.query(FairSelectionState)
-        .filter(
-            FairSelectionState.pipeline == PAGE_PIPELINE,
-            FairSelectionState.entity_id.in_(page_ids_list),
-        )
-        .all()
-    )
-
-    result = {s.entity_id: s.phase for s in states}
-
-    # Fill in defaults for missing entries
-    for page_id in page_ids_list:
-        if page_id not in result:
-            result[page_id] = 1
-
-    return result
+    return _phases_of(session, PAGE_PIPELINE, list(page_ids))
