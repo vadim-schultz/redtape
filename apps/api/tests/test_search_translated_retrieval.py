@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.search.vector import vector_leg
+from app.features.search.repositories.vector import vector_leg
 from app.models.discovery import DiscoveryDocumentCandidate
 from sqlalchemy.orm import Session
 

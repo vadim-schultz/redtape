@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from uuid import uuid4
 
-from app.features.search.leased_queue import LeasedQueue
+from app.features.search.repositories.leased_queue import LeasedQueue
 from app.models.search import EmbeddingTask, WorkTaskStatus
 from app.models.translation import TranslationTask
 

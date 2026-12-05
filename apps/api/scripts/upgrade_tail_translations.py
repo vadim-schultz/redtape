@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from app.db import SessionLocal
 from app.features.discovery.db_headroom import db_headroom
-from app.features.search.clock import utc_now
+from app.features.search.domain.clock import utc_now
 from app.features.translation.enqueue import UPGRADE_SWEEP_LIMIT, TranslationEnqueuer
 from sqlalchemy.orm import Session
 

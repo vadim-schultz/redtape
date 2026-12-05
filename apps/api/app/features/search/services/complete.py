@@ -10,12 +10,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.features.discovery.task_retry import FailureKind
-from app.features.search.clock import Clock, utc_now
-from app.features.search.embedding_repository import EmbeddingRepository
-from app.features.search.enqueue import EmbeddingEnqueuer
-from app.features.search.leased_queue import LeasedQueue
-from app.features.search.task_settle import complete_task, fail_task
-from app.features.search.text import BuiltText
+from app.features.search.domain.clock import Clock, utc_now
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.embedding import EmbeddingRepository
+from app.features.search.repositories.leased_queue import LeasedQueue
+from app.features.search.services.enqueue import EmbeddingEnqueuer
+from app.features.search.services.task_settle import complete_task, fail_task
 from app.models.search import EMBEDDING_DIM, EmbeddingTask
 from app.schema.search.machine import EmbeddingCompleteItem, EmbeddingItemResult, EmbeddingOutcome
 

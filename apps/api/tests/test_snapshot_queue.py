@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from app.features.discovery.task_retry import MAX_ATTEMPTS
-from app.features.search.leased_queue import LeasedQueue
+from app.features.search.repositories.leased_queue import LeasedQueue
 from app.models.api_key import ApiKey
 from app.models.search import WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask

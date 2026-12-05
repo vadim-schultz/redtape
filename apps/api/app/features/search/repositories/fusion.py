@@ -7,8 +7,8 @@ from collections.abc import Sequence
 from sqlalchemy import Float, Select, cast, func, literal, select, union_all
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.search.legs import CANDIDATE_ID, COSINE, RANK
-from app.features.search.params import RetrievalParams
+from app.features.search.domain.legs import CANDIDATE_ID, COSINE, RANK
+from app.features.search.domain.params import RetrievalParams
 from app.schema.search import SearchMode
 
 

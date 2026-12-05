@@ -10,16 +10,16 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from app.features.search.enqueue import EmbeddingEnqueuer, EnqueueOutcome
-from app.features.search.hashing import content_hash
-from app.features.search.phase import (
-    embedding_priority,
+from app.features.search.domain.hashing import content_hash
+from app.features.search.domain.phase_rules import embedding_priority
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.phase import (
     get_embedding_coverage_for_candidate,
     get_phase_for_embedding,
     should_transition_embedding_phase_1_to_2,
 )
-from app.features.search.repository import SearchTextRepository
-from app.features.search.text import BuiltText
+from app.features.search.repositories.search import SearchTextRepository
+from app.features.search.services.enqueue import EmbeddingEnqueuer, EnqueueOutcome
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import EmbeddingTask, WorkTaskStatus
 from sqlalchemy.orm import Session

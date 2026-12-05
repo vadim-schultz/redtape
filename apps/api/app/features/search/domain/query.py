@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from app.features.search.text import normalise, truncate
+from app.features.search.domain.text import normalise, truncate
 from app.shared.list_query import SEARCH_MAX_LENGTH
 
 _TURKIC_LOWER: Final = str.maketrans({"I": "ı", "İ": "i"})

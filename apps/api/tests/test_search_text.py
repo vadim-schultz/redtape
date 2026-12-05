@@ -5,8 +5,8 @@ from __future__ import annotations
 import unicodedata
 import uuid
 
-from app.features.search.hashing import content_hash
-from app.features.search.text import (
+from app.features.search.domain.hashing import content_hash
+from app.features.search.domain.text import (
     MAX_CHARS,
     MAX_EXCERPTS,
     TS_CONFIG_BY_LOCALE,

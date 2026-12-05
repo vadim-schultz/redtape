@@ -10,8 +10,8 @@ from sqlalchemy import Select, and_, delete, func, literal, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repository.base import SessionRepository
-from app.features.search.leased_queue import ready_clause
-from app.features.search.task_states import OPEN_TASK_PREDICATE
+from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
+from app.features.search.repositories.leased_queue import ready_clause
 from app.features.translation.lanes import TAIL_ENGINE, azure_clause
 from app.features.translation.priority import UPGRADE_BASE
 from app.models.search import WorkTaskStatus

@@ -7,8 +7,8 @@ import logging
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from app.features.search.query import NormalisedQuery
-from app.features.search.query_embedder import QueryVector, instructed
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.domain.query_embedder import QueryVector, instructed
 
 logger = logging.getLogger(__name__)
 

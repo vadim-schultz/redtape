@@ -14,13 +14,13 @@ from app.config import Settings
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService
 from app.features.discovery.repository import DiscoveryRepository
-from app.features.search.cloudflare_embedder import CloudflareQueryEmbedder
-from app.features.search.embedder_breaker import CircuitBreakerQueryEmbedder
-from app.features.search.embedder_budget import BudgetedQueryEmbedder, LedgerReservation
-from app.features.search.embedder_cache import CachedQueryEmbedder
-from app.features.search.embedder_factory import build_query_embedder
-from app.features.search.query import NormalisedQuery
-from app.features.search.query_embedder import QUERY_TASK, UnavailableQueryEmbedder
+from app.features.search.adapters.cloudflare_embedder import CloudflareQueryEmbedder
+from app.features.search.adapters.embedder_breaker import CircuitBreakerQueryEmbedder
+from app.features.search.adapters.embedder_cache import CachedQueryEmbedder
+from app.features.search.adapters.embedder_factory import build_query_embedder
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.domain.query_embedder import QUERY_TASK, UnavailableQueryEmbedder
+from app.features.search.services.embedder_budget import BudgetedQueryEmbedder, LedgerReservation
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 

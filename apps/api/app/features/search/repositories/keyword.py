@@ -11,10 +11,10 @@ from sqlalchemy.orm import QueryableAttribute
 from sqlalchemy.sql.expression import Subquery
 
 from app.features.discovery.repository.candidate_filter import title_matches
-from app.features.search.legs import CANDIDATE_ID, ranked_leg
-from app.features.search.params import RetrievalParams
-from app.features.search.query import NormalisedQuery
-from app.features.search.text import TS_CONFIG_BY_LOCALE
+from app.features.search.domain.legs import CANDIDATE_ID, ranked_leg
+from app.features.search.domain.params import RetrievalParams
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.domain.text import TS_CONFIG_BY_LOCALE
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.search import CANONICAL_LOCALE
 from app.models.search import CandidateSearchText as Text

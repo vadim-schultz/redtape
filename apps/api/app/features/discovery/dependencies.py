@@ -31,7 +31,7 @@ from app.features.discovery.service import DiscoveryMachineService
 from app.features.discovery.task_queue import TaskQueue
 from app.features.documents.dependencies import router_dependencies as document_dependencies
 from app.features.events.dependencies import router_dependencies as event_dependencies
-from app.features.search.service import SearchTextService
+from app.features.search.services.search import SearchTextService
 from app.features.suggestions.dependencies import (
     provide_suggestion_repository,
     provide_suggestion_service,

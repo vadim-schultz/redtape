@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.search.task_settle import complete_task, release_task
+from app.features.search.services.task_settle import complete_task, release_task
 from app.features.translation.deferred import AfterCommitDeletes
 from app.features.translation.snapshot_checks import Facts
 from app.features.translation.snapshot_repository import SnapshotRepository, SnapshotRowValues, page_key

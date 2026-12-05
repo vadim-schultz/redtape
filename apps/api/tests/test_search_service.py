@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import uuid
 
-from app.features.search.hashing import content_hash
-from app.features.search.service import RefreshStatus
+from app.features.search.domain.hashing import content_hash
+from app.features.search.services.search import RefreshStatus
 from app.models.search import CandidateSearchText, EmbeddingTask
 from litestar import Litestar
 from litestar.testing import TestClient

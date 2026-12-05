@@ -5,9 +5,9 @@ from __future__ import annotations
 from sqlalchemy import Select, func, select
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.search.legs import CANDIDATE_ID, ranked_leg
-from app.features.search.params import RetrievalParams
-from app.features.search.query_embedder import QueryVector
+from app.features.search.domain.legs import CANDIDATE_ID, ranked_leg
+from app.features.search.domain.params import RetrievalParams
+from app.features.search.domain.query_embedder import QueryVector
 from app.models.search import CANONICAL_LOCALE
 from app.models.search import CandidateEmbedding as Embedding
 

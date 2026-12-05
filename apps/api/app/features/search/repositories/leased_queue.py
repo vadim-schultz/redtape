@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Generic, TypeVar
+from typing import Generic, Protocol, TypeVar
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from app.features.discovery.task_lease import LeaseFields, lease
 from app.features.discovery.task_retry import MAX_ATTEMPTS
-from app.features.search.task_settle import lease_task
+from app.features.search.domain.task_states import HasStatus, move
 from app.models.search import EmbeddingTask, WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask
 from app.models.translation import TranslationTask
@@ -32,11 +33,25 @@ def _expired_clause(model: type[TaskT], now: datetime) -> tuple[ColumnElement[bo
     )
 
 
+class ClaimFields(HasStatus, LeaseFields, Protocol):
+    """The columns a claim writes: the status, the lease and the attempt count. Every work-task table has them."""
+
+    attempt_count: int
+
+
+def lease_task(task: ClaimFields, api_key_id: UUID, now: datetime) -> None:
+    """Claim ``task`` for ``api_key_id``: lease it and count the attempt."""
+    move(task, WorkTaskStatus.CLAIMED)
+    lease(task, api_key_id, now)
+    task.attempt_count += 1
+
+
 class LeasedQueue(Generic[TaskT]):
     """Lease tasks of ``model`` to a key with ``FOR UPDATE SKIP LOCKED`` and take back leases that expired.
 
     Claimers in separate transactions never receive the same row: a row another claim has locked is skipped, not
-    waited for. Every state move goes through :mod:`app.features.search.task_settle`.
+    waited for. The claim step lives in this module. The settle steps go through
+    :mod:`app.features.search.services.task_settle`.
     """
 
     def __init__(self, session: Session, model: type[TaskT]) -> None:

@@ -9,13 +9,13 @@ from sqlalchemy import Select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.search.fusion import fuse
-from app.features.search.keyword import keyword_leg
-from app.features.search.params import RetrievalParams
-from app.features.search.query import NormalisedQuery
-from app.features.search.query_embedder import QueryVector
-from app.features.search.vector import vector_leg
-from app.features.search.vector_scan import apply_vector_scan
+from app.features.search.domain.params import RetrievalParams
+from app.features.search.domain.query import NormalisedQuery
+from app.features.search.domain.query_embedder import QueryVector
+from app.features.search.repositories.fusion import fuse
+from app.features.search.repositories.keyword import keyword_leg
+from app.features.search.repositories.vector import vector_leg
+from app.features.search.repositories.vector_scan import apply_vector_scan
 from app.schema.search import SearchMode
 
 

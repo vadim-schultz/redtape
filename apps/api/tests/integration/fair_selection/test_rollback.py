@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from app.features.search.clock import utc_now
-from app.features.search.leased_queue import LeasedQueue
+from app.features.search.domain.clock import utc_now
+from app.features.search.repositories.leased_queue import LeasedQueue
 from app.models.fair_selection_state import FairSelectionState
 from app.models.search import WorkTaskStatus
 from app.models.translation import TranslationTask

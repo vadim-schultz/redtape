@@ -10,8 +10,8 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repository.base import SessionRepository
-from app.features.search.leased_queue import ready_clause
-from app.features.search.text import BuiltText
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.leased_queue import ready_clause
 from app.models.search import CandidateEmbedding, EmbeddingTask, WorkTaskStatus
 from app.models.search import CandidateSearchText as SearchText
 from app.schema.search.machine import EmbeddingSummaryResponse

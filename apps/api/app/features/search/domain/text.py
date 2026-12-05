@@ -8,8 +8,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from app.features.search.errors import UnsupportedSearchLocaleError
-from app.features.search.hashing import content_hash
+from app.features.search.domain.errors import UnsupportedSearchLocaleError
+from app.features.search.domain.hashing import content_hash
 from app.i18n_resolution import pick_i18n
 from app.models.search import CANONICAL_LOCALE
 from app.shared.locale import ResolvedLocale

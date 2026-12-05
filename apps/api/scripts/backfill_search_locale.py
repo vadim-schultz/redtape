@@ -12,8 +12,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from app.features.search.results import RefreshStatus, RefreshTotals
-from app.features.search.service import SearchTextService
+from app.features.search.domain.results import RefreshStatus, RefreshTotals
+from app.features.search.services.search import SearchTextService
 from app.features.translation.repository import IndexedObject, TranslationRepository
 from app.features.translation.store import (
     TranslationObjectInvalidError,
