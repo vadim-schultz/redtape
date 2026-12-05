@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from litestar import Controller, get
 
-from app.features.discovery.guards import require_discovery_machine
+from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.taxonomy.read import VocabularyResponse
 

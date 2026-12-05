@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from litestar import Controller, get
 
+from app.features.discovery.controllers.guards import DISCOVERY_ADMIN_GUARDS
 from app.features.discovery.flow.service import FlowService
-from app.features.discovery.guards import DISCOVERY_ADMIN_GUARDS
 from app.schema.discovery.flow import FlowResponse
 
 

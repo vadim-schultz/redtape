@@ -51,6 +51,7 @@ discovery/read_mappers.py I1 F14
 discovery/render_gate.py I1 F14
 discovery/retention.py I1 F13
 discovery/run_service.py I1 F13
+discovery/services I1 F13
 discovery/stage_sync.py I1 F13
 discovery/steckbrief_key.py I1 F14
 discovery/tags.py I1 F14
