@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.candidates.errors import CandidateScreenshotNotFoundError
-from app.features.candidates.etag import etag_matches, etag_of
-from app.features.candidates.repository import PublicCandidateRepository
+from app.features.candidates.domain.errors import CandidateScreenshotNotFoundError
+from app.features.candidates.domain.etag import etag_matches, etag_of
+from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.discovery.errors import CandidateNotFoundError
 from app.models.discovery import DiscoveryArtifact
 from app.shared.object_store import ObjectNotFoundError, ObjectStore

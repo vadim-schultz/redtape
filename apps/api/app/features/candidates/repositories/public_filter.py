@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.sql.expression import Subquery
 
-from app.features.candidates.repository.public_order import RANKS, PublicSortKey, RankColumns
+from app.features.candidates.repositories.public_order import RANKS, PublicSortKey, RankColumns
 from app.features.discovery.repository.candidate_filter import title_matches, when
 from app.features.discovery.repository.candidate_sort import Ordering
 from app.features.search.retrieval import Retrieval

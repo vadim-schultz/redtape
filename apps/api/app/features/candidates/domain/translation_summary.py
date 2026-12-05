@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.candidates.repository import TranslationIndexRow
+from app.features.candidates.repositories import TranslationIndexRow
 from app.features.translation.unit import TranslationUnit
 from app.schema.candidate import CandidateTranslationSummary
 

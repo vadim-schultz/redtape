@@ -6,8 +6,8 @@ import logging
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.candidates.etag import etag_matches, etag_of
-from app.features.candidates.repository import TranslationIndexRepository, TranslationIndexRow
+from app.features.candidates.domain.etag import etag_matches, etag_of
+from app.features.candidates.repositories import TranslationIndexRepository, TranslationIndexRow
 from app.features.translation.errors import TranslationNotFoundError
 from app.features.translation.source import SourceRepository
 from app.features.translation.store import (

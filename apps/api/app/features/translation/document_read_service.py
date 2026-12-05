@@ -12,8 +12,8 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from app.features.candidates.etag import etag_matches, etag_of
-from app.features.candidates.service import BestMention, CandidateReadService
+from app.features.candidates.domain.etag import etag_matches, etag_of
+from app.features.candidates.services.candidates import BestMention, CandidateReadService
 from app.features.discovery.artifact_read import ArtifactReadService, LatestSnapshot
 from app.features.discovery.errors import CandidateNotFoundError, InvalidDiscoveryInputError
 from app.features.translation.errors import DocumentUnavailableError

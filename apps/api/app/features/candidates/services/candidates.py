@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from typing import Protocol
 from uuid import UUID
 
 from app.config import settings
-from app.features.candidates.card_builder import CardContext, card_for
-from app.features.candidates.detail import Evidence, detail_of
-from app.features.candidates.links import public_url
-from app.features.candidates.repository import CardRow, PublicCandidateFilter, PublicCandidateRepository
-from app.features.candidates.search_plan import SearchPlanner
+from app.features.candidates.domain.card_builder import CardContext, card_for
+from app.features.candidates.domain.detail import Evidence, detail_of
+from app.features.candidates.domain.links import public_url
+from app.features.candidates.domain.search_plan import SearchPlanner
+from app.features.candidates.repositories import CardRow, PublicCandidateFilter, PublicCandidateRepository
 from app.features.discovery.errors import CandidateNotFoundError
 from app.features.discovery.repository import EdgeRow, Page
 from app.features.taxonomy.service import TaxonomyService
@@ -26,6 +27,18 @@ class BestMention:
 
     catalogue_service_id: UUID
     source_url: str | None
+
+
+class PageWindow(Protocol):
+    """The offset and limit of one page request; the HTTP ``PageParams`` satisfies it without a repository import."""
+
+    @property
+    def offset(self) -> int:
+        """Return the number of rows to skip."""
+
+    @property
+    def limit(self) -> int:
+        """Return the largest number of rows to return."""
 
 
 def _ends(edges: Sequence[EdgeRow], candidate_id: UUID) -> list[UUID]:
@@ -49,15 +62,18 @@ class CandidateReadService:
         self._search = search
 
     def list_candidates(
-        self, card_filter: PublicCandidateFilter, page: Page, locale: ResolvedLocale
+        self, card_filter: PublicCandidateFilter, page: PageWindow, locale: ResolvedLocale
     ) -> CandidateListResponse:
         """Return one page of cards; an unknown category code in the filter is a validation error."""
+        window = Page(offset=page.offset, limit=page.limit)
         card_filter, mode = self._search.plan(self._resolve_filter(card_filter), locale.code)
-        rows = self._repo.list_card_rows(card_filter, page)
+        rows = self._repo.list_card_rows(card_filter, window)
         context = self._context([row.candidate.id for row in rows], locale)
         items = [card_for(row, context) for row in rows]
         total = self._repo.count_cards(card_filter)
-        return CandidateListResponse(items=items, total=total, offset=page.offset, limit=page.limit, search_mode=mode)
+        return CandidateListResponse(
+            items=items, total=total, offset=window.offset, limit=window.limit, search_mode=mode
+        )
 
     def candidate_detail(self, candidate_id: UUID, locale: ResolvedLocale) -> CandidateDetail:
         """Return one candidate with ingress, egress, sources and screenshot reference; 404 when unknown."""

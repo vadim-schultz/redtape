@@ -26,33 +26,33 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `auth/router.py` | router | `auth/router.py` | F04 | 15 | no |
 | `auth/services/users.py` | service | `auth/services/users.py`, `auth/services/api_keys.py` | F04 | 59 | no |
 | `candidates/__init__.py` | init | `candidates/__init__.py` | F08 | 1 | no |
-| `candidates/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 68 | no |
+| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 68 | no |
 | `candidates/controller.py` | controller | `candidates/controller.py` | F08 | 125 | yes |
 | `candidates/dependencies.py` | dependencies | `candidates/dependencies.py` | F08 | 86 | no |
-| `candidates/detail.py` | domain | `candidates/domain/detail.py` | F08 | 60 | no |
-| `candidates/errors.py` | domain | `candidates/domain/errors.py` | F08 | 13 | no |
-| `candidates/etag.py` | domain | `candidates/domain/etag.py` | F08 | 21 | no |
-| `candidates/links.py` | domain | `candidates/domain/links.py` | F08 | 88 | no |
-| `candidates/list_query.py` | domain | `candidates/domain/list_query.py` | F08 | 64 | no |
-| `candidates/localize.py` | domain | `candidates/domain/localize.py` | F08 | 11 | no |
-| `candidates/repository/__init__.py` | repository | `candidates/repositories/__init__.py` | F08 | 21 | no |
-| `candidates/repository/card_repository.py` | repository | `candidates/repositories/card_repository.py` | F08 | 38 | no |
-| `candidates/repository/card_search.py` | repository | `candidates/repositories/card_search.py` | F08 | 96 | no |
-| `candidates/repository/cards.py` | repository | `candidates/repositories/cards.py` | F08 | 101 | yes |
-| `candidates/repository/composite.py` | repository | `candidates/repositories/composite.py` | F08 | 23 | no |
-| `candidates/repository/descriptions.py` | repository | `candidates/repositories/descriptions.py` | F08 | 51 | no |
-| `candidates/repository/public_filter.py` | repository | `candidates/repositories/public_filter.py` | F08 | 58 | no |
-| `candidates/repository/public_order.py` | repository | `candidates/repositories/public_order.py` | F08 | 93 | no |
-| `candidates/repository/public_scores.py` | repository | `candidates/repositories/public_scores.py` | F08 | 28 | no |
-| `candidates/repository/screenshots.py` | repository | `candidates/repositories/screenshots.py` | F08 | 41 | no |
-| `candidates/repository/tag_scores.py` | repository | `candidates/repositories/tag_scores.py` | F08 | 36 | no |
-| `candidates/repository/translations.py` | repository | `candidates/repositories/translations.py` | F08 | 47 | no |
-| `candidates/roles.py` | domain | `candidates/domain/roles.py` | F08 | 20 | no |
+| `candidates/domain/detail.py` | domain | `candidates/domain/detail.py` | F08 | 60 | no |
+| `candidates/domain/errors.py` | domain | `candidates/domain/errors.py` | F08 | 13 | no |
+| `candidates/domain/etag.py` | domain | `candidates/domain/etag.py` | F08 | 21 | no |
+| `candidates/domain/links.py` | domain | `candidates/domain/links.py` | F08 | 88 | no |
+| `candidates/domain/list_query.py` | domain | `candidates/domain/list_query.py` | F08 | 64 | no |
+| `candidates/domain/localize.py` | domain | `candidates/domain/localize.py` | F08 | 11 | no |
+| `candidates/repositories/__init__.py` | init | `candidates/repositories/__init__.py` | F08 | 21 | no |
+| `candidates/repositories/card_repository.py` | repository | `candidates/repositories/card_repository.py` | F08 | 38 | no |
+| `candidates/repositories/card_search.py` | repository | `candidates/repositories/card_search.py` | F08 | 96 | no |
+| `candidates/repositories/cards.py` | repository | `candidates/repositories/cards.py` | F08 | 101 | yes |
+| `candidates/repositories/composite.py` | repository | `candidates/repositories/composite.py` | F08 | 23 | no |
+| `candidates/repositories/descriptions.py` | repository | `candidates/repositories/descriptions.py` | F08 | 51 | no |
+| `candidates/repositories/public_filter.py` | repository | `candidates/repositories/public_filter.py` | F08 | 58 | no |
+| `candidates/repositories/public_order.py` | repository | `candidates/repositories/public_order.py` | F08 | 93 | no |
+| `candidates/repositories/public_scores.py` | repository | `candidates/repositories/public_scores.py` | F08 | 28 | no |
+| `candidates/repositories/screenshots.py` | repository | `candidates/repositories/screenshots.py` | F08 | 41 | no |
+| `candidates/repositories/tag_scores.py` | repository | `candidates/repositories/tag_scores.py` | F08 | 36 | no |
+| `candidates/repositories/translations.py` | repository | `candidates/repositories/translations.py` | F08 | 47 | no |
+| `candidates/domain/roles.py` | domain | `candidates/domain/roles.py` | F08 | 20 | no |
 | `candidates/router.py` | router | `candidates/router.py` | F08 | 26 | no |
-| `candidates/screenshot_service.py` | service | `candidates/services/screenshot.py` | F08 | 72 | no |
-| `candidates/search_plan.py` | domain | `candidates/domain/search_plan.py` | F08 | 51 | no |
-| `candidates/service.py` | service | `candidates/services/candidates.py` | F08 | 103 | yes |
-| `candidates/translation_summary.py` | domain | `candidates/domain/translation_summary.py` | F08 | 14 | no |
+| `candidates/services/screenshot.py` | service | `candidates/services/screenshot.py` | F08 | 72 | no |
+| `candidates/domain/search_plan.py` | domain | `candidates/domain/search_plan.py` | F08 | 79 | no |
+| `candidates/services/candidates.py` | service | `candidates/services/candidates.py` | F08 | 119 | yes |
+| `candidates/domain/translation_summary.py` | domain | `candidates/domain/translation_summary.py` | F08 | 14 | no |
 | `discovery/__init__.py` | init | `discovery/__init__.py` | F14 | 1 | no |
 | `discovery/admin_controller.py` | controller | `discovery/controllers/admin.py` | F12 | 21 | no |
 | `discovery/artifact_list_query.py` | controller | `discovery/controllers/artifact_list_query.py` | F12 | 20 | no |
@@ -321,6 +321,8 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `documents/controllers/__init__.py` | init | `documents/controllers/__init__.py` | F06 | 1 | no |
 | `documents/services/__init__.py` | init | `documents/services/__init__.py` | F06 | 1 | no |
 | `taxonomy/domain/__init__.py` | init | `taxonomy/domain/__init__.py` | F06 | 1 | no |
+| `candidates/domain/__init__.py` | init | `candidates/domain/__init__.py` | F08 | 1 | no |
+| `candidates/services/__init__.py` | init | `candidates/services/__init__.py` | F08 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 
