@@ -27,9 +27,7 @@ class _CandidateListSpy:
 def test_provide_machine_candidate_query_carries_the_request_fields_and_page() -> None:
     built = provide_machine_candidate_query(PAGE, status=DiscoveryCandidateStatus.STAGED, min_mentions=2)
 
-    assert built == MachineCandidateQuery(
-        status=DiscoveryCandidateStatus.STAGED, min_mentions=2, offset=10, limit=5
-    )
+    assert built == MachineCandidateQuery(status=DiscoveryCandidateStatus.STAGED, min_mentions=2, offset=10, limit=5)
 
 
 def test_list_machine_candidates_passes_filter_and_page_to_the_service() -> None:
