@@ -12,7 +12,7 @@ from app.features.search.domain.results import RefreshResult, RefreshStatus, Ref
 from app.features.search.domain.text import BuiltText, build, build_translated
 from app.features.search.repositories.search import SearchTextRepository
 from app.features.search.services.enqueue import EmbeddingEnqueuer, EnqueueOutcome
-from app.features.translation.store import TranslationPayload
+from app.features.translation.domain.translation_payload import TranslationPayload
 from app.models.search import CANONICAL_LOCALE
 
 

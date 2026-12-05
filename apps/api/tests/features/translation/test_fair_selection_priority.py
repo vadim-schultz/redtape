@@ -9,14 +9,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from app.features.translation.priority import (
-    first_priority,
-    retranslation_priority,
-)
-from app.features.translation.source import (
-    get_phase_for_candidate,
-    get_phases_for_candidates,
-)
+from app.features.translation.domain.priority import first_priority, retranslation_priority
+from app.features.translation.repositories.source import get_phase_for_candidate, get_phases_for_candidates
 from app.models.fair_selection_state import FairSelectionState
 from sqlalchemy.orm import Session
 

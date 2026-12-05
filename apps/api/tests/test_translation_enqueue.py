@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 from app.config import settings
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.priority import RETRANSLATION_BASE, UPGRADE_BASE
-from app.features.translation.queue import TranslationQueue
-from app.features.translation.source import SourceRepository
-from app.features.translation.task_repository import TaskRepository
-from app.features.translation.unit import TranslationUnit
+from app.features.translation.domain.priority import RETRANSLATION_BASE, UPGRADE_BASE
+from app.features.translation.domain.unit import TranslationUnit
+from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.repositories.task import TaskRepository
+from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.features.translation.services.queue import TranslationQueue
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
 from litestar import Litestar

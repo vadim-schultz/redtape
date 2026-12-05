@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from typing import Final
 
 import pytest
-from app.features.translation.task_repository import TaskRepository
+from app.features.translation.repositories.task import TaskRepository
 from app.models.search import WorkTaskStatus
 from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar

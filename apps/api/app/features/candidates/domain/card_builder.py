@@ -11,7 +11,7 @@ from app.features.candidates.domain.translation_summary import translation_summa
 from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
 from app.features.search.domain.scoring import displayed_score
 from app.features.search.domain.similarity import rescaled_similarity
-from app.features.translation.unit import TranslationUnit
+from app.features.translation.domain.unit import TranslationUnit
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.schema.candidate import CandidateCard, CandidateTranslationSummary
 from app.schema.taxonomy.read import CategoryTagRead

@@ -15,8 +15,8 @@ from app.features.discovery.flow.stage import FlowQueue, Stage
 from app.features.discovery.repository import DiscoveryRepository
 from app.features.search.domain.clock import Clock
 from app.features.search.services.queue import EmbeddingQueue
-from app.features.translation.queue import TranslationQueue
-from app.features.translation.snapshot_queue import SnapshotQueue
+from app.features.translation.services.queue import TranslationQueue
+from app.features.translation.services.snapshot_queue import SnapshotQueue
 
 
 @dataclass(frozen=True, slots=True)

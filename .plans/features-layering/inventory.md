@@ -265,36 +265,36 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `taxonomy/router.py` | router | `taxonomy/router.py` | F06 | 15 | no |
 | `taxonomy/service.py` | service | `taxonomy/service.py` | F06 | 109 | yes |
 | `translation/__init__.py` | init | `translation/__init__.py` | F10 | 1 | no |
-| `translation/checks.py` | domain | `translation/domain/checks.py` | F10 | 71 | no |
-| `translation/coverage.py` | repository | `translation/repositories/coverage.py` | F10 | 39 | no |
-| `translation/deferred.py` | adapter | `translation/adapters/deferred.py` | F10 | 46 | no |
-| `translation/document_read_service.py` | service | `translation/domain/translation_replies.py`, `translation/services/document_read.py` | F10 | 131 | yes |
-| `translation/enqueue.py` | service | `translation/services/enqueue.py` | F10 | 81 | no |
-| `translation/errors.py` | domain | `translation/domain/errors.py` | F10 | 23 | no |
-| `translation/events.py` | domain | `translation/domain/events.py` | F10 | 41 | no |
-| `translation/lanes.py` | domain | `translation/domain/lanes.py` | F10 | 65 | no |
-| `translation/machine_controller.py` | controller | `translation/controllers/machine.py` | F10 | 70 | no |
-| `translation/plan.py` | domain | `translation/domain/plan.py` | F10 | 105 | yes |
-| `translation/priority.py` | domain | `translation/domain/priority.py` | F10 | 98 | no |
-| `translation/queue.py` | service | `translation/services/queue.py` | F10 | 105 | yes |
-| `translation/read_service.py` | service | `translation/services/read.py` | F10 | 96 | no |
-| `translation/repository.py` | repository | `translation/domain/translation_index.py`, `translation/repositories/translation.py` | F10 | 160 | yes |
+| `translation/domain/checks.py` | domain | `translation/domain/checks.py` | F10 | 71 | no |
+| `translation/services/coverage.py` | service | `translation/services/coverage.py` | F10 | 39 | no |
+| `translation/adapters/deferred.py` | adapter | `translation/adapters/deferred.py` | F10 | 46 | no |
+| `translation/domain/translation_replies.py` | domain | `translation/domain/translation_replies.py`, `translation/services/document_read.py` | F10 | 30 | no |
+| `translation/services/enqueue.py` | service | `translation/services/enqueue.py` | F10 | 81 | no |
+| `translation/domain/errors.py` | domain | `translation/domain/errors.py` | F10 | 35 | no |
+| `translation/domain/events.py` | domain | `translation/domain/events.py`, `translation/services/events.py` | F10 | 11 | no |
+| `translation/domain/lanes.py` | domain | `translation/domain/lanes.py` | F10 | 65 | no |
+| `translation/controllers/machine.py` | controller | `translation/controllers/machine.py` | F10 | 70 | no |
+| `translation/domain/plan.py` | domain | `translation/domain/plan.py` | F10 | 105 | yes |
+| `translation/domain/priority.py` | domain | `translation/domain/priority.py` | F10 | 98 | no |
+| `translation/services/queue.py` | service | `translation/services/queue.py` | F10 | 105 | yes |
+| `translation/services/read.py` | service | `translation/services/read.py` | F10 | 96 | no |
+| `translation/domain/translation_index.py` | domain | `translation/domain/translation_index.py`, `translation/repositories/translation.py` | F10 | 33 | no |
 | `translation/router.py` | router | `translation/router.py` | F10 | 60 | no |
-| `translation/service.py` | service | `translation/services/translation.py` | F10 | 128 | yes |
-| `translation/snapshot_checks.py` | domain | `translation/domain/snapshot_checks.py` | F10 | 130 | yes |
-| `translation/snapshot_completion.py` | service | `translation/services/snapshot_completion.py` | F10 | 80 | no |
-| `translation/snapshot_enqueue.py` | service | `translation/domain/page_state.py`, `translation/services/snapshot_enqueue.py`, `translation/repositories/snapshot_enqueue.py` | F10 | 156 | yes |
-| `translation/snapshot_machine_controller.py` | controller | `translation/controllers/snapshot_machine.py` | F10 | 70 | no |
-| `translation/snapshot_outcomes.py` | service | `translation/services/snapshot_outcomes.py` | F10 | 98 | no |
-| `translation/snapshot_queue.py` | service | `translation/services/snapshot_queue.py` | F10 | 96 | no |
-| `translation/snapshot_repository.py` | repository | `translation/domain/snapshot_rows.py`, `translation/repositories/snapshot.py` | F10 | 183 | yes |
-| `translation/snapshot_store.py` | adapter | `translation/adapters/snapshot_store.py` | F10 | 63 | no |
-| `translation/source.py` | repository | `translation/repositories/source.py` | F10 | 131 | yes |
-| `translation/source_hash.py` | domain | `translation/domain/source_hash.py` | F10 | 14 | no |
-| `translation/store.py` | adapter | `translation/adapters/translation_store.py`, `translation/domain/translation_payload.py` | F10 | 105 | yes |
-| `translation/task_repository.py` | repository | `translation/repositories/task.py` | F10 | 117 | yes |
-| `translation/text.py` | domain | `translation/domain/text.py` | F10 | 38 | no |
-| `translation/unit.py` | domain | `translation/domain/unit.py` | F10 | 37 | no |
+| `translation/services/translation.py` | service | `translation/services/translation.py` | F10 | 130 | yes |
+| `translation/domain/snapshot_checks.py` | domain | `translation/domain/snapshot_checks.py` | F10 | 130 | yes |
+| `translation/services/snapshot_completion.py` | service | `translation/services/snapshot_completion.py` | F10 | 81 | no |
+| `translation/domain/page_state.py` | domain | `translation/domain/page_state.py`, `translation/repositories/snapshot_enqueue.py`, `translation/services/snapshot_enqueue.py` | F10 | 60 | no |
+| `translation/controllers/snapshot_machine.py` | controller | `translation/controllers/snapshot_machine.py` | F10 | 70 | no |
+| `translation/services/snapshot_outcomes.py` | service | `translation/services/snapshot_outcomes.py` | F10 | 99 | no |
+| `translation/services/snapshot_queue.py` | service | `translation/services/snapshot_queue.py` | F10 | 96 | no |
+| `translation/domain/snapshot_rows.py` | domain | `translation/domain/snapshot_rows.py`, `translation/repositories/snapshot.py` | F10 | 48 | no |
+| `translation/adapters/snapshot_store.py` | adapter | `translation/adapters/snapshot_store.py` | F10 | 63 | no |
+| `translation/repositories/source.py` | repository | `translation/repositories/source.py` | F10 | 113 | yes |
+| `translation/domain/source_hash.py` | domain | `translation/domain/source_hash.py` | F10 | 14 | no |
+| `translation/domain/translation_payload.py` | domain | `translation/domain/translation_payload.py`, `translation/adapters/translation_store.py` | F10 | 58 | no |
+| `translation/repositories/task.py` | repository | `translation/repositories/task.py` | F10 | 113 | yes |
+| `translation/domain/text.py` | domain | `translation/domain/text.py` | F10 | 38 | no |
+| `translation/domain/unit.py` | domain | `translation/domain/unit.py` | F10 | 37 | no |
 | `voting/__init__.py` | init | `voting/__init__.py` | F07 | 1 | no |
 | `voting/controller.py` | controller | `voting/controller.py` | F07 | 65 | no |
 | `voting/dependencies.py` | dependencies | `voting/dependencies.py` | F07 | 31 | no |
@@ -329,6 +329,18 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `search/domain/__init__.py` | init | `search/domain/__init__.py` | F09 | 1 | no |
 | `search/repositories/__init__.py` | init | `search/repositories/__init__.py` | F09 | 1 | no |
 | `search/services/__init__.py` | init | `search/services/__init__.py` | F09 | 1 | no |
+| `translation/services/document_read.py` | service | `translation/services/document_read.py` | F10 | 109 | yes |
+| `translation/services/events.py` | service | `translation/services/events.py` | F10 | 39 | no |
+| `translation/repositories/translation.py` | repository | `translation/repositories/translation.py` | F10 | 135 | yes |
+| `translation/repositories/snapshot_enqueue.py` | repository | `translation/repositories/snapshot_enqueue.py` | F10 | 47 | no |
+| `translation/services/snapshot_enqueue.py` | service | `translation/services/snapshot_enqueue.py` | F10 | 83 | no |
+| `translation/repositories/snapshot.py` | repository | `translation/repositories/snapshot.py` | F10 | 143 | yes |
+| `translation/adapters/translation_store.py` | adapter | `translation/adapters/translation_store.py` | F10 | 46 | no |
+| `translation/adapters/__init__.py` | init | `translation/adapters/__init__.py` | F10 | 1 | no |
+| `translation/controllers/__init__.py` | init | `translation/controllers/__init__.py` | F10 | 1 | no |
+| `translation/domain/__init__.py` | init | `translation/domain/__init__.py` | F10 | 1 | no |
+| `translation/repositories/__init__.py` | init | `translation/repositories/__init__.py` | F10 | 1 | no |
+| `translation/services/__init__.py` | init | `translation/services/__init__.py` | F10 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 

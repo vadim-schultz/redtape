@@ -13,9 +13,10 @@ from app.features.candidates.domain.list_query import PUBLIC_CANDIDATE_SPEC, pub
 from app.features.candidates.services.candidates import CandidateReadService
 from app.features.candidates.services.screenshot import CACHE_CONTROL, ScreenshotReply, ScreenshotService
 from app.features.search.controllers.rate_limit import SEARCH_RATE_LIMIT
-from app.features.translation.document_read_service import DocumentReply, DocumentTranslationReadService
-from app.features.translation.read_service import CACHE_CONTROL as TRANSLATION_CACHE_CONTROL
-from app.features.translation.read_service import TranslationReadService, TranslationReply
+from app.features.translation.domain.translation_replies import DocumentReply
+from app.features.translation.services.document_read import DocumentTranslationReadService
+from app.features.translation.services.read import CACHE_CONTROL as TRANSLATION_CACHE_CONTROL
+from app.features.translation.services.read import TranslationReadService, TranslationReply
 from app.schema.candidate import (
     CandidateDetail,
     CandidateListResponse,
