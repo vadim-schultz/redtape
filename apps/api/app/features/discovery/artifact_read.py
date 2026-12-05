@@ -8,7 +8,7 @@ from uuid import UUID
 from app.features.discovery.errors import ArtifactNotFoundError
 from app.features.discovery.lookups import require_artifact
 from app.features.discovery.read_mappers import artifact_read
-from app.features.discovery.repository import ArtifactFilter, DiscoveryRepository, Page
+from app.features.discovery.repositories import ArtifactFilter, DiscoveryRepository, Page
 from app.models.discovery import DiscoveryArtifact
 from app.schema.discovery.artifacts import (
     ArtifactListResponse,

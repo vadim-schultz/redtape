@@ -8,8 +8,8 @@ from sqlalchemy import func, select
 
 from app.features.candidates.repositories.cards import CardRelations, CardRow
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
-from app.features.discovery.repository.base import SessionRepository
-from app.features.discovery.repository.task_listing import Page
+from app.features.discovery.repositories.base import SessionRepository
+from app.features.discovery.repositories.task_listing import Page
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 
 

@@ -13,7 +13,7 @@ from app.features.discovery.flow.failure_reads import FailedTask
 from app.features.discovery.flow.reads import Intake, LastRun
 from app.features.discovery.flow.stage import Stage
 from app.features.discovery.flow.task_reads import TaskTallies
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.schema.translation.admin import TranslationCoverageResponse
 
 

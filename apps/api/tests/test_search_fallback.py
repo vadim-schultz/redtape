@@ -11,7 +11,7 @@ import httpx
 import pytest
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.features.search.adapters.cloudflare_embedder import CloudflareQueryEmbedder
 from app.features.search.domain.query_embedder import QueryEmbedder, UnavailableQueryEmbedder
 from app.features.search.services.embedder_budget import BudgetedQueryEmbedder, LedgerReservation

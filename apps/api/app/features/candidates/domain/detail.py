@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from app.features.candidates.domain.card_builder import CardContext
 from app.features.candidates.domain.links import merged_neighbours, sources_of
-from app.features.discovery.repository import EdgeRow
-from app.features.discovery.repository.candidate_listing import CandidateMentionRow
+from app.features.discovery.repositories import EdgeRow
+from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
 from app.models.discovery import DiscoveryArtifact
 from app.schema.candidate import CandidateCard, CandidateDetail, CandidateScreenshot
 

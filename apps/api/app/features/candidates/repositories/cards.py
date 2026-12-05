@@ -13,9 +13,9 @@ from app.features.candidates.repositories.card_search import CardSearch, FusedSe
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
 from app.features.candidates.repositories.public_order import RankColumns
 from app.features.candidates.repositories.public_scores import best_scores
-from app.features.discovery.repository.candidate_completeness import completeness_subquery
-from app.features.discovery.repository.candidate_listing import mention_count_of, mention_stats, with_stats
-from app.features.discovery.repository.candidate_tag_scores import tag_scores_subquery
+from app.features.discovery.repositories.candidate_completeness import completeness_subquery
+from app.features.discovery.repositories.candidate_listing import mention_count_of, mention_stats, with_stats
+from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.search.repositories.retrieval import fused_relation
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 

@@ -7,7 +7,7 @@ from app.features.candidates.repositories.descriptions import DescriptionReposit
 from app.features.candidates.repositories.screenshots import ScreenshotRepository
 from app.features.candidates.repositories.tag_scores import TagScoreRepository
 from app.features.candidates.repositories.translations import TranslationIndexRepository
-from app.features.discovery.repository import CandidateListingRepository, CompletenessRepository, EdgeRepository
+from app.features.discovery.repositories import CandidateListingRepository, CompletenessRepository, EdgeRepository
 
 
 class PublicCandidateRepository(

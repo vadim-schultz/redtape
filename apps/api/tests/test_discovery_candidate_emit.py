@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from app.features.discovery.candidate_emit import DiscoveryCandidateEmitService
 from app.features.discovery.candidate_emit_payload import SuggestedTags
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository

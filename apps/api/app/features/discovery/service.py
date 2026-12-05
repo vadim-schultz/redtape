@@ -9,12 +9,12 @@ from uuid import UUID
 
 from app.features.discovery.catalogue_upsert import CatalogueUpsertService
 from app.features.discovery.claim_ingest import ClaimIngest
+from app.features.discovery.domain.task_target import ExtractedText
 from app.features.discovery.errors import InvalidDiscoveryInputError
 from app.features.discovery.fanout import apply_fanout_for_service
 from app.features.discovery.lookups import require_artifact, require_catalogue, require_task
 from app.features.discovery.render_gate import NO_RENDER, RenderHistory, RenderVerdict, decide_render, refresh_key
-from app.features.discovery.repository import DiscoveryRepository, FetchLogEntry, NewEvent, TaskTarget
-from app.features.discovery.repository.task_target import ExtractedText
+from app.features.discovery.repositories import DiscoveryRepository, FetchLogEntry, NewEvent, TaskTarget
 from app.features.discovery.stage_sync import advance_stage
 from app.features.discovery.task_queue import TaskQueue
 from app.features.discovery.url_normalize import normalize_canonical_url

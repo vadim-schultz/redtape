@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.discovery.repository.candidate_category_support import candidate_category_support
+from app.features.discovery.repositories.candidate_category_support import candidate_category_support
 from app.features.discovery.tags import MIN_SUGGESTED_SCORE, TagSupport
 
 

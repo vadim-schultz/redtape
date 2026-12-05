@@ -11,7 +11,7 @@ import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
 from app.features.discovery.catalogue_upsert import CatalogueUpsertService
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,

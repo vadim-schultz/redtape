@@ -11,8 +11,8 @@ import uuid
 import pytest
 from app.features.candidates.repositories.tag_scores import TagScoreRepository
 from app.features.discovery.candidate_tags import candidate_category_suggestions, usable_codes
-from app.features.discovery.repository.candidate_category_support import candidate_category_support
-from app.features.discovery.repository.candidate_leaf_codes import candidate_category_leaf_codes
+from app.features.discovery.repositories.candidate_category_support import candidate_category_support
+from app.features.discovery.repositories.candidate_leaf_codes import candidate_category_leaf_codes
 from app.features.discovery.tags import MANUAL_EXTRACTOR, MIN_SUGGESTED_SCORE, TagSupport
 from sqlalchemy.orm import Session
 

@@ -11,7 +11,7 @@ from app.features.discovery.errors import (
     DiscoveryRunNotFoundError,
     DiscoveryTaskNotFoundError,
 )
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import (
     CatalogueService,
     DiscoveryArtifact,

@@ -20,7 +20,7 @@ from app.features.discovery.db_headroom import DB_WRITE_GUARDS
 from app.features.discovery.guards import require_discovery_machine
 from app.features.discovery.list_query import DiscoveryListQuery
 from app.features.discovery.read_mappers import artifact_read
-from app.features.discovery.repository import ArtifactFilter
+from app.features.discovery.repositories import ArtifactFilter
 from app.schema.discovery.artifacts import (
     ArtifactListResponse,
     ArtifactRead,

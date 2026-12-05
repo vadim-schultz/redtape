@@ -13,7 +13,7 @@ from app.features.discovery.errors import (
     InvalidDiscoveryInputError,
     UnknownJurisdictionError,
 )
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.service import DiscoveryMachineService
 from app.models.discovery import CatalogueService, DiscoverySource
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

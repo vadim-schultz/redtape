@@ -11,7 +11,7 @@ import pytest
 from app.config import settings
 from app.features.discovery.budget_resources import BudgetResource
 from app.features.discovery.budgets import BudgetService
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind, DiscoveryTask, DiscoveryTaskKind
 from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
 from litestar import Litestar

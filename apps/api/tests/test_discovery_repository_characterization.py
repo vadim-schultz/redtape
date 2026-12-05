@@ -11,7 +11,7 @@ import pytest
 from app.features.discovery.catalogue_upsert import CatalogueUpsertService
 from app.features.discovery.claim_service import ClaimDraft, ClaimService
 from app.features.discovery.errors import UnknownJurisdictionError
-from app.features.discovery.repository import DiscoveryRepository, FetchLogEntry, TaskTarget
+from app.features.discovery.repositories import DiscoveryRepository, FetchLogEntry, TaskTarget
 from app.models.discovery import (
     LEGACY_TASK_KINDS,
     CatalogueService,

@@ -38,7 +38,7 @@ The dependency graph needs document nodes before edges. Existing claims are keye
 - `discovery_document_candidate`: `id`, `jurisdiction_id` (FK, restrict), `key String(200)`, `title_i18n JSONB`, `official_url String(500) NULL`, `status`, `suggestion_id UUID NULL` (no FK to `suggestion`; the table is another feature's), `created_at`, `updated_at`. Unique `(jurisdiction_id, key)`.
 - `discovery_candidate_mention`: `id`, `candidate_id` (FK, cascade), `catalogue_service_id` (FK, cascade), `role`, `excerpt Text`, `source_field String(200)`, `artifact_id UUID NULL` (FK added in chapter 14), `extractor String(64)`, `extractor_version String(32)`, `created_at`. Unique `(candidate_id, catalogue_service_id, role, source_field)`.
 
-**Repository.** A new `CandidateRepository` mixed into `DiscoveryRepository` ([composite.py](../../../apps/api/app/features/discovery/repository/composite.py)). A `CandidateService` owns the upsert policy.
+**Repository.** A new `CandidateRepository` mixed into `DiscoveryRepository` ([composite.py](../../../apps/api/app/features/discovery/repositories/composite.py)). A `CandidateService` owns the upsert policy.
 
 **Machine route.** `POST /api/v1/discovery/machine/candidates/mentions` with `{items: [...]}`, at most 100 items; each item has `catalogue_service_id`, `title_i18n`, `role`, `excerpt`, `source_field`, `extractor`, `extractor_version`, optional `official_url` and `artifact_id`. The candidate's jurisdiction is the catalogue row's. Behaviour per item:
 

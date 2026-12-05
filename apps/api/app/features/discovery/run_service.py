@@ -7,7 +7,7 @@ from uuid import UUID
 
 from app.features.discovery.errors import RunAlreadyFinishedError
 from app.features.discovery.lookups import require_run
-from app.features.discovery.repository import DiscoveryRepository, RunReport
+from app.features.discovery.repositories import DiscoveryRepository, RunReport
 from app.models.discovery import DiscoveryRun, DiscoveryRunStage, DiscoveryRunStatus
 from app.schema.discovery.machine import RunFinishRequest, RunRead, RunStartRequest
 

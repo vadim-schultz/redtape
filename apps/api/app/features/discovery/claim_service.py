@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 
 from app.features.discovery.claim_fingerprint import claim_payload_fingerprint
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind
 
 

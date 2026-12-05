@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.sql.dml import ReturningInsert
 
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.domain.text import TS_CONFIG_BY_LOCALE, BuiltText, MentionExcerpt
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText as SearchText

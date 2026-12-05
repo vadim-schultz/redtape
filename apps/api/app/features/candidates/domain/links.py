@@ -11,8 +11,8 @@ from uuid import UUID
 from app.features.candidates.domain.card_builder import CardContext
 from app.features.candidates.domain.localize import localized
 from app.features.candidates.domain.roles import role_rank
-from app.features.discovery.repository import EdgeRow
-from app.features.discovery.repository.candidate_listing import CandidateMentionRow
+from app.features.discovery.repositories import EdgeRow
+from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.schema.candidate import CandidateNeighbour, CandidateSource
 from app.shared.locale import ResolvedLocale

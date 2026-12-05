@@ -24,7 +24,7 @@ from app.features.discovery.edge_service import EdgeService
 from app.features.discovery.emit import DiscoveryEmitService
 from app.features.discovery.flow.context import FlowSources
 from app.features.discovery.flow.service import FlowService
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.retention import DiscoveryRetentionService
 from app.features.discovery.run_service import DiscoveryRunService
 from app.features.discovery.service import DiscoveryMachineService

@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import NamedTuple
 
-from app.features.discovery.repository.candidate_completeness import (
+from app.features.discovery.repositories.candidate_completeness import (
     CandidateCompleteness,
     completeness_columns,
     completeness_subquery,
