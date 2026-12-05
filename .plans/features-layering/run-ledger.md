@@ -151,7 +151,7 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 | F07 | blocked, not merged. Chapter head `e57b0888` plus the promotion-test fix. The crawlers link test fails on the F07 move. Waiting for the user's decision on the crawlers link test (open decision 1). | `e57b0888`, `promotion-test fix` (chapter) | none (local-first) |
 | F08 | done: merged at `31fa807b`. Locked full gate exit 0 at the chapter head `c2775b87`, after the search-plan refactor and the inventory sync. | `c2775b87` (chapter), merged at `31fa807b` | none (local-first) |
 | F09 | done: merged at `deb98150`. Locked full gate exit 0 at the chapter head `bcb4b113`, after the inventory sync. Layer rulings B1 and B2 are recorded in the F09 rulings section. | `bcb4b113` (chapter), merged at `deb98150` | none (local-first) |
-| F10 | pending | none | none |
+| F10 | done: merged at `7ff295c1`. Locked full gate exit 0 at the chapter head `d8326516`, after the inventory sync. Rulings: events split, coverage to services. | `d8326516` (chapter), merged at `7ff295c1` | none (local-first) |
 | F11 | pending | none | none |
 | F12 | pending | none | none |
 | F13 | pending | none | none |
