@@ -115,6 +115,12 @@ The chapter assumed events had layout violations. At the loop head its four modu
 
 Open item, outside the layout scope: `EventLogService.record` takes five arguments besides `self`. `code-structure.md` sets three as the limit, and a parameter object would change six importers. It is not part of F05's move, so it stays open for you to decide.
 
+## F06 rulings (chief of staff)
+
+- B1: `documents/document_read.py` goes to `documents/services/document_read.py`, not `domain/`. The module imports `TaxonomyService`, and I2 forbids domain from importing a service. The inventory's own rule puts non-pure modules in services.
+- D2: `documents/repository.py` stays one module. The O2 default and the inventory both keep it, because it is one class.
+- D3: `__init__.py` files for the new packages are approved. The sync adds their inventory rows, owner F06.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
