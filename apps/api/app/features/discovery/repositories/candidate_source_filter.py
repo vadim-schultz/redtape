@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, select
 
-from app.features.discovery.repositories.artifact_listing import url_host
+from app.features.discovery.domain.artifact_filter import url_host
 from app.models.discovery import DiscoveryCandidateMention
 
 
