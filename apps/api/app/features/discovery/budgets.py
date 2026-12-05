@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from app.config import Settings, settings
 from app.features.discovery.budget_resources import RESOURCE_SPECS, BudgetResource
-from app.features.discovery.repository import DiscoveryRepository, LedgerKey, LedgerState
+from app.features.discovery.repositories import DiscoveryRepository, LedgerKey, LedgerState
 
 NO_USAGE = LedgerState(used=Decimal(0), exhausted=False)
 

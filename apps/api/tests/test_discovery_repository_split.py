@@ -5,15 +5,15 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.discovery.repository import DiscoveryRepository
-from app.features.discovery.repository.activity import ActivityRepository
-from app.features.discovery.repository.candidate_completeness_repository import CompletenessRepository
-from app.features.discovery.repository.catalogue import CatalogueRepository
-from app.features.discovery.repository.claims import ClaimRepository
-from app.features.discovery.repository.coverage import CoverageRepository
-from app.features.discovery.repository.entities import EntityRepository
-from app.features.discovery.repository.task_listing import TaskListingRepository
-from app.features.discovery.repository.tasks import TaskRepository
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.repositories.activity import ActivityRepository
+from app.features.discovery.repositories.candidate_completeness_repository import CompletenessRepository
+from app.features.discovery.repositories.catalogue import CatalogueRepository
+from app.features.discovery.repositories.claims import ClaimRepository
+from app.features.discovery.repositories.coverage import CoverageRepository
+from app.features.discovery.repositories.entities import EntityRepository
+from app.features.discovery.repositories.task_listing import TaskListingRepository
+from app.features.discovery.repositories.tasks import TaskRepository
 from app.models.discovery import DiscoveryClaimKind
 from sqlalchemy.orm import Session
 

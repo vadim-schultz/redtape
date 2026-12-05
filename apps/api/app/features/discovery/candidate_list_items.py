@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from app.features.discovery.read_mappers import candidate_read
-from app.features.discovery.repository.candidate_completeness import CandidateCompleteness
-from app.features.discovery.repository.candidate_completeness_flags import FLAG_NAMES
-from app.features.discovery.repository.candidate_filter_flags import CompletenessFilter
-from app.features.discovery.repository.candidate_listing import CandidateListRow
+from app.features.discovery.repositories.candidate_completeness import CandidateCompleteness
+from app.features.discovery.repositories.candidate_completeness_flags import FLAG_NAMES
+from app.features.discovery.repositories.candidate_filter_flags import CompletenessFilter
+from app.features.discovery.repositories.candidate_listing import CandidateListRow
 from app.features.taxonomy.service import TaxonomyService
 from app.models.discovery import DiscoveryMentionRole
 from app.schema.candidate import CandidateFlags

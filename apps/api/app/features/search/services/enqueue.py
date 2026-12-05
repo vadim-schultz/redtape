@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.domain.phase_rules import embedding_priority
 from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
 from app.features.search.domain.text import BuiltText

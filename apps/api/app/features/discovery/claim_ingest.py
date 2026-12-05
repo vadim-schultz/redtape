@@ -11,7 +11,7 @@ from app.features.discovery.errors import (
     DiscoveryEntityNotFoundError,
     InvalidDiscoveryInputError,
 )
-from app.features.discovery.repository import DiscoveryRepository, NewEvent
+from app.features.discovery.repositories import DiscoveryRepository, NewEvent
 from app.features.discovery.stage_sync import advance_stage
 from app.models.discovery import DiscoveryClaim, DiscoveryEntity, DiscoveryEventType
 from app.schema.discovery.claim_payloads import validate_claim_payload

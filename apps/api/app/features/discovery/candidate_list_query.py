@@ -5,7 +5,7 @@ from __future__ import annotations
 from litestar.params import Parameter
 
 from app.features.discovery.list_query import DiscoveryListQuery
-from app.features.discovery.repository import (
+from app.features.discovery.repositories import (
     CandidateFilter,
     Page,
 )

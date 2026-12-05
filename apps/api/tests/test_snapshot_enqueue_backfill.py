@@ -11,7 +11,7 @@ from app.config import settings
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.db_headroom import DatabaseSoftLimitError
 from app.features.discovery.page_reads import ProcedurePageReads
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import (
     CatalogueService,
     DiscoveryCandidateMention,

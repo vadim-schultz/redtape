@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.features.candidates.domain.card_builder import DESCRIPTION_MAX_LENGTH
 from app.features.candidates.repositories.descriptions import DescriptionRepository, DescriptionRow
 from app.features.candidates.repositories.tag_scores import TagScoreRepository
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.features.translation.domain.unit import TranslationUnit, german_title
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.fair_selection_state import FairSelectionState

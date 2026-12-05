@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.models.translation import CandidateTranslation as Row
 from app.models.translation import TranslationSource
 from app.shared.locale import DEFAULT_LOCALE

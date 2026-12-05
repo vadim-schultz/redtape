@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.features.discovery.repository import DiscoveryRepository, NewEvent, TaskTarget
+from app.features.discovery.repositories import DiscoveryRepository, NewEvent, TaskTarget
 from app.models.discovery import DiscoveryEventType, DiscoveryTask, DiscoveryTaskStatus
 
 _SKIP_REENQUEUE_STATUSES = (

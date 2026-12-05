@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
-from app.features.discovery.repository import Page
+from app.features.discovery.repositories import Page
 
 FilterT = TypeVar("FilterT")
 

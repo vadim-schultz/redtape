@@ -13,7 +13,7 @@ from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
 from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.main import create_app
 from app.models.discovery import DiscoveryRun
 from litestar import Litestar

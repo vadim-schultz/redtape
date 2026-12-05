@@ -12,7 +12,7 @@ import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
-from app.features.discovery.repository import DiscoveryRepository, TaskTarget
+from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
 from app.main import create_app
 from app.models.discovery import (
     DiscoveryEvent,

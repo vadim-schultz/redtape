@@ -11,9 +11,9 @@ from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
 from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.db_headroom import DB_WRITE_GUARDS
+from app.features.discovery.domain.task_target import ExtractedText
 from app.features.discovery.emit import DiscoveryEmitService
 from app.features.discovery.guards import require_discovery_machine
-from app.features.discovery.repository.task_target import ExtractedText
 from app.features.discovery.retention import DiscoveryRetentionService
 from app.features.discovery.run_service import DiscoveryRunService
 from app.features.discovery.service import DiscoveryMachineService

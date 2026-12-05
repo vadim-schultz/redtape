@@ -56,12 +56,11 @@ discovery/guards.py I1 F12
 discovery/list_query.py I1 F14
 discovery/lookups.py I1 F13
 discovery/machine_controller.py I1 F12
-discovery/machine_controller.py I2 F12
 discovery/mention_rows.py I1 F14
+discovery/page_reads.py I1 F13
 discovery/pipeline.py I1 F14
 discovery/read_mappers.py I1 F14
 discovery/render_gate.py I1 F14
-discovery/repository/task_target.py I1 F14
 discovery/retention.py I1 F13
 discovery/run_service.py I1 F13
 discovery/stage_sync.py I1 F13

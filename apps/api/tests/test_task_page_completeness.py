@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from app.features.discovery.repository.task_page_completeness import page_completeness_subquery
+from app.features.discovery.repositories.task_page_completeness import page_completeness_subquery
 from app.models.discovery import (
     CatalogueService,
     DiscoveryArtifact,

@@ -12,7 +12,7 @@ from uuid import UUID
 from app.features.discovery.artifact_policy import KEEP_LATEST_SNAPSHOTS, extension_for, storage_key
 from app.features.discovery.errors import StorageCapExceededError
 from app.features.discovery.lookups import require_task
-from app.features.discovery.repository import DiscoveryRepository, NewArtifact
+from app.features.discovery.repositories import DiscoveryRepository, NewArtifact
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind, DiscoveryTask
 from app.shared.object_store import ObjectStore, ObjectStoreError
 from app.shared.object_store.provider import require_store

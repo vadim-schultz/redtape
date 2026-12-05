@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-from app.features.discovery.repository import candidate_completeness
-from app.features.discovery.repository.candidate_completeness import (
+from app.features.discovery.repositories import candidate_completeness
+from app.features.discovery.repositories.candidate_completeness import (
     completeness_columns,
     completeness_order,
     completeness_subquery,

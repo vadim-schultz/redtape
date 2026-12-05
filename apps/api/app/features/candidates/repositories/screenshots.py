@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy import Select, select
 
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind
 from app.models.discovery import DiscoveryCandidateMention as Mention
 

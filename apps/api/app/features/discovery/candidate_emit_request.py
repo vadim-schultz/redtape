@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.features.discovery.candidate_emit_payload import SuggestedTags, new_document_payload
 from app.features.discovery.candidate_emit_skip import EmitSkip
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.schema.discovery.emit import SkipReason
 from app.schema.suggestion.create import SuggestionCreate

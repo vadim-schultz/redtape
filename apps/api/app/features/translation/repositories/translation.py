@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import distinct, func, select
 
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
 from app.features.translation.domain.translation_index import IndexedObject, IndexState, QueueCounts
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload

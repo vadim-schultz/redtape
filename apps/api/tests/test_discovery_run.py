@@ -12,7 +12,7 @@ import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.repositories import DiscoveryRepository
 from app.main import create_app
 from litestar import Litestar
 from litestar.testing import TestClient

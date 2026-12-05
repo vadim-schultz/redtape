@@ -9,7 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
 
-from app.features.discovery.repository.base import SessionRepository
+from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
 from app.features.translation.domain.snapshot_rows import PageKey, SnapshotIndexRow, SnapshotRowValues
 from app.features.translation.domain.translation_index import QueueCounts

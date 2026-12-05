@@ -9,7 +9,7 @@ from uuid import UUID
 
 from app.features.discovery.errors import TaskNotClaimedError
 from app.features.discovery.lookups import require_task
-from app.features.discovery.repository import DiscoveryRepository, NewEvent, TaskTarget
+from app.features.discovery.repositories import DiscoveryRepository, NewEvent, TaskTarget
 from app.features.discovery.stage_sync import advance_stage
 from app.features.discovery.task_enqueue import EnqueueOutcome, enqueue_task_if_needed, enqueue_task_with_outcome
 from app.features.discovery.task_lease import clear_lease, hand_back, lease
