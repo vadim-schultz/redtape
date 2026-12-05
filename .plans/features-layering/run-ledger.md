@@ -134,6 +134,12 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - B2, `translation/coverage.py`: moves to `services/coverage.py`, not `repositories/coverage.py`. The module builds no SQL and only calls repositories, so the inventory's own rule makes it a service. The guard that forbids discovery from importing a translation repository then passes, because discovery imports a service.
 - N1 to N5: approved as the agent proposed. `test_snapshot_enqueue_layering.py` gets the import, pinned-path and synthetic-input rewrites. `test_translation_complete.py` gets the one import rewrite. The red commit uses the `test(features)` prefix.
 
+## F11 rulings (chief of staff)
+
+- Blocker 1, importers: F11 touches now include the 72 importer files that the agent found, from inside discovery, candidates, search, translation, scripts and tests. D4 requires the moving chapter to rewrite every importer in the same change, and the inventory's importer section lists only modules outside the feature folder. The touches list also gains `apps/api/app/features/discovery/domain/`. F12 to F14 keep their own edits in those files.
+- Blocker 2, `task_target.py`: re-owned to F11, target `discovery/domain/task_target.py`. It builds SQL clauses and runs none, the same rule as `lanes.py` and `search/domain/task_states.py`. F14 then holds 41 entries. The inventory owner changes at the sync.
+- Defaults accepted: the split modules re-export from `repositories/__init__.py`. The guard keeps its legacy prefix. `repository/tasks.py` stays in `repositories/`.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
