@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, Row, func, select
 
+from app.features.discovery.domain.task_summary import TaskStatusCounts, TaskSummary
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.discovery.repositories.task_clauses import claimable, delayed, expired_lease
 from app.models.discovery import (
@@ -19,36 +19,6 @@ from app.models.discovery import (
     DiscoveryTaskStatus,
 )
 from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
-
-
-@dataclass(frozen=True, slots=True)
-class TaskStatusCounts:
-    """Task totals grouped by current status."""
-
-    total: int
-    pending: int
-    claimed: int
-    completed: int
-    failed: int
-
-
-@dataclass(frozen=True, slots=True)
-class TaskSummary:
-    """Queue counts for a set of task kinds; ``claimed`` includes the ``claimed_stale`` leases.
-
-    ``oldest_pending_age_seconds`` is the age of the oldest ready task (``None`` when none is ready); the 24 h counts
-    are the tasks completed or failed within the last day.
-    """
-
-    pending_ready: int
-    pending_delayed: int
-    claimed: int
-    claimed_stale: int
-    completed: int
-    failed: int
-    oldest_pending_age_seconds: float | None = None
-    completed_24h: int = 0
-    failed_24h: int = 0
 
 
 def _status_counts(tally: Counter[DiscoveryTaskStatus]) -> TaskStatusCounts:

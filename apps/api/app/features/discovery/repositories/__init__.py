@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.features.discovery.domain.artifact_filter import ArtifactFilter
 from app.features.discovery.domain.artifact_values import ArtifactTotals, NewArtifact
+from app.features.discovery.domain.task_summary import TaskStatusCounts, TaskSummary
 from app.features.discovery.repositories.activity import ActivityRepository, FetchLogEntry, NewEvent
 from app.features.discovery.repositories.artifact_listing import ArtifactListingRepository
 from app.features.discovery.repositories.artifacts import ArtifactRepository
@@ -25,7 +26,7 @@ from app.features.discovery.repositories.composite import DiscoveryRepository
 from app.features.discovery.repositories.coverage import CoverageRepository, DiscoveryCoverageCounts
 from app.features.discovery.repositories.edges import EdgeRepository, EdgeRow
 from app.features.discovery.repositories.entities import EntityRepository
-from app.features.discovery.repositories.queue_metrics import QueueMetricsRepository, TaskStatusCounts, TaskSummary
+from app.features.discovery.repositories.queue_metrics import QueueMetricsRepository
 from app.features.discovery.repositories.runs import RunReport, RunRepository
 from app.features.discovery.repositories.task_listing import Page, TaskListingRepository
 from app.features.discovery.repositories.tasks import TaskRepository, TaskTarget
