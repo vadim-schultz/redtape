@@ -345,7 +345,6 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/domain/artifact_values.py` | domain | `discovery/domain/artifact_values.py` | F11 | 33 | no |
 | `discovery/domain/task_summary.py` | domain | `discovery/domain/task_summary.py` | F11 | 35 | no |
 | `discovery/domain/__init__.py` | init | `discovery/domain/__init__.py` | F11 | 1 | no |
-| `discovery/repositories/composite.py` | repository | `discovery/repositories/composite.py` | F11 | 45 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 
