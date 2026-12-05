@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.service import DocumentService
+from app.features.documents.services.documents import DocumentService
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document, DocumentRequirement

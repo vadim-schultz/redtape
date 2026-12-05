@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import ClassVar, Generic, Literal, NamedTuple, Protocol, TypeVar
 from uuid import UUID
 
-from app.features.documents.promotion import PromotionPort
+from app.features.documents.services.promotion import PromotionPort
 from app.features.suggestions.repository import SuggestionRepository
 from app.features.suggestions.slugs import pick_title, slugify
 from app.features.taxonomy.service import TaxonomyCodeError, TaxonomyService

@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.documents.promotion import DocumentPromotion
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
 from app.features.suggestions.repository import SuggestionRepository

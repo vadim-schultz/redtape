@@ -7,8 +7,8 @@ from uuid import UUID
 from litestar import Controller, get
 from litestar.exceptions import HTTPException, NotFoundException
 
-from app.features.documents.query import DocumentListQuery
-from app.features.documents.service import DocumentService
+from app.features.documents.controllers.query import DocumentListQuery
+from app.features.documents.services.documents import DocumentService
 from app.features.taxonomy.service import TaxonomyCodeError
 from app.schema.document.read import DocumentDetail, DocumentListResponse
 from app.shared.locale import ResolvedLocale

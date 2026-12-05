@@ -171,14 +171,14 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/taxonomy_machine_controller.py` | controller | `discovery/controllers/taxonomy_machine.py` | F12 | 21 | no |
 | `discovery/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
-| `documents/controller.py` | controller | `documents/controllers/documents.py` | F06 | 48 | no |
+| `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 48 | no |
 | `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 43 | no |
-| `documents/document_read.py` | domain | `documents/domain/document_read.py` | F06 | 94 | no |
-| `documents/promotion.py` | service | `documents/services/promotion.py` | F06 | 151 | yes |
-| `documents/query.py` | controller | `documents/controllers/query.py` | F06 | 52 | no |
+| `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
+| `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 151 | yes |
+| `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 52 | no |
 | `documents/repository.py` | repository | `documents/repository.py` | F06 | 210 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
-| `documents/service.py` | service | `documents/services/documents.py` | F06 | 82 | no |
+| `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 82 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/repository.py` | repository | `events/repository.py` | F05 | 33 | no |
@@ -259,7 +259,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `suggestions/transitions.py` | domain | `suggestions/domain/transitions.py` | F07 | 82 | no |
 | `taxonomy/__init__.py` | init | `taxonomy/__init__.py` | F06 | 1 | no |
 | `taxonomy/controller.py` | controller | `taxonomy/controller.py` | F06 | 20 | no |
-| `taxonomy/crosswalk.py` | domain | `taxonomy/domain/crosswalk.py` | F06 | 52 | no |
+| `taxonomy/domain/crosswalk.py` | domain | `taxonomy/domain/crosswalk.py` | F06 | 52 | no |
 | `taxonomy/dependencies.py` | dependencies | `taxonomy/dependencies.py` | F06 | 25 | no |
 | `taxonomy/repository.py` | repository | `taxonomy/repository.py` | F06 | 77 | no |
 | `taxonomy/router.py` | router | `taxonomy/router.py` | F06 | 15 | no |
@@ -318,6 +318,9 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `auth/controllers/__init__.py` | init | `auth/controllers/__init__.py` | F04 | 1 | no |
 | `auth/domain/__init__.py` | init | `auth/domain/__init__.py` | F04 | 1 | no |
 | `auth/services/__init__.py` | init | `auth/services/__init__.py` | F04 | 1 | no |
+| `documents/controllers/__init__.py` | init | `documents/controllers/__init__.py` | F06 | 1 | no |
+| `documents/services/__init__.py` | init | `documents/services/__init__.py` | F06 | 1 | no |
+| `taxonomy/domain/__init__.py` | init | `taxonomy/domain/__init__.py` | F06 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 

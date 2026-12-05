@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from litestar import Router
 
-from app.features.documents.controller import DocumentsController
+from app.features.documents.controllers.documents import DocumentsController
 from app.features.documents.dependencies import router_dependencies
 
 documents_router = Router(

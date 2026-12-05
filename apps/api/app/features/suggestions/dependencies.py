@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
 from app.features.documents.dependencies import router_dependencies as document_dependencies
-from app.features.documents.promotion import DocumentPromotion
+from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.dependencies import router_dependencies as event_dependencies
 from app.features.events.service import EventLogService
 from app.features.suggestions.handlers import HandlerDeps, build_dispatch

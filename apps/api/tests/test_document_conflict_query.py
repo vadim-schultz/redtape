@@ -7,8 +7,8 @@ from collections.abc import Generator
 from contextlib import contextmanager
 
 import pytest
-from app.features.documents.promotion import DocumentPromotion
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import DocumentPromotion
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.url_normalization import normalize_url

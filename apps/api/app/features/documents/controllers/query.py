@@ -9,7 +9,7 @@ from litestar import Request
 from litestar.exceptions import HTTPException
 from litestar.params import Parameter
 
-from app.features.documents.service import DocumentFilters
+from app.features.documents.services.documents import DocumentFilters
 from app.shared.paging import PageParams
 from app.shared.retired_taxonomy import retired_axis_keys, retired_taxonomy_message
 

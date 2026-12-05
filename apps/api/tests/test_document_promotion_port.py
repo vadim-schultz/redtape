@@ -6,9 +6,9 @@ import ast
 import uuid
 from pathlib import Path
 
-from app.features.documents.promotion import DocumentPromotion, PromotionPort
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.service import DocumentService
+from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.promotion import DocumentPromotion, PromotionPort
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from sqlalchemy.orm import Session
 
