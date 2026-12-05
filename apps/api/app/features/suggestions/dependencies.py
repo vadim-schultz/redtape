@@ -13,8 +13,9 @@ from app.features.events.service import EventLogService
 from app.features.suggestions.controllers.query import provide_suggestion_list_query
 from app.features.suggestions.controllers.submission import provide_submission
 from app.features.suggestions.repository import SuggestionRepository
+from app.features.suggestions.services.kind_dispatch import HandlerDeps
 from app.features.suggestions.services.suggestion import SuggestionService
-from app.features.suggestions.services.suggestion_handlers import HandlerDeps, build_dispatch
+from app.features.suggestions.services.suggestion_handlers import build_dispatch
 from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.features.taxonomy.service import TaxonomyService
 

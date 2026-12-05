@@ -11,8 +11,9 @@ import pytest
 from app.features.suggestions.domain.filters import SuggestionFilters
 from app.features.suggestions.domain.suggestion_errors import PayloadKindMismatchError
 from app.features.suggestions.repository import SuggestionRepository
+from app.features.suggestions.services.kind_dispatch import HandlerDeps, KindDispatch
+from app.features.suggestions.services.new_document_handler import NewDocumentHandler
 from app.features.suggestions.services.suggestion import SuggestionService
-from app.features.suggestions.services.suggestion_handlers import HandlerDeps, KindDispatch, NewDocumentHandler
 from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.schema.suggestion.payload import NewRequirementPayload
 

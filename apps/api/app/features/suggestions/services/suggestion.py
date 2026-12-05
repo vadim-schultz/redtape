@@ -13,7 +13,7 @@ from app.features.suggestions.domain.submitter_types import Submitter
 from app.features.suggestions.domain.suggestion_errors import DuplicateSuggestionError, UnknownJurisdictionError
 from app.features.suggestions.domain.suggestion_results import Conflict, SubmissionResult
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.services.suggestion_handlers import Dispatch
+from app.features.suggestions.services.kind_dispatch import Dispatch
 from app.features.suggestions.services.transitions import SuggestionTransitions
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
 from app.models.suggestion_event import EventType
