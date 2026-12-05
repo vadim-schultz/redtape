@@ -38,8 +38,8 @@ from app.features.suggestions.dependencies import (
 )
 from app.features.suggestions.service import SuggestionService
 from app.features.taxonomy.service import TaxonomyService
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.snapshot_enqueue import SnapshotEnqueuer
+from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
 from app.shared.object_store.provider import get_object_store

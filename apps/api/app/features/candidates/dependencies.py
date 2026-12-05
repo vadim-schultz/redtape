@@ -21,10 +21,10 @@ from app.features.search.dependencies import InjectedQueryEmbedder, provide_quer
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
-from app.features.translation.document_read_service import DocumentTranslationReadService
-from app.features.translation.read_service import TranslationReadService
-from app.features.translation.snapshot_repository import SnapshotRepository
-from app.features.translation.source import SourceRepository
+from app.features.translation.repositories.snapshot import SnapshotRepository
+from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.services.document_read import DocumentTranslationReadService
+from app.features.translation.services.read import TranslationReadService
 from app.shared.object_store.http import InjectedObjectStore
 
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.snapshot_enqueue import SnapshotEnqueuer
+from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.models.snapshot_translation import SnapshotTranslationTask
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -46,10 +46,10 @@ def test_no_discovery_module_imports_a_translation_repository() -> None:
 
 def test_the_import_check_flags_a_discovery_module_that_imports_a_translation_repository() -> None:
     path = APP_ROOT / "features" / "discovery" / "_synthetic.py"
-    source = "from app.features.translation.snapshot_repository import SnapshotRepository\n"
+    source = "from app.features.translation.repositories.snapshot import SnapshotRepository\n"
 
     assert _translation_repository_hits(path, source=source) == [
-        (1, "app.features.translation.snapshot_repository.SnapshotRepository")
+        (1, "app.features.translation.repositories.snapshot.SnapshotRepository")
     ]
 
 
@@ -65,7 +65,7 @@ def test_translation_check_matches_plural_package() -> None:
 
 def test_discovery_check_matches_plural_package() -> None:
     """A discovery import from a plural ``repositories`` package is a repository hit."""
-    path = APP_ROOT / "features" / "translation" / "snapshot_enqueue.py"
+    path = APP_ROOT / "features" / "translation" / "services" / "snapshot_enqueue.py"
     source = "from app.features.discovery.repositories.tasks import TaskRepository\n"
 
     assert _discovery_repository_hits(path, source=source) == [
@@ -74,7 +74,7 @@ def test_discovery_check_matches_plural_package() -> None:
 
 
 def test_the_snapshot_enqueue_never_imports_a_discovery_repository() -> None:
-    path = APP_ROOT / "features" / "translation" / "snapshot_enqueue.py"
+    path = APP_ROOT / "features" / "translation" / "services" / "snapshot_enqueue.py"
 
     assert _discovery_repository_hits(path) == []
 

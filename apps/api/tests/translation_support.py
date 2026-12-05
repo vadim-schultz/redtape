@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from app.config import settings
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.source import SourceRepository
-from app.features.translation.store import TranslationPayload, TranslationStore
+from app.features.translation.adapters.translation_store import TranslationStore
+from app.features.translation.domain.translation_payload import TranslationPayload
+from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask

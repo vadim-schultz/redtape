@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Final, NamedTuple
 
-from app.features.translation.task_repository import TaskRepository
+from app.features.translation.repositories.task import TaskRepository
 from app.models.discovery import CatalogueService, DiscoveryArtifact, DiscoveryArtifactKind
 from app.models.search import WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslation, SnapshotTranslationTask

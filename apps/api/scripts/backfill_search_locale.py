@@ -14,12 +14,10 @@ from uuid import UUID
 
 from app.features.search.domain.results import RefreshStatus, RefreshTotals
 from app.features.search.services.search import SearchTextService
-from app.features.translation.repository import IndexedObject, TranslationRepository
-from app.features.translation.store import (
-    TranslationObjectInvalidError,
-    TranslationObjectMissingError,
-    TranslationStore,
-)
+from app.features.translation.adapters.translation_store import TranslationStore
+from app.features.translation.domain.errors import TranslationObjectInvalidError, TranslationObjectMissingError
+from app.features.translation.domain.translation_index import IndexedObject
+from app.features.translation.repositories.translation import TranslationRepository
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from sqlalchemy.orm import Session
 

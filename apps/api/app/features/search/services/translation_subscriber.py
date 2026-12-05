@@ -7,8 +7,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.features.search.services.search import SearchTextService
-from app.features.translation.events import StoredSubscriber
-from app.features.translation.store import TranslationPayload
+from app.features.translation.domain.events import StoredSubscriber
+from app.features.translation.domain.translation_payload import TranslationPayload
 
 
 def refresh_search_text_on_stored(session: Session) -> StoredSubscriber:

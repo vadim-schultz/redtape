@@ -8,12 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.search.services.translation_subscriber import refresh_search_text_on_stored
-from app.features.translation.machine_controller import TranslationMachineController
-from app.features.translation.queue import TranslationQueue
-from app.features.translation.service import TranslationCompletion
-from app.features.translation.snapshot_completion import SnapshotCompletion
-from app.features.translation.snapshot_machine_controller import SnapshotMachineController
-from app.features.translation.snapshot_queue import SnapshotQueue
+from app.features.translation.controllers.machine import TranslationMachineController
+from app.features.translation.controllers.snapshot_machine import SnapshotMachineController
+from app.features.translation.services.queue import TranslationQueue
+from app.features.translation.services.snapshot_completion import SnapshotCompletion
+from app.features.translation.services.snapshot_queue import SnapshotQueue
+from app.features.translation.services.translation import TranslationCompletion
 from app.shared.object_store.http import InjectedObjectStore
 
 

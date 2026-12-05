@@ -8,13 +8,9 @@ import uuid
 
 import boto3
 import pytest
-from app.features.translation.store import (
-    StoredObject,
-    TranslationObjectInvalidError,
-    TranslationObjectMissingError,
-    TranslationPayload,
-    TranslationStore,
-)
+from app.features.translation.adapters.translation_store import TranslationStore
+from app.features.translation.domain.errors import TranslationObjectInvalidError, TranslationObjectMissingError
+from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.models.translation import TranslationSource
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError, S3Config, S3ObjectStore
 from moto import mock_aws

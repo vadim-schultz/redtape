@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from app.features.translation.snapshot_enqueue import SnapshotEnqueuer
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.models.discovery import CatalogueService, DiscoveryCandidateMention, DiscoveryMentionRole
 from app.models.fair_selection_state import FairSelectionState
 from app.models.snapshot_translation import SnapshotTranslationTask
@@ -50,7 +50,7 @@ def test_get_phase_for_page_reads_from_state(db_session: Session) -> None:
     """Verify get_phase_for_page reads phase from fair_selection_state."""
     import uuid
 
-    from app.features.translation.source import get_phase_for_page
+    from app.features.translation.repositories.source import get_phase_for_page
 
     page_id = uuid.uuid4()
 
@@ -67,7 +67,7 @@ def test_get_phase_for_page_defaults_to_one_when_not_found(db_session: Session) 
     """Verify get_phase_for_page defaults to phase 1 when no entry exists."""
     import uuid
 
-    from app.features.translation.source import get_phase_for_page
+    from app.features.translation.repositories.source import get_phase_for_page
 
     page_id = uuid.uuid4()
 
@@ -99,7 +99,7 @@ def test_snapshot_enqueue_defaults_to_phase_one_when_not_in_state(
     vocabulary: None,
 ) -> None:
     """Verify snapshot enqueue defaults to phase 1 when page has no state entry."""
-    from app.features.translation.source import get_phases_for_pages
+    from app.features.translation.repositories.source import get_phases_for_pages
 
     # Create a page without a state entry
     catalogue = _catalogue(db_session, external_id="page-no-state")
