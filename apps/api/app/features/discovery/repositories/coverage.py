@@ -7,8 +7,9 @@ from datetime import UTC, datetime
 
 from sqlalchemy import ColumnElement, func, select
 
+from app.features.discovery.domain.artifact_values import ArtifactTotals
 from app.features.discovery.pipeline import PipelineStage
-from app.features.discovery.repositories.artifacts import ArtifactRepository, ArtifactTotals
+from app.features.discovery.repositories.artifacts import ArtifactRepository
 from app.features.discovery.repositories.llm_outcomes import LlmOutcomeCounts, LlmOutcomeRepository
 from app.features.discovery.repositories.queue_metrics import QueueMetricsRepository, TaskStatusCounts
 from app.features.discovery.repositories.runs import RunRepository

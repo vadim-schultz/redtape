@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from app.features.discovery.domain.artifact_filter import ArtifactFilter
+from app.features.discovery.domain.artifact_values import ArtifactTotals, NewArtifact
 from app.features.discovery.repositories.activity import ActivityRepository, FetchLogEntry, NewEvent
 from app.features.discovery.repositories.artifact_listing import ArtifactListingRepository
-from app.features.discovery.repositories.artifacts import ArtifactRepository, ArtifactTotals, NewArtifact
+from app.features.discovery.repositories.artifacts import ArtifactRepository
 from app.features.discovery.repositories.budgets import BudgetRepository, LedgerKey, LedgerState
 from app.features.discovery.repositories.candidate_completeness_repository import CompletenessRepository
 from app.features.discovery.repositories.candidate_filter import CandidateFilter

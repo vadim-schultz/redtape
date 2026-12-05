@@ -3,38 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
-from datetime import datetime
+from dataclasses import asdict
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
 
+from app.features.discovery.domain.artifact_values import ArtifactTotals, NewArtifact
 from app.features.discovery.repositories.base import SessionRepository
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind
-
-
-@dataclass(frozen=True, slots=True)
-class NewArtifact:
-    """An artifact row to insert; the bytes are already in the object store."""
-
-    catalogue_service_id: UUID
-    discovery_task_id: UUID
-    kind: DiscoveryArtifactKind
-    storage_key: str
-    sha256: str
-    content_type: str
-    byte_size: int
-    source_url: str
-    final_url: str | None
-    fetched_at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class ArtifactTotals:
-    """How many artifacts of one kind exist and the bytes they hold."""
-
-    count: int
-    bytes: int
 
 
 class ArtifactRepository(SessionRepository):
