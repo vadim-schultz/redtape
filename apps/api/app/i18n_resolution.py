@@ -18,7 +18,7 @@ def pick_i18n(
     Order: :func:`~app.shared.locale.fallback_chain` of ``locale.code`` (German readers
     ``de, en``; others ``code, en, de``), then sorted ``locale.enabled``, then any
     non-blank value. An explicit ``fallback`` replaces everything after ``locale.code``
-    in the first step; see ``features.suggestions.slugs.pick_title``, which needs
+    in the first step; see ``app.features.suggestions.domain.slugs.pick_title``, which needs
     en-first because its output feeds durable slugs and dedup keys.
     """
     if not values:
