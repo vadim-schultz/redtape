@@ -5,7 +5,7 @@ from __future__ import annotations
 import enum
 from dataclasses import replace
 
-from app.features.candidates.repository import PublicCandidateFilter, PublicSortKey
+from app.features.candidates.repositories import PublicCandidateFilter, PublicSortKey
 from app.shared.list_query import FilterValue, ListQuery, ListQuerySpec, SortOrder, enum_filter
 from app.shared.retired_taxonomy import RETIRED_TAXONOMY_AXES
 

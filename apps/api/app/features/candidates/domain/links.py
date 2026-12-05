@@ -8,9 +8,9 @@ from datetime import datetime
 from urllib.parse import urlparse
 from uuid import UUID
 
-from app.features.candidates.card_builder import CardContext
-from app.features.candidates.localize import localized
-from app.features.candidates.roles import role_rank
+from app.features.candidates.domain.card_builder import CardContext
+from app.features.candidates.domain.localize import localized
+from app.features.candidates.domain.roles import role_rank
 from app.features.discovery.repository import EdgeRow
 from app.features.discovery.repository.candidate_listing import CandidateMentionRow
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate

@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from app.features.candidates.card_builder import CardContext
-from app.features.candidates.links import merged_neighbours, sources_of
+from app.features.candidates.domain.card_builder import CardContext
+from app.features.candidates.domain.links import merged_neighbours, sources_of
 from app.features.discovery.repository import EdgeRow
 from app.features.discovery.repository.candidate_listing import CandidateMentionRow
 from app.models.discovery import DiscoveryArtifact

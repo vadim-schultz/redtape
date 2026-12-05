@@ -9,9 +9,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.features.candidates.card_builder import DESCRIPTION_MAX_LENGTH
-from app.features.candidates.repository.descriptions import DescriptionRepository, DescriptionRow
-from app.features.candidates.repository.tag_scores import TagScoreRepository
+from app.features.candidates.domain.card_builder import DESCRIPTION_MAX_LENGTH
+from app.features.candidates.repositories.descriptions import DescriptionRepository, DescriptionRow
+from app.features.candidates.repositories.tag_scores import TagScoreRepository
 from app.features.discovery.repository.base import SessionRepository
 from app.features.translation.unit import TranslationUnit, german_title
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate

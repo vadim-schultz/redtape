@@ -6,10 +6,10 @@ from litestar.di import Provide
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.candidates.repository import PublicCandidateRepository
-from app.features.candidates.screenshot_service import ScreenshotService
-from app.features.candidates.search_plan import SearchPlanner
-from app.features.candidates.service import CandidateReadService
+from app.features.candidates.domain.search_plan import SearchPlanner
+from app.features.candidates.repositories import PublicCandidateRepository
+from app.features.candidates.services.candidates import CandidateReadService
+from app.features.candidates.services.screenshot import ScreenshotService
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.dependencies import (
     provide_discovery_artifact_read_service,

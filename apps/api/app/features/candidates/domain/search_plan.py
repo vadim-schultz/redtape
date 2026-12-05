@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import NamedTuple
 
-from app.features.candidates.repository import PublicCandidateFilter
+from app.features.candidates.repositories import PublicCandidateFilter
 from app.features.search.params import RetrievalParams
 from app.features.search.query import NormalisedQuery, normalise_query
 from app.features.search.query_embedder import QueryEmbedder
