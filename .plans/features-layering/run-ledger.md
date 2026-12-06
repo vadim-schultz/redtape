@@ -171,6 +171,12 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - Deviation from the user's DI rule: the translation service still imports the discovery reads at its default. This is recorded for you to review.
 - F10c, after F14 and before Z1: remove the service's default import. Callers in `discovery/dependencies.py`, `translation/services/enqueue.py`, `translation/services/translation.py`, `translation/router.py`, and the scripts get the reads through Litestar providers.
 - F13 rewrites the translation service's `page_reads` import when it moves `page_reads.py`. That file is on F13's touches list.
+- F10c rulings (chief of staff, 2026-12-06), on top of the user's DI rule:
+  - Translation defines `SnapshotPageReads` (a Protocol that extends the F10b `PageCandidateReads`) and `PageSnapshot` (a read-only `sha256`). The translation services import no discovery module except discovery domain value types. An AST test enforces this.
+  - `pages` is a required keyword argument on `SnapshotEnqueuer` and `TranslationEnqueuer`. `TranslationCompletion` takes `pages` too.
+  - `ProcedurePageReads` is provided by `discovery/dependencies.py`, under the key `procedure_page_reads`, not by `translation/dependencies.py`. Discovery builds its own reads. The handover named the translation file; the chief moved it, because translation must not construct discovery objects.
+  - Scripts and tests are composition roots. They call `ProcedurePageReads.for_session(session)` and pass the result as `pages=`. The handover asked that scripts use providers. A Litestar provider cannot be injected into a plain script, so this is a deviation from the handover's wording, and it is recorded for review.
+  - Negative-path guard: no module under `app/`, outside `translation/dependencies.py` and `translation/services/`, may call `SnapshotEnqueuer(` or `TranslationEnqueuer(`.
 
 ## F14 ruling (chief of staff, forward risk from F13)
 
