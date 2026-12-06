@@ -180,26 +180,75 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 
 ## Chapter status
 
-| Chapter | Status | Commit | Pull request |
-| --- | --- | --- | --- |
-| C0 | done: baseline recorded, `./ci.sh` exit 0 after the public-index re-lock | see `git log refactor/features-layering` | none (local-first) |
-| C1 | done: merged into the loop branch, loop gate exit 0 | `9f3cb322` (chapter head), merged at `b04b8e53` | none (local-first) |
-| C1b | done: `domain/` and `adapters/` count as low layers. Merged at `feadf7ed`. Chapter gate `./ci.sh` exit 0 at `0c0307c9`. | `0c0307c9` (chapter head), merged at `feadf7ed` | none (local-first) |
-| C1c | done: a feature `services/` package counts as a low layer. Merged at `b22e9b21`. Chapter gate exit 0 at `6a4393f9`. | `6a4393f9` (chapter), merged at `b22e9b21` | none (local-first) |
-| F01 | done as a no-op. Locales already has the target layout at the loop head. No chapter commit. See the F01 ruling. | none | none |
-| F02 | done: merged at `16bcf414`. Locked full gate exit 0 at the chapter head `8aaae0fd`, after the inventory sync and the loop merge. | `8aaae0fd` (chapter), merged at `16bcf414` | none (local-first) |
-| F03 | done: merged at `b5587ef1`. Chapter gate exit 0 at `447f74b9` after the inventory sync. | `447f74b9` (chapter), merged at `b5587ef1` | none (local-first) |
-| F04 | done: merged at `7be367b4`. Locked full gate exit 0 at the merged chapter head `263d50dd`, after the inventory sync and the C1c merge. | `263d50dd` (chapter), merged at `7be367b4` | none (local-first) |
-| F05 | done as a no-op. Events already has the target layout at the loop head, and its allow-list is empty. No chapter commit. See the F05 ruling. | none | none |
-| F06 | done: merged at `b0407615`. Locked full gate exit 0 at the chapter head `4b794b2b`, after the inventory sync. Chapter red commit `32838af0`. | `4b794b2b` (chapter), merged at `b0407615` | none (local-first) |
-| F07 | done: merged at `12228961`. Locked full gate exit 0 on the merged tree `cfc2125a`. Crawlers links fixed on the branch (option A). |
-| F08 | done: merged at `31fa807b`. Locked full gate exit 0 at the chapter head `c2775b87`, after the search-plan refactor and the inventory sync. | `c2775b87` (chapter), merged at `31fa807b` | none (local-first) |
-| F09 | done: merged at `deb98150`. Locked full gate exit 0 at the chapter head `bcb4b113`, after the inventory sync. Layer rulings B1 and B2 are recorded in the F09 rulings section. | `bcb4b113` (chapter), merged at `deb98150` | none (local-first) |
-| F10 | done: merged at `7ff295c1`. Locked full gate exit 0 at the chapter head `d8326516`, after the inventory sync. Rulings: events split, coverage to services. | `d8326516` (chapter), merged at `7ff295c1` | none (local-first) |
-| F11 | done: merged at `39628ed6`. Locked full gate exit 0 at `b38b501f`, after the inventory sync, the composite row fix and the crawlers links (option A). `page_reads.py` stays at the root until F13. |
-| F12 | done: merged at `f8845fd6`. Locked full gate exit 0 at the chapter head `8240c8f7`, after the inventory sync. Rulings: list queries built in the service (B1), db headroom split (B2a), transitional `discovery/services I1 F13` entry (B3). |
-| F13 | pending | none | none |
-| F14 | pending | none | none |
-| Z1 | pending | none | none |
-| R1 | pending | none | none |
-| Final gate | pending | none | none |
+The loop branch `refactor/features-layering` is local and unpushed. The table records the merge commits.
+
+| Chapter | Status | Notes |
+| --- | --- | --- |
+| C0 | done | baseline recorded; gate green after the public-index re-lock of discovery-ingest |
+| C1 | merged `b04b8e53` | layout guards and inventory |
+| C1b | merged `feadf7ed` | domain and adapters count as low layers (guard gap) |
+| C1c | merged `b22e9b21` | feature services package counts as low layer (guard gap) |
+| F01 | no-op | locales already at target; no chapter commit |
+| F02 | merged `16bcf414` | locations |
+| F03 | merged `b5587ef1` | fair_selection and metrics |
+| F04 | merged `7be367b4` | auth |
+| F05 | no-op | events already at target; no chapter commit |
+| F05b | pending | DTO for `EventLogService.record` (user approved the fix). Chapter file not yet written. |
+| F06 | merged `b0407615` | documents and taxonomy |
+| F07 | merged `12228961` | suggestions and voting |
+| F08 | merged `31fa807b` | candidates |
+| F09 | merged `deb98150` | search |
+| F10 | merged `7ff295c1` | translation |
+| F10b | merged `356cf2e4` | translation repository takes page reads through its constructor (option A) |
+| F10c | pending | full Litestar DI for `SnapshotEnqueuer` and the translation service, before the release (user ruling 2026-12-06). Chapter file not yet written. |
+| F11 | merged `39628ed6` | discovery repositories |
+| F12 | merged `f8845fd6` | discovery controllers |
+| F13 | merged `0f419465` | discovery services |
+| F14 | merged `f837cae3` | discovery domain, adapters, flow and leftovers; allow-list empty |
+| Z1 | pending | close: delete allow-list files, retire the stale-entry tests per O6, update the five D11 live docs |
+| R1 | pending | release: final gate, PR to `main`, merge when remote CI is green, live check against `redtape.cc` |
+| Final gate | pending | run at R1 |
+
+## Handover, 2026-12-06
+
+### Decisions made by the user in this session
+
+- DI rule (general): a cross-feature collaborator is wired through a Litestar DI provider, not imported into a repository or a domain module. Saved to memory.
+- F10c is done before the release, not after it. It covers `SnapshotEnqueuer` and the translation service, so the translation service also takes its discovery reads through DI, with no default import of discovery.
+- O3 is resolved. The discovery queues are drained, so R1 merges when it is ready, with no run check.
+- O6 is accepted. The gate count becomes the C0 baseline less the tests Z1 retires and records.
+- O7: the production base URL is `redtape.cc`.
+- Crawlers link test: option A. Broken link targets are updated to the new paths, per chapter, on the chapter's branch. This amends D7 for link targets only.
+- O2 module sizes: do not change in this pass.
+- D19 count: 17 string targets, accepted.
+- on-writing-well: skip the check, since the skill is not installed.
+- CLAUDE.md step 4: updated (public index). Done.
+- Stale docstring in `app/i18n_resolution.py`: fixed in its own commit. Done.
+- EventLogService.record: fix by a DTO. Chapter F05b, before Z1.
+- Local-first git: confirmed. The loop branch is unpushed, chapters get no PR, and the only PR is the release PR at R1. Run the CI on the loop after each merge.
+- Plan additions C1b, C1c, F10b, F10c, the derived touches, and the chief's inventory sync per chapter branch: confirmed.
+- F01 and F05 no-ops and the F06 deviations: confirmed.
+- Test commit prefixes: `test(features)` accepted in place of `test(layout)`.
+- Release: open the PR to `main` and merge it when remote CI is green. This applies only when every chapter is done, including F05b, F10c, and Z1.
+
+### Current state
+
+- Loop branch `refactor/features-layering` is at the F14 merge, `f837cae3`, plus the status and handover docs. Nothing is pushed.
+- The loop CI after the F14 merge was queued at handover. Check its log before F05b starts. If it fails, fix it first.
+- The loop has no open chapter branch and no open worktree. Check with `git worktree list` before creating one.
+
+### Next steps, in order
+
+1. **F05b.** Write the chapter file. The DTO replaces the five-argument `EventLogService.record`. Find the callers with a search at run time, since F07 through F14 moved several of them. Gate, merge, and run the loop CI.
+2. **F10c.** Write the chapter file. Add `translation/dependencies.py`, with providers for `ProcedurePageReads`, `SnapshotEnqueuer` and `TranslationEnqueuer`. Remove the discovery default import from `translation/services/snapshot_enqueue.py`. Move the constructions in `discovery/dependencies.py`, `translation/services/enqueue.py`, `translation/services/translation.py`, `translation/router.py` and the three backfill and upgrade scripts onto the providers. Update the tests that build these from a session. Gate, merge, and run the loop CI.
+3. **Z1.** Read `Z1-close.md`. Delete the allow-list files. Retire the stale-entry tests and record each one, per O6. Update the five D11 live docs. Check the Z1 touches list for stale paths first. Gate, merge, and run the loop CI.
+4. **R1.** Run the final gate on the loop head. Push the loop with `git push -u origin refactor/features-layering`. Open the PR to `main` with `gh pr create`. Use `--body-file` for the body. Wait for remote CI with `gh pr checks --watch`. Merge with `gh pr merge --merge` only when remote CI is green. Run the live check: `GET https://redtape.cc/health` returns 200, and the served OpenAPI hash equals the C0 baseline. Record the PR URL, the merge SHA and the live result in the Final gate row.
+
+### Method to keep
+
+- Each chapter runs in `.worktrees/features-<id>`, branched from the loop head, with its own test database `redtape_pytest_<id>`. Create the database with `docker exec redtape-db-1 psql -U postgres -tAc "CREATE DATABASE redtape_pytest_<id>"`.
+- Every full gate runs under one shared `flock` lock, from the worktree root: `flock <lock> ./ci.sh`. Use one lock path for all gates. The session scratch path can change, so set it in the new session and use it for every gate.
+- Before each merge: merge the loop into the chapter branch, sync the inventory on the chapter branch (plan-only commit), fix broken crawlers links on the branch, then run the gate once. Merge with `git merge --no-ff`. Remove the worktree, then `git branch -d` from the loop worktree.
+- Revert `apps/web/package-lock.json` after each gate. `ci.sh` rewrites it. Never commit a lock file.
+- Use `uv run` for pytest. Check `ruff format --check`, `ruff check` and `ruff check --select I` before each commit.
+- Sync script: a helper that takes a chapter's legacy-to-new mapping, and writes the Modules table. It keeps unmoved rows byte-identical, and it reports any disk module that has no row. The helper lives in the session scratch directory, and it may need recreating: it keeps moved rows, adds rows for new files, and never removes non-row lines.
