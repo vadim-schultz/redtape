@@ -47,6 +47,7 @@ from app.features.suggestions.dependencies import (
 )
 from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.taxonomy.service import TaxonomyService
+from app.features.translation.dependencies import provide_snapshot_enqueuer, provide_translation_enqueuer
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.models.discovery import DiscoveryArtifactKind, DiscoveryCandidateStatus
@@ -83,12 +84,15 @@ def provide_procedure_page_reads(discovery_repository: DiscoveryRepository) -> P
 
 
 def provide_discovery_candidate_service(
-    discovery_repository: DiscoveryRepository, taxonomy_service: TaxonomyService
+    discovery_repository: DiscoveryRepository,
+    taxonomy_service: TaxonomyService,
+    translation_enqueuer: TranslationEnqueuer,
 ) -> CandidateService:
-    """Build the candidate service with the taxonomy it tags against."""
+    """Build the candidate service with the taxonomy it tags against and the translation enqueuer it queues through."""
     session = discovery_repository.session
-    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads(discovery_repository))
-    return CandidateService(discovery_repository, taxonomy_service, SearchTextService.for_session(session), enqueuer)
+    return CandidateService(
+        discovery_repository, taxonomy_service, SearchTextService.for_session(session), translation_enqueuer
+    )
 
 
 def provide_discovery_edge_service(discovery_repository: DiscoveryRepository) -> EdgeService:
@@ -112,11 +116,10 @@ def provide_discovery_candidate_emit_service(
 
 
 def provide_discovery_artifact_upload_service(
-    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore, snapshot_enqueuer: SnapshotEnqueuer
 ) -> ArtifactUploadService:
     """Build the artifact upload service with the object store, the configured byte cap and the snapshot listener."""
-    listener = SnapshotEnqueuer(discovery_repository.session, pages=ProcedurePageReads(discovery_repository))
-    return ArtifactUploadService(discovery_repository, object_store, artifact_upload_policy(listener))
+    return ArtifactUploadService(discovery_repository, object_store, artifact_upload_policy(snapshot_enqueuer))
 
 
 def provide_discovery_artifact_read_service(
@@ -205,6 +208,9 @@ router_dependencies = {
     **document_dependencies,
     **event_dependencies,
     "discovery_repository": Provide(provide_discovery_repository, sync_to_thread=False),
+    "procedure_page_reads": Provide(provide_procedure_page_reads, sync_to_thread=False),
+    "translation_enqueuer": Provide(provide_translation_enqueuer, sync_to_thread=False),
+    "snapshot_enqueuer": Provide(provide_snapshot_enqueuer, sync_to_thread=False),
     "discovery_machine_service": Provide(provide_discovery_machine_service, sync_to_thread=False),
     "discovery_retention_service": Provide(provide_discovery_retention_service, sync_to_thread=False),
     "discovery_candidate_service": Provide(provide_discovery_candidate_service, sync_to_thread=False),

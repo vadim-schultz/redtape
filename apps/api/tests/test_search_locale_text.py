@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.search.domain.errors import UnsupportedSearchLocaleError
 from app.features.search.domain.results import RefreshStatus
 from app.features.translation.router import provide_translation_completion
@@ -75,7 +76,10 @@ def test_a_stored_translation_is_keyword_searchable_without_the_embed_drain(db_s
     claimed_by(db_session, task, key)
     item = complete_item(task, db_session, title=TURKISH_TITLE, description=TURKISH_DESCRIPTION)
 
-    (result,) = provide_translation_completion(db_session, InMemoryObjectStore()).complete(key.id, [item])
+    completion = provide_translation_completion(
+        db_session, InMemoryObjectStore(), ProcedurePageReads.for_session(db_session)
+    )
+    (result,) = completion.complete(key.id, [item])
 
     assert result.outcome is TranslationOutcome.STORED
     assert keyword_hits(db_session, "kimlik", "tr") == [candidate.id]
@@ -89,7 +93,10 @@ def test_a_stale_translation_writes_no_search_text(db_session: Session) -> None:
     claimed_by(db_session, task, key)
     item = complete_item(task, db_session, source_hash="not-the-current-hash", title=TURKISH_TITLE)
 
-    (result,) = provide_translation_completion(db_session, InMemoryObjectStore()).complete(key.id, [item])
+    completion = provide_translation_completion(
+        db_session, InMemoryObjectStore(), ProcedurePageReads.for_session(db_session)
+    )
+    (result,) = completion.complete(key.id, [item])
 
     assert result.outcome is TranslationOutcome.STALE
     assert search_text_row(db_session, candidate, "tr") is None

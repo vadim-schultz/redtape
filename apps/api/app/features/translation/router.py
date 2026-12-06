@@ -6,7 +6,6 @@ from litestar import Router
 from litestar.di import Provide
 from sqlalchemy.orm import Session
 
-from app.features.discovery.dependencies import provide_procedure_page_reads
 from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.search.services.translation_subscriber import refresh_search_text_on_stored
 from app.features.translation.controllers.machine import TranslationMachineController
@@ -53,7 +52,6 @@ translation_machine_router = Router(
     route_handlers=[TranslationMachineController],
     dependencies={
         "translation_queue": Provide(provide_translation_queue, sync_to_thread=False),
-        "procedure_page_reads": Provide(provide_procedure_page_reads, sync_to_thread=False),
         "translation_completion": Provide(provide_translation_completion, sync_to_thread=False),
     },
     tags=["translation-machine"],
