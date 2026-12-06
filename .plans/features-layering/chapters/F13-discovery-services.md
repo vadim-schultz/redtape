@@ -46,6 +46,23 @@ touches:
   - apps/api/tests/test_snapshot_enqueue_backfill.py
   - apps/api/tests/test_snapshot_enqueue_upload.py
   - apps/api/app/features/discovery/page_reads.py
+  - apps/api/app/features/discovery/controllers/machine_tasks.py
+  - apps/api/app/features/discovery/controllers/machine_reads.py
+  - apps/api/app/features/discovery/controllers/artifact_machine.py
+  - apps/api/app/features/discovery/controllers/budget.py
+  - apps/api/app/features/discovery/services/dependency_helpers.py
+  - apps/api/app/features/discovery/services/machine_lists.py
+  - apps/api/app/features/discovery/fanout.py
+  - apps/api/app/features/discovery/budget_meter.py
+  - apps/api/app/features/discovery/flow/context.py
+  - apps/api/app/features/discovery/flow/facts.py
+  - apps/api/app/features/discovery/flow/present.py
+  - apps/api/app/features/discovery/artifact_read.py
+  - apps/api/app/features/discovery/domain/
+  - .plans/crawlers/00-architecture.md
+  - .plans/crawlers/chapters/04-retry-and-backoff.md
+  - .plans/crawlers/chapters/03-kind-filtered-claim.md
+  - .plans/crawlers/chapters/11-candidate-emit.md
 execution: chapter-implementer
 isProject: false
 ---
