@@ -178,6 +178,13 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
   - Scripts and tests are composition roots. They call `ProcedurePageReads.for_session(session)` and pass the result as `pages=`. The handover asked that scripts use providers. A Litestar provider cannot be injected into a plain script, so this is a deviation from the handover's wording, and it is recorded for review.
   - Negative-path guard: no module under `app/`, outside `translation/dependencies.py` and `translation/services/`, may call `SnapshotEnqueuer(` or `TranslationEnqueuer(`.
 
+## F05b (chief of staff, 2026-12-06)
+
+- Owner of the two new inventory rows is `F05`, not `F05b`. The layout guard reads the owner column with `F\d{2}` (`tests/layout_ast.py`). The suffix made both rows unmapped, and the guard failed on the first gate. Changing the guard is outside F05b's touches. `F05` is the events feature's chapter, so the rows keep their feature owner.
+- The loop head moved by plan-only commits after the chapter base. The subagent's merge of the loop into `refactor/features-f05b` was denied by the auto-mode classifier, and it was not retried. The user chose "Merge chapter into loop now". The chief merged the chapter into the loop with `--no-ff`. The loop's `apps/` tree is identical on both heads, so the merged code is the code the chapter gate ran on. The gate ran on the chapter branch, not after a loop-into-chapter merge. This departs from the ledger's merge rule, and it is recorded here.
+- The chapter worktree was created with a relative path from the loop worktree, which nested it under `.worktrees/features-layering/`. It was moved to `.worktrees/features-f05b`. The move broke the absolute shebangs in the chapter's `.venv`, so the venv was rebuilt with `uv sync --frozen --extra dev`. The chapter gate ran three times: the first run failed on the broken venv, the second failed on the owner code, and the third passed.
+- Gate on the chapter: exit 0. 2339 passed, 29 skipped, 2 xfailed. 2370 collected, against the loop head's 2368 and the C0 baseline's 2321. The OpenAPI and contract hashes equal the baseline. `apps/web/package-lock.json` was rewritten by `ci.sh` and reverted.
+
 ## F14 ruling (chief of staff, forward risk from F13)
 
 - A module that imports a service may not sit in `domain/` or `repositories/`. It either moves to `services/`, or its service import is replaced by a value type that moves into `domain/`, the same seam split used for `LatestSnapshot`. Prefer the second when the module's logic is pure. Otherwise use the first.
@@ -199,14 +206,14 @@ The loop branch `refactor/features-layering` is local and unpushed. The table re
 | F03 | merged `b5587ef1` | fair_selection and metrics |
 | F04 | merged `7be367b4` | auth |
 | F05 | no-op | events already at target; no chapter commit |
-| F05b | pending | DTO for `EventLogService.record` (user approved the fix). Chapter file not yet written. |
+| F05b | merged `bb22ad50` | DTO `SuggestionEventDraft` for `EventLogService.record`. Chapter commits `1b9c3b39`, `a01ddea0`, `c8e9e8a1`; inventory sync `33aa83ae`, `ef2b3976`. Full gate on the chapter: 2339 passed, 2370 collected, the three hashes match. The loop CI after the merge: exit 0 (2339 passed, 29 skipped, 2 xfailed). |
 | F06 | merged `b0407615` | documents and taxonomy |
 | F07 | merged `12228961` | suggestions and voting |
 | F08 | merged `31fa807b` | candidates |
 | F09 | merged `deb98150` | search |
 | F10 | merged `7ff295c1` | translation |
 | F10b | merged `356cf2e4` | translation repository takes page reads through its constructor (option A) |
-| F10c | pending | full Litestar DI for `SnapshotEnqueuer` and the translation service, before the release (user ruling 2026-12-06). Chapter file not yet written. |
+| F10c | pending | full Litestar DI for `SnapshotEnqueuer` and the translation service, before the release (user ruling 2026-12-06). Chapter file `chapters/F10c-translation-di.md` written at `5119445a`. Not started. |
 | F11 | merged `39628ed6` | discovery repositories |
 | F12 | merged `f8845fd6` | discovery controllers |
 | F13 | merged `0f419465` | discovery services |
