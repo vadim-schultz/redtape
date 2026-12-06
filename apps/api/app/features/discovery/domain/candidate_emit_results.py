@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from app.features.discovery.candidate_emit_skip import EmitSkip
+from app.features.discovery.domain.candidate_emit_skip import EmitSkip
 from app.schema.discovery.candidate_emit import CandidateEmitItemResult, CandidateEmitResponse, EmitConflictRead
 from app.schema.discovery.emit import tally_outcomes
 

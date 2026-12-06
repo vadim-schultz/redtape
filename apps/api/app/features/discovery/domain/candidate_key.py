@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.errors import InvalidDiscoveryInputError
+from app.features.discovery.domain.errors import InvalidDiscoveryInputError
 from app.features.suggestions.domain.slugs import pick_title, slugify
 
 

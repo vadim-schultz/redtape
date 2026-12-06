@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.discovery.errors import (
+from app.features.discovery.domain.errors import (
     CatalogueNotFoundError,
     DiscoveryEntityNotFoundError,
     DiscoveryError,

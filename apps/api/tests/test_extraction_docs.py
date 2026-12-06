@@ -97,7 +97,7 @@ def test_extraction_docs_state_that_the_workers_ai_token_is_not_a_render_variabl
 
 def test_extraction_docs_describe_the_grounding_rule_and_the_tag_confidence_floor_with_the_real_constant() -> None:
     """The inclusion floor named in the runbook matches tags.py's own constant (situation-tag-hierarchy chapter 1)."""
-    from app.features.discovery.tags import MIN_SUGGESTED_SCORE
+    from app.features.discovery.domain.tags import MIN_SUGGESTED_SCORE
 
     assert not missing(DISCOVERY_LAYER, ("Grounding rule", "Tag confidence score", "tag codes"))
     assert not missing(DISCOVERY_LAYER, ("`MIN_SUGGESTED_SCORE`", "noisy-OR"))

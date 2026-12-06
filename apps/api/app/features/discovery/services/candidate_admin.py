@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import asdict
 from urllib.parse import urlparse
 
-from app.features.discovery.candidate_list_items import list_item, reject_unknown_codes
 from app.features.discovery.repositories import (
     CandidateFilter,
     CandidateSourceFilter,
@@ -13,6 +12,7 @@ from app.features.discovery.repositories import (
     DiscoveryRepository,
     Page,
 )
+from app.features.discovery.services.candidate_list_items import list_item, reject_unknown_codes
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.discovery.candidate_sources import CandidateSourceListResponse, CandidateSourceRead
 from app.schema.discovery.read import CandidateListResponse

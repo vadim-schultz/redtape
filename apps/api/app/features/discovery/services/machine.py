@@ -7,23 +7,23 @@ from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from app.features.discovery.domain.errors import InvalidDiscoveryInputError
 from app.features.discovery.domain.machine_views import (
     batch_item_result,
     catalogue_upserted_event,
     claimed_task_read,
     enqueue_target,
 )
+from app.features.discovery.domain.render_gate import refresh_key
 from app.features.discovery.domain.task_target import ExtractedText
-from app.features.discovery.errors import InvalidDiscoveryInputError
-from app.features.discovery.fanout import apply_fanout_for_service
-from app.features.discovery.render_gate import refresh_key
+from app.features.discovery.domain.url_normalize import normalize_canonical_url
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.catalogue_upsert import CatalogueUpsertService
 from app.features.discovery.services.claim_ingest import ClaimIngest
+from app.features.discovery.services.fanout import apply_fanout_for_service
 from app.features.discovery.services.lookups import require_artifact, require_catalogue
 from app.features.discovery.services.machine_claims import FetchLogRecorder
 from app.features.discovery.services.task_queue import TaskQueue
-from app.features.discovery.url_normalize import normalize_canonical_url
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryTaskKind
 from app.schema.discovery.machine import (

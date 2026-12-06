@@ -19,7 +19,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal, get_args
 
-from app.features.discovery.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.taxonomy.domain.crosswalk import contract_vocabulary
 from app.main import create_app
 from app.models.discovery import (

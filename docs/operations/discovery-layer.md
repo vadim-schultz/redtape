@@ -474,7 +474,7 @@ curl -s -X POST \
 
 The machine emit preview (`GET /machine/candidates/{id}/emit-preview`) is read-only and does not
 emit. Use it first; mapping code is in
-[`emit_preview.py`](../../apps/api/app/features/discovery/emit_preview.py).
+[`emit_preview.py`](../../apps/api/app/features/discovery/domain/emit_preview.py).
 
 | Claim kind | Emit behavior |
 | --- | --- |

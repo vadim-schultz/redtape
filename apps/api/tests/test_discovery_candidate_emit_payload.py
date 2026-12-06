@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from app.features.discovery.candidate_emit_payload import SuggestedTags, new_document_payload, suggested_tags
+from app.features.discovery.domain.candidate_emit_payload import SuggestedTags, new_document_payload, suggested_tags
 from app.models.discovery import DiscoveryDocumentCandidate
 from sqlalchemy.orm import Session
 

@@ -10,8 +10,8 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.features.discovery.task_lease import LeaseFields, lease
-from app.features.discovery.task_retry import MAX_ATTEMPTS
+from app.features.discovery.domain.task_lease import LeaseFields, lease
+from app.features.discovery.domain.task_retry import MAX_ATTEMPTS
 from app.features.search.domain.task_states import HasStatus, move
 from app.models.search import EmbeddingTask, WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask

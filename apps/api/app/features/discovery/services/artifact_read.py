@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.features.discovery.domain.errors import ArtifactNotFoundError
 from app.features.discovery.domain.latest_snapshot import LatestSnapshot
-from app.features.discovery.errors import ArtifactNotFoundError
-from app.features.discovery.read_mappers import artifact_read
+from app.features.discovery.domain.read_mappers import artifact_read
 from app.features.discovery.repositories import ArtifactFilter, DiscoveryRepository, Page
 from app.features.discovery.services.lookups import require_artifact
 from app.models.discovery import DiscoveryArtifact

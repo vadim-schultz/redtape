@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from app.features.discovery.domain.machine_views import fetch_log_entry, fetch_logged_event
-from app.features.discovery.render_gate import NO_RENDER, RenderHistory, RenderVerdict, decide_render
+from app.features.discovery.domain.render_gate import NO_RENDER, RenderHistory, RenderVerdict, decide_render
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.lookups import require_task
 from app.features.discovery.services.stage_sync import advance_stage

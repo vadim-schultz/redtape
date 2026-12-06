@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from app.features.discovery.render_gate import refresh_key
+from app.features.discovery.domain.render_gate import refresh_key
 from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
 from app.models.discovery import DiscoveryFetchLog, DiscoveryTask, DiscoveryTaskKind, DiscoveryTaskStatus
 from litestar import Litestar

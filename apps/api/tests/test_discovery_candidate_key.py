@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from app.features.discovery.candidate_key import candidate_key
-from app.features.discovery.errors import InvalidDiscoveryInputError
+from app.features.discovery.domain.candidate_key import candidate_key
+from app.features.discovery.domain.errors import InvalidDiscoveryInputError
 from app.features.suggestions.domain.slugs import pick_title, slugify
 
 TITLES: list[dict[str, str]] = [

@@ -24,7 +24,7 @@ from app.features.discovery.controllers.machine_reads import DiscoveryMachineRea
 from app.features.discovery.controllers.machine_tasks import DiscoveryMachineTaskController
 from app.features.discovery.controllers.taxonomy_machine import DiscoveryTaxonomyMachineController
 from app.features.discovery.dependencies import router_dependencies
-from app.features.discovery.errors import (
+from app.features.discovery.domain.errors import (
     ArtifactTooLargeError,
     DiscoveryError,
     DiscoveryNotFoundError,

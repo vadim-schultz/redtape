@@ -8,7 +8,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
-from app.features.discovery.errors import UnknownJurisdictionError
+from app.features.discovery.domain.errors import UnknownJurisdictionError
 from app.features.discovery.repositories import DiscoveryRepository, FetchLogEntry, TaskTarget
 from app.features.discovery.services.catalogue_upsert import CatalogueUpsertService
 from app.features.discovery.services.claim import ClaimDraft, ClaimService

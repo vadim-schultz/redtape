@@ -6,7 +6,7 @@ from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
-from app.features.discovery.candidate_codes import CodeVocabulary
+from app.features.discovery.services.candidate_codes import CodeVocabulary
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.discovery.candidates import CandidateMentionItem
 from app.schema.suggestion.payload import NewDocumentPayload

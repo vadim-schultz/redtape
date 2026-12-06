@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.read_mappers import candidate_read
+from app.features.discovery.domain.read_mappers import candidate_read
 from app.features.discovery.repositories.candidate_completeness import CandidateCompleteness
 from app.features.discovery.repositories.candidate_completeness_flags import FLAG_NAMES
 from app.features.discovery.repositories.candidate_filter_flags import CompletenessFilter

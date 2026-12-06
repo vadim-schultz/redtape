@@ -7,8 +7,8 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.features.discovery.domain.tags import MIN_SUGGESTED_SCORE, TagSupport
 from app.features.discovery.repositories.candidate_category_support import candidate_category_support
-from app.features.discovery.tags import MIN_SUGGESTED_SCORE, TagSupport
 
 
 def candidate_category_suggestions(session: Session, candidate_id: UUID) -> list[TagSupport]:

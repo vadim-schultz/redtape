@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from app.features.discovery.candidate_emit_payload import suggested_tags
-from app.features.discovery.candidate_emit_request import CandidateRequestBuilder, TagHook
-from app.features.discovery.candidate_emit_results import conflict_reads, emitted, skipped, tally
-from app.features.discovery.candidate_emit_skip import EmitSkip
+from app.features.discovery.domain.candidate_emit_payload import suggested_tags
+from app.features.discovery.domain.candidate_emit_request import CandidateRequestBuilder, TagHook
+from app.features.discovery.domain.candidate_emit_results import conflict_reads, emitted, skipped, tally
+from app.features.discovery.domain.candidate_emit_skip import EmitSkip
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.emit_submit import SUGGESTION_RULE_REASONS, idempotency_key, submit_or_skip
 from app.features.discovery.services.lookups import require_candidate

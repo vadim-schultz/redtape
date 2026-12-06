@@ -6,24 +6,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.flow.failure_reads import FailedTask
-from app.features.discovery.flow.reads import Intake, LastRun
-from app.features.discovery.flow.stage import Stage
-from app.features.discovery.flow.task_reads import TaskTallies
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.artifact_read import ArtifactReadService
-from app.features.discovery.services.budgets import BudgetService, BudgetStatus
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_status import BudgetStatus
+from app.features.discovery.flow.domain.stage import Stage
+from app.features.discovery.flow.repositories.failure_reads import FailedTask
+from app.features.discovery.flow.repositories.reads import Intake, LastRun
+from app.features.discovery.flow.repositories.task_reads import TaskTallies
 from app.schema.translation.admin import TranslationCoverageResponse
-
-
-@dataclass(frozen=True, slots=True)
-class FlowSources:
-    """What the flow reads from: the discovery repository, the budget ledger and the artifact reads the page queue needs."""
-
-    repository: DiscoveryRepository
-    budgets: BudgetService
-    artifacts: ArtifactReadService
 
 
 @dataclass(frozen=True, slots=True)

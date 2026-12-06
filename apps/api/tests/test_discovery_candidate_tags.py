@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.features.discovery.candidate_tags import usable_codes, usable_supports
-from app.features.discovery.tags import MIN_SUGGESTED_SCORE, TagSupport
+from app.features.discovery.domain.candidate_tags import usable_codes, usable_supports
+from app.features.discovery.domain.tags import MIN_SUGGESTED_SCORE, TagSupport
 
 
 def test_usable_supports_filters_without_collapsing_to_bare_codes() -> None:

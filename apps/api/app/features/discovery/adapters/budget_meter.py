@@ -9,7 +9,7 @@ from typing import Protocol
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.features.discovery.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.services.budgets import Reservation
 from app.shared.object_store import ObjectStoreMeter, ObjectStoreQuotaError, ObjectStoreUnavailableError, OperationClass
 

@@ -11,7 +11,7 @@ HISTORICAL_CONSENSUS_FLOOR_PROCEDURES = 2
 """The historical 2-procedure consensus floor this reporting tool measures candidates against.
 
 Frozen here rather than imported: ``situation-tag-hierarchy`` chapter 1 replaced the accept/reject
-floor this constant once fed (``app.features.discovery.tags``) with a continuous score, so this module
+floor this constant once fed (``app.features.discovery.domain.tags``) with a continuous score, so this module
 keeps its own copy to reproduce the same point-in-time measurement, not to track the engine.
 """
 

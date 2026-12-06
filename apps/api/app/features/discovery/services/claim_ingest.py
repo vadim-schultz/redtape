@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from pydantic import ValidationError
 
-from app.features.discovery.errors import (
+from app.features.discovery.domain.errors import (
     DiscoveryEntityNotFoundError,
     InvalidDiscoveryInputError,
 )

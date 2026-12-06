@@ -12,12 +12,12 @@ from litestar.enums import RequestEncodingType
 from litestar.params import Body, Parameter
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
-from app.features.discovery.artifact_policy import media_type, read_capped
 from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.discovery.dependencies import provide_machine_artifact_query
+from app.features.discovery.domain.artifact_policy import media_type, read_capped
 from app.features.discovery.domain.artifact_upload import ArtifactUpload
-from app.features.discovery.read_mappers import artifact_read
+from app.features.discovery.domain.read_mappers import artifact_read
 from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.discovery.services.artifact_upload import ArtifactUploadService
 from app.features.discovery.services.machine_lists import MachineArtifactQuery, list_machine_artifacts

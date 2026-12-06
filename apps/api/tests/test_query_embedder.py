@@ -11,7 +11,7 @@ from decimal import Decimal
 import httpx
 import pytest
 from app.config import Settings
-from app.features.discovery.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.budgets import BudgetService
 from app.features.search.adapters.cloudflare_embedder import CloudflareQueryEmbedder

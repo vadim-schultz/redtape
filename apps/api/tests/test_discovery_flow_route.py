@@ -14,9 +14,9 @@ import jwt
 import pytest
 from app.config import settings
 from app.features.auth.adapters.jwt import JwtVerifier
-from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.flow.state import StageState
-from app.features.discovery.flow.topology import STAGES
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.flow.domain.state import StageState
+from app.features.discovery.flow.domain.topology import STAGES
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.budget_meter import ledger_meter
+from app.features.discovery.adapters.budget_meter import ledger_meter
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.budgets import BudgetService
 from app.features.discovery.services.database_headroom import db_headroom

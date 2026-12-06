@@ -6,8 +6,8 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from app.features.discovery.domain.url_normalize import normalize_canonical_url
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.discovery.url_normalize import normalize_canonical_url
 from app.models.discovery import DiscoveryEntity
 
 

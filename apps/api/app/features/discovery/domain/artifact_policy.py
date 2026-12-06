@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
-from app.features.discovery.errors import ArtifactTooLargeError, UnsupportedArtifactTypeError
+from app.features.discovery.domain.errors import ArtifactTooLargeError, UnsupportedArtifactTypeError
 from app.models.discovery import DiscoveryArtifactKind
 
 MEGABYTE = 1024 * 1024

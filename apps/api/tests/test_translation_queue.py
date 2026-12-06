@@ -10,7 +10,7 @@ from datetime import timedelta
 import pytest
 from app.config import settings
 from app.db import engine as db_engine
-from app.features.discovery.task_retry import BACKOFF, MAX_ATTEMPTS
+from app.features.discovery.domain.task_retry import BACKOFF, MAX_ATTEMPTS
 from app.features.search.domain.errors import TaskNotOwnedError
 from app.features.translation.domain.lanes import ClaimScope
 from app.features.translation.domain.priority import PriorityRange

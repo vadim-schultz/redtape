@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.flow.topology import EDGES, STAGES
+from app.features.discovery.flow.domain.topology import EDGES, STAGES
 from app.models.discovery import DiscoveryRunStage, DiscoveryTaskKind
 
 RETIRED_KINDS = frozenset({DiscoveryTaskKind.EXTRACT_PAGE})

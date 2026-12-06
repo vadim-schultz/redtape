@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime
 from typing import NamedTuple
 
-from sqlalchemy.orm import Session
-
-from app.features.translation.services.coverage import read_coverage
 from app.schema.discovery.flow import FlowTranslationRead
 from app.schema.translation.admin import SnapshotLocaleCoverage, TranslationCoverageResponse, TranslationLocaleCoverage
 from app.schema.translation.machine import TranslationLocaleSummary
@@ -20,13 +16,6 @@ class Denominators(NamedTuple):
 
     cards: int
     snapshots: int
-
-
-def translation_coverage(session: Session, now: datetime) -> TranslationCoverageResponse:
-    """Shape the counts of every configured target locale as of ``now``; write nothing."""
-    counts = read_coverage(session, now)
-    denominators = Denominators(counts.card_denominator, counts.snapshot_denominator)
-    return coverage_of(counts.cards, counts.snapshots, denominators)
 
 
 def coverage_of(

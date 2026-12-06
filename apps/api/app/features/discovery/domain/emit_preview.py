@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from uuid import UUID
 
-from app.features.discovery.url_normalize import normalize_canonical_url
+from app.features.discovery.domain.url_normalize import normalize_canonical_url
 from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
 from app.models.suggestion import SuggestionKind
 from app.schema.discovery.emit import SkipReason

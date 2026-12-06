@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
+from app.features.discovery.domain.tags import MIN_SUGGESTED_SCORE, llm_evidence_score
 from app.features.discovery.repositories import candidate_completeness
 from app.features.discovery.repositories.candidate_completeness import (
     completeness_columns,
     completeness_order,
     completeness_subquery,
 )
-from app.features.discovery.tags import MIN_SUGGESTED_SCORE, llm_evidence_score
 from app.main import create_app
 from app.models.discovery import CatalogueService, DiscoveryArtifactKind, DiscoveryCandidateMention
 from app.shared.list_query import SortOrder

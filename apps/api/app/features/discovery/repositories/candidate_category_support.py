@@ -10,8 +10,8 @@ from sqlalchemy import Row, Select, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import CTE
 
+from app.features.discovery.domain.tags import TagSupport, llm_evidence_score, noisy_or
 from app.features.discovery.repositories.candidate_completeness_tags import exploded_categories, manual_support
-from app.features.discovery.tags import TagSupport, llm_evidence_score, noisy_or
 
 
 def _mention_rows(exploded: CTE, candidate_id: UUID) -> Select:

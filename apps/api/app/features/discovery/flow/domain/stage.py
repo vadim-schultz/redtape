@@ -5,7 +5,7 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass
 
-from app.features.discovery.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_resources import BudgetResource
 from app.models.discovery import DiscoveryRunStage, DiscoveryTaskKind
 
 

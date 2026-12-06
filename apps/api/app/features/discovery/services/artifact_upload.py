@@ -6,9 +6,9 @@ import hashlib
 import logging
 from uuid import UUID
 
-from app.features.discovery.artifact_policy import KEEP_LATEST_SNAPSHOTS, extension_for, storage_key
+from app.features.discovery.domain.artifact_policy import KEEP_LATEST_SNAPSHOTS, extension_for, storage_key
 from app.features.discovery.domain.artifact_upload import ArtifactUpload, UploadOutcome, UploadPolicy
-from app.features.discovery.errors import StorageCapExceededError
+from app.features.discovery.domain.errors import StorageCapExceededError
 from app.features.discovery.repositories import DiscoveryRepository, NewArtifact
 from app.features.discovery.services.lookups import require_task
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind, DiscoveryTask
