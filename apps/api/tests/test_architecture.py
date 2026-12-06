@@ -164,6 +164,17 @@ def _module_portion(dotted: str, index: dict[str, Path]) -> str | None:
     return None
 
 
+def _new_app_modules(path: Path, index: dict[str, Path], visited: set[str]) -> list[str]:
+    """Return the app modules that `path` imports and `visited` lacks, marking each one visited."""
+    fresh: list[str] = []
+    for _lineno, dotted in module_imports(path):
+        target = _module_portion(dotted, index) if dotted.startswith("app.") else None
+        if target is not None and target not in visited:
+            visited.add(target)
+            fresh.append(target)
+    return fresh
+
+
 def _reaches_litestar_outside_hubs(start: Path, index: dict[str, Path]) -> set[str]:
     """BFS over app.* imports from `start`; return non-hub modules reached that import litestar directly.
 
@@ -178,48 +189,45 @@ def _reaches_litestar_outside_hubs(start: Path, index: dict[str, Path]) -> set[s
     while frontier:
         current = frontier.pop()
         current_path = index[current]
-        imports = module_imports(current_path)
         if current != start_name and _litestar_hits(current_path) and current not in LITESTAR_HUBS:
             offenders.add(current)
-        if current in LITESTAR_HUBS:
-            continue
-        for _lineno, dotted in imports:
-            if not dotted.startswith("app."):
-                continue
-            target = _module_portion(dotted, index)
-            if target is not None and target not in visited:
-                visited.add(target)
-                frontier.append(target)
+        if current not in LITESTAR_HUBS:
+            frontier.extend(_new_app_modules(current_path, index, visited))
     return offenders
+
+
+def _schema_feature_offenders() -> set[tuple[str, str]]:
+    """Return every (file, import) pair under schema/ that reaches app.features."""
+    return {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _feature_hits(path)}
+
+
+def _schema_orm_offenders() -> set[tuple[str, str]]:
+    """Return every (file, import) pair under schema/ that imports an ORM class from app.models."""
+    orm_names = orm_class_names()
+    return {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _orm_hits(path, orm_names)}
 
 
 def test_schema_imports_no_feature_module() -> None:
     """schema/ reaches app.features only through the measured, shrinking SCHEMA_FEATURE_ALLOW list."""
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _feature_hits(path)}
-    unexpected = offenders - SCHEMA_FEATURE_ALLOW
+    unexpected = _schema_feature_offenders() - SCHEMA_FEATURE_ALLOW
     assert not unexpected, sorted(unexpected)
 
 
 def test_schema_feature_allow_list_entries_still_violate() -> None:
     """Every SCHEMA_FEATURE_ALLOW entry still imports a feature module; delete it once its chapter fixes it."""
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _feature_hits(path)}
-    stale = SCHEMA_FEATURE_ALLOW - offenders
+    stale = SCHEMA_FEATURE_ALLOW - _schema_feature_offenders()
     assert not stale, sorted(stale)
 
 
 def test_schema_imports_no_orm_class() -> None:
     """schema/ imports an ORM class from app.models only through the measured, shrinking SCHEMA_ORM_ALLOW list."""
-    orm_names = orm_class_names()
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _orm_hits(path, orm_names)}
-    unexpected = offenders - SCHEMA_ORM_ALLOW
+    unexpected = _schema_orm_offenders() - SCHEMA_ORM_ALLOW
     assert not unexpected, sorted(unexpected)
 
 
 def test_schema_orm_allow_list_entries_still_violate() -> None:
     """Every SCHEMA_ORM_ALLOW entry still imports that ORM class; delete it once its chapter fixes it."""
-    orm_names = orm_class_names()
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _orm_hits(path, orm_names)}
-    stale = SCHEMA_ORM_ALLOW - offenders
+    stale = SCHEMA_ORM_ALLOW - _schema_orm_offenders()
     assert not stale, sorted(stale)
 
 
