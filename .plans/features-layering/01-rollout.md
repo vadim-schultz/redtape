@@ -25,8 +25,9 @@ Run C0 and C1 first. Then run the feature chapters in dependency batches. Z1 and
 | F13 | discovery: services | F12 | 11 | 41 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | F14 | discovery: domain, adapters, flow and leftovers | F13 | 12 | 62 paths, listed in the chapter frontmatter (generated from inventory.md) |
 | F05b | event log draft DTO | F14 | 13 | `apps/api/app/features/events/` (`domain/`, `service.py`), the suggestion and voting callers of `record`, `apps/api/tests/test_suggestion_event_log.py`, `apps/api/tests/test_event_log_draft.py` |
-| Z1 | Close | F01 to F14, F05b | 14 | `apps/api/tests/feature_layout/` (deleted), `apps/api/tests/test_feature_layout.py`, five live docs (D11) |
-| R1 | Release | Z1 | 15 | none |
+| F10c | translation enqueue reads through Litestar DI | F10b, F14 | 14 | `apps/api/app/features/translation/` (`dependencies.py`, two services, `router.py`), `apps/api/app/features/discovery/dependencies.py`, three scripts, translation and snapshot tests |
+| Z1 | Close | F01 to F14, F05b, F10c | 15 | `apps/api/tests/feature_layout/` (deleted), `apps/api/tests/test_feature_layout.py`, five live docs (D11) |
+| R1 | Release | Z1 | 16 | none |
 
 Each batch holds chapters whose touches do not overlap. Batches 0, 1 and 4 to 14 hold one chapter each, so the check is trivial for them. Batch 2 and batch 3 hold two or three chapters each. Their check needs the importer lists that C1 writes. C1 merged at `b04b8e53`. The touches lists in the chapter files and in this table were rewritten from `inventory.md` at that merge. Each list is the chapter's own folders and allow-list files, plus each importer that imports a module the chapter owns (from the inventory's owner column) and each D19 string target the chapter owns. `app/main.py` is excluded (D5).
 
@@ -59,6 +60,7 @@ Expect little parallelism after batch 3. The chief records any reduction in the 
 14. F13 - discovery: services
 15. F14 - discovery: domain, adapters, flow and leftovers
 15b. F05b - Event log draft DTO. Runs after F14, because the callers it changes are at their target layers. Its touches do not overlap with any later chapter's.
+15c. F10c - Translation enqueue reads through Litestar DI. Runs after F05b. It is serial with F05b, because both are the last changes before Z1 and the chief keeps one gate running at a time.
 16. Z1 - Close
 17. R1 - Release
 

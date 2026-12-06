@@ -2,7 +2,7 @@
 name: Chapter Z1 - Close
 overview: "Makes the layout guards strict, removes the allow-lists, and updates the five live docs that cite moved paths."
 id: Z1
-depends_on: [F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14]
+depends_on: [F01, F02, F03, F04, F05, F05b, F06, F07, F08, F09, F10, F10b, F10c, F11, F12, F13, F14]
 touches:
   - apps/api/tests/feature_layout/
   - apps/api/tests/test_feature_layout.py
