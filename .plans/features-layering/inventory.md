@@ -57,16 +57,16 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/controllers/admin.py` | controller | `discovery/controllers/admin.py` | F12 | 21 | no |
 | `discovery/controllers/artifact_machine.py` | controller | `discovery/controllers/artifact_machine.py` | F12 | 98 | no |
 | `discovery/artifact_policy.py` | domain | `discovery/domain/artifact_policy.py` | F14 | 62 | no |
-| `discovery/artifact_read.py` | service | `discovery/services/artifact_read.py` | F13 | 81 | no |
-| `discovery/artifact_upload.py` | service | `discovery/domain/artifact_upload.py`, `discovery/services/artifact_upload.py` | F13 | 123 | yes |
-| `discovery/budget_access.py` | service | `discovery/services/budget_access.py` | F13 | 74 | no |
+| `discovery/services/artifact_read.py` | service | `discovery/services/artifact_read.py`, `discovery/domain/latest_snapshot.py` | F13 | 73 | no |
+| `discovery/services/artifact_upload.py` | service | `discovery/services/artifact_upload.py`, `discovery/domain/artifact_upload.py` | F13 | 85 | no |
+| `discovery/services/budget_access.py` | service | `discovery/services/budget_access.py` | F13 | 74 | no |
 | `discovery/controllers/budget.py` | controller | `discovery/controllers/budget.py` | F12 | 48 | no |
 | `discovery/budget_meter.py` | adapter | `discovery/adapters/budget_meter.py` | F14 | 51 | no |
 | `discovery/budget_resources.py` | domain | `discovery/domain/budget_resources.py` | F14 | 53 | no |
-| `discovery/budgets.py` | service | `discovery/services/budgets.py` | F13 | 81 | no |
-| `discovery/candidate_admin_service.py` | service | `discovery/services/candidate_admin.py` | F13 | 52 | no |
+| `discovery/services/budgets.py` | service | `discovery/services/budgets.py` | F13 | 81 | no |
+| `discovery/services/candidate_admin.py` | service | `discovery/services/candidate_admin.py` | F13 | 52 | no |
 | `discovery/candidate_codes.py` | domain | `discovery/domain/candidate_codes.py` | F14 | 41 | no |
-| `discovery/candidate_emit.py` | service | `discovery/services/candidate_emit.py` | F13 | 104 | yes |
+| `discovery/services/candidate_emit.py` | service | `discovery/services/candidate_emit.py` | F13 | 102 | yes |
 | `discovery/candidate_emit_payload.py` | domain | `discovery/domain/candidate_emit_payload.py` | F14 | 42 | no |
 | `discovery/candidate_emit_request.py` | domain | `discovery/domain/candidate_emit_request.py` | F14 | 47 | no |
 | `discovery/candidate_emit_results.py` | domain | `discovery/domain/candidate_emit_results.py` | F14 | 29 | no |
@@ -74,21 +74,21 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/candidate_key.py` | domain | `discovery/domain/candidate_key.py` | F14 | 14 | no |
 | `discovery/candidate_list_items.py` | domain | `discovery/domain/candidate_list_items.py` | F14 | 34 | no |
 | `discovery/controllers/candidate_machine.py` | controller | `discovery/controllers/candidate_machine.py` | F12 | 102 | yes |
-| `discovery/candidate_service.py` | service | `discovery/domain/mention_outcome.py`, `discovery/services/candidate.py` | F13 | 130 | yes |
+| `discovery/services/candidate.py` | service | `discovery/services/candidate.py`, `discovery/domain/mention_outcome.py` | F13 | 121 | yes |
 | `discovery/candidate_tags.py` | domain | `discovery/domain/candidate_tags.py` | F14 | 26 | no |
-| `discovery/catalogue_upsert.py` | service | `discovery/services/catalogue_upsert.py` | F13 | 77 | no |
+| `discovery/services/catalogue_upsert.py` | service | `discovery/services/catalogue_upsert.py` | F13 | 77 | no |
 | `discovery/claim_fingerprint.py` | domain | `discovery/domain/claim_fingerprint.py` | F14 | 19 | no |
-| `discovery/claim_ingest.py` | service | `discovery/services/claim_ingest.py` | F13 | 71 | no |
-| `discovery/claim_service.py` | service | `discovery/services/claim.py` | F13 | 77 | no |
+| `discovery/services/claim_ingest.py` | service | `discovery/services/claim_ingest.py` | F13 | 71 | no |
+| `discovery/services/claim.py` | service | `discovery/services/claim.py` | F13 | 77 | no |
 | `discovery/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
 | `discovery/repositories/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
 | `discovery/controllers/database_headroom.py` | controller | `discovery/controllers/database_headroom.py`, `discovery/services/database_headroom.py`, `discovery/domain/database_limit.py`, `discovery/repositories/database_size.py` | F12 | 26 | no |
 | `discovery/dependencies.py` | dependencies | `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` | F12 | 179 | yes |
 | `discovery/edge_rows.py` | domain | `discovery/domain/edge_rows.py` | F14 | 29 | no |
-| `discovery/edge_service.py` | service | `discovery/services/edge.py` | F13 | 87 | no |
-| `discovery/emit.py` | service | `discovery/services/emit.py` | F13 | 116 | yes |
+| `discovery/services/edge.py` | service | `discovery/services/edge.py` | F13 | 87 | no |
+| `discovery/services/emit.py` | service | `discovery/services/emit.py` | F13 | 117 | yes |
 | `discovery/emit_preview.py` | domain | `discovery/domain/emit_preview.py` | F14 | 56 | no |
-| `discovery/emit_submit.py` | service | `discovery/services/emit_submit.py` | F13 | 43 | no |
+| `discovery/services/emit_submit.py` | service | `discovery/services/emit_submit.py` | F13 | 43 | no |
 | `discovery/errors.py` | domain | `discovery/domain/errors.py` | F14 | 101 | yes |
 | `discovery/fanout.py` | domain | `discovery/domain/fanout.py` | F14 | 92 | no |
 | `discovery/flow/__init__.py` | init | `discovery/flow/__init__.py` | F14 | 1 | no |
@@ -109,10 +109,10 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/flow/translation.py` | domain | `discovery/flow/domain/translation.py` | F14 | 74 | no |
 | `discovery/controllers/guards.py` | controller | `discovery/controllers/guards.py` | F12 | 39 | no |
 | `discovery/list_query.py` | domain | `discovery/domain/list_query.py` | F14 | 18 | no |
-| `discovery/lookups.py` | service | `discovery/services/lookups.py` | F13 | 61 | no |
+| `discovery/services/lookups.py` | service | `discovery/services/lookups.py` | F13 | 61 | no |
 | `discovery/controllers/machine_ingest.py` | controller | `discovery/controllers/machine_ingest.py`, `discovery/controllers/machine_tasks.py`, `discovery/controllers/machine_reads.py` | F12 | 102 | yes |
 | `discovery/mention_rows.py` | domain | `discovery/domain/mention_rows.py` | F14 | 61 | no |
-| `discovery/page_reads.py` | service | `discovery/services/page_reads.py` | F13 | 44 | no |
+| `discovery/services/page_reads.py` | service | `discovery/services/page_reads.py` | F13 | 44 | no |
 | `discovery/pipeline.py` | domain | `discovery/domain/pipeline.py` | F14 | 89 | no |
 | `discovery/read_mappers.py` | domain | `discovery/domain/read_mappers.py` | F14 | 46 | no |
 | `discovery/render_gate.py` | domain | `discovery/domain/render_gate.py` | F14 | 61 | no |
@@ -154,16 +154,16 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/repositories/task_page_completeness.py` | repository | `discovery/repositories/task_page_completeness.py` | F11 | 68 | no |
 | `discovery/domain/task_target.py` | domain | `discovery/domain/task_target.py` | F11 | 44 | no |
 | `discovery/repositories/tasks.py` | tasks | `discovery/repositories/tasks.py` | F11 | 160 | yes |
-| `discovery/retention.py` | service | `discovery/services/retention.py` | F13 | 40 | no |
+| `discovery/services/retention.py` | service | `discovery/services/retention.py` | F13 | 40 | no |
 | `discovery/router.py` | router | `discovery/router.py` | F14 | 97 | no |
-| `discovery/run_service.py` | service | `discovery/services/run.py` | F13 | 57 | no |
-| `discovery/service.py` | service | `discovery/services/machine.py`, `discovery/services/machine_claims.py`, `discovery/domain/machine_views.py` | F13 | 291 | yes |
-| `discovery/stage_sync.py` | service | `discovery/services/stage_sync.py` | F13 | 30 | no |
+| `discovery/services/run.py` | service | `discovery/services/run.py` | F13 | 57 | no |
+| `discovery/services/machine.py` | service | `discovery/services/machine.py`, `discovery/services/machine_claims.py`, `discovery/domain/machine_views.py` | F13 | 198 | yes |
+| `discovery/services/stage_sync.py` | service | `discovery/services/stage_sync.py` | F13 | 30 | no |
 | `discovery/steckbrief_key.py` | domain | `discovery/domain/steckbrief_key.py` | F14 | 35 | no |
 | `discovery/tags.py` | domain | `discovery/domain/tags.py` | F14 | 54 | no |
-| `discovery/task_enqueue.py` | service | `discovery/services/task_enqueue.py` | F13 | 54 | no |
+| `discovery/services/task_enqueue.py` | service | `discovery/services/task_enqueue.py` | F13 | 54 | no |
 | `discovery/task_lease.py` | domain | `discovery/domain/task_lease.py` | F14 | 54 | no |
-| `discovery/task_queue.py` | service | `discovery/domain/superseded_result.py`, `discovery/services/task_queue.py` | F13 | 154 | yes |
+| `discovery/services/task_queue.py` | service | `discovery/services/task_queue.py`, `discovery/domain/superseded_result.py` | F13 | 150 | yes |
 | `discovery/task_retry.py` | domain | `discovery/domain/task_retry.py` | F14 | 60 | no |
 | `discovery/controllers/taxonomy_machine.py` | controller | `discovery/controllers/taxonomy_machine.py` | F12 | 21 | no |
 | `discovery/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
@@ -363,6 +363,12 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/services/__init__.py` | init | `discovery/services/__init__.py` | F12 | 1 | no |
 | `discovery/services/dependency_helpers.py` | service | `discovery/services/dependency_helpers.py` | F12 | 15 | no |
 | `discovery/services/machine_lists.py` | service | `discovery/services/machine_lists.py` | F12 | 72 | no |
+| `discovery/domain/latest_snapshot.py` | domain | `discovery/domain/latest_snapshot.py` | F13 | 15 | no |
+| `discovery/domain/artifact_upload.py` | domain | `discovery/domain/artifact_upload.py` | F13 | 46 | no |
+| `discovery/domain/mention_outcome.py` | domain | `discovery/domain/mention_outcome.py` | F13 | 15 | no |
+| `discovery/services/machine_claims.py` | service | `discovery/services/machine_claims.py` | F13 | 59 | no |
+| `discovery/domain/machine_views.py` | domain | `discovery/domain/machine_views.py` | F13 | 82 | no |
+| `discovery/domain/superseded_result.py` | domain | `discovery/domain/superseded_result.py` | F13 | 13 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 
