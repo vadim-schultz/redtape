@@ -230,7 +230,7 @@ The loop branch `refactor/features-layering` is local and unpushed. The table re
 | F12 | merged `f8845fd6` | discovery controllers |
 | F13 | merged `0f419465` | discovery services |
 | F14 | merged `f837cae3` | discovery domain, adapters, flow and leftovers; allow-list empty |
-| Z1 | in gate | close: deleted the 14 allow-list files, retired 14 stale-entry test cases (`test_no_stale_layout_allow_list_entries`, one per feature), updated four D11 docs (`discovery-layer.md` already cited the new path). Branch `refactor/features-z1` at `3f51871b`, 5 commits. Collected 2362 (loop head 2374). Gate running. |
+| Z1 | merged `ba3f0b72` | close: deleted the 14 allow-list files, retired 14 stale-entry test cases (`test_no_stale_layout_allow_list_entries`, one per feature), updated four D11 docs (`discovery-layer.md` already cited the new path). Chapter commits `a8867972`, `a6615b7c`, `c372e4d1`, `3f51871b`. Chapter gate: exit 0, 2331 passed, 2362 collected (floor 2307). Loop CI after the merge: exit 0 (2331 passed). |
 | R1 | pending | release: final gate, PR to `main`, merge when remote CI is green, live check against `redtape.cc` |
 | Final gate | pending | run at R1 |
 
