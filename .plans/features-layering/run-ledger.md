@@ -172,6 +172,12 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - F10c, after F14 and before Z1: remove the service's default import. Callers in `discovery/dependencies.py`, `translation/services/enqueue.py`, `translation/services/translation.py`, `translation/router.py`, and the scripts get the reads through Litestar providers.
 - F13 rewrites the translation service's `page_reads` import when it moves `page_reads.py`. That file is on F13's touches list.
 
+## F14 ruling (chief of staff, forward risk from F13)
+
+- A module that imports a service may not sit in `domain/` or `repositories/`. It either moves to `services/`, or its service import is replaced by a value type that moves into `domain/`, the same seam split used for `LatestSnapshot`. Prefer the second when the module's logic is pure. Otherwise use the first.
+- `discovery/domain/fanout.py`, `flow/domain/context.py`, `flow/domain/facts.py`, `flow/domain/present.py`, and `flow/repositories/queues.py` fall under this rule. F14 decides each one by the rule and reports it.
+- `discovery/list_query.py` (`DiscoveryListQuery`) has no user after F12. F14 deletes it, after confirming with a search that nothing imports it.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
