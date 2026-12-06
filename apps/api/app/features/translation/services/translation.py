@@ -21,6 +21,7 @@ from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.repositories.translation import TranslationRepository
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.events import TranslationStoredEvents
+from app.features.translation.services.snapshot_enqueue import SnapshotPageReads
 from app.models.translation import TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
@@ -41,11 +42,14 @@ class TranslationCompletion:
         store: ObjectStore | None,
         clock: Clock = utc_now,
         subscribers: Sequence[StoredSubscriber] = (),
+        *,
+        pages: SnapshotPageReads,
     ) -> None:
-        """Bind the completion to ``session`` and the object ``store`` (``None`` when not configured)."""
+        """Bind the completion to ``session``, the object ``store`` (``None`` when not configured) and ``pages``."""
         self._session = session
         self._store = store
         self._clock = clock
+        self._pages = pages
         self._leased = LeasedQueue(session, TranslationTask)
         self._index = TranslationRepository(session)
         self._source = SourceRepository(session)
@@ -93,7 +97,7 @@ class TranslationCompletion:
 
     def _requeue(self, task: TranslationTask) -> None:
         self._session.flush()
-        TranslationEnqueuer(self._session, [task.locale]).enqueue_many([task.candidate_id])
+        TranslationEnqueuer(self._session, [task.locale], pages=self._pages).enqueue_many([task.candidate_id])
 
     def _store_text(self, facts: Facts) -> TranslationItemResult:
         task, payload = facts.task, self._payload(facts)

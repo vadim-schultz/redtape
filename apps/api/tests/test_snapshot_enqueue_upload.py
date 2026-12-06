@@ -11,6 +11,8 @@ from app.features.discovery.dependencies import provide_discovery_artifact_uploa
 from app.features.discovery.domain.artifact_upload import ArtifactUpload, UploadOutcome
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.artifact_upload import ArtifactUploadService
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.models.discovery import CatalogueService, DiscoveryArtifactKind, DiscoveryTaskKind
 from app.models.search import WorkTaskStatus
 from app.shared.object_store import InMemoryObjectStore
@@ -26,7 +28,10 @@ NEW_SHA = hashlib.sha256(NEW_HTML).hexdigest()
 
 def _upload(session: Session, catalogue: CatalogueService, data: bytes = NEW_HTML) -> UploadOutcome:
     task = _kind_task(session, catalogue, DiscoveryTaskKind.FETCH_URL)
-    service = provide_discovery_artifact_upload_service(DiscoveryRepository(session), InMemoryObjectStore())
+    snapshot_enqueuer = SnapshotEnqueuer(session, pages=ProcedurePageReads.for_session(session))
+    service = provide_discovery_artifact_upload_service(
+        DiscoveryRepository(session), InMemoryObjectStore(), snapshot_enqueuer
+    )
     return service.upload(
         task.id,
         ArtifactUpload(

@@ -16,7 +16,7 @@ from app.features.translation.domain.priority import first_priority, retranslati
 from app.features.translation.repositories.source import SourceRepository, get_phases_for_candidates
 from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.repositories.translation import TranslationRepository
-from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer, SnapshotPageReads
 
 UPGRADE_SWEEP_LIMIT: Final = 200
 """Most tail rows one upgrade sweep queues; a sweep is bounded like a backfill, and the next run takes the rest."""
@@ -25,14 +25,14 @@ UPGRADE_SWEEP_LIMIT: Final = 200
 class TranslationEnqueuer:
     """Queue the translations a candidate's card unit needs; a repeat with nothing changed writes nothing."""
 
-    def __init__(self, session: Session, locales: Sequence[str] | None = None) -> None:
-        """Bind the enqueuer to ``session`` and the target ``locales`` (the configured ones by default)."""
+    def __init__(self, session: Session, locales: Sequence[str] | None = None, *, pages: SnapshotPageReads) -> None:
+        """Bind the enqueuer to ``session``, the target ``locales`` (the configured ones by default) and ``pages``."""
         self._session = session
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
         self._source = SourceRepository(session)
         self._index = TranslationRepository(session)
         self._tasks = TaskRepository(session)
-        self._snapshots = SnapshotEnqueuer(session, self._locales)
+        self._snapshots = SnapshotEnqueuer(session, self._locales, pages=pages)
 
     def enqueue_many(self, candidate_ids: Sequence[UUID], pages: Sequence[UUID] = ()) -> EnqueueTotals:
         """Queue every missing or stale translation of ``candidate_ids`` and report what each slot needed.

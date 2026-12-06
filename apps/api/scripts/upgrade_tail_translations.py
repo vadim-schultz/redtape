@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from app.db import SessionLocal
 from app.features.discovery.services.database_headroom import db_headroom
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.search.domain.clock import utc_now
 from app.features.translation.services.enqueue import UPGRADE_SWEEP_LIMIT, TranslationEnqueuer
 from sqlalchemy.orm import Session
@@ -33,7 +34,8 @@ def run_upgrade(session: Session, limit: int, headroom: Headroom) -> UpgradeRepo
     """Queue up to ``limit`` upgrades and commit them, unless the database is at its soft limit."""
     if (stop := room_stop(headroom)) is not None:
         return UpgradeReport(stopped=stop)
-    queued = TranslationEnqueuer(session).enqueue_upgrades(utc_now(), limit)
+    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads.for_session(session))
+    queued = enqueuer.enqueue_upgrades(utc_now(), limit)
     session.commit()
     return UpgradeReport(queued=queued)
 
