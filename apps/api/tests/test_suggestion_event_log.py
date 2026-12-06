@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from app.features.events.domain.event_draft import SuggestionEventDraft
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -52,7 +53,9 @@ def service(db_session: Session) -> EventLogService:
 
 
 def test_record_and_list_for_round_trip_an_event(service: EventLogService, pending_suggestion: Suggestion) -> None:
-    service.record(pending_suggestion.id, EventType.VOTED, data={"value": 1})
+    service.record(
+        SuggestionEventDraft(suggestion_id=pending_suggestion.id, event_type=EventType.VOTED, data={"value": 1})
+    )
 
     events = service.list_for(pending_suggestion.id)
 

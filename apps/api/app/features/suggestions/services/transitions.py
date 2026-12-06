@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Protocol
 from uuid import UUID
 
+from app.features.events.domain.event_draft import SuggestionEventDraft
 from app.features.events.service import EventLogService
 from app.features.suggestions.repository import SuggestionRepository
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionStatus
@@ -73,10 +74,24 @@ class SuggestionTransitions:
     def _promote_and_log(self, suggestion: Suggestion, actor: AppUser | None) -> None:
         created_id = self._promoters[suggestion.kind].promote(suggestion)
         data = {"created_id": str(created_id), "table": _PROMOTED_TABLE[suggestion.kind]}
-        self._events.record(suggestion.id, EventType.PROMOTED, data=data, actor_user_id=_actor_id(actor))
+        self._events.record(
+            SuggestionEventDraft(
+                suggestion_id=suggestion.id,
+                event_type=EventType.PROMOTED,
+                data=data,
+                actor_user_id=_actor_id(actor),
+            )
+        )
 
     def _log_status_change(
         self, suggestion_id: UUID, old_status: SuggestionStatus, new_status: SuggestionStatus, actor: AppUser | None
     ) -> None:
         data = {"from": old_status.value, "to": new_status.value}
-        self._events.record(suggestion_id, EventType.STATUS_CHANGED, data=data, actor_user_id=_actor_id(actor))
+        self._events.record(
+            SuggestionEventDraft(
+                suggestion_id=suggestion_id,
+                event_type=EventType.STATUS_CHANGED,
+                data=data,
+                actor_user_id=_actor_id(actor),
+            )
+        )
