@@ -34,6 +34,7 @@ from app.features.discovery.services.machine_lists import (
     MachineCandidateQuery,
     MachineCandidateSourceQuery,
 )
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.discovery.services.retention import DiscoveryRetentionService
 from app.features.discovery.services.run import DiscoveryRunService
 from app.features.discovery.services.task_queue import TaskQueue
@@ -76,14 +77,18 @@ def provide_discovery_retention_service(discovery_repository: DiscoveryRepositor
     return DiscoveryRetentionService(discovery_repository, retention=timedelta(days=settings.event_retention_days))
 
 
+def provide_procedure_page_reads(discovery_repository: DiscoveryRepository) -> ProcedurePageReads:
+    """Build the procedure page reads other features use, over the discovery repository."""
+    return ProcedurePageReads(discovery_repository)
+
+
 def provide_discovery_candidate_service(
     discovery_repository: DiscoveryRepository, taxonomy_service: TaxonomyService
 ) -> CandidateService:
     """Build the candidate service with the taxonomy it tags against."""
     session = discovery_repository.session
-    return CandidateService(
-        discovery_repository, taxonomy_service, SearchTextService.for_session(session), TranslationEnqueuer(session)
-    )
+    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads(discovery_repository))
+    return CandidateService(discovery_repository, taxonomy_service, SearchTextService.for_session(session), enqueuer)
 
 
 def provide_discovery_edge_service(discovery_repository: DiscoveryRepository) -> EdgeService:
@@ -110,7 +115,7 @@ def provide_discovery_artifact_upload_service(
     discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
 ) -> ArtifactUploadService:
     """Build the artifact upload service with the object store, the configured byte cap and the snapshot listener."""
-    listener = SnapshotEnqueuer(discovery_repository.session)
+    listener = SnapshotEnqueuer(discovery_repository.session, pages=ProcedurePageReads(discovery_repository))
     return ArtifactUploadService(discovery_repository, object_store, artifact_upload_policy(listener))
 
 

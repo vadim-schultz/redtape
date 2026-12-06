@@ -9,28 +9,48 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from typing import Protocol, runtime_checkable
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.domain.page_state import LocalesOf, PageState, classify, is_skipped, priority_of
 from app.features.translation.domain.plan import Classification, EnqueueTotals
-from app.features.translation.repositories.snapshot_enqueue import PageStateRepository
+from app.features.translation.repositories.snapshot_enqueue import PageCandidateReads, PageStateRepository
 from app.features.translation.repositories.task import TaskRepository
+
+
+class PageSnapshot(Protocol):
+    """The newest snapshot of a procedure page, read for the sha it is translated from."""
+
+    @property
+    def sha256(self) -> str:
+        """Return the sha-256 of the snapshot bytes."""
+
+
+@runtime_checkable
+class SnapshotPageReads(PageCandidateReads, Protocol):
+    """Read the newest snapshot of procedure pages, and the candidates that mention them.
+
+    Runtime-checkable so that Litestar can type-check the injected reads as a dependency.
+    """
+
+    def latest_snapshots(self, catalogue_ids: Sequence[UUID]) -> Mapping[UUID, PageSnapshot]:
+        """Return the newest snapshot of each page in ``catalogue_ids`` that has one; pages without are absent."""
+
+    def latest_snapshots_after(self, after: UUID | None, limit: int) -> Mapping[UUID, PageSnapshot]:
+        """Return the newest snapshot of the first ``limit`` pages after ``after`` that have one, in id order."""
 
 
 class SnapshotEnqueuer:
     """Queue the snapshot translation of procedure pages into the target locales, one open task per page and locale."""
 
-    def __init__(
-        self, session: Session, locales: Sequence[str] | None = None, pages: ProcedurePageReads | None = None
-    ) -> None:
-        """Bind the enqueuer to ``session``, the target ``locales`` and ``pages`` (built on ``session`` when None)."""
+    def __init__(self, session: Session, locales: Sequence[str] | None = None, *, pages: SnapshotPageReads) -> None:
+        """Bind the enqueuer to ``session``, the target ``locales`` and the ``pages`` it reads snapshots through."""
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
-        self._page_reads = ProcedurePageReads.for_session(session) if pages is None else pages
-        self._reads = PageStateRepository(session, self._page_reads)
+        self._page_reads = pages
+        self._reads = PageStateRepository(session, pages)
         self._tasks = TaskRepository(session)
 
     def enqueue_pages(self, catalogue_ids: Sequence[UUID]) -> EnqueueTotals:

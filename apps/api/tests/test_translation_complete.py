@@ -10,6 +10,7 @@ from uuid import UUID
 import pytest
 from app.config import settings
 from app.db import engine as db_engine
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.features.translation.services.translation import TranslationCompletion
@@ -72,7 +73,8 @@ def _complete(
     store: ObjectStore | None = None,
     subscribers: tuple[Subscriber, ...] = (),
 ) -> list[TranslationItemResult]:
-    completion = TranslationCompletion(session, store, clock=lambda: NOW, subscribers=subscribers)
+    pages = ProcedurePageReads.for_session(session)
+    completion = TranslationCompletion(session, store, clock=lambda: NOW, subscribers=subscribers, pages=pages)
     return completion.complete(key.id, list(items))
 
 

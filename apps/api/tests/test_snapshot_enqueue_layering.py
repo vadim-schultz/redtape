@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.domain.page_state import PageState
 from app.features.translation.repositories.snapshot_enqueue import PageStateRepository
 from app.features.translation.services.enqueue import TranslationEnqueuer
@@ -123,7 +124,8 @@ def test_with_no_target_locales_nothing_is_enqueued(db_session: Session) -> None
     page = _catalogue(db_session, external_id="svc-no-locales")
     add_snapshot(db_session, page, SHA_A)
 
-    SnapshotEnqueuer(db_session, ()).enqueue_pages([page.id])
-    TranslationEnqueuer(db_session, ()).enqueue_many([], [page.id])
+    pages = ProcedurePageReads.for_session(db_session)
+    SnapshotEnqueuer(db_session, (), pages=pages).enqueue_pages([page.id])
+    TranslationEnqueuer(db_session, (), pages=pages).enqueue_many([], [page.id])
 
     assert db_session.scalar(select(func.count()).select_from(SnapshotTranslationTask)) == 0

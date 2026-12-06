@@ -6,12 +6,14 @@ from litestar import Router
 from litestar.di import Provide
 from sqlalchemy.orm import Session
 
+from app.features.discovery.dependencies import provide_procedure_page_reads
 from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.search.services.translation_subscriber import refresh_search_text_on_stored
 from app.features.translation.controllers.machine import TranslationMachineController
 from app.features.translation.controllers.snapshot_machine import SnapshotMachineController
 from app.features.translation.services.queue import TranslationQueue
 from app.features.translation.services.snapshot_completion import SnapshotCompletion
+from app.features.translation.services.snapshot_enqueue import SnapshotPageReads
 from app.features.translation.services.snapshot_queue import SnapshotQueue
 from app.features.translation.services.translation import TranslationCompletion
 from app.shared.object_store.http import InjectedObjectStore
@@ -34,9 +36,16 @@ def provide_snapshot_completion(
     return SnapshotCompletion(session, object_store, discovery_artifact_read_service)
 
 
-def provide_translation_completion(session: Session, object_store: InjectedObjectStore) -> TranslationCompletion:
-    """Build the completion step on the request session and the ledger-metered object store (``None`` when unset)."""
-    return TranslationCompletion(session, object_store, subscribers=(refresh_search_text_on_stored(session),))
+def provide_translation_completion(
+    session: Session, object_store: InjectedObjectStore, procedure_page_reads: SnapshotPageReads
+) -> TranslationCompletion:
+    """Build the completion step on the request session, the metered object store and the page reads."""
+    return TranslationCompletion(
+        session,
+        object_store,
+        subscribers=(refresh_search_text_on_stored(session),),
+        pages=procedure_page_reads,
+    )
 
 
 translation_machine_router = Router(
@@ -44,6 +53,7 @@ translation_machine_router = Router(
     route_handlers=[TranslationMachineController],
     dependencies={
         "translation_queue": Provide(provide_translation_queue, sync_to_thread=False),
+        "procedure_page_reads": Provide(provide_procedure_page_reads, sync_to_thread=False),
         "translation_completion": Provide(provide_translation_completion, sync_to_thread=False),
     },
     tags=["translation-machine"],
