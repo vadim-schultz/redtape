@@ -263,6 +263,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `taxonomy/router.py` | router | `taxonomy/router.py` | F06 | 15 | no |
 | `taxonomy/service.py` | service | `taxonomy/service.py` | F06 | 109 | yes |
 | `translation/__init__.py` | init | `translation/__init__.py` | F10 | 1 | no |
+| `translation/dependencies.py` | dependencies | `translation/dependencies.py` | F10 | 18 | no |
 | `translation/domain/checks.py` | domain | `translation/domain/checks.py` | F10 | 71 | no |
 | `translation/services/coverage.py` | service | `translation/services/coverage.py` | F10 | 39 | no |
 | `translation/adapters/deferred.py` | adapter | `translation/adapters/deferred.py` | F10 | 46 | no |
