@@ -182,6 +182,14 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
   - Blocker 2, duplicate provider. `procedure_page_reads` in both the translation router and the discovery map fails in Litestar (`ImproperlyConfiguredException`, because `Provide` equality compares the callable). The translation machine and snapshot routers nest under `discovery_machine_router`, which carries the discovery map. The key is registered once, in the discovery map. The translation router keeps only `translation_completion`.
   - Approved deviations: `SnapshotPageReads` is `@runtime_checkable`, because Litestar's `isinstance` check returns 500 without it. Loop A may carry temporary wiring, which loop B removes. The enqueuer keys are registered in the discovery map only, because no translation handler uses them.
 
+## Z1 (chief of staff, 2026-12-06)
+
+- O6 count rule, applied. The floor is the C0 baseline (2321) less the retired tests (14), which is 2307. The Z1 branch collects 2362, which clears the floor. The two tests Z1 adds raise the count, so the count is not required to equal the baseline. The chapter's "equals" wording in its happy-path row is an error, and the floor rule governs (rollout gate item 5, I5).
+- Retired tests, by name: the 14 parametrized cases of `test_no_stale_layout_allow_list_entries`, one per feature (auth, candidates, discovery, documents, events, fair_selection, locales, locations, metrics, search, suggestions, taxonomy, translation, voting). The helper `_read_allow_list` was removed.
+- Preflight substitute confirmed. The root `ci.sh` has no `unit` stage, so the narrow baseline ran. The full gate ran under the lock on the chapter branch.
+- Follow-up, not in Z1's touches list: `apps/api/tests/layout_ast.py`, the docstring of `_module_key`, still says "as allow-lists key it". Fix it in a later pass. It does not block R1.
+- The Z1 chapter's git section described an origin-based worktree and a per-chapter pull request. The chief amended it to the local-first model on the chapter branch (`26fa772d`).
+
 ## F05b (chief of staff, 2026-12-06)
 
 - Owner of the two new inventory rows is `F05`, not `F05b`. The layout guard reads the owner column with `F\d{2}` (`tests/layout_ast.py`). The suffix made both rows unmapped, and the guard failed on the first gate. Changing the guard is outside F05b's touches. `F05` is the events feature's chapter, so the rows keep their feature owner.
@@ -222,7 +230,7 @@ The loop branch `refactor/features-layering` is local and unpushed. The table re
 | F12 | merged `f8845fd6` | discovery controllers |
 | F13 | merged `0f419465` | discovery services |
 | F14 | merged `f837cae3` | discovery domain, adapters, flow and leftovers; allow-list empty |
-| Z1 | pending | close: delete allow-list files, retire the stale-entry tests per O6, update the five D11 live docs |
+| Z1 | in gate | close: deleted the 14 allow-list files, retired 14 stale-entry test cases (`test_no_stale_layout_allow_list_entries`, one per feature), updated four D11 docs (`discovery-layer.md` already cited the new path). Branch `refactor/features-z1` at `3f51871b`, 5 commits. Collected 2362 (loop head 2374). Gate running. |
 | R1 | pending | release: final gate, PR to `main`, merge when remote CI is green, live check against `redtape.cc` |
 | Final gate | pending | run at R1 |
 
