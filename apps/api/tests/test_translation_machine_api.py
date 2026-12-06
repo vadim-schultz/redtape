@@ -6,10 +6,10 @@ import json
 import uuid
 from collections.abc import Iterator
 
-import app.features.discovery.db_headroom as headroom_module
+import app.features.discovery.controllers.database_headroom as headroom_module
 import app.features.discovery.dependencies as discovery_dependencies
 import pytest
-from app.features.discovery.db_headroom import DatabaseHeadroom
+from app.features.discovery.services.database_headroom import DatabaseHeadroom
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
 from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter

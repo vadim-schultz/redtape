@@ -12,15 +12,14 @@ from litestar.enums import RequestEncodingType
 from litestar.params import Body, Parameter
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
-from app.features.discovery.artifact_list_query import provide_artifact_query
 from app.features.discovery.artifact_policy import media_type, read_capped
 from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.artifact_upload import ArtifactUpload, ArtifactUploadService
-from app.features.discovery.db_headroom import DB_WRITE_GUARDS
-from app.features.discovery.guards import require_discovery_machine
-from app.features.discovery.list_query import DiscoveryListQuery
+from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
+from app.features.discovery.controllers.guards import require_discovery_machine
+from app.features.discovery.dependencies import provide_machine_artifact_query
 from app.features.discovery.read_mappers import artifact_read
-from app.features.discovery.repositories import ArtifactFilter
+from app.features.discovery.services.machine_lists import MachineArtifactQuery, list_machine_artifacts
 from app.schema.discovery.artifacts import (
     ArtifactListResponse,
     ArtifactRead,
@@ -88,12 +87,12 @@ class DiscoveryArtifactMachineController(Controller):
     @get(
         "/artifacts",
         sync_to_thread=True,
-        dependencies={"discovery_query": Provide(provide_artifact_query, sync_to_thread=False)},
+        dependencies={"discovery_query": Provide(provide_machine_artifact_query, sync_to_thread=False)},
     )
     def list_artifacts(
         self,
         discovery_artifact_read_service: ArtifactReadService,
-        discovery_query: DiscoveryListQuery[ArtifactFilter],
+        discovery_query: MachineArtifactQuery,
     ) -> ArtifactListResponse:
         """Page through artifacts, optionally filtered by kind or host."""
-        return discovery_artifact_read_service.list_artifacts(discovery_query.filters, discovery_query.page)
+        return list_machine_artifacts(discovery_artifact_read_service, discovery_query)

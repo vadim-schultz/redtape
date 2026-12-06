@@ -6,8 +6,8 @@ from litestar import Controller, get, post
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.auth.domain.principal import MachinePrincipal
-from app.features.discovery.db_headroom import DB_WRITE_GUARDS
-from app.features.discovery.guards import require_discovery_machine
+from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
+from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.translation.services.snapshot_completion import SnapshotCompletion
 from app.features.translation.services.snapshot_queue import SnapshotQueue
 from app.schema.translation.machine import (

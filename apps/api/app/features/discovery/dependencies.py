@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Literal
+from uuid import UUID
 
 from litestar.di import Provide
+from litestar.params import Parameter
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
 from app.features.discovery.artifact_read import ArtifactReadService
-from app.features.discovery.artifact_upload import ArtifactUploadService, UploadPolicy
+from app.features.discovery.artifact_upload import ArtifactUploadService
 from app.features.discovery.budget_access import BudgetApiService
 from app.features.discovery.budget_meter import ledger_meter
 from app.features.discovery.budgets import BudgetService
@@ -28,6 +31,12 @@ from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.retention import DiscoveryRetentionService
 from app.features.discovery.run_service import DiscoveryRunService
 from app.features.discovery.service import DiscoveryMachineService
+from app.features.discovery.services.dependency_helpers import artifact_upload_policy
+from app.features.discovery.services.machine_lists import (
+    MachineArtifactQuery,
+    MachineCandidateQuery,
+    MachineCandidateSourceQuery,
+)
 from app.features.discovery.task_queue import TaskQueue
 from app.features.documents.dependencies import router_dependencies as document_dependencies
 from app.features.events.dependencies import router_dependencies as event_dependencies
@@ -40,9 +49,11 @@ from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.taxonomy.service import TaxonomyService
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
+from app.models.discovery import DiscoveryArtifactKind, DiscoveryCandidateStatus
 from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
 from app.shared.object_store.provider import get_object_store
+from app.shared.paging import PageParams
 
 
 def provide_discovery_repository(session: Session) -> DiscoveryRepository:
@@ -101,12 +112,7 @@ def provide_discovery_artifact_upload_service(
 ) -> ArtifactUploadService:
     """Build the artifact upload service with the object store, the configured byte cap and the snapshot listener."""
     listener = SnapshotEnqueuer(discovery_repository.session)
-    policy = UploadPolicy(
-        max_bytes=settings.object_store_max_bytes,
-        listener=listener,
-        keep_screenshots=settings.screenshot_keep_per_page,
-    )
-    return ArtifactUploadService(discovery_repository, object_store, policy)
+    return ArtifactUploadService(discovery_repository, object_store, artifact_upload_policy(listener))
 
 
 def provide_discovery_artifact_read_service(
@@ -152,6 +158,42 @@ def provide_discovery_flow_service(
     """Build the pipeline flow service over the repository, the queues, the artifact reads and the budget ledger."""
     sources = FlowSources(discovery_repository, discovery_budget_service, discovery_artifact_read_service)
     return FlowService(sources)
+
+
+def provide_machine_candidate_query(
+    page: PageParams,
+    status: DiscoveryCandidateStatus | None = Parameter(query="status", default=None),
+    min_mentions: int | None = Parameter(query="min_mentions", default=None, ge=0),
+) -> MachineCandidateQuery:
+    """Collect the machine candidate list parameters and the page into one query."""
+    return MachineCandidateQuery(status=status, min_mentions=min_mentions, offset=page.offset, limit=page.limit)
+
+
+def provide_machine_candidate_source_query(
+    page: PageParams,
+    missing: Literal["screenshot"] | None = Parameter(query="missing", default=None),
+    host: str | None = Parameter(query="host", default=None, min_length=1, max_length=253),
+    candidate_id: UUID | None = Parameter(query="candidate_id", default=None),
+    service_ids: list[UUID] | None = Parameter(query="catalogue_service_id", default=None, max_items=20),
+) -> MachineCandidateSourceQuery:
+    """Collect the candidate sources list parameters and the page into one query."""
+    return MachineCandidateSourceQuery(
+        missing=missing,
+        host=host,
+        candidate_id=candidate_id,
+        service_ids=service_ids,
+        offset=page.offset,
+        limit=page.limit,
+    )
+
+
+def provide_machine_artifact_query(
+    page: PageParams,
+    kind: DiscoveryArtifactKind | None = Parameter(query="kind", default=None),
+    host: str | None = Parameter(query="host", default=None, min_length=1, max_length=253),
+) -> MachineArtifactQuery:
+    """Collect the artifact list parameters and the page into one query."""
+    return MachineArtifactQuery(kind=kind, host=host, offset=page.offset, limit=page.limit)
 
 
 router_dependencies = {

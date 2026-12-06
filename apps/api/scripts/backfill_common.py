@@ -5,7 +5,7 @@ from __future__ import annotations
 import enum
 from typing import Protocol
 
-from app.features.discovery.db_headroom import SOFT_LIMIT_DETAIL, DatabaseSoftLimitError
+from app.features.discovery.services.database_headroom import SOFT_LIMIT_DETAIL, DatabaseSoftLimitError
 
 DEFAULT_BATCH_SIZE = 200
 

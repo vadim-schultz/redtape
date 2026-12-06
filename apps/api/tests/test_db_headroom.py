@@ -5,10 +5,12 @@ from __future__ import annotations
 import logging
 import uuid
 
-import app.features.discovery.db_headroom as headroom_module
+import app.features.discovery.controllers.database_headroom as headroom_module
+import app.features.discovery.domain.database_limit as database_limit
 import pytest
 from app.config import Settings, settings
-from app.features.discovery.db_headroom import DatabaseHeadroom, DatabaseSoftLimitError, read_database_size
+from app.features.discovery.repositories.database_size import read_database_size
+from app.features.discovery.services.database_headroom import DatabaseHeadroom, DatabaseSoftLimitError
 from app.models.discovery import DiscoveryTaskKind
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -87,7 +89,7 @@ def test_a_failing_size_query_lets_the_request_through_and_logs_a_warning(caplog
 
     headroom = DatabaseHeadroom(read_size=broken, clock=FakeClock(), limit=lambda: LIMIT)
 
-    with caplog.at_level(logging.WARNING, logger=headroom_module.__name__):
+    with caplog.at_level(logging.WARNING, logger=database_limit.__name__):
         headroom.ensure_room()
         headroom.ensure_room()
 

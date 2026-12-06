@@ -6,7 +6,7 @@ from litestar import Controller, Response, get, post
 from litestar.status_codes import HTTP_200_OK, HTTP_409_CONFLICT
 
 from app.features.discovery.budget_access import BudgetApiService
-from app.features.discovery.guards import require_discovery_machine
+from app.features.discovery.controllers.guards import require_discovery_machine
 from app.schema.discovery.budgets import (
     BudgetAdjustRequest,
     BudgetListResponse,

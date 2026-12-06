@@ -9,9 +9,9 @@ from uuid import UUID
 
 from app.config import settings
 from app.features.discovery.artifact_read import ArtifactReadService
-from app.features.discovery.db_headroom import DatabaseSoftLimitError
 from app.features.discovery.page_reads import ProcedurePageReads
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import (
     CatalogueService,
     DiscoveryCandidateMention,

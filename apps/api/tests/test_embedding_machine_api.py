@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import uuid
 
-import app.features.discovery.db_headroom as headroom_module
+import app.features.discovery.controllers.database_headroom as headroom_module
 import pytest
-from app.features.discovery.db_headroom import DatabaseHeadroom
+from app.features.discovery.services.database_headroom import DatabaseHeadroom
 from app.models.search import EMBEDDING_DIM, CandidateEmbedding, WorkTaskStatus
 from litestar import Litestar
 from litestar.testing import TestClient

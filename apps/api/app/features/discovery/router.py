@@ -15,10 +15,14 @@ from litestar.status_codes import (
 )
 from litestar.types import ExceptionHandler, ExceptionHandlersMap
 
-from app.features.discovery.admin_controller import DiscoveryAdminController
-from app.features.discovery.artifact_machine_controller import DiscoveryArtifactMachineController
-from app.features.discovery.budget_controllers import DiscoveryBudgetMachineController
-from app.features.discovery.candidate_machine_controller import DiscoveryCandidateMachineController
+from app.features.discovery.controllers.admin import DiscoveryAdminController
+from app.features.discovery.controllers.artifact_machine import DiscoveryArtifactMachineController
+from app.features.discovery.controllers.budget import DiscoveryBudgetMachineController
+from app.features.discovery.controllers.candidate_machine import DiscoveryCandidateMachineController
+from app.features.discovery.controllers.machine_ingest import DiscoveryMachineIngestController
+from app.features.discovery.controllers.machine_reads import DiscoveryMachineReadController
+from app.features.discovery.controllers.machine_tasks import DiscoveryMachineTaskController
+from app.features.discovery.controllers.taxonomy_machine import DiscoveryTaxonomyMachineController
 from app.features.discovery.dependencies import router_dependencies
 from app.features.discovery.errors import (
     ArtifactTooLargeError,
@@ -29,8 +33,6 @@ from app.features.discovery.errors import (
     TaskNotClaimedError,
     UnsupportedArtifactTypeError,
 )
-from app.features.discovery.machine_controller import DiscoveryMachineController
-from app.features.discovery.taxonomy_machine_controller import DiscoveryTaxonomyMachineController
 from app.features.search.domain.errors import TaskNotOwnedError
 from app.features.search.router import embedding_machine_router
 from app.features.translation.router import snapshot_machine_router, translation_machine_router
@@ -82,7 +84,9 @@ discovery_admin_router = Router(
 discovery_machine_router = Router(
     path="/api/v1/discovery/machine",
     route_handlers=[
-        DiscoveryMachineController,
+        DiscoveryMachineIngestController,
+        DiscoveryMachineTaskController,
+        DiscoveryMachineReadController,
         DiscoveryCandidateMachineController,
         DiscoveryArtifactMachineController,
         DiscoveryBudgetMachineController,
