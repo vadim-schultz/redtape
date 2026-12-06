@@ -96,8 +96,7 @@ def test_record_rejects_two_actors_and_keeps_no_row(
         actor_api_key_id=api_key.id,
     )
 
-    with pytest.raises(IntegrityError, match=CK_ACTOR_EXCLUSIVE):
-        with db_session.begin_nested():
-            service.record(draft)
+    with pytest.raises(IntegrityError, match=CK_ACTOR_EXCLUSIVE), db_session.begin_nested():
+        service.record(draft)
 
     assert service.list_for(pending_suggestion.id) == []
