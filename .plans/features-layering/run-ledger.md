@@ -233,7 +233,7 @@ The loop branch `refactor/features-layering` is local and unpushed. The table re
 
 ### Current state
 
-- Loop branch `refactor/features-layering` is at the F14 merge, `f837cae3`, plus the status and handover docs. Nothing is pushed.
+- Loop branch `refactor/features-layering` is at the F14 merge, `f837cae3`, plus the status and handover docs. It was pushed to `origin` at `b24ba26b` on the user's request, after the loop CI for F14 exited 0. No PR is open. The PR to `main` still waits for R1.
 - The loop CI after the F14 merge was queued at handover. Check its log before F05b starts. If it fails, fix it first.
 - The loop has no open chapter branch and no open worktree. Check with `git worktree list` before creating one.
 
