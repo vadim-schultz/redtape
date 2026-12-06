@@ -177,6 +177,8 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 82 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
+| `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05b | 1 | no |
+| `events/domain/event_draft.py` | domain | `events/domain/event_draft.py` | F05b | 24 | no |
 | `events/repository.py` | repository | `events/repository.py` | F05 | 33 | no |
 | `events/service.py` | service | `events/service.py` | F05 | 41 | no |
 | `fair_selection/__init__.py` | init | `fair_selection/__init__.py` | F03 | 12 | no |
