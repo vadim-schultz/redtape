@@ -10,7 +10,7 @@ import uuid
 
 import sqlalchemy as sa
 from app.db import SessionLocal
-from app.features.discovery.consensus_ceiling import consensus_ceiling
+from app.features.discovery.domain.consensus_ceiling import consensus_ceiling
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from sqlalchemy.orm import Session
 

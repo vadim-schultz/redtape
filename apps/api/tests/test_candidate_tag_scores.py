@@ -10,9 +10,9 @@ import math
 import uuid
 
 import pytest
+from app.features.discovery.domain.tags import MANUAL_EXTRACTOR, MIN_SUGGESTED_SCORE
 from app.features.discovery.repositories.candidate_category_support import candidate_category_support
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
-from app.features.discovery.tags import MANUAL_EXTRACTOR, MIN_SUGGESTED_SCORE
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

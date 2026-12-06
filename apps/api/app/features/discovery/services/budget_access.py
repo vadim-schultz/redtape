@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.errors import DiscoveryNotFoundError
-from app.features.discovery.services.budgets import BudgetService, BudgetStatus, Reservation
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_status import BudgetStatus
+from app.features.discovery.domain.errors import DiscoveryNotFoundError
+from app.features.discovery.services.budgets import BudgetService, Reservation
 from app.schema.discovery.budgets import BudgetListResponse, BudgetRead, BudgetReserveResponse
 
 

@@ -9,14 +9,14 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import app.features.auth.controllers.guard_session as guard_session_module
-import app.features.discovery.fanout as fanout_module
+import app.features.discovery.services.fanout as fanout_module
 import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
-from app.features.discovery.fanout import apply_fanout_for_service, fanout_specs_for_service
+from app.features.discovery.domain.steckbrief_key import steckbrief_key
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.steckbrief_key import steckbrief_key
+from app.features.discovery.services.fanout import apply_fanout_for_service, fanout_specs_for_service
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,

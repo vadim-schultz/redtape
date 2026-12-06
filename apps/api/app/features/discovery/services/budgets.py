@@ -7,26 +7,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from app.config import Settings, settings
-from app.features.discovery.budget_resources import RESOURCE_SPECS, BudgetResource
+from app.features.discovery.domain.budget_resources import RESOURCE_SPECS, BudgetResource
+from app.features.discovery.domain.budget_status import BudgetStatus
 from app.features.discovery.repositories import DiscoveryRepository, LedgerKey, LedgerState
 
 NO_USAGE = LedgerState(used=Decimal(0), exhausted=False)
-
-
-@dataclass(frozen=True, slots=True)
-class BudgetStatus:
-    """One resource in its current period."""
-
-    resource: BudgetResource
-    period: str
-    cap: int
-    used: Decimal
-    exhausted: bool
-
-    @property
-    def remaining(self) -> Decimal:
-        """Capacity left, never negative (a correction may push ``used`` past the cap)."""
-        return max(Decimal(self.cap) - self.used, Decimal(0))
 
 
 @dataclass(frozen=True, slots=True)

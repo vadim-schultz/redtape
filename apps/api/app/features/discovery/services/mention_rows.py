@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import cast
 from uuid import UUID
 
-from app.features.discovery.candidate_codes import ItemCodes
+from app.features.discovery.services.candidate_codes import ItemCodes
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate, PvogSourcePathData
 from app.schema.discovery.candidates import CandidateMentionItem
 

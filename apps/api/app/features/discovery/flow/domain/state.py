@@ -10,8 +10,8 @@ import enum
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.features.discovery.flow.stage import Stage
-from app.features.discovery.flow.thresholds import FlowThresholds
+from app.features.discovery.flow.domain.stage import Stage
+from app.features.discovery.flow.domain.thresholds import FlowThresholds
 
 HOURS_PER_DAY = 24.0
 BUDGET_STOPS = frozenset({"browser_budget", "browser_quota", "llm_budget", "llm_quota"})

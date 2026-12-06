@@ -11,7 +11,7 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from app.features.discovery.candidate_emit_skip import EmitSkip
+from app.features.discovery.domain.candidate_emit_skip import EmitSkip
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.emit import DiscoveryEmitService
 from app.features.discovery.services.emit_submit import SUGGESTION_RULE_REASONS, idempotency_key, submit_or_skip

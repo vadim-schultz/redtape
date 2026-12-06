@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from app.features.discovery.candidate_emit_skip import EmitSkip
+from app.features.discovery.domain.candidate_emit_skip import EmitSkip
 from app.features.suggestions.domain.submitter_types import Submitter
 from app.features.suggestions.domain.suggestion_errors import (
     CycleError,

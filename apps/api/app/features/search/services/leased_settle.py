@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import NamedTuple
 from uuid import UUID
 
-from app.features.discovery.task_retry import FailureKind
+from app.features.discovery.domain.task_retry import FailureKind
 from app.features.search.domain.errors import TaskNotOwnedError
 from app.features.search.repositories.leased_queue import LeasedQueue, TaskT
 from app.features.search.services.task_settle import fail_task, release_task

@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import QueryableAttribute, Session
 
-from app.features.discovery.flow.stage import FlowQueue
+from app.features.discovery.flow.domain.stage import FlowQueue
 from app.models.discovery import DiscoveryRun, DiscoveryRunStatus, DiscoveryTask, DiscoveryTaskKind
 from app.models.search import EmbeddingTask
 from app.models.snapshot_translation import SnapshotTranslationTask

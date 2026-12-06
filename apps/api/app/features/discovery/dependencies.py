@@ -13,9 +13,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
-from app.features.discovery.budget_meter import ledger_meter
-from app.features.discovery.flow.context import FlowSources
-from app.features.discovery.flow.service import FlowService
+from app.features.discovery.adapters.budget_meter import ledger_meter
+from app.features.discovery.flow.service import FlowService, FlowSources
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.discovery.services.artifact_upload import ArtifactUploadService

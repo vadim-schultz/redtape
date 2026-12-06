@@ -9,7 +9,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.discovery.task_retry import FailureKind
+from app.features.discovery.domain.task_retry import FailureKind
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.domain.text import BuiltText
 from app.features.search.repositories.embedding import EmbeddingRepository

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.pipeline import PipelineStageInput, derive_pipeline_stage
+from app.features.discovery.domain.pipeline import PipelineStageInput, derive_pipeline_stage
 
 
 def test_derive_pipeline_stage_returns_t1_when_task_pending() -> None:

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy.exc import IntegrityError
 
-from app.features.discovery.errors import UnknownJurisdictionError
-from app.features.discovery.pipeline import PipelineStage
+from app.features.discovery.domain.errors import UnknownJurisdictionError
+from app.features.discovery.domain.pipeline import PipelineStage
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.repositories.db_errors import is_jurisdiction_foreign_key_violation
 from app.models.discovery import CatalogueService

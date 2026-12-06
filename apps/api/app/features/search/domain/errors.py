@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.errors import DiscoveryError
+from app.features.discovery.domain.errors import DiscoveryError
 
 
 class TaskNotOwnedError(DiscoveryError):

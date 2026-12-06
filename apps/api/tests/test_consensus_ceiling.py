@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.discovery.consensus_ceiling import (
+from app.features.discovery.domain.consensus_ceiling import (
     ConsensusCeiling,
     consensus_ceiling,
     procedure_counts_by_candidate,

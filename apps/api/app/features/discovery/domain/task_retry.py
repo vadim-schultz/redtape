@@ -6,7 +6,7 @@ import enum
 from datetime import datetime, timedelta
 from typing import Final, Protocol
 
-from app.features.discovery.task_lease import LeaseFields, clear_claim, clear_lease
+from app.features.discovery.domain.task_lease import LeaseFields, clear_claim, clear_lease
 from app.models.discovery import DiscoveryFailureClass, DiscoveryTask, DiscoveryTaskStatus
 
 MAX_ATTEMPTS: Final = 3

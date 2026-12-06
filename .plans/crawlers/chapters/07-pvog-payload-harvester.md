@@ -53,7 +53,7 @@ From F1 and F2 the implementer commits `MODULE_SELECTORS`, a small table mapping
 
 The HTML parsing dependency (`selectolax`, or `lxml` if wheels fail on the runner; the chapter PR's CI settles it) is added to `pyproject.toml` here and reused by chapter 17.
 
-**Fanout.** `_harvest_spec(service)` in [fanout.py](../../../apps/api/app/features/discovery/fanout.py), added to `FANOUT_RULES`: for `source == pvog` with a non-empty `details` list, enqueue `harvest_payload` with `target_url = portal_url`, priority 50 (before network fetches), and `input_key = "pvog-payload@<version>"`. A version bump therefore produces new tasks while the same version stays idempotent. Rows already staged get their tasks on the next PVOG catalogue run, because fanout runs on upsert.
+**Fanout.** `_harvest_spec(service)` in [fanout.py](../../../apps/api/app/features/discovery/services/fanout.py), added to `FANOUT_RULES`: for `source == pvog` with a non-empty `details` list, enqueue `harvest_payload` with `target_url = portal_url`, priority 50 (before network fetches), and `input_key = "pvog-payload@<version>"`. A version bump therefore produces new tasks while the same version stays idempotent. Rows already staged get their tasks on the next PVOG catalogue run, because fanout runs on upsert.
 
 **Handler.** `handle_harvest_payload` in `discovery_ingest/worker/harvest.py`: `get_catalogue`, run the harvester, `post_mentions` in chunks of at most 100, `complete_task`. A missing catalogue row fails non-retryably; an API 5xx fails as retryable. The worker's default `--kinds` becomes `fetch_url, enrich_metadata, harvest_payload`; the API default stays on the two legacy kinds.
 

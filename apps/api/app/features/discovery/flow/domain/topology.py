@@ -1,13 +1,13 @@
 """The static topology of the discovery pipeline: the stages, what each reads and writes, and how they feed each other.
 
-Data only. The state rules in :mod:`app.features.discovery.flow.state` read it, and nothing here touches the database.
+Data only. The state rules in :mod:`app.features.discovery.flow.domain.state` read it, and nothing here touches the database.
 Cadences are the hours between the scheduled runs that drain each stage (the workflow crons).
 """
 
 from __future__ import annotations
 
-from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.flow.stage import Edge, FlowQueue, Stage
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.flow.domain.stage import Edge, FlowQueue, Stage
 from app.models.discovery import DiscoveryRunStage, DiscoveryTaskKind
 
 DAILY_CADENCE_HOURS = 24.0

@@ -27,7 +27,7 @@ isProject: false
 
 ## Goal
 
-`_fim_enrich_spec` in [fanout.py](../../../apps/api/app/features/discovery/fanout.py) enqueues `enrich_metadata` only for GovData rows whose `raw_payload` contains `fim_id`. Production has 893 GovData rows and none carries `fim_id`; all carry `leika_key`. Zero enrichment tasks exist, so there are zero entities and zero claims. In FIM the steckbrief key is the Leistungsschlüssel, which is also the LeiKa key, and PVOG rows expose `leikakeys`. That equivalence is an assumption until the probe confirms it.
+`_fim_enrich_spec` in [fanout.py](../../../apps/api/app/features/discovery/services/fanout.py) enqueues `enrich_metadata` only for GovData rows whose `raw_payload` contains `fim_id`. Production has 893 GovData rows and none carries `fim_id`; all carry `leika_key`. Zero enrichment tasks exist, so there are zero entities and zero claims. In FIM the steckbrief key is the Leistungsschlüssel, which is also the LeiKa key, and PVOG rows expose `leikakeys`. That equivalence is an assumption until the probe confirms it.
 
 ## Contract
 

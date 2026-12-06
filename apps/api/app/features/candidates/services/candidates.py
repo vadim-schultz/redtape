@@ -13,7 +13,7 @@ from app.features.candidates.domain.detail import Evidence, detail_of
 from app.features.candidates.domain.links import public_url
 from app.features.candidates.domain.search_plan import SearchPlanner
 from app.features.candidates.repositories import CardRow, PublicCandidateFilter, PublicCandidateRepository
-from app.features.discovery.errors import CandidateNotFoundError
+from app.features.discovery.domain.errors import CandidateNotFoundError
 from app.features.discovery.repositories import EdgeRow, Page
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.candidate import CandidateDetail, CandidateListResponse

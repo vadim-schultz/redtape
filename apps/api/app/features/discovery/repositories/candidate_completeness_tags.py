@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.sql.expression import CTE, Select, Subquery
 from sqlalchemy.sql.functions import array_agg
 
-from app.features.discovery.tags import (
+from app.features.discovery.domain.tags import (
     LLM_SCORE_BASE,
     LLM_SCORE_CEILING,
     LLM_SCORE_STEP,

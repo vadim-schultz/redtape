@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from app.features.discovery.errors import (
+from app.features.discovery.domain.errors import (
     ArtifactNotFoundError,
     CandidateNotFoundError,
     CatalogueNotFoundError,

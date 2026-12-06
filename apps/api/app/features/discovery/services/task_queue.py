@@ -6,8 +6,10 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
+from app.features.discovery.domain.errors import TaskNotClaimedError
 from app.features.discovery.domain.superseded_result import SupersededResult
-from app.features.discovery.errors import TaskNotClaimedError
+from app.features.discovery.domain.task_lease import clear_lease, hand_back, lease
+from app.features.discovery.domain.task_retry import MAX_ATTEMPTS, TRANSIENT_COOLDOWN, settle_failure
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent, TaskTarget
 from app.features.discovery.services.lookups import require_task
 from app.features.discovery.services.stage_sync import advance_stage
@@ -16,8 +18,6 @@ from app.features.discovery.services.task_enqueue import (
     enqueue_task_if_needed,
     enqueue_task_with_outcome,
 )
-from app.features.discovery.task_lease import clear_lease, hand_back, lease
-from app.features.discovery.task_retry import MAX_ATTEMPTS, TRANSIENT_COOLDOWN, settle_failure
 from app.models.api_key import ApiKey
 from app.models.discovery import (
     LEGACY_TASK_KINDS,

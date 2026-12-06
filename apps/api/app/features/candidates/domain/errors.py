@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.discovery.errors import DiscoveryNotFoundError
+from app.features.discovery.domain.errors import DiscoveryNotFoundError
 
 
 class CandidateScreenshotNotFoundError(DiscoveryNotFoundError):

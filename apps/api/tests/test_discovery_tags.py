@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from app.features.discovery.tags import (
+from app.features.discovery.domain.tags import (
     LLM_SCORE_CEILING,
     MIN_SUGGESTED_SCORE,
     llm_evidence_score,

@@ -6,13 +6,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.features.discovery.flow.queues import QueueFigures
-from app.features.discovery.flow.reads import NO_INTAKE, Intake, LastRun, sum_intakes
-from app.features.discovery.flow.stage import FlowQueue, Stage
-from app.features.discovery.flow.state import StageFacts, run_overdue
-from app.features.discovery.flow.thresholds import FlowThresholds
-from app.features.discovery.flow.topology import STAGE_BY_ID, upstream_ids
-from app.features.discovery.services.budgets import BudgetStatus
+from app.features.discovery.domain.budget_status import BudgetStatus
+from app.features.discovery.flow.domain.queue_figures import QueueFigures
+from app.features.discovery.flow.domain.stage import FlowQueue, Stage
+from app.features.discovery.flow.domain.state import StageFacts, run_overdue
+from app.features.discovery.flow.domain.thresholds import FlowThresholds
+from app.features.discovery.flow.domain.topology import STAGE_BY_ID, upstream_ids
+from app.features.discovery.flow.repositories.reads import NO_INTAKE, Intake, LastRun, sum_intakes
 from app.models.discovery import DiscoveryTaskKind
 
 SECONDS_PER_HOUR = 3600.0

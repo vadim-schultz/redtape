@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
-from app.features.discovery.errors import RunAlreadyFinishedError
+from app.features.discovery.domain.errors import RunAlreadyFinishedError
 from app.features.discovery.repositories import DiscoveryRepository, RunReport
 from app.features.discovery.services.lookups import require_run
 from app.models.discovery import DiscoveryRun, DiscoveryRunStage, DiscoveryRunStatus
