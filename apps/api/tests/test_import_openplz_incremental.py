@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from app.features.locations.openplz.models import (
+from app.features.locations.adapters.openplz.models import (
     OpenPLZDistrict,
     OpenPLZFederalState,
     OpenPLZLocality,

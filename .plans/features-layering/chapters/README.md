@@ -22,7 +22,10 @@ Each chapter is one file. Read the frontmatter for `depends_on` and `touches`. T
 | F12 | discovery controllers | F11 | [F12-discovery-controllers.md](F12-discovery-controllers.md) |
 | F13 | discovery services | F12 | [F13-discovery-services.md](F13-discovery-services.md) |
 | F14 | discovery domain, adapters, flow and leftovers | F13 | [F14-discovery-domain-adapters.md](F14-discovery-domain-adapters.md) |
-| Z1 | Close | F01 to F14 | [Z1-close.md](Z1-close.md) |
+| F05b | event log draft DTO | F14 | [F05b-event-log-draft.md](F05b-event-log-draft.md) |
+| F10b | translation page-state through a constructor (option A) | F10 | [F10b-translation-page-state-di.md](F10b-translation-page-state-di.md) |
+| F10c | translation enqueue reads through Litestar DI | F10b, F14 | [F10c-translation-di.md](F10c-translation-di.md) |
+| Z1 | Close | F01 to F14, F05b, F10c | [Z1-close.md](Z1-close.md) |
 | R1 | Release | Z1 | [R1-release.md](R1-release.md) |
 
 ## Dependency graph

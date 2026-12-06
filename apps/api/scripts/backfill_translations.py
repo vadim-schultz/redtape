@@ -14,10 +14,11 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.db_headroom import db_headroom
-from app.features.search.repository import SearchTextRepository
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.plan import EnqueueTotals
+from app.features.discovery.services.database_headroom import db_headroom
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.search.repositories.search import SearchTextRepository
+from app.features.translation.domain.plan import EnqueueTotals
+from app.features.translation.services.enqueue import TranslationEnqueuer
 from sqlalchemy.orm import Session
 
 from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
@@ -47,7 +48,8 @@ class BackfillReport:
 def run_backfill(session: Session, options: BackfillOptions, headroom: Headroom) -> BackfillReport:
     """Queue the translations of every candidate after ``options.after``, one committed batch at a time."""
     locales = None if options.locale is None else [options.locale]
-    enqueuer, candidates = TranslationEnqueuer(session, locales), SearchTextRepository(session)
+    pages = ProcedurePageReads.for_session(session)
+    enqueuer, candidates = TranslationEnqueuer(session, locales, pages=pages), SearchTextRepository(session)
     report = BackfillReport(last_id=options.after)
     while ids := candidates.candidate_ids_after(report.last_id, options.batch_size):
         if (stop := room_stop(headroom)) is not None:

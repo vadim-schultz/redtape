@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 import jwt
 import pytest
 from app.config import settings
-from app.features.auth.jwt import JwtVerifier
+from app.features.auth.adapters.jwt import JwtVerifier
 from app.main import create_app
 from app.models.api_key import ApiKey
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

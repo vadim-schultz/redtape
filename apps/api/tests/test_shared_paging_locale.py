@@ -5,11 +5,11 @@ from __future__ import annotations
 import inspect
 
 import pytest
-from app.features.discovery.artifact_machine_controller import DiscoveryArtifactMachineController
-from app.features.discovery.candidate_machine_controller import DiscoveryCandidateMachineController
-from app.features.documents.controller import DocumentsController
+from app.features.discovery.controllers.artifact_machine import DiscoveryArtifactMachineController
+from app.features.discovery.controllers.candidate_machine import DiscoveryCandidateMachineController
+from app.features.documents.controllers.documents import DocumentsController
 from app.features.locations.controller import LocationsController
-from app.features.suggestions.controller import SuggestionsController
+from app.features.suggestions.controllers.suggestions import SuggestionsController
 from app.features.taxonomy.controller import TaxonomyController
 from app.locale_resolution import resolve_locale
 from app.middleware import locale as locale_middleware

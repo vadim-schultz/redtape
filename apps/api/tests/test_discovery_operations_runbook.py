@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from app.config import Settings
-from app.features.discovery.budget_resources import BudgetResource
+from app.features.discovery.domain.budget_resources import BudgetResource
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNBOOK = REPO_ROOT / "docs/operations/discovery-layer.md"

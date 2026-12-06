@@ -7,10 +7,10 @@ from datetime import timedelta
 
 import pytest
 from app.db import engine as db_engine
-from app.features.discovery.task_retry import BACKOFF, MAX_ATTEMPTS
-from app.features.search.errors import InvalidTaskMoveError, TaskNotOwnedError
-from app.features.search.queue import EmbeddingQueue
-from app.features.search.task_states import can_move, move
+from app.features.discovery.domain.task_retry import BACKOFF, MAX_ATTEMPTS
+from app.features.search.domain.errors import InvalidTaskMoveError, TaskNotOwnedError
+from app.features.search.domain.task_states import can_move, move
+from app.features.search.services.queue import EmbeddingQueue
 from app.models.search import CandidateSearchText, WorkTaskStatus
 from app.schema.search.machine import EmbeddingFailRequest
 from sqlalchemy import text

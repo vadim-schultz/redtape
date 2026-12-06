@@ -7,7 +7,7 @@ import uuid
 from typing import NamedTuple
 
 import pytest
-from app.features.translation.snapshot_store import SnapshotPayload, SnapshotStore
+from app.features.translation.adapters.snapshot_store import SnapshotPayload, SnapshotStore
 from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate, DiscoveryMentionRole
 from app.models.snapshot_translation import SnapshotTranslation, SnapshotTranslationTask
 from app.models.translation import CandidateTranslation, TranslationTask
@@ -312,7 +312,7 @@ def test_the_route_writes_nothing_and_enqueues_nothing(
 
 def test_the_read_service_reaches_no_repository_of_another_feature() -> None:
     """Layering · the read service calls other features through their services, never their repositories."""
-    path = APP_ROOT / "features" / "translation" / "document_read_service.py"
+    path = APP_ROOT / "features" / "translation" / "services" / "document_read.py"
     offenders = [
         dotted
         for _lineno, dotted in module_imports(path)

@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from app.features.discovery.repository import DiscoveryRepository, TaskTarget
-from app.features.discovery.task_queue import TaskQueue
+from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
+from app.features.discovery.services.task_queue import TaskQueue
 from app.models.discovery import (
     CatalogueService,
     DiscoveryArtifact,

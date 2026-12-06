@@ -7,13 +7,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import get_args
 
-import app.features.auth.guard_session as guard_session_module
+import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyService
-from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.auth.services.api_keys import ApiKeyService
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.repositories import DiscoveryRepository
 from app.main import create_app
 from app.models.discovery import DiscoveryRun
 from litestar import Litestar

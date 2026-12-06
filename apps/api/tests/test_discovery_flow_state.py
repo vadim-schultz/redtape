@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from app.features.discovery.flow.state import StageFacts, StageState, classify_stage
-from app.features.discovery.flow.thresholds import DEFAULT_THRESHOLDS
-from app.features.discovery.flow.topology import STAGE_BY_ID
+from app.features.discovery.flow.domain.state import StageFacts, StageState, classify_stage
+from app.features.discovery.flow.domain.thresholds import DEFAULT_THRESHOLDS
+from app.features.discovery.flow.domain.topology import STAGE_BY_ID
 
 RENDER = STAGE_BY_ID["render"]
 """A daily stage: overdue after 36 h, backlogged once its queue takes more than 48 h to clear."""

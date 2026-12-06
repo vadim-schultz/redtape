@@ -30,7 +30,7 @@ FlowStageState = Literal[
     "flowing",
     "idle",
 ]
-"""The stage states, named as ``app.features.discovery.flow.state.StageState`` names them."""
+"""The stage states, named as ``app.features.discovery.flow.domain.state.StageState`` names them."""
 
 FlowResource = Literal[
     "r2_class_a",
@@ -40,7 +40,7 @@ FlowResource = Literal[
     "actions_minutes",
     "azure_translator_chars",
 ]
-"""The budget resources, named as ``app.features.discovery.budget_resources.BudgetResource`` names them."""
+"""The budget resources, named as ``app.features.discovery.domain.budget_resources.BudgetResource`` names them."""
 
 
 class FlowLastRunRead(BaseModel):

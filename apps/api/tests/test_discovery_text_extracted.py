@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.discovery.repository import DiscoveryRepository, TaskTarget
+from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
 from app.models.discovery import CatalogueService, DiscoveryTask, DiscoveryTaskKind, DiscoveryTaskStatus
 from litestar import Litestar
 from litestar.testing import TestClient

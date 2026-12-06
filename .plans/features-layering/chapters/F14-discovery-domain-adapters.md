@@ -6,6 +6,66 @@ depends_on: [F13]
 touches:
   - apps/api/app/features/discovery/
   - apps/api/tests/feature_layout/discovery.txt
+  - apps/api/app/features/candidates/domain/errors.py
+  - apps/api/app/features/candidates/router.py
+  - apps/api/app/features/candidates/services/screenshot.py
+  - apps/api/app/features/candidates/services/candidates.py
+  - apps/api/app/features/search/services/complete.py
+  - apps/api/app/features/search/services/embedder_budget.py
+  - apps/api/app/features/search/domain/errors.py
+  - apps/api/app/features/search/repositories/leased_queue.py
+  - apps/api/app/features/search/services/leased_settle.py
+  - apps/api/app/features/search/services/queue.py
+  - apps/api/app/features/search/services/task_settle.py
+  - apps/api/app/features/translation/services/document_read.py
+  - apps/api/app/features/translation/domain/errors.py
+  - apps/api/app/features/translation/services/queue.py
+  - apps/api/app/features/translation/services/translation.py
+  - apps/api/app/features/translation/services/snapshot_completion.py
+  - apps/api/app/features/translation/services/snapshot_queue.py
+  - apps/api/app/schema/discovery/flow.py
+  - apps/api/scripts/backfill_search.py
+  - apps/api/scripts/consensus_ceiling_report.py
+  - apps/api/scripts/export_machine_contract.py
+  - apps/api/tests/test_c4_category_contract.py
+  - apps/api/tests/test_candidate_completeness.py
+  - apps/api/tests/test_candidate_completeness_tags.py
+  - apps/api/tests/test_candidate_tag_scores.py
+  - apps/api/tests/test_candidates_public_api.py
+  - apps/api/tests/test_consensus_ceiling.py
+  - apps/api/tests/test_discovery_artifacts_api.py
+  - apps/api/tests/test_discovery_budgets.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_candidate_emit_payload.py
+  - apps/api/tests/test_discovery_candidate_key.py
+  - apps/api/tests/test_discovery_candidate_tags.py
+  - apps/api/tests/test_discovery_catalogue_refresh.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_discovery_entity_dedup.py
+  - apps/api/tests/test_discovery_fanout.py
+  - apps/api/tests/test_discovery_flow_aggregates.py
+  - apps/api/tests/test_discovery_flow_route.py
+  - apps/api/tests/test_discovery_flow_stage_removed.py
+  - apps/api/tests/test_discovery_flow_state.py
+  - apps/api/tests/test_discovery_flow_topology.py
+  - apps/api/tests/test_discovery_operations_runbook.py
+  - apps/api/tests/test_discovery_phase_aware_claim_order.py
+  - apps/api/tests/test_discovery_pipeline.py
+  - apps/api/tests/test_discovery_render_epoch.py
+  - apps/api/tests/test_discovery_render_gate.py
+  - apps/api/tests/test_discovery_repository_characterization.py
+  - apps/api/tests/test_discovery_runs_stage.py
+  - apps/api/tests/test_discovery_service_errors.py
+  - apps/api/tests/test_discovery_stage_sync.py
+  - apps/api/tests/test_discovery_tags.py
+  - apps/api/tests/test_discovery_task_queue.py
+  - apps/api/tests/test_embedding_queue.py
+  - apps/api/tests/test_extraction_docs.py
+  - apps/api/tests/test_object_store_metered.py
+  - apps/api/tests/test_query_embedder.py
+  - apps/api/tests/test_search_fallback.py
+  - apps/api/tests/test_snapshot_queue.py
+  - apps/api/tests/test_translation_queue.py
 execution: chapter-implementer
 isProject: false
 ---

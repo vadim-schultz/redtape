@@ -2,34 +2,96 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
+
+from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.discovery.flow.context import FlowSources, Gathered
-from app.features.discovery.flow.facts import StageReading, age_hours, intake_of_stage, stage_facts, upstream_overdue
-from app.features.discovery.flow.failure_reads import recent_failed_tasks
-from app.features.discovery.flow.present import (
+from app.features.discovery.flow.domain.context import Gathered
+from app.features.discovery.flow.domain.facts import (
+    StageReading,
+    age_hours,
+    intake_of_stage,
+    stage_facts,
+    upstream_overdue,
+)
+from app.features.discovery.flow.domain.present import (
     StageView,
     allotment_read,
     edge_read,
     stage_read,
     unused_headroom_reads,
 )
-from app.features.discovery.flow.queues import QueueFigureReader
-from app.features.discovery.flow.reads import FlowReads, Intake
-from app.features.discovery.flow.spend import spend_by_resource
-from app.features.discovery.flow.stage import Stage
-from app.features.discovery.flow.state import StageFacts, classify_stage
-from app.features.discovery.flow.summary import read_summary
-from app.features.discovery.flow.task_reads import task_tallies
-from app.features.discovery.flow.thresholds import DEFAULT_THRESHOLDS
-from app.features.discovery.flow.topology import EDGES, STAGES
-from app.features.discovery.flow.translation import translation_coverage, translation_read
-from app.features.search.clock import Clock, utc_now
+from app.features.discovery.flow.domain.queue_figures import FigureSource, QueueFigures, sum_locales
+from app.features.discovery.flow.domain.spend import spend_by_resource
+from app.features.discovery.flow.domain.stage import FlowQueue, Stage
+from app.features.discovery.flow.domain.state import StageFacts, classify_stage
+from app.features.discovery.flow.domain.summary import read_summary
+from app.features.discovery.flow.domain.thresholds import DEFAULT_THRESHOLDS
+from app.features.discovery.flow.domain.topology import EDGES, STAGES
+from app.features.discovery.flow.domain.translation import Denominators, coverage_of, translation_read
+from app.features.discovery.flow.repositories.failure_reads import recent_failed_tasks
+from app.features.discovery.flow.repositories.queues import QueueFigureReader
+from app.features.discovery.flow.repositories.reads import FlowReads, Intake
+from app.features.discovery.flow.repositories.task_reads import task_tallies
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.artifact_read import ArtifactReadService
+from app.features.discovery.services.budgets import BudgetService
+from app.features.search.domain.clock import Clock, utc_now
+from app.features.search.services.queue import EmbeddingQueue
+from app.features.translation.services.coverage import read_coverage
+from app.features.translation.services.queue import TranslationQueue
+from app.features.translation.services.snapshot_queue import SnapshotQueue
 from app.schema.discovery.flow import FlowResponse
+from app.schema.translation.admin import TranslationCoverageResponse
 
 LOOKBACK = timedelta(hours=24)
 """The window the intake, the spend and the 24 h counts are taken over."""
+
+
+@dataclass(frozen=True, slots=True)
+class FlowSources:
+    """What the flow reads from: the discovery repository, the budget ledger and the artifact reads the page queue needs."""
+
+    repository: DiscoveryRepository
+    budgets: BudgetService
+    artifacts: ArtifactReadService
+
+
+def translation_coverage(session: Session, now: datetime) -> TranslationCoverageResponse:
+    """Shape the counts of every configured target locale as of ``now``; write nothing."""
+    counts = read_coverage(session, now)
+    denominators = Denominators(counts.card_denominator, counts.snapshot_denominator)
+    return coverage_of(counts.cards, counts.snapshots, denominators)
+
+
+def _figure_sources(session: Session, artifacts: ArtifactReadService) -> dict[FlowQueue, FigureSource]:
+    """Return the figure source of each table-backed flow queue, each measured through ``session``."""
+    return {
+        FlowQueue.EMBEDDING: partial(_embedding_figures, session),
+        FlowQueue.CARD_TRANSLATION: partial(_card_figures, session),
+        FlowQueue.PAGE_TRANSLATION: partial(_page_figures, session, artifacts),
+    }
+
+
+def _embedding_figures(session: Session, now: datetime) -> QueueFigures:
+    summary = EmbeddingQueue(session, _pinned(now)).summary(settings.embedding_model)
+    return QueueFigures(summary.pending_ready, summary.completed_24h, summary.failed_24h)
+
+
+def _card_figures(session: Session, now: datetime) -> QueueFigures:
+    return sum_locales(TranslationQueue(session, _pinned(now)).summary().locales)
+
+
+def _page_figures(session: Session, artifacts: ArtifactReadService, now: datetime) -> QueueFigures:
+    return sum_locales(SnapshotQueue(session, artifacts, _pinned(now)).summary().locales)
+
+
+def _pinned(now: datetime) -> Clock:
+    """Return a clock that always reads ``now``, so every queue of one response is measured at the same instant."""
+    return lambda: now
 
 
 class FlowService:
@@ -41,7 +103,8 @@ class FlowService:
         self._clock = clock
         self._repository = sources.repository
         self._reads = FlowReads(sources.repository.session)
-        self._queues = QueueFigureReader(sources.repository, sources.artifacts)
+        figures = _figure_sources(sources.repository.session, sources.artifacts)
+        self._queues = QueueFigureReader(sources.repository, figures)
 
     def flow(self) -> FlowResponse:
         """Return every stage's state and last run, the edges, the allotments, the headroom and the summary totals."""

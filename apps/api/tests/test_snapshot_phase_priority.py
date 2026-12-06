@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from app.features.translation.snapshot_enqueue import SnapshotEnqueuer
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.models.discovery import CatalogueService, DiscoveryCandidateMention, DiscoveryMentionRole
 from app.models.fair_selection_state import FairSelectionState
 from app.models.snapshot_translation import SnapshotTranslationTask
@@ -50,7 +51,7 @@ def test_get_phase_for_page_reads_from_state(db_session: Session) -> None:
     """Verify get_phase_for_page reads phase from fair_selection_state."""
     import uuid
 
-    from app.features.translation.source import get_phase_for_page
+    from app.features.translation.repositories.source import get_phase_for_page
 
     page_id = uuid.uuid4()
 
@@ -67,7 +68,7 @@ def test_get_phase_for_page_defaults_to_one_when_not_found(db_session: Session) 
     """Verify get_phase_for_page defaults to phase 1 when no entry exists."""
     import uuid
 
-    from app.features.translation.source import get_phase_for_page
+    from app.features.translation.repositories.source import get_phase_for_page
 
     page_id = uuid.uuid4()
 
@@ -86,7 +87,8 @@ def test_snapshot_enqueue_applies_phase_to_priority(
     db_session.add(FairSelectionState(pipeline="snapshot_translation", entity_id=catalogue.id, phase=2))
     db_session.commit()
 
-    SnapshotEnqueuer(db_session, ("en", "de")).enqueue_pages([catalogue.id])
+    pages = ProcedurePageReads.for_session(db_session)
+    SnapshotEnqueuer(db_session, ("en", "de"), pages=pages).enqueue_pages([catalogue.id])
 
     tasks = db_session.query(SnapshotTranslationTask).filter_by(catalogue_service_id=catalogue.id).all()
     assert len(tasks) == 2, f"Expected one task per locale, got {len(tasks)}"
@@ -99,7 +101,7 @@ def test_snapshot_enqueue_defaults_to_phase_one_when_not_in_state(
     vocabulary: None,
 ) -> None:
     """Verify snapshot enqueue defaults to phase 1 when page has no state entry."""
-    from app.features.translation.source import get_phases_for_pages
+    from app.features.translation.repositories.source import get_phases_for_pages
 
     # Create a page without a state entry
     catalogue = _catalogue(db_session, external_id="page-no-state")
@@ -130,7 +132,7 @@ def test_snapshot_phase_one_pages_rank_before_phase_two(db_session: Session, voc
     db_session.commit()
 
     # Enqueue both pages
-    enqueuer = SnapshotEnqueuer(db_session, ("en", "de"))
+    enqueuer = SnapshotEnqueuer(db_session, ("en", "de"), pages=ProcedurePageReads.for_session(db_session))
     enqueuer.enqueue_pages([page_a.id, page_b.id])
 
     # Query tasks sorted by priority
@@ -180,7 +182,7 @@ def test_snapshot_pages_of_same_phase_ordered_by_confidence_and_grouped_by_page(
     db_session.commit()
 
     # Enqueue both pages
-    enqueuer = SnapshotEnqueuer(db_session, ("en", "de"))
+    enqueuer = SnapshotEnqueuer(db_session, ("en", "de"), pages=ProcedurePageReads.for_session(db_session))
     enqueuer.enqueue_pages([page_high.id, page_low.id])
 
     # Query tasks sorted by priority

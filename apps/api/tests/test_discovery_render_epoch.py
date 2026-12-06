@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from app.features.discovery.render_gate import RenderHistory, decide_render
-from app.features.discovery.repository import DiscoveryRepository, TaskTarget
+from app.features.discovery.domain.render_gate import RenderHistory, decide_render
+from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
 from app.models.discovery import DiscoveryTaskKind, DiscoveryTaskStatus
 from litestar import Litestar
 from litestar.testing import TestClient

@@ -31,7 +31,7 @@ Turn reviewed candidates into pending `new_document` suggestions so the existing
 
 ## The URL problem (decision D8)
 
-`NewDocumentPayload.official_url` is required ([payload.py](../../../apps/api/app/schema/suggestion/payload.py)), and duplicates are detected on `slug` or normalized `official_url` per jurisdiction, against both documents and pending suggestions ([handlers.py](../../../apps/api/app/features/suggestions/handlers.py), `find_pending_by_url`). `normalize_url` drops fragments, so using the procedure page as a fallback URL would reject every second document found on that page. Many candidates ("Personalausweis") have no URL at all. The fix is additive:
+`NewDocumentPayload.official_url` is required ([payload.py](../../../apps/api/app/schema/suggestion/payload.py)), and duplicates are detected on `slug` or normalized `official_url` per jurisdiction, against both documents and pending suggestions ([handlers.py](../../../apps/api/app/features/suggestions/services/suggestion_handlers.py), `find_pending_by_url`). `normalize_url` drops fragments, so using the procedure page as a fallback URL would reject every second document found on that page. Many candidates ("Personalausweis") have no URL at all. The fix is additive:
 
 - `official_url: str | None = None` in `NewDocumentPayload`; when present it is validated exactly as today (an empty string is still invalid);
 - `NewDocumentHandler.normalized_url` returns `None` when absent; `conflicts` and `_check_still_free` compare the slug only; `find_pending_by_url` is skipped for `None`;
@@ -45,7 +45,7 @@ This relaxes the public submit path too (a human may omit the URL). The web subm
 **Emit service.** `DiscoveryCandidateEmitService.emit(candidate_id, api_key)` in `apps/api/app/features/discovery/`:
 
 - build `{kind: new_document, jurisdiction_id, source_url, payload: {title_i18n, official_url?, domain_codes?, situation_codes?}}`; `source_url` is the `portal_url` of the candidate's first mention's procedure. The two code lists are optional and **empty in this chapter**: the payload builder accepts them from a `suggested_tags(candidate)` hook that returns `([], [])` here. The [extraction](../../extraction/00-architecture.md) suite (its chapter E1) replaces the hook with the aggregate of the domain and life-situation codes carried by the candidate's mentions, above a support threshold, so documents reach the front-page chips tagged. `NewDocumentPayload` already accepts both lists and rejects unknown codes;
-- call `SuggestionService.create` with `SubmitterRef("crawler", api_key.id)` and idempotency key `discovery-candidate-emit:{candidate_id}`, the same pattern as [emit.py](../../../apps/api/app/features/discovery/emit.py);
+- call `SuggestionService.create` with `SubmitterRef("crawler", api_key.id)` and idempotency key `discovery-candidate-emit:{candidate_id}`, the same pattern as [emit.py](../../../apps/api/app/features/discovery/services/emit.py);
 - on success set `status = emitted` and `suggestion_id`; a replay returns the existing suggestion with `replayed = true`;
 - on `DuplicateSuggestionError` return a per-candidate result `skip_reason = "duplicate"` with the conflicts; the candidate stays `staged`; this is a reported outcome, not an error;
 - an already `emitted` candidate returns its suggestion without calling the service again.

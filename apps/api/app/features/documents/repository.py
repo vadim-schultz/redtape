@@ -46,6 +46,25 @@ def _provenance(code: str, leaf_codes: dict[str, str]) -> dict[str, str]:
     return provenance
 
 
+def _category_link_rows(
+    document_id: UUID,
+    scores: dict[str, float],
+    category_ids: dict[str, UUID],
+    leaf_codes: dict[str, str],
+) -> list[dict[str, UUID | float | str | dict[str, str]]]:
+    """Return one ``document_category`` row per score, carrying its confidence and PVOG provenance."""
+    return [
+        {
+            "document_id": document_id,
+            "category_id": category_ids[code],
+            "confidence": confidence,
+            "source": "promotion",
+            "provenance": _provenance(code, leaf_codes),
+        }
+        for code, confidence in scores.items()
+    ]
+
+
 class DocumentRepository:
     """Persistence for documents and direct requirements."""
 
@@ -97,19 +116,8 @@ class DocumentRepository:
         unknown = sorted(set(scores) - known.keys())
         if unknown:
             raise ValueError(f"Unknown category code(s): {', '.join(unknown)}")
-        self._session.execute(
-            document_category.insert(),
-            [
-                {
-                    "document_id": document_id,
-                    "category_id": known[code],
-                    "confidence": confidence,
-                    "source": "promotion",
-                    "provenance": _provenance(code, leaf_codes),
-                }
-                for code, confidence in scores.items()
-            ],
-        )
+        rows = _category_link_rows(document_id, scores, known, leaf_codes)
+        self._session.execute(document_category.insert(), rows)
 
     def _category_ids(self, codes: dict[str, float]) -> dict[str, UUID]:
         rows = self._session.execute(select(Category.code, Category.id).where(Category.code.in_(set(codes)))).all()

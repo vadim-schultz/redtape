@@ -5,7 +5,7 @@ Confidences are sampled in thousandths over the whole 0.0–1.0 range, which is 
 
 from __future__ import annotations
 
-from app.features.translation.priority import first_priority, retranslation_priority, upgrade_priority
+from app.features.translation.domain.priority import first_priority, retranslation_priority, upgrade_priority
 
 CONFIDENCES = tuple(step / 1000 for step in range(1001))
 """Every confidence in thousandths, from 0.0 to 1.0 inclusive."""

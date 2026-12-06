@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from app.features.translation.task_repository import TaskRepository
+from app.features.translation.repositories.task import TaskRepository
 from app.models.search import WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask
 from sqlalchemy import select

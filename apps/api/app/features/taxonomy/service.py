@@ -6,7 +6,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from uuid import UUID
 
-from app.features.taxonomy.crosswalk import crosswalk_read
+from app.features.taxonomy.domain.crosswalk import crosswalk_read
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.i18n_resolution import pick_i18n
 from app.models.taxonomy import Category
@@ -67,21 +67,20 @@ class TaxonomyService:
         """Return the active canonical category vocabulary, its source parent metadata, and the PVOG crosswalk."""
         return VocabularyResponse(
             crosswalk=crosswalk_read(load_contract()),
-            categories=[
-                VocabularyTerm(
-                    code=category.code,
-                    parent_code=self._parent_code(category),
-                    name_i18n=category.name_i18n,
-                    description_i18n=category.description_i18n,
-                    icon=category.icon,
-                    source_parent_codes=sorted(
-                        mapping.external_code
-                        for mapping in category.external_mappings
-                        if mapping.external_level == "parent"
-                    ),
-                )
-                for category in self._repo.list_categories()
-            ],
+            categories=[self._vocabulary_term(category) for category in self._repo.list_categories()],
+        )
+
+    def _vocabulary_term(self, category: Category) -> VocabularyTerm:
+        """Map one active category row onto its vocabulary term, with the codes of its parent external mappings."""
+        return VocabularyTerm(
+            code=category.code,
+            parent_code=self._parent_code(category),
+            name_i18n=category.name_i18n,
+            description_i18n=category.description_i18n,
+            icon=category.icon,
+            source_parent_codes=sorted(
+                mapping.external_code for mapping in category.external_mappings if mapping.external_level == "parent"
+            ),
         )
 
     def to_category_tag(self, category: Category, *, locale: ResolvedLocale, confidence: float) -> CategoryTagRead:

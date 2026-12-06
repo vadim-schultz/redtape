@@ -10,8 +10,10 @@ from uuid import UUID
 import pytest
 from app.config import settings
 from app.db import engine as db_engine
-from app.features.translation.service import TranslationCompletion
-from app.features.translation.store import TranslationPayload, TranslationStore
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.translation.adapters.translation_store import TranslationStore
+from app.features.translation.domain.translation_payload import TranslationPayload
+from app.features.translation.services.translation import TranslationCompletion
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
@@ -71,7 +73,8 @@ def _complete(
     store: ObjectStore | None = None,
     subscribers: tuple[Subscriber, ...] = (),
 ) -> list[TranslationItemResult]:
-    completion = TranslationCompletion(session, store, clock=lambda: NOW, subscribers=subscribers)
+    pages = ProcedurePageReads.for_session(session)
+    completion = TranslationCompletion(session, store, clock=lambda: NOW, subscribers=subscribers, pages=pages)
     return completion.complete(key.id, list(items))
 
 
@@ -360,7 +363,7 @@ def test_a_failure_after_the_put_leaves_no_index_row_and_only_an_unreferenced_ob
 ) -> None:
     _, task, key = _claimed(db_session)
     backend = InMemoryObjectStore()
-    from app.features.translation import service
+    from app.features.translation.services import translation as service
 
     def explode(*_: object, **__: object) -> None:
         raise RuntimeError("commit failed")
@@ -393,7 +396,7 @@ def test_a_failing_subscriber_does_not_lose_the_translation(db_session: Session)
 def test_a_worker_whose_lease_was_reclaimed_by_another_key_cannot_complete_the_task(db_session: Session) -> None:
     _, task, slow = _claimed(db_session)
     fast = make_key(db_session, "fast")
-    from app.features.translation.queue import TranslationQueue
+    from app.features.translation.services.queue import TranslationQueue
 
     later = TranslationQueue(db_session, clock=lambda: NOW + timedelta(minutes=16))
     (served,) = later.claim(fast.id, limit=1).items

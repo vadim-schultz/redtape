@@ -6,11 +6,11 @@ import math
 from dataclasses import replace
 
 from app.config import Settings
-from app.features.search.hashing import content_hash
-from app.features.search.params import RetrievalParams
-from app.features.search.query_embedder import QueryVector
-from app.features.search.repository import SearchTextRepository
-from app.features.search.text import BuiltText
+from app.features.search.domain.hashing import content_hash
+from app.features.search.domain.params import RetrievalParams
+from app.features.search.domain.query_embedder import QueryVector
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.search import SearchTextRepository
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import EMBEDDING_DIM, CandidateEmbedding
 from sqlalchemy.orm import Session

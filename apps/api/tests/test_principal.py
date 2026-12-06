@@ -5,15 +5,15 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-import app.features.auth.guard_session as guard_session_module
+import app.features.auth.controllers.guard_session as guard_session_module
 import jwt
 import pytest
 from app.config import settings
+from app.features.auth.adapters.jwt import JwtVerifier
+from app.features.auth.controllers.guards import require_machine
 from app.features.auth.dependencies import router_dependencies
-from app.features.auth.guards import require_machine
-from app.features.auth.jwt import JwtVerifier
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyService
+from app.features.auth.services.api_keys import ApiKeyService
 from app.models import AppUser
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa

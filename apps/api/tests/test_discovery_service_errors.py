@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.discovery.errors import (
+from app.features.discovery.domain.errors import (
     CatalogueNotFoundError,
     DiscoveryEntityNotFoundError,
     DiscoveryError,
@@ -13,8 +13,8 @@ from app.features.discovery.errors import (
     InvalidDiscoveryInputError,
     UnknownJurisdictionError,
 )
-from app.features.discovery.repository import DiscoveryRepository
-from app.features.discovery.service import DiscoveryMachineService
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.machine import DiscoveryMachineService
 from app.models.discovery import CatalogueService, DiscoverySource
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.discovery.machine import (

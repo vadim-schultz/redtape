@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from app.features.suggestions.slugs import pick_title, slugify
+from app.features.suggestions.domain.slugs import pick_title, slugify
 
 
 def test_slugify_folds_umlauts_and_punctuation() -> None:

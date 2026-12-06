@@ -7,6 +7,63 @@ touches:
   - apps/api/app/features/discovery/service.py
   - apps/api/app/features/discovery/services/
   - apps/api/tests/feature_layout/discovery.txt
+  - apps/api/app/features/candidates/dependencies.py
+  - apps/api/app/features/discovery/candidate_emit.py
+  - apps/api/app/features/discovery/controllers/candidate_machine.py
+  - apps/api/app/features/discovery/candidate_service.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/emit.py
+  - apps/api/app/features/discovery/flow/queues.py
+  - apps/api/app/features/discovery/controllers/machine_ingest.py
+  - apps/api/app/features/search/services/embedder_budget.py
+  - apps/api/app/features/translation/services/document_read.py
+  - apps/api/app/features/translation/router.py
+  - apps/api/app/features/translation/domain/snapshot_checks.py
+  - apps/api/app/features/translation/services/snapshot_completion.py
+  - apps/api/app/features/translation/services/snapshot_queue.py
+  - apps/api/scripts/backfill_search.py
+  - apps/api/tests/machine_support.py
+  - apps/api/tests/test_candidates_public_api.py
+  - apps/api/tests/test_discovery_artifacts_api.py
+  - apps/api/tests/test_discovery_budgets.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_claim_lock.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_discovery_enqueue_artifact.py
+  - apps/api/tests/test_discovery_flow_aggregates.py
+  - apps/api/tests/test_discovery_idempotency.py
+  - apps/api/tests/test_discovery_machine_collaborators.py
+  - apps/api/tests/test_discovery_repository_characterization.py
+  - apps/api/tests/test_discovery_retention.py
+  - apps/api/tests/test_discovery_service_errors.py
+  - apps/api/tests/test_discovery_stage_sync.py
+  - apps/api/tests/test_discovery_task_queue.py
+  - apps/api/tests/test_discovery_task_requeue.py
+  - apps/api/tests/test_discovery_task_superseded.py
+  - apps/api/tests/test_object_store_metered.py
+  - apps/api/tests/test_query_embedder.py
+  - apps/api/tests/test_search_fallback.py
+  - apps/api/tests/test_snapshot_enqueue_backfill.py
+  - apps/api/tests/test_snapshot_enqueue_upload.py
+  - apps/api/app/features/discovery/page_reads.py
+  - apps/api/app/features/discovery/controllers/machine_tasks.py
+  - apps/api/app/features/discovery/controllers/machine_reads.py
+  - apps/api/app/features/discovery/controllers/artifact_machine.py
+  - apps/api/app/features/discovery/controllers/budget.py
+  - apps/api/app/features/discovery/services/dependency_helpers.py
+  - apps/api/app/features/discovery/services/machine_lists.py
+  - apps/api/app/features/discovery/fanout.py
+  - apps/api/app/features/discovery/budget_meter.py
+  - apps/api/app/features/discovery/flow/context.py
+  - apps/api/app/features/discovery/flow/facts.py
+  - apps/api/app/features/discovery/flow/present.py
+  - apps/api/app/features/discovery/artifact_read.py
+  - apps/api/app/features/discovery/domain/
+  - .plans/crawlers/00-architecture.md
+  - .plans/crawlers/chapters/04-retry-and-backoff.md
+  - .plans/crawlers/chapters/03-kind-filtered-claim.md
+  - .plans/crawlers/chapters/11-candidate-emit.md
+  - apps/api/app/features/translation/services/snapshot_enqueue.py
 execution: chapter-implementer
 isProject: false
 ---

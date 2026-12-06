@@ -18,9 +18,10 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.db_headroom import db_headroom
-from app.features.translation.plan import EnqueueTotals
-from app.features.translation.snapshot_enqueue import SnapshotEnqueuer
+from app.features.discovery.services.database_headroom import db_headroom
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.translation.domain.plan import EnqueueTotals
+from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from sqlalchemy.orm import Session
 
 from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
@@ -63,7 +64,8 @@ def run_backfill(
     session: Session, options: BackfillOptions, headroom: Headroom, announce: Callable[[str], object] = _quiet
 ) -> BackfillReport:
     """Queue the snapshot translations of every page after ``options.after``, one committed batch at a time."""
-    enqueuer = SnapshotEnqueuer(session, None if options.locale is None else (options.locale,))
+    locales = None if options.locale is None else (options.locale,)
+    enqueuer = SnapshotEnqueuer(session, locales, pages=ProcedurePageReads.for_session(session))
     report = BackfillReport(last_id=options.after)
     while shas := enqueuer.pages_after(report.last_id, options.batch_size):
         if (stop := room_stop(headroom)) is not None:

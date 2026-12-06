@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import pytest
 from app.config import settings
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.priority import RETRANSLATION_BASE, UPGRADE_BASE
-from app.features.translation.queue import TranslationQueue
-from app.features.translation.source import SourceRepository
-from app.features.translation.task_repository import TaskRepository
-from app.features.translation.unit import TranslationUnit
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.translation.domain.priority import RETRANSLATION_BASE, UPGRADE_BASE
+from app.features.translation.domain.unit import TranslationUnit
+from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.repositories.task import TaskRepository
+from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.features.translation.services.queue import TranslationQueue
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
 from litestar import Litestar
@@ -184,7 +185,7 @@ def test_a_pending_task_follows_the_confidence_of_its_candidate(db_session: Sess
 def test_the_default_enqueuer_translates_into_the_configured_target_locales(db_session: Session) -> None:
     candidate = unit_candidate(db_session)
 
-    TranslationEnqueuer(db_session).enqueue_many([candidate.id])
+    TranslationEnqueuer(db_session, pages=ProcedurePageReads.for_session(db_session)).enqueue_many([candidate.id])
 
     assert {task.locale for task in task_rows(db_session)} == set(settings.translation_target_locale_codes)
     assert not db_session.scalars(select(CandidateTranslation)).all()

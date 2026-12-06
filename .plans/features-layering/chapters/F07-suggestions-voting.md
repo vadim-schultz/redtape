@@ -9,6 +9,32 @@ touches:
   - apps/api/tests/feature_layout/suggestions.txt
   - apps/api/tests/feature_layout/voting.txt
   - apps/api/tests/test_suggestion_core_structure.py
+  - apps/api/app/features/discovery/candidate_emit.py
+  - apps/api/app/features/discovery/candidate_emit_skip.py
+  - apps/api/app/features/discovery/candidate_key.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/emit.py
+  - apps/api/app/features/discovery/emit_submit.py
+  - apps/api/tests/suggestion_support.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_candidate_key.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_guard_session.py
+  - apps/api/tests/test_promote_new_document.py
+  - apps/api/tests/test_promote_requirement_edge.py
+  - apps/api/tests/test_shared_paging_locale.py
+  - apps/api/tests/test_suggestion_duplicates.py
+  - apps/api/tests/test_suggestion_list_filters.py
+  - apps/api/tests/test_suggestion_requirement_kind.py
+  - apps/api/tests/test_suggestion_service.py
+  - apps/api/tests/test_suggestion_slugs.py
+  - apps/api/tests/test_suggestion_submitters.py
+  - apps/api/tests/test_suggestion_transitions.py
+  - apps/api/tests/test_suggestions_machine_submit.py
+  - apps/api/tests/test_thresholds.py
+  - apps/api/tests/test_vote_endpoints.py
+  - apps/api/tests/test_vote_service.py
+  - apps/api/tests/test_vote_tally.py
 execution: chapter-implementer
 isProject: false
 ---

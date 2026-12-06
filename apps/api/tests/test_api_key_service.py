@@ -5,7 +5,7 @@ import uuid
 import pytest
 import sqlalchemy as sa
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyError, ApiKeyService
+from app.features.auth.services.api_keys import ApiKeyError, ApiKeyService
 from app.models.api_key import ApiKey
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session

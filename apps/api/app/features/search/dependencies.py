@@ -9,9 +9,9 @@ from litestar.params import Dependency
 
 from app.config import settings
 from app.db import SessionLocal
-from app.features.search.embedder_budget import LedgerReservation
-from app.features.search.embedder_factory import build_query_embedder
-from app.features.search.query_embedder import QueryEmbedder
+from app.features.search.adapters.embedder_factory import build_query_embedder
+from app.features.search.domain.query_embedder import QueryEmbedder
+from app.features.search.services.embedder_budget import LedgerReservation
 
 InjectedQueryEmbedder = Annotated[QueryEmbedder, Dependency(skip_validation=True)]
 """The ``query_embedder`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""

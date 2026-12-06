@@ -7,7 +7,7 @@ import pytest
 import scripts.issue_api_key as issue_api_key_script
 import sqlalchemy as sa
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyService
+from app.features.auth.services.api_keys import ApiKeyService
 from scripts.issue_api_key import main
 from sqlalchemy.orm import Session
 

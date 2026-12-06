@@ -7,11 +7,11 @@ from unittest.mock import MagicMock
 
 import pytest
 from app.config import settings
-from app.features.auth import guard_session as guard_session_module
-from app.features.auth.guard_session import guard_session
-from app.features.auth.principal import Principal
-from app.features.discovery.guards import require_auth_enabled, require_discovery_enabled
-from app.features.suggestions.submission import provide_submission
+from app.features.auth.controllers import guard_session as guard_session_module
+from app.features.auth.controllers.guard_session import guard_session
+from app.features.auth.domain.principal import Principal
+from app.features.discovery.controllers.guards import require_auth_enabled, require_discovery_enabled
+from app.features.suggestions.controllers.submission import provide_submission
 from litestar.exceptions import NotAuthorizedException, ServiceUnavailableException
 
 

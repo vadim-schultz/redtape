@@ -10,10 +10,12 @@ no import of ``app`` (every check is a static AST walk).
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from pathlib import Path
 
-API_ROOT = Path(__file__).resolve().parent.parent
-APP_ROOT = API_ROOT / "app"
+import pytest
+
+from layout_ast import API_ROOT, APP_ROOT, module_imports, module_name_of
 
 # A-1 allow-list: (path relative to apps/api, fully-qualified import) pairs that
 # still reach app.features from schema/. Delete a line when its chapter fixes it.
@@ -41,60 +43,42 @@ LITESTAR_HUBS: frozenset[str] = frozenset(
 )
 
 
-def module_name_of(path: Path) -> str:
-    """Return the dotted module name `path` would have when imported, e.g. app.schema.discovery.read."""
-    rel = path.relative_to(APP_ROOT.parent)
-    parts = list(rel.with_suffix("").parts)
-    if parts[-1] == "__init__":
-        parts = parts[:-1]
-    return ".".join(parts)
+def _is_low_layer_package(parts: tuple[str, ...]) -> bool:
+    """True when a module sits under the top-level services or models package."""
+    return parts[0] in ("services", "models")
 
 
-def _resolve_relative(own_dotted: str, is_init: bool, level: int, module: str | None) -> str:
-    """Resolve a relative ``from`` import to its absolute dotted path given the importing module's own name."""
-    parts = own_dotted.split(".")
-    package_parts = parts if is_init else parts[:-1]
-    extra_drop = level - 1
-    if extra_drop:
-        package_parts = package_parts[: len(package_parts) - extra_drop] if extra_drop <= len(package_parts) else []
-    prefix = ".".join(package_parts)
-    if module:
-        return f"{prefix}.{module}" if prefix else module
-    return prefix
+def _is_repository_module(parts: tuple[str, ...]) -> bool:
+    """True when a module is named ``repository`` or sits in a singular or plural ``repositor*`` package."""
+    return Path(parts[-1]).stem == "repository" or bool({"repository", "repositories"} & set(parts[:-1]))
 
 
-def module_imports(path: Path, source: str | None = None) -> list[tuple[int, str]]:
-    """Return (line, dotted_name) for every import anywhere in `path`'s tree.
+def _is_service_module(parts: tuple[str, ...]) -> bool:
+    """True when a module is named ``service`` or ends in ``_service``."""
+    stem = Path(parts[-1]).stem
+    return stem == "service" or stem.endswith("_service")
 
-    Walks the whole function body, so a function-level import and one guarded by
-    ``if TYPE_CHECKING:`` both count. One entry per imported name; relative
-    imports are resolved to their absolute dotted path using `path`'s position
-    under the API package root. `source` lets a test supply in-memory source
-    for a `path` that need not exist on disk; real callers pass only `path`.
-    """
-    text = path.read_text(encoding="utf8") if source is None else source
-    tree = ast.parse(text, filename=str(path))
-    own = module_name_of(path)
-    is_init = path.name == "__init__.py"
-    imports: list[tuple[int, str]] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            imports.extend((node.lineno, alias.name) for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            base = _resolve_relative(own, is_init, node.level, node.module) if node.level else (node.module or "")
-            imports.extend((node.lineno, f"{base}.{alias.name}" if base else alias.name) for alias in node.names)
-    return imports
+
+_FEATURE_LAYER_PACKAGES: frozenset[str] = frozenset({"domain", "adapters", "services"})
+
+
+def _is_feature_layer_module(parts: tuple[str, ...]) -> bool:
+    """True when a module sits in a ``domain``, ``adapters`` or ``services`` package inside a feature (I3, I4)."""
+    return parts[0] == "features" and bool(_FEATURE_LAYER_PACKAGES & set(parts[2:-1]))
+
+
+_LOW_LAYER_RULES: tuple[Callable[[tuple[str, ...]], bool], ...] = (
+    _is_low_layer_package,
+    _is_repository_module,
+    _is_service_module,
+    _is_feature_layer_module,
+)
 
 
 def is_low_layer(path: Path) -> bool:
-    """True when `path` is a service, repository or model module the litestar-free rules (A-3, A-4) cover."""
-    rel = path.relative_to(APP_ROOT)
-    parts = rel.parts
-    if parts[0] in ("services", "models"):
-        return True
-    if path.stem == "repository" or "repository" in parts[:-1]:
-        return True
-    return path.stem == "service" or path.stem.endswith("_service")
+    """True when `path` is a service, repository, model or feature domain/adapter module (A-3, A-4)."""
+    parts = path.relative_to(APP_ROOT).parts
+    return any(rule(parts) for rule in _LOW_LAYER_RULES)
 
 
 def low_layer_files() -> list[Path]:
@@ -180,6 +164,17 @@ def _module_portion(dotted: str, index: dict[str, Path]) -> str | None:
     return None
 
 
+def _new_app_modules(path: Path, index: dict[str, Path], visited: set[str]) -> list[str]:
+    """Return the app modules that `path` imports and `visited` lacks, marking each one visited."""
+    fresh: list[str] = []
+    for _lineno, dotted in module_imports(path):
+        target = _module_portion(dotted, index) if dotted.startswith("app.") else None
+        if target is not None and target not in visited:
+            visited.add(target)
+            fresh.append(target)
+    return fresh
+
+
 def _reaches_litestar_outside_hubs(start: Path, index: dict[str, Path]) -> set[str]:
     """BFS over app.* imports from `start`; return non-hub modules reached that import litestar directly.
 
@@ -194,48 +189,45 @@ def _reaches_litestar_outside_hubs(start: Path, index: dict[str, Path]) -> set[s
     while frontier:
         current = frontier.pop()
         current_path = index[current]
-        imports = module_imports(current_path)
         if current != start_name and _litestar_hits(current_path) and current not in LITESTAR_HUBS:
             offenders.add(current)
-        if current in LITESTAR_HUBS:
-            continue
-        for _lineno, dotted in imports:
-            if not dotted.startswith("app."):
-                continue
-            target = _module_portion(dotted, index)
-            if target is not None and target not in visited:
-                visited.add(target)
-                frontier.append(target)
+        if current not in LITESTAR_HUBS:
+            frontier.extend(_new_app_modules(current_path, index, visited))
     return offenders
+
+
+def _schema_feature_offenders() -> set[tuple[str, str]]:
+    """Return every (file, import) pair under schema/ that reaches app.features."""
+    return {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _feature_hits(path)}
+
+
+def _schema_orm_offenders() -> set[tuple[str, str]]:
+    """Return every (file, import) pair under schema/ that imports an ORM class from app.models."""
+    orm_names = orm_class_names()
+    return {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _orm_hits(path, orm_names)}
 
 
 def test_schema_imports_no_feature_module() -> None:
     """schema/ reaches app.features only through the measured, shrinking SCHEMA_FEATURE_ALLOW list."""
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _feature_hits(path)}
-    unexpected = offenders - SCHEMA_FEATURE_ALLOW
+    unexpected = _schema_feature_offenders() - SCHEMA_FEATURE_ALLOW
     assert not unexpected, sorted(unexpected)
 
 
 def test_schema_feature_allow_list_entries_still_violate() -> None:
     """Every SCHEMA_FEATURE_ALLOW entry still imports a feature module; delete it once its chapter fixes it."""
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _feature_hits(path)}
-    stale = SCHEMA_FEATURE_ALLOW - offenders
+    stale = SCHEMA_FEATURE_ALLOW - _schema_feature_offenders()
     assert not stale, sorted(stale)
 
 
 def test_schema_imports_no_orm_class() -> None:
     """schema/ imports an ORM class from app.models only through the measured, shrinking SCHEMA_ORM_ALLOW list."""
-    orm_names = orm_class_names()
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _orm_hits(path, orm_names)}
-    unexpected = offenders - SCHEMA_ORM_ALLOW
+    unexpected = _schema_orm_offenders() - SCHEMA_ORM_ALLOW
     assert not unexpected, sorted(unexpected)
 
 
 def test_schema_orm_allow_list_entries_still_violate() -> None:
     """Every SCHEMA_ORM_ALLOW entry still imports that ORM class; delete it once its chapter fixes it."""
-    orm_names = orm_class_names()
-    offenders = {(_relpath(path), dotted) for path in schema_files() for _lineno, dotted in _orm_hits(path, orm_names)}
-    stale = SCHEMA_ORM_ALLOW - offenders
+    stale = SCHEMA_ORM_ALLOW - _schema_orm_offenders()
     assert not stale, sorted(stale)
 
 
@@ -299,6 +291,44 @@ def test_orm_class_detection_requires_a_tablename() -> None:
 def test_a_synthetic_service_importing_litestar_is_flagged() -> None:
     """A made-up service.py importing litestar is both recognised as low-layer and flagged by the walker."""
     path = APP_ROOT / "features" / "voting" / "service.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
+def test_plural_layer_packages_count_as_low_layer() -> None:
+    """A module in a plural ``repositories/`` package is a low layer, as ``repository.py`` is."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "repositories" / "cards.py") is True
+
+
+def test_repositories_module_importing_litestar_is_flagged() -> None:
+    """A module in a plural ``repositories/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / "repositories" / "_synthetic.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
+def test_domain_and_adapters_modules_count_as_low_layer() -> None:
+    """A module under a feature's ``domain/`` or ``adapters/`` package is a low layer (I3)."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "domain" / "cards.py") is True
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "adapters" / "openplz.py") is True
+
+
+@pytest.mark.parametrize("package", ["domain", "adapters"])
+def test_domain_or_adapters_module_importing_litestar_is_flagged(package: str) -> None:
+    """A module under a feature's ``domain/`` or ``adapters/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / package / "_synthetic.py"
+    assert is_low_layer(path) is True
+    assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
+
+
+def test_feature_services_package_counts_as_low_layer() -> None:
+    """A module under a feature's ``services/`` package is a low layer, as ``service.py`` is (I3, I4)."""
+    assert is_low_layer(APP_ROOT / "features" / "candidates" / "services" / "cards.py") is True
+
+
+def test_feature_services_module_importing_litestar_is_flagged() -> None:
+    """A module under a feature's ``services/`` package that imports litestar is low-layer and flagged."""
+    path = APP_ROOT / "features" / "candidates" / "services" / "_synthetic.py"
     assert is_low_layer(path) is True
     assert _litestar_hits(path, source="from litestar import Request\n") == [(1, "litestar.Request")]
 

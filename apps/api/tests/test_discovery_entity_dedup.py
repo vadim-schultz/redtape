@@ -6,10 +6,10 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-import app.features.auth.guard_session as guard_session_module
+import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
-from app.features.discovery.url_normalize import normalize_canonical_url
+from app.features.discovery.domain.url_normalize import normalize_canonical_url
 from app.main import create_app
 from app.models.discovery import DiscoveryEntity
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

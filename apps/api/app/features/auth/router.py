@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from litestar import Router
 
-from app.features.auth.controller import MeController
+from app.features.auth.controllers.auth import MeController
 from app.features.auth.dependencies import router_dependencies
 
 auth_router = Router(

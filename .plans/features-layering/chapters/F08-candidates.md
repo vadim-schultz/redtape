@@ -6,6 +6,11 @@ depends_on: [F04, F06]
 touches:
   - apps/api/app/features/candidates/
   - apps/api/tests/feature_layout/candidates.txt
+  - apps/api/app/features/translation/document_read_service.py
+  - apps/api/app/features/translation/read_service.py
+  - apps/api/app/features/translation/source.py
+  - apps/api/tests/test_candidate_completeness_tags.py
+  - apps/api/tests/test_candidates_browse.py
 execution: chapter-implementer
 isProject: false
 ---

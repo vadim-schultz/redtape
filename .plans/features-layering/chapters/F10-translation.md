@@ -7,6 +7,40 @@ touches:
   - apps/api/app/features/translation/
   - apps/api/tests/feature_layout/translation.txt
   - apps/api/tests/test_snapshot_enqueue_layering.py
+  - apps/api/app/features/candidates/domain/card_builder.py
+  - apps/api/app/features/candidates/controller.py
+  - apps/api/app/features/candidates/dependencies.py
+  - apps/api/app/features/candidates/router.py
+  - apps/api/app/features/candidates/domain/translation_summary.py
+  - apps/api/app/features/discovery/candidate_service.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/flow/queues.py
+  - apps/api/app/features/discovery/flow/translation.py
+  - apps/api/app/features/discovery/router.py
+  - apps/api/app/features/search/services/search.py
+  - apps/api/app/features/search/services/translation_subscriber.py
+  - apps/api/scripts/backfill_search_locale.py
+  - apps/api/scripts/backfill_snapshot_translations.py
+  - apps/api/scripts/backfill_translations.py
+  - apps/api/scripts/upgrade_tail_translations.py
+  - apps/api/tests/features/translation/test_fair_selection_priority.py
+  - apps/api/tests/features/translation/test_priority_bands.py
+  - apps/api/tests/search_locale_support.py
+  - apps/api/tests/snapshot_machine_support.py
+  - apps/api/tests/test_document_translation_api.py
+  - apps/api/tests/test_search_locale_text.py
+  - apps/api/tests/test_snapshot_enqueue_mentions.py
+  - apps/api/tests/test_snapshot_machine_api.py
+  - apps/api/tests/test_snapshot_machine_store.py
+  - apps/api/tests/test_snapshot_phase_priority.py
+  - apps/api/tests/test_snapshot_priority.py
+  - apps/api/tests/test_snapshot_upsert.py
+  - apps/api/tests/test_translation_complete.py
+  - apps/api/tests/test_translation_enqueue.py
+  - apps/api/tests/test_translation_queue.py
+  - apps/api/tests/test_translation_source_hash.py
+  - apps/api/tests/test_translation_store.py
+  - apps/api/tests/translation_support.py
 execution: chapter-implementer
 isProject: false
 ---

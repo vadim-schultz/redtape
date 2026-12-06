@@ -5,8 +5,8 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from app.features.discovery.repository import DiscoveryRepository, FetchLogEntry, NewEvent, TaskTarget
-from app.features.discovery.retention import DiscoveryRetentionService
+from app.features.discovery.repositories import DiscoveryRepository, FetchLogEntry, NewEvent, TaskTarget
+from app.features.discovery.services.retention import DiscoveryRetentionService
 from app.models.discovery import (
     CatalogueService,
     DiscoveryEvent,

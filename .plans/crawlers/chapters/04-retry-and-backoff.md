@@ -35,7 +35,7 @@ Two of the twelve production failures are transport errors (a connection reset a
 
 **Attempts.** `attempt_count` increments when a task is leased. A lease reclaimed after expiry has already counted its attempt.
 
-**Fail route.** `TaskFailRequest` gains `retryable: bool = false`. In [`TaskQueue.fail`](../../../apps/api/app/features/discovery/task_queue.py):
+**Fail route.** `TaskFailRequest` gains `retryable: bool = false`. In [`TaskQueue.fail`](../../../apps/api/app/features/discovery/services/task_queue.py):
 
 - `retryable` and `attempt_count < MAX_ATTEMPTS` (3): status `pending`, `last_error` set, lease cleared, `not_before = now + BACKOFF[attempt_count - 1]` with `BACKOFF = (5 min, 30 min, 3 h)`.
 - Otherwise: status `failed`, as today.

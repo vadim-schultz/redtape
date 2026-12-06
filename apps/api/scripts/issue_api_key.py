@@ -14,7 +14,7 @@ import sys
 
 from app.db import SessionLocal
 from app.features.auth.repository import ApiKeyRepository
-from app.features.auth.service import ApiKeyError, ApiKeyService
+from app.features.auth.services.api_keys import ApiKeyError, ApiKeyService
 
 
 def _issue(service: ApiKeyService, name: str) -> None:

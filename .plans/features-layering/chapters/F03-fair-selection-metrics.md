@@ -8,6 +8,12 @@ touches:
   - apps/api/app/features/metrics/
   - apps/api/tests/feature_layout/fair_selection.txt
   - apps/api/tests/feature_layout/metrics.txt
+  - apps/api/tests/features/fair_selection/test_snapshot_pipeline_key.py
+  - apps/api/tests/features/fair_selection/test_state_transitions.py
+  - apps/api/tests/features/metrics/test_fair_selection_metrics.py
+  - apps/api/tests/integration/fair_selection/test_coverage_tracking.py
+  - apps/api/tests/integration/fair_selection/test_phase_transitions.py
+  - apps/api/tests/test_fair_selection_state_machine.py
 execution: chapter-implementer
 isProject: false
 ---

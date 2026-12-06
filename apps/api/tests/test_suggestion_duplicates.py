@@ -5,13 +5,15 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.documents.promotion import DocumentPromotion
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
+from app.features.suggestions.domain.suggestion_errors import DuplicateSuggestionError
+from app.features.suggestions.domain.suggestion_results import Conflict
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import Conflict, DuplicateSuggestionError, SuggestionService
-from app.features.suggestions.submitters import HumanSubmitter
+from app.features.suggestions.services.submitters import HumanSubmitter
+from app.features.suggestions.services.suggestion import SuggestionService
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document

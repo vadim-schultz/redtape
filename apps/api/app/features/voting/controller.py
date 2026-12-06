@@ -8,8 +8,9 @@ from litestar import Controller, Response, delete, put
 from litestar.exceptions import HTTPException
 from litestar.status_codes import HTTP_204_NO_CONTENT, HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND, HTTP_409_CONFLICT
 
-from app.features.suggestions.service import AlreadyDecidedError, SuggestionNotFoundError
-from app.features.voting.service import CastResult, NotFoundError, SelfVoteError, SuggestionNotVotableError, VoteService
+from app.features.suggestions.services.transitions import AlreadyDecidedError, SuggestionNotFoundError
+from app.features.voting.domain.vote_results import CastResult, NotFoundError, SelfVoteError, SuggestionNotVotableError
+from app.features.voting.services.vote import VoteService
 from app.models import AppUser
 from app.schema.vote import VoteCreate, VoteRead
 

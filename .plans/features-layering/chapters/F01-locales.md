@@ -6,6 +6,8 @@ depends_on: [C1]
 touches:
   - apps/api/app/features/locales/
   - apps/api/tests/feature_layout/locales.txt
+  - apps/api/scripts/enable_locale.py
+  - apps/api/tests/test_seed_i18n.py
 execution: chapter-implementer
 isProject: false
 ---

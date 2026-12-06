@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 from app.config import settings
-from app.features.translation.priority import snapshot_first_priority
-from app.features.translation.source import SourceRepository
+from app.features.translation.domain.priority import snapshot_first_priority
+from app.features.translation.repositories.source import SourceRepository
 from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask

@@ -5,7 +5,7 @@ from __future__ import annotations
 from uuid import UUID
 
 import pytest
-from app.features.discovery.db_headroom import DatabaseSoftLimitError
+from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
 from scripts.backfill_search import _parse_options

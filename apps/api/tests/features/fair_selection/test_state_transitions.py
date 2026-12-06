@@ -14,11 +14,9 @@ from __future__ import annotations
 
 from unittest import mock
 
-from app.features.fair_selection.audit import (
-    AuditReport,
-    audit_fair_selection_state,
-)
-from app.features.fair_selection.state_machine import (
+from app.features.fair_selection.domain.audit_report import AuditReport
+from app.features.fair_selection.repositories.audit import audit_fair_selection_state
+from app.features.fair_selection.repositories.fair_selection_state import (
     check_phase_one_complete,
     on_task_settled,
     transition_phase,
@@ -364,7 +362,7 @@ class TestSettlementHookIntegration:
 
         # Call on_task_settled for second candidate (completes coverage)
         with mock.patch(
-            "app.features.fair_selection.state_machine.transition_phase",
+            "app.features.fair_selection.repositories.fair_selection_state.transition_phase",
             wraps=transition_phase,
         ) as mock_transition:
             on_task_settled("translation", candidates[1], "COMPLETED", session=db_session)
@@ -457,7 +455,9 @@ class TestTransitionMetrics:
         db_session.commit()
 
         # Perform transition and check the completed-transition counter is incremented once
-        with mock.patch("app.features.fair_selection.state_machine.increment_phase_transition") as mock_increment:
+        with mock.patch(
+            "app.features.fair_selection.repositories.fair_selection_state.increment_phase_transition"
+        ) as mock_increment:
             transition_phase("translation", from_phase=1, to_phase=2, session=db_session)
         mock_increment.assert_called_once_with("translation", 1, 2)
 
@@ -494,7 +494,9 @@ class TestTransitionMetrics:
         db_session.commit()
 
         # Perform transition (should be blocked and metrics recorded)
-        with mock.patch("app.features.fair_selection.state_machine.phase_transition_blocked") as mock_blocked:
+        with mock.patch(
+            "app.features.fair_selection.repositories.fair_selection_state.phase_transition_blocked"
+        ) as mock_blocked:
             updated_count = transition_phase("translation", from_phase=1, to_phase=2, session=db_session)
         assert updated_count == 0
         mock_blocked.labels.assert_called_once_with(

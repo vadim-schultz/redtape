@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from app.config import settings
-from app.features.translation.enqueue import TranslationEnqueuer
-from app.features.translation.source import SourceRepository
-from app.features.translation.store import TranslationPayload, TranslationStore
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.translation.adapters.translation_store import TranslationStore
+from app.features.translation.domain.translation_payload import TranslationPayload
+from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
@@ -55,7 +57,7 @@ def unit_candidate(
 
 def enqueuer(session: Session, locales: Sequence[str] = LOCALES) -> TranslationEnqueuer:
     """Return an enqueuer for ``locales``."""
-    return TranslationEnqueuer(session, locales)
+    return TranslationEnqueuer(session, locales, pages=ProcedurePageReads.for_session(session))
 
 
 def unit_hash(session: Session, candidate: DiscoveryDocumentCandidate) -> str:

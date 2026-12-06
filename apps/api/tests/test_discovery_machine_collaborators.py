@@ -5,12 +5,12 @@ from __future__ import annotations
 import inspect
 from datetime import timedelta
 
-from app.features.discovery.catalogue_upsert import CatalogueUpsertService
-from app.features.discovery.claim_ingest import ClaimIngest
 from app.features.discovery.dependencies import provide_discovery_machine_service
-from app.features.discovery.repository import DiscoveryRepository
-from app.features.discovery.service import DiscoveryMachineService
-from app.features.discovery.task_queue import TaskQueue
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.catalogue_upsert import CatalogueUpsertService
+from app.features.discovery.services.claim_ingest import ClaimIngest
+from app.features.discovery.services.machine import DiscoveryMachineService
+from app.features.discovery.services.task_queue import TaskQueue
 from sqlalchemy.orm import Session
 
 

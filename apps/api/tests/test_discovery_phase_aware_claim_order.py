@@ -10,8 +10,8 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import uuid4
 
-from app.features.discovery.repository.task_target import TaskTarget
-from app.features.discovery.repository.tasks import (
+from app.features.discovery.domain.task_target import TaskTarget
+from app.features.discovery.repositories.tasks import (
     TaskRepository,
     get_phase_for_discovery_page,
 )

@@ -2,7 +2,7 @@
 name: Chapter Z1 - Close
 overview: "Makes the layout guards strict, removes the allow-lists, and updates the five live docs that cite moved paths."
 id: Z1
-depends_on: [F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14]
+depends_on: [F01, F02, F03, F04, F05, F05b, F06, F07, F08, F09, F10, F10b, F10c, F11, F12, F13, F14]
 touches:
   - apps/api/tests/feature_layout/
   - apps/api/tests/test_feature_layout.py
@@ -18,7 +18,7 @@ isProject: false
 
 # Z1 - Close
 
-**Depends on:** F01 to F14 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
+**Depends on:** F01 to F14, F05b, F10b and F10c · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
 
 ## Goal
 
@@ -122,8 +122,6 @@ _Filled in by the implementer. List each retired test by name, the collected cou
 ## Git workflow
 
 - Run `cd apps/api && uv sync --frozen` in the new worktree before any test. If the registry does not answer, follow [CLAUDE.md](../../../CLAUDE.md). Never commit `uv.lock`.
-- Create the chapter worktree from the loop branch: `git fetch origin && git worktree add -b refactor/features-z1 .worktrees/features-z1 origin/refactor/features-layering`.
+- The chapter worktree is `/mnt/projects/redtape/.worktrees/features-z1`, on branch `refactor/features-z1`, created from the local loop branch `refactor/features-layering`. Use the local loop branch. Do not fetch from origin, because origin's loop branch is stale.
 - Commit the red tests first, as `test(layout): ...`. Then commit the green change as `refactor(layout): ...` and the doc change as `docs(planning): ...`.
-- Before you push, run the narrow verification and `./ci.sh` from the worktree root on the final commit. Push only after both pass: `git push -u origin refactor/features-z1`.
-- Open a pull request into the loop branch: `gh pr create --base refactor/features-layering --head refactor/features-z1`. Link this chapter file in the description. End the description with the attribution line that the session specifies.
-- Do not merge the pull request. The chief merges it with `gh pr merge` after the required checks pass.
+- Local-first git (the run ledger's git policy). Do not push. Do not open a pull request, and do not merge. The chief integrates the chapter into the loop branch with `git merge --no-ff` after the local gate passes. The release pull request is opened only at R1.

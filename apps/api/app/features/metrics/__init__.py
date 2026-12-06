@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.features.metrics.fair_selection_metrics import (
+from app.features.metrics.adapters.fair_selection_metrics import (
     increment_phase_transition,
     set_claimed_by_phase,
     set_completed_by_phase,

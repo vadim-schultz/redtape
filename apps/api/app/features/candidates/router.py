@@ -8,7 +8,7 @@ from litestar.status_codes import HTTP_404_NOT_FOUND
 from app.features.candidates.controller import CandidatesController
 from app.features.candidates.dependencies import router_dependencies
 from app.features.discovery.router import DISCOVERY_ERROR_HANDLERS
-from app.features.translation.errors import DocumentUnavailableError
+from app.features.translation.domain.errors import DocumentUnavailableError
 from app.schema.candidate import DocumentTranslationError
 
 

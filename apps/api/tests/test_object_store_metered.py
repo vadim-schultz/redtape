@@ -8,10 +8,10 @@ from decimal import Decimal
 
 import pytest
 from app.config import Settings
-from app.features.discovery.budget_meter import OPERATION_RESOURCE, ledger_meter
-from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.budgets import BudgetService, Reservation
-from app.features.discovery.repository import DiscoveryRepository
+from app.features.discovery.adapters.budget_meter import OPERATION_RESOURCE, ledger_meter
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService, Reservation
 from app.shared.object_store import (
     InMemoryObjectStore,
     MeteredObjectStore,

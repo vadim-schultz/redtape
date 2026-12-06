@@ -6,6 +6,58 @@ depends_on: [F04, F08]
 touches:
   - apps/api/app/features/search/
   - apps/api/tests/feature_layout/search.txt
+  - apps/api/app/features/candidates/domain/card_builder.py
+  - apps/api/app/features/candidates/controller.py
+  - apps/api/app/features/candidates/dependencies.py
+  - apps/api/app/features/candidates/repositories/card_search.py
+  - apps/api/app/features/candidates/repositories/cards.py
+  - apps/api/app/features/candidates/repositories/public_filter.py
+  - apps/api/app/features/candidates/domain/search_plan.py
+  - apps/api/app/features/discovery/candidate_service.py
+  - apps/api/app/features/discovery/dependencies.py
+  - apps/api/app/features/discovery/flow/queues.py
+  - apps/api/app/features/discovery/flow/service.py
+  - apps/api/app/features/discovery/router.py
+  - apps/api/app/features/translation/queue.py
+  - apps/api/app/features/translation/repository.py
+  - apps/api/app/features/translation/router.py
+  - apps/api/app/features/translation/service.py
+  - apps/api/app/features/translation/snapshot_completion.py
+  - apps/api/app/features/translation/snapshot_outcomes.py
+  - apps/api/app/features/translation/snapshot_queue.py
+  - apps/api/app/features/translation/snapshot_repository.py
+  - apps/api/app/features/translation/task_repository.py
+  - apps/api/scripts/backfill_search.py
+  - apps/api/scripts/backfill_search_locale.py
+  - apps/api/scripts/backfill_translations.py
+  - apps/api/scripts/upgrade_tail_translations.py
+  - apps/api/tests/features/search/test_leased_queue_phase_grouping.py
+  - apps/api/tests/integration/fair_selection/conftest.py
+  - apps/api/tests/integration/fair_selection/test_rollback.py
+  - apps/api/tests/integration/fair_selection/test_stress.py
+  - apps/api/tests/query_embedder_support.py
+  - apps/api/tests/search_locale_support.py
+  - apps/api/tests/search_query_world.py
+  - apps/api/tests/search_support.py
+  - apps/api/tests/test_embedding_complete.py
+  - apps/api/tests/test_embedding_phase.py
+  - apps/api/tests/test_embedding_queue.py
+  - apps/api/tests/test_query_embedder.py
+  - apps/api/tests/test_search_enqueue.py
+  - apps/api/tests/test_search_fallback.py
+  - apps/api/tests/test_search_fusion.py
+  - apps/api/tests/test_search_hashing.py
+  - apps/api/tests/test_search_locale_enqueue.py
+  - apps/api/tests/test_search_locale_text.py
+  - apps/api/tests/test_search_query.py
+  - apps/api/tests/test_search_rate_limit.py
+  - apps/api/tests/test_search_scoring.py
+  - apps/api/tests/test_search_service.py
+  - apps/api/tests/test_search_text.py
+  - apps/api/tests/test_search_translated_retrieval.py
+  - apps/api/tests/test_snapshot_queue.py
+  - apps/api/tests/test_translation_queue.py
+  - apps/api/tests/test_vector_scan.py
 execution: chapter-implementer
 isProject: false
 ---

@@ -7,9 +7,9 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.features.documents.promotion import DocumentPromotion
+from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.service import DocumentFilters, DocumentService
+from app.features.documents.services.documents import DocumentFilters, DocumentService
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind

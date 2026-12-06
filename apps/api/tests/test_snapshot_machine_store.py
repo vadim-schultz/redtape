@@ -6,7 +6,7 @@ import json
 import uuid
 
 import pytest
-from app.features.translation.snapshot_store import SnapshotPayload, SnapshotStore
+from app.features.translation.adapters.snapshot_store import SnapshotPayload, SnapshotStore
 from app.schema.translation.snapshot_machine import RowBlock, TextBlock
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 

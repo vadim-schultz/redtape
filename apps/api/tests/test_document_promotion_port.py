@@ -6,9 +6,9 @@ import ast
 import uuid
 from pathlib import Path
 
-from app.features.documents.promotion import DocumentPromotion, PromotionPort
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.service import DocumentService
+from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.promotion import DocumentPromotion, PromotionPort
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from sqlalchemy.orm import Session
 
@@ -47,9 +47,7 @@ def test_document_service_has_no_promotion_methods() -> None:
 
 def test_promotion_port_covers_every_call_the_suggestion_feature_makes() -> None:
     suggestions = APP_ROOT / "features" / "suggestions"
-    used = _documents_attributes_used_by(suggestions / "handlers.py") | _documents_attributes_used_by(
-        suggestions / "service.py"
-    )
+    used = set().union(*(_documents_attributes_used_by(path) for path in suggestions.rglob("*.py")))
     port_methods = {name for name in vars(PromotionPort) if not name.startswith("_")}
 
     assert used <= port_methods

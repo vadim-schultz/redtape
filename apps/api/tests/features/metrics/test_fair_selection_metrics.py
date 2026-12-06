@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
-from app.features.metrics.fair_selection_metrics import (
+from app.features.metrics.adapters.fair_selection_metrics import (
     document_coverage_pct,
     fair_selection_phase_transition,
     increment_phase_transition,
@@ -23,7 +23,7 @@ from app.features.metrics.fair_selection_metrics import (
     task_queue_completed_by_phase,
     task_queue_pending_by_phase,
 )
-from app.features.metrics.fair_selection_registry import (
+from app.features.metrics.repository import (
     update_all_metrics,
     update_coverage_metrics,
 )

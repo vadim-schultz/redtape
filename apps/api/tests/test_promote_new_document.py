@@ -6,13 +6,14 @@ import uuid
 from collections.abc import Iterator
 
 import pytest
-from app.features.documents.promotion import DocumentPromotion
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import DocumentPromotion
 from app.features.events.repository import EventLogRepository
 from app.features.events.service import EventLogService
-from app.features.suggestions.handlers import PromotionConflictError
+from app.features.suggestions.domain.suggestion_errors import PromotionConflictError
 from app.features.suggestions.repository import SuggestionRepository
-from app.features.suggestions.service import AlreadyDecidedError, SuggestionService
+from app.features.suggestions.services.suggestion import SuggestionService
+from app.features.suggestions.services.transitions import AlreadyDecidedError
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.main import create_app

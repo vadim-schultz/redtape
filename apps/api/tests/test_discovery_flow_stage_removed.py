@@ -1,6 +1,6 @@
 """The flow topology has no extract_page stage: it is dead, and no drain runs it (discovery stabilisation C1)."""
 
-from app.features.discovery.flow.topology import EDGES, STAGES
+from app.features.discovery.flow.domain.topology import EDGES, STAGES
 
 
 def test_flow_topology_omits_extract_page() -> None:
