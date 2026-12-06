@@ -29,15 +29,15 @@ class SnapshotEnqueuer:
     ) -> None:
         """Bind the enqueuer to ``session``, the target ``locales`` and ``pages`` (built on ``session`` when None)."""
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
-        self._pages = ProcedurePageReads.for_session(session) if pages is None else pages
-        self._reads = PageStateRepository(session, self._pages)
+        self._page_reads = ProcedurePageReads.for_session(session) if pages is None else pages
+        self._reads = PageStateRepository(session, self._page_reads)
         self._tasks = TaskRepository(session)
 
     def enqueue_pages(self, catalogue_ids: Sequence[UUID]) -> EnqueueTotals:
         """Mention hook: queue every target locale of each page with a snapshot that is not yet current."""
         if not catalogue_ids:
             return EnqueueTotals()
-        snapshots = self._pages.latest_snapshots(catalogue_ids)
+        snapshots = self._page_reads.latest_snapshots(catalogue_ids)
         return self.queue(self.load({page: snapshot.sha256 for page, snapshot in snapshots.items()}), self.every_locale)
 
     def snapshot_stored(self, catalogue_service_id: UUID, artifact_sha256: str) -> None:
@@ -46,7 +46,9 @@ class SnapshotEnqueuer:
 
     def pages_after(self, after: UUID | None, limit: int) -> dict[UUID, str]:
         """Backfill: the latest snapshot sha of the next ``limit`` pages that have one, after ``after``, in id order."""
-        return {page: snapshot.sha256 for page, snapshot in self._pages.latest_snapshots_after(after, limit).items()}
+        return {
+            page: snapshot.sha256 for page, snapshot in self._page_reads.latest_snapshots_after(after, limit).items()
+        }
 
     def every_locale(self, _page: PageState) -> tuple[str, ...]:
         """Return every target locale, the rule a mention applies."""

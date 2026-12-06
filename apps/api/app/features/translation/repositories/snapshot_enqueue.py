@@ -26,15 +26,15 @@ class PageStateRepository:
     def __init__(self, session: Session, pages: PageCandidateReads) -> None:
         """Bind the reads to ``session`` and read the candidates of each page through ``pages``."""
         self._session = session
-        self._pages = pages
+        self._candidate_reads = pages
         self._index = SnapshotRepository(session)
         self._source = SourceRepository(session)
 
     def load(self, shas: Mapping[UUID, str]) -> list[PageState]:
         """Read each page in ``shas``, which maps a catalogue row to the artifact sha it is translated from."""
         pages = list(shas)
-        candidates = self._pages.candidate_ids_by_page(pages)
-        scores = self._source.confidences_for(sorted({c for ids in candidates.values() for c in ids}))
+        candidates = self._candidate_reads.candidate_ids_by_page(pages)
+        scores = self._source.confidences_for(_all_candidates(candidates))
         stored, open_locales = self._index.stored_shas(pages), self._index.open_locales(pages)
         phases = get_phases_for_pages(self._session, pages)
         return [
@@ -48,6 +48,11 @@ class PageStateRepository:
             )
             for page, sha in shas.items()
         ]
+
+
+def _all_candidates(candidates: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
+    """Return the distinct candidates that mention any page in ``candidates``, in id order."""
+    return sorted({candidate_id for ids in candidates.values() for candidate_id in ids})
 
 
 def _scores_of(candidate_ids: Sequence[UUID], scores: Mapping[UUID, float]) -> tuple[float, ...]:
