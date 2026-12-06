@@ -56,66 +56,65 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/__init__.py` | init | `discovery/__init__.py` | F14 | 1 | no |
 | `discovery/controllers/admin.py` | controller | `discovery/controllers/admin.py` | F12 | 21 | no |
 | `discovery/controllers/artifact_machine.py` | controller | `discovery/controllers/artifact_machine.py` | F12 | 98 | no |
-| `discovery/artifact_policy.py` | domain | `discovery/domain/artifact_policy.py` | F14 | 62 | no |
+| `discovery/domain/artifact_policy.py` | domain | `discovery/domain/artifact_policy.py` | F14 | 62 | no |
 | `discovery/services/artifact_read.py` | service | `discovery/services/artifact_read.py`, `discovery/domain/latest_snapshot.py` | F13 | 73 | no |
 | `discovery/services/artifact_upload.py` | service | `discovery/services/artifact_upload.py`, `discovery/domain/artifact_upload.py` | F13 | 85 | no |
 | `discovery/services/budget_access.py` | service | `discovery/services/budget_access.py` | F13 | 74 | no |
 | `discovery/controllers/budget.py` | controller | `discovery/controllers/budget.py` | F12 | 48 | no |
-| `discovery/budget_meter.py` | adapter | `discovery/adapters/budget_meter.py` | F14 | 51 | no |
-| `discovery/budget_resources.py` | domain | `discovery/domain/budget_resources.py` | F14 | 53 | no |
+| `discovery/adapters/budget_meter.py` | adapter | `discovery/adapters/budget_meter.py` | F14 | 51 | no |
+| `discovery/domain/budget_resources.py` | domain | `discovery/domain/budget_resources.py` | F14 | 53 | no |
 | `discovery/services/budgets.py` | service | `discovery/services/budgets.py` | F13 | 81 | no |
 | `discovery/services/candidate_admin.py` | service | `discovery/services/candidate_admin.py` | F13 | 52 | no |
-| `discovery/candidate_codes.py` | domain | `discovery/domain/candidate_codes.py` | F14 | 41 | no |
+| `discovery/services/candidate_codes.py` | service | `discovery/services/candidate_codes.py` | F14 | 41 | no |
 | `discovery/services/candidate_emit.py` | service | `discovery/services/candidate_emit.py` | F13 | 102 | yes |
-| `discovery/candidate_emit_payload.py` | domain | `discovery/domain/candidate_emit_payload.py` | F14 | 42 | no |
-| `discovery/candidate_emit_request.py` | domain | `discovery/domain/candidate_emit_request.py` | F14 | 47 | no |
-| `discovery/candidate_emit_results.py` | domain | `discovery/domain/candidate_emit_results.py` | F14 | 29 | no |
-| `discovery/candidate_emit_skip.py` | domain | `discovery/domain/candidate_emit_skip.py` | F14 | 18 | no |
-| `discovery/candidate_key.py` | domain | `discovery/domain/candidate_key.py` | F14 | 14 | no |
-| `discovery/candidate_list_items.py` | domain | `discovery/domain/candidate_list_items.py` | F14 | 34 | no |
+| `discovery/domain/candidate_emit_payload.py` | domain | `discovery/domain/candidate_emit_payload.py` | F14 | 42 | no |
+| `discovery/domain/candidate_emit_request.py` | domain | `discovery/domain/candidate_emit_request.py` | F14 | 47 | no |
+| `discovery/domain/candidate_emit_results.py` | domain | `discovery/domain/candidate_emit_results.py` | F14 | 29 | no |
+| `discovery/domain/candidate_emit_skip.py` | domain | `discovery/domain/candidate_emit_skip.py` | F14 | 18 | no |
+| `discovery/domain/candidate_key.py` | domain | `discovery/domain/candidate_key.py` | F14 | 14 | no |
+| `discovery/services/candidate_list_items.py` | service | `discovery/services/candidate_list_items.py` | F14 | 34 | no |
 | `discovery/controllers/candidate_machine.py` | controller | `discovery/controllers/candidate_machine.py` | F12 | 102 | yes |
 | `discovery/services/candidate.py` | service | `discovery/services/candidate.py`, `discovery/domain/mention_outcome.py` | F13 | 121 | yes |
-| `discovery/candidate_tags.py` | domain | `discovery/domain/candidate_tags.py` | F14 | 26 | no |
+| `discovery/domain/candidate_tags.py` | domain | `discovery/domain/candidate_tags.py` | F14 | 26 | no |
 | `discovery/services/catalogue_upsert.py` | service | `discovery/services/catalogue_upsert.py` | F13 | 77 | no |
-| `discovery/claim_fingerprint.py` | domain | `discovery/domain/claim_fingerprint.py` | F14 | 19 | no |
+| `discovery/domain/claim_fingerprint.py` | domain | `discovery/domain/claim_fingerprint.py` | F14 | 19 | no |
 | `discovery/services/claim_ingest.py` | service | `discovery/services/claim_ingest.py` | F13 | 71 | no |
 | `discovery/services/claim.py` | service | `discovery/services/claim.py` | F13 | 77 | no |
-| `discovery/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
+| `discovery/domain/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
 | `discovery/repositories/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
 | `discovery/controllers/database_headroom.py` | controller | `discovery/controllers/database_headroom.py`, `discovery/services/database_headroom.py`, `discovery/domain/database_limit.py`, `discovery/repositories/database_size.py` | F12 | 26 | no |
 | `discovery/dependencies.py` | dependencies | `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` | F12 | 179 | yes |
-| `discovery/edge_rows.py` | domain | `discovery/domain/edge_rows.py` | F14 | 29 | no |
+| `discovery/domain/edge_rows.py` | domain | `discovery/domain/edge_rows.py` | F14 | 29 | no |
 | `discovery/services/edge.py` | service | `discovery/services/edge.py` | F13 | 87 | no |
 | `discovery/services/emit.py` | service | `discovery/services/emit.py` | F13 | 117 | yes |
-| `discovery/emit_preview.py` | domain | `discovery/domain/emit_preview.py` | F14 | 56 | no |
+| `discovery/domain/emit_preview.py` | domain | `discovery/domain/emit_preview.py` | F14 | 56 | no |
 | `discovery/services/emit_submit.py` | service | `discovery/services/emit_submit.py` | F13 | 43 | no |
-| `discovery/errors.py` | domain | `discovery/domain/errors.py` | F14 | 101 | yes |
-| `discovery/fanout.py` | domain | `discovery/domain/fanout.py` | F14 | 92 | no |
+| `discovery/domain/errors.py` | domain | `discovery/domain/errors.py` | F14 | 101 | yes |
+| `discovery/services/fanout.py` | service | `discovery/services/fanout.py` | F14 | 92 | no |
 | `discovery/flow/__init__.py` | init | `discovery/flow/__init__.py` | F14 | 1 | no |
-| `discovery/flow/context.py` | domain | `discovery/flow/domain/context.py` | F14 | 49 | no |
-| `discovery/flow/facts.py` | domain | `discovery/flow/domain/facts.py` | F14 | 81 | no |
-| `discovery/flow/failure_reads.py` | repository | `discovery/flow/repositories/failure_reads.py` | F14 | 36 | no |
-| `discovery/flow/present.py` | domain | `discovery/flow/domain/present.py` | F14 | 119 | yes |
-| `discovery/flow/queues.py` | repository | `discovery/flow/repositories/queues.py` | F14 | 95 | no |
-| `discovery/flow/reads.py` | repository | `discovery/flow/repositories/reads.py` | F14 | 99 | no |
+| `discovery/flow/domain/context.py` | domain | `discovery/flow/domain/context.py` | F14 | 38 | no |
+| `discovery/flow/domain/facts.py` | domain | `discovery/flow/domain/facts.py` | F14 | 81 | no |
+| `discovery/flow/repositories/failure_reads.py` | repository | `discovery/flow/repositories/failure_reads.py` | F14 | 36 | no |
+| `discovery/flow/domain/present.py` | domain | `discovery/flow/domain/present.py` | F14 | 119 | yes |
+| `discovery/flow/repositories/queues.py` | repository | `discovery/flow/repositories/queues.py` | F14 | 29 | no |
+| `discovery/flow/repositories/reads.py` | repository | `discovery/flow/repositories/reads.py` | F14 | 99 | no |
 | `discovery/flow/service.py` | service | `discovery/flow/service.py` | F14 | 95 | no |
-| `discovery/flow/spend.py` | domain | `discovery/flow/domain/spend.py` | F14 | 18 | no |
-| `discovery/flow/stage.py` | domain | `discovery/flow/domain/stage.py` | F14 | 39 | no |
-| `discovery/flow/state.py` | domain | `discovery/flow/domain/state.py` | F14 | 124 | yes |
-| `discovery/flow/summary.py` | domain | `discovery/flow/domain/summary.py` | F14 | 62 | no |
-| `discovery/flow/task_reads.py` | repository | `discovery/flow/repositories/task_reads.py` | F14 | 31 | no |
-| `discovery/flow/thresholds.py` | domain | `discovery/flow/domain/thresholds.py` | F14 | 20 | no |
-| `discovery/flow/topology.py` | domain | `discovery/flow/domain/topology.py` | F14 | 99 | no |
-| `discovery/flow/translation.py` | domain | `discovery/flow/domain/translation.py` | F14 | 74 | no |
+| `discovery/flow/domain/spend.py` | domain | `discovery/flow/domain/spend.py` | F14 | 18 | no |
+| `discovery/flow/domain/stage.py` | domain | `discovery/flow/domain/stage.py` | F14 | 39 | no |
+| `discovery/flow/domain/state.py` | domain | `discovery/flow/domain/state.py` | F14 | 124 | yes |
+| `discovery/flow/domain/summary.py` | domain | `discovery/flow/domain/summary.py` | F14 | 62 | no |
+| `discovery/flow/repositories/task_reads.py` | repository | `discovery/flow/repositories/task_reads.py` | F14 | 31 | no |
+| `discovery/flow/domain/thresholds.py` | domain | `discovery/flow/domain/thresholds.py` | F14 | 20 | no |
+| `discovery/flow/domain/topology.py` | domain | `discovery/flow/domain/topology.py` | F14 | 99 | no |
+| `discovery/flow/domain/translation.py` | domain | `discovery/flow/domain/translation.py` | F14 | 63 | no |
 | `discovery/controllers/guards.py` | controller | `discovery/controllers/guards.py` | F12 | 39 | no |
-| `discovery/list_query.py` | domain | `discovery/domain/list_query.py` | F14 | 18 | no |
 | `discovery/services/lookups.py` | service | `discovery/services/lookups.py` | F13 | 61 | no |
 | `discovery/controllers/machine_ingest.py` | controller | `discovery/controllers/machine_ingest.py`, `discovery/controllers/machine_tasks.py`, `discovery/controllers/machine_reads.py` | F12 | 102 | yes |
-| `discovery/mention_rows.py` | domain | `discovery/domain/mention_rows.py` | F14 | 61 | no |
+| `discovery/services/mention_rows.py` | service | `discovery/services/mention_rows.py` | F14 | 61 | no |
 | `discovery/services/page_reads.py` | service | `discovery/services/page_reads.py` | F13 | 44 | no |
-| `discovery/pipeline.py` | domain | `discovery/domain/pipeline.py` | F14 | 89 | no |
-| `discovery/read_mappers.py` | domain | `discovery/domain/read_mappers.py` | F14 | 46 | no |
-| `discovery/render_gate.py` | domain | `discovery/domain/render_gate.py` | F14 | 61 | no |
+| `discovery/domain/pipeline.py` | domain | `discovery/domain/pipeline.py` | F14 | 89 | no |
+| `discovery/domain/read_mappers.py` | domain | `discovery/domain/read_mappers.py` | F14 | 46 | no |
+| `discovery/domain/render_gate.py` | domain | `discovery/domain/render_gate.py` | F14 | 61 | no |
 | `discovery/repositories/__init__.py` | init | `discovery/repositories/__init__.py` | F11 | 74 | no |
 | `discovery/repositories/activity.py` | repository | `discovery/repositories/activity.py` | F11 | 96 | no |
 | `discovery/repositories/artifact_listing.py` | repository | `discovery/repositories/artifact_listing.py`, `discovery/domain/artifact_filter.py` | F11 | 118 | yes |
@@ -159,14 +158,14 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/services/run.py` | service | `discovery/services/run.py` | F13 | 57 | no |
 | `discovery/services/machine.py` | service | `discovery/services/machine.py`, `discovery/services/machine_claims.py`, `discovery/domain/machine_views.py` | F13 | 198 | yes |
 | `discovery/services/stage_sync.py` | service | `discovery/services/stage_sync.py` | F13 | 30 | no |
-| `discovery/steckbrief_key.py` | domain | `discovery/domain/steckbrief_key.py` | F14 | 35 | no |
-| `discovery/tags.py` | domain | `discovery/domain/tags.py` | F14 | 54 | no |
+| `discovery/domain/steckbrief_key.py` | domain | `discovery/domain/steckbrief_key.py` | F14 | 35 | no |
+| `discovery/domain/tags.py` | domain | `discovery/domain/tags.py` | F14 | 54 | no |
 | `discovery/services/task_enqueue.py` | service | `discovery/services/task_enqueue.py` | F13 | 54 | no |
-| `discovery/task_lease.py` | domain | `discovery/domain/task_lease.py` | F14 | 54 | no |
+| `discovery/domain/task_lease.py` | domain | `discovery/domain/task_lease.py` | F14 | 54 | no |
 | `discovery/services/task_queue.py` | service | `discovery/services/task_queue.py`, `discovery/domain/superseded_result.py` | F13 | 150 | yes |
-| `discovery/task_retry.py` | domain | `discovery/domain/task_retry.py` | F14 | 60 | no |
+| `discovery/domain/task_retry.py` | domain | `discovery/domain/task_retry.py` | F14 | 60 | no |
 | `discovery/controllers/taxonomy_machine.py` | controller | `discovery/controllers/taxonomy_machine.py` | F12 | 21 | no |
-| `discovery/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
+| `discovery/domain/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
 | `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 48 | no |
 | `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 43 | no |
@@ -369,6 +368,11 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/services/machine_claims.py` | service | `discovery/services/machine_claims.py` | F13 | 59 | no |
 | `discovery/domain/machine_views.py` | domain | `discovery/domain/machine_views.py` | F13 | 82 | no |
 | `discovery/domain/superseded_result.py` | domain | `discovery/domain/superseded_result.py` | F13 | 13 | no |
+| `discovery/adapters/__init__.py` | init | `discovery/adapters/__init__.py` | F14 | 1 | no |
+| `discovery/domain/budget_status.py` | domain | `discovery/domain/budget_status.py` | F14 | 24 | no |
+| `discovery/flow/domain/__init__.py` | init | `discovery/flow/domain/__init__.py` | F14 | 1 | no |
+| `discovery/flow/domain/queue_figures.py` | domain | `discovery/flow/domain/queue_figures.py` | F14 | 49 | no |
+| `discovery/flow/repositories/__init__.py` | init | `discovery/flow/repositories/__init__.py` | F14 | 1 | no |
 
 The split units named below are the seams. The owning chapter keeps each seam and may rename a unit when it moves the code.
 
@@ -461,68 +465,6 @@ Each entry is one current violation. The owner is the chapter that removes it (D
 | `candidates/screenshot_service.py` | I1 | F08 |
 | `candidates/search_plan.py` | I1 | F08 |
 | `candidates/translation_summary.py` | I1 | F08 |
-| `discovery/artifact_policy.py` | I1 | F14 |
-| `discovery/artifact_read.py` | I1 | F13 |
-| `discovery/artifact_upload.py` | I1 | F13 |
-| `discovery/budget_access.py` | I1 | F13 |
-| `discovery/budget_meter.py` | I1 | F14 |
-| `discovery/budget_resources.py` | I1 | F14 |
-| `discovery/budgets.py` | I1 | F13 |
-| `discovery/candidate_admin_service.py` | I1 | F13 |
-| `discovery/candidate_codes.py` | I1 | F14 |
-| `discovery/candidate_emit.py` | I1 | F13 |
-| `discovery/candidate_emit_payload.py` | I1 | F14 |
-| `discovery/candidate_emit_request.py` | I1 | F14 |
-| `discovery/candidate_emit_results.py` | I1 | F14 |
-| `discovery/candidate_emit_skip.py` | I1 | F14 |
-| `discovery/candidate_key.py` | I1 | F14 |
-| `discovery/candidate_list_items.py` | I1 | F14 |
-| `discovery/candidate_service.py` | I1 | F13 |
-| `discovery/candidate_tags.py` | I1 | F14 |
-| `discovery/catalogue_upsert.py` | I1 | F13 |
-| `discovery/claim_fingerprint.py` | I1 | F14 |
-| `discovery/claim_ingest.py` | I1 | F13 |
-| `discovery/claim_service.py` | I1 | F13 |
-| `discovery/consensus_ceiling.py` | I1 | F14 |
-| `discovery/edge_rows.py` | I1 | F14 |
-| `discovery/edge_service.py` | I1 | F13 |
-| `discovery/emit.py` | I1 | F13 |
-| `discovery/emit_preview.py` | I1 | F14 |
-| `discovery/emit_submit.py` | I1 | F13 |
-| `discovery/errors.py` | I1 | F14 |
-| `discovery/fanout.py` | I1 | F14 |
-| `discovery/flow/context.py` | I1 | F14 |
-| `discovery/flow/facts.py` | I1 | F14 |
-| `discovery/flow/failure_reads.py` | I1 | F14 |
-| `discovery/flow/present.py` | I1 | F14 |
-| `discovery/flow/queues.py` | I1 | F14 |
-| `discovery/flow/reads.py` | I1 | F14 |
-| `discovery/flow/spend.py` | I1 | F14 |
-| `discovery/flow/stage.py` | I1 | F14 |
-| `discovery/flow/state.py` | I1 | F14 |
-| `discovery/flow/summary.py` | I1 | F14 |
-| `discovery/flow/task_reads.py` | I1 | F14 |
-| `discovery/flow/thresholds.py` | I1 | F14 |
-| `discovery/flow/topology.py` | I1 | F14 |
-| `discovery/flow/translation.py` | I1 | F14 |
-| `discovery/list_query.py` | I1 | F14 |
-| `discovery/lookups.py` | I1 | F13 |
-| `discovery/mention_rows.py` | I1 | F14 |
-| `discovery/page_reads.py` | I1 | F13 |
-| `discovery/pipeline.py` | I1 | F14 |
-| `discovery/read_mappers.py` | I1 | F14 |
-| `discovery/render_gate.py` | I1 | F14 |
-| `discovery/retention.py` | I1 | F13 |
-| `discovery/run_service.py` | I1 | F13 |
-| `discovery/stage_sync.py` | I1 | F13 |
-| `discovery/steckbrief_key.py` | I1 | F14 |
-| `discovery/tags.py` | I1 | F14 |
-| `discovery/task_enqueue.py` | I1 | F13 |
-| `discovery/task_lease.py` | I1 | F14 |
-| `discovery/task_queue.py` | I1 | F13 |
-| `discovery/task_retry.py` | I1 | F14 |
-| `discovery/url_normalize.py` | I1 | F14 |
-| `discovery/services` | I1 | F13 |
 | `documents/document_read.py` | I1 | F06 |
 | `documents/promotion.py` | I1 | F06 |
 | `documents/query.py` | I1 | F06 |
