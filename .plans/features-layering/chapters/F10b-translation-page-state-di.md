@@ -1,12 +1,11 @@
 ---
 name: Chapter F10b - Translation page-state through Litestar DI
-overview: "Removes the translation repository's import of a discovery module. The page reads reach the repository through a Litestar DI provider, as the general rule for cross-feature collaborators requires."
+overview: "Removes the translation repository's import of a discovery module. The page reads reach the repository through its constructor, as ruled (option A). The full Litestar DI wiring follows in F10c."
 id: F10b
 depends_on: [F10]
 touches:
   - apps/api/app/features/translation/repositories/snapshot_enqueue.py
   - apps/api/app/features/translation/services/snapshot_enqueue.py
-  - apps/api/app/features/translation/dependencies.py
   - apps/api/tests/test_snapshot_enqueue_layering.py
 execution: chapter-implementer
 isProject: false
