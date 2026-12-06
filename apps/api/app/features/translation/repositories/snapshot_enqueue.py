@@ -3,23 +3,30 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.discovery.page_reads import ProcedurePageReads
 from app.features.translation.domain.page_state import PageState
 from app.features.translation.repositories.snapshot import SnapshotRepository
 from app.features.translation.repositories.source import SourceRepository, get_phases_for_pages
 
 
+class PageCandidateReads(Protocol):
+    """Read the candidates that mention each procedure page."""
+
+    def candidate_ids_by_page(self, catalogue_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, ...]]:
+        """Return the candidates that mention each page in ``catalogue_ids``; a page without any is absent."""
+
+
 class PageStateRepository:
     """Load the page state of many procedure pages in a fixed number of queries."""
 
-    def __init__(self, session: Session) -> None:
-        """Bind the reads to ``session``."""
+    def __init__(self, session: Session, pages: PageCandidateReads) -> None:
+        """Bind the reads to ``session`` and read the candidates of each page through ``pages``."""
         self._session = session
-        self._pages = ProcedurePageReads.for_session(session)
+        self._pages = pages
         self._index = SnapshotRepository(session)
         self._source = SourceRepository(session)
 

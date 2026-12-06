@@ -24,11 +24,13 @@ from app.features.translation.repositories.task import TaskRepository
 class SnapshotEnqueuer:
     """Queue the snapshot translation of procedure pages into the target locales, one open task per page and locale."""
 
-    def __init__(self, session: Session, locales: Sequence[str] | None = None) -> None:
-        """Bind the enqueuer to ``session`` and the target ``locales`` (the configured ones by default)."""
+    def __init__(
+        self, session: Session, locales: Sequence[str] | None = None, pages: ProcedurePageReads | None = None
+    ) -> None:
+        """Bind the enqueuer to ``session``, the target ``locales`` and ``pages`` (built on ``session`` when None)."""
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
-        self._pages = ProcedurePageReads.for_session(session)
-        self._reads = PageStateRepository(session)
+        self._pages = ProcedurePageReads.for_session(session) if pages is None else pages
+        self._reads = PageStateRepository(session, self._pages)
         self._tasks = TaskRepository(session)
 
     def enqueue_pages(self, catalogue_ids: Sequence[UUID]) -> EnqueueTotals:
