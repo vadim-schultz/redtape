@@ -9,12 +9,12 @@ touches:
   - apps/api/tests/feature_layout/discovery.txt
   - apps/api/app/features/candidates/dependencies.py
   - apps/api/app/features/discovery/candidate_emit.py
-  - apps/api/app/features/discovery/candidate_machine_controller.py
+  - apps/api/app/features/discovery/controllers/candidate_machine.py
   - apps/api/app/features/discovery/candidate_service.py
   - apps/api/app/features/discovery/dependencies.py
   - apps/api/app/features/discovery/emit.py
   - apps/api/app/features/discovery/flow/queues.py
-  - apps/api/app/features/discovery/machine_controller.py
+  - apps/api/app/features/discovery/controllers/machine_ingest.py
   - apps/api/app/features/search/services/embedder_budget.py
   - apps/api/app/features/translation/services/document_read.py
   - apps/api/app/features/translation/router.py
