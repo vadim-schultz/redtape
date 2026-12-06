@@ -217,7 +217,7 @@ The loop branch `refactor/features-layering` is local and unpushed. The table re
 | F09 | merged `deb98150` | search |
 | F10 | merged `7ff295c1` | translation |
 | F10b | merged `356cf2e4` | translation repository takes page reads through its constructor (option A) |
-| F10c | in progress | full Litestar DI for `SnapshotEnqueuer` and the translation service, before the release (user ruling 2026-12-06). Chapter file `chapters/F10c-translation-di.md` at `5119445a`, amended at `946a3752` on the chapter branch. Loop A green: `5b522759`. Loop B red: `dbbc3d97`. The implementer resumed for loop B. |
+| F10c | merged `81f38547` | full Litestar DI for `SnapshotEnqueuer` and the translation service (user ruling 2026-12-06). Chapter commits `cc5a332b`, `5b522759`, `dbbc3d97`, `f55fc21f`; chapter amendment `946a3752`; inventory sync `1b0475c8`. Gate on the chapter: exit 0, 2343 passed, 2374 collected, hashes match the baseline. Loop CI after the merge: exit 0 (2343 passed, 29 skipped, 2 xfailed). |
 | F11 | merged `39628ed6` | discovery repositories |
 | F12 | merged `f8845fd6` | discovery controllers |
 | F13 | merged `0f419465` | discovery services |
