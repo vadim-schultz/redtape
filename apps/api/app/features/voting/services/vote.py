@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from app.config import settings
+from app.features.events.domain.event_draft import SuggestionEventDraft
 from app.features.events.service import EventLogService
 from app.features.suggestions.domain.suggestion_errors import PromotionConflictError
 from app.features.suggestions.services.suggestion import SuggestionService
@@ -34,7 +35,14 @@ class VoteService:
         self._check_pending(suggestion)
         self._check_not_self(suggestion, user_id)
         vote = self._repo.upsert(suggestion_id=suggestion_id, user_id=user_id, value=value)
-        self._events.record(suggestion_id, EventType.VOTED, data={"value": value}, actor_user_id=user_id)
+        self._events.record(
+            SuggestionEventDraft(
+                suggestion_id=suggestion_id,
+                event_type=EventType.VOTED,
+                data={"value": value},
+                actor_user_id=user_id,
+            )
+        )
         blocked = self._maybe_transition(suggestion_id)
         return CastResult(vote=vote, promotion_blocked=blocked)
 

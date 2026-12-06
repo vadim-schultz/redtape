@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 
 from app.features.documents.services.promotion import PromotionPort
+from app.features.events.domain.event_draft import SuggestionEventDraft
 from app.features.events.service import EventLogService
 from app.features.suggestions.domain.filters import SuggestionFilters
 from app.features.suggestions.domain.submitter_types import Submitter
@@ -96,7 +97,12 @@ class SuggestionService:
     def _log_submitted(self, suggestion: Suggestion, submitter: Submitter) -> None:
         actor = submitter.event_actor()
         self._events.record(
-            suggestion.id, EventType.SUBMITTED, actor_user_id=actor.user_id, actor_api_key_id=actor.api_key_id
+            SuggestionEventDraft(
+                suggestion_id=suggestion.id,
+                event_type=EventType.SUBMITTED,
+                actor_user_id=actor.user_id,
+                actor_api_key_id=actor.api_key_id,
+            )
         )
 
     def _validated(self, request: SuggestionCreate) -> tuple[Dispatch, UUID]:
