@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 from collections.abc import Sequence
+from pathlib import Path
 from uuid import UUID
 
+from app.config import settings
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.models.search import WorkTaskStatus
 from sqlalchemy.orm import Session
@@ -74,6 +77,51 @@ def test_translation_services_import_no_discovery_module() -> None:
         for module in _TRANSLATION_SNAPSHOT_MODULES
         for lineno, dotted in module_imports(APP_ROOT / module)
         if (dotted == _DISCOVERY or dotted.startswith(_DISCOVERY + ".")) and not _is_discovery_domain(dotted)
+    ]
+
+    assert offenders == []
+
+
+def test_provide_translation_enqueuer_uses_the_procedure_reads_it_is_given(db_session: Session) -> None:
+    from app.features.translation.dependencies import provide_translation_enqueuer
+
+    page = _catalogue(db_session, external_id="svc-provided-reads")
+    reads = _FakePageReads(page.id, SHA_A)
+
+    provide_translation_enqueuer(db_session, reads).enqueue_many([], [page.id])
+
+    for locale in settings.translation_target_locale_codes:
+        (task,) = task_rows(db_session, page.id, locale)
+        assert task.status is WorkTaskStatus.PENDING
+        assert task.source_hash == SHA_A
+
+
+_ENQUEUER_NAMES = frozenset({"SnapshotEnqueuer", "TranslationEnqueuer"})
+_TRANSLATION_SERVICES = APP_ROOT / "features" / "translation" / "services"
+_TRANSLATION_PROVIDERS = APP_ROOT / "features" / "translation" / "dependencies.py"
+
+
+def _callee_name(call: ast.Call) -> str | None:
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    return None
+
+
+def _constructs_an_enqueuer(path: Path) -> list[int]:
+    tree = ast.parse(path.read_text(encoding="utf8"), filename=str(path))
+    return [
+        node.lineno for node in ast.walk(tree) if isinstance(node, ast.Call) and _callee_name(node) in _ENQUEUER_NAMES
+    ]
+
+
+def test_only_the_translation_providers_construct_enqueuers() -> None:
+    offenders = [
+        (path.relative_to(APP_ROOT).as_posix(), lineno)
+        for path in sorted(APP_ROOT.rglob("*.py"))
+        if path != _TRANSLATION_PROVIDERS and not path.is_relative_to(_TRANSLATION_SERVICES)
+        for lineno in _constructs_an_enqueuer(path)
     ]
 
     assert offenders == []
