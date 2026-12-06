@@ -20,7 +20,7 @@ Rows use **deterministic (UUIDv5) IDs** so re-running the import is idempotent a
 
 ## API surface
 
-`apps/api/app/features/locations/` exposes the hierarchy read-only, mounted under `/api/v1`:
+`apps/api/app/features/locations/controller.py` exposes the hierarchy read-only, mounted under `/api/v1`:
 
 - `GET /api/v1/countries`
 - `GET /api/v1/states?country=`

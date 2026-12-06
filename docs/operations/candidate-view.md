@@ -105,7 +105,7 @@ invalid value answers 422 and names each bad parameter.
 ## Search with `q`
 
 `GET /api/v1/candidates?q=...` retrieves with two legs and fuses them in one SQL statement
-(`apps/api/app/features/search/`). The keyword leg is Postgres full text over `candidate_search_text`
+(`apps/api/app/features/search/repositories/retrieval.py`: the legs are in `keyword.py` and `vector.py`, the fusion in `fusion.py`). The keyword leg is Postgres full text over `candidate_search_text`
 (the request locale's configuration, `german` on the German row, `simple` + `unaccent` on every row of
 both) plus the old title match. The vector leg is a cosine search over `candidate_embedding` (HNSW with
 `SET LOCAL hnsw.iterative_scan = relaxed_order` so category filters do not starve it; at this corpus size the planner

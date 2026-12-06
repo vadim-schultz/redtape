@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -16,17 +17,16 @@ from layout_ast import (
 )
 
 ALLOW_LIST_DIR = Path(__file__).resolve().parent / "feature_layout"
-INVENTORY = Path(__file__).resolve().parents[3] / ".plans" / "features-layering" / "inventory.md"
-
-
-def _read_allow_list(feature: str) -> set[LayoutViolation]:
-    """Return the (module, rule) pairs that ``feature``'s allow-list file holds; the owner column is not checked."""
-    entries: set[LayoutViolation] = set()
-    for line in (ALLOW_LIST_DIR / f"{feature}.txt").read_text(encoding="utf8").splitlines():
-        if line.strip():
-            module, rule, _owner = line.split()
-            entries.add(LayoutViolation(module, rule))
-    return entries
+REPO_ROOT = Path(__file__).resolve().parents[3]
+INVENTORY = REPO_ROOT / ".plans" / "features-layering" / "inventory.md"
+LIVE_DOCS = (
+    "docs/operations/discovery-layer.md",
+    "docs/operations/candidate-view.md",
+    "docs/planning/STATUS.md",
+    "docs/planning/directions/backend-api/03-auth-and-roles.md",
+    "docs/planning/directions/data-model-migrations/04-openplz-location-import.md",
+)
+LEGACY_SECTION = "## Legacy paths for Z1"
 
 
 def _write_feature(features_root: Path, files: dict[str, str]) -> None:
@@ -89,18 +89,10 @@ def test_repository_importing_service_is_flagged(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("feature", feature_names(FEATURES_ROOT))
 def test_no_unlisted_layout_violations(feature: str) -> None:
-    """Every current I1 or I2 violation of a feature appears in its allow-list."""
-    unlisted = set(layout_violations(FEATURES_ROOT, feature)) - _read_allow_list(feature)
+    """No feature has an I1 or I2 violation; no allow-list remains to excuse one (D15)."""
+    violations = layout_violations(FEATURES_ROOT, feature)
 
-    assert not unlisted, sorted(unlisted)
-
-
-@pytest.mark.parametrize("feature", feature_names(FEATURES_ROOT))
-def test_no_stale_layout_allow_list_entries(feature: str) -> None:
-    """Every allow-list entry of a feature still matches a current violation."""
-    stale = _read_allow_list(feature) - set(layout_violations(FEATURES_ROOT, feature))
-
-    assert not stale, sorted(stale)
+    assert not violations, violations
 
 
 def test_inventory_lists_every_feature_module() -> None:
@@ -127,3 +119,41 @@ def test_inventory_rejects_unmapped_module(tmp_path: Path) -> None:
     problems = inventory_problems(inventory.read_text(encoding="utf8"), modules)
 
     assert problems == [f"unmapped: {omitted}"]
+
+
+def test_feature_layout_allow_lists_are_retired() -> None:
+    """The allow-list folder is gone: no feature keeps an I1 or I2 allow-list (D15, D18)."""
+    assert not ALLOW_LIST_DIR.exists(), ALLOW_LIST_DIR
+
+
+def _section_rows(text: str, heading: str) -> list[list[str]]:
+    """Return the cells of each data row under the ``## `` heading ``heading``; header and separator rows are skipped."""
+    rows: list[list[str]] = []
+    in_section = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            in_section = line == heading
+        elif in_section and line.startswith("| `"):
+            rows.append([cell.strip() for cell in line.strip("|").split("|")])
+    return rows
+
+
+def _legacy_paths(inventory_text: str) -> set[str]:
+    """Return every legacy path in the Z1 table; one cell may join two paths with ``and``."""
+    paths: set[str] = set()
+    for row in _section_rows(inventory_text, LEGACY_SECTION):
+        paths.update(part.strip().strip("`") for part in row[1].split(" and "))
+    return paths
+
+
+def _cites(doc: Path, legacy: str) -> bool:
+    """Return True when ``doc`` names ``legacy`` as a whole path, not as the start of a longer new path."""
+    return re.search(re.escape(legacy) + r"(?![\w/-]|\.\w)", doc.read_text(encoding="utf8")) is not None
+
+
+def test_live_docs_cite_no_legacy_feature_path() -> None:
+    """No live doc in D11 cites a legacy path that the inventory's Z1 table lists (D11, D15)."""
+    legacy = _legacy_paths(INVENTORY.read_text(encoding="utf8"))
+    cited = sorted((doc, path) for doc in LIVE_DOCS for path in legacy if _cites(REPO_ROOT / doc, path))
+
+    assert not cited, cited
