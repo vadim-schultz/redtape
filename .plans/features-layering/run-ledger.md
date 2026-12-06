@@ -177,6 +177,10 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
   - `ProcedurePageReads` is provided by `discovery/dependencies.py`, under the key `procedure_page_reads`, not by `translation/dependencies.py`. Discovery builds its own reads. The handover named the translation file; the chief moved it, because translation must not construct discovery objects.
   - Scripts and tests are composition roots. They call `ProcedurePageReads.for_session(session)` and pass the result as `pages=`. The handover asked that scripts use providers. A Litestar provider cannot be injected into a plain script, so this is a deviation from the handover's wording, and it is recorded for review.
   - Negative-path guard: no module under `app/`, outside `translation/dependencies.py` and `translation/services/`, may call `SnapshotEnqueuer(` or `TranslationEnqueuer(`.
+  - First implementer run, stopped (report on `a2c561a2`): two blockers. The chapter is amended on its branch at `946a3752`. The loop receives the amendment at the merge.
+  - Blocker 1, touches gap (chief's omission). The chief's grep covered `TranslationCompletion(` and not the `provide_*(` functions. Two test files call the changed providers. `tests/test_search_locale_text.py` and `tests/test_snapshot_enqueue_upload.py` are now on the touches list.
+  - Blocker 2, duplicate provider. `procedure_page_reads` in both the translation router and the discovery map fails in Litestar (`ImproperlyConfiguredException`, because `Provide` equality compares the callable). The translation machine and snapshot routers nest under `discovery_machine_router`, which carries the discovery map. The key is registered once, in the discovery map. The translation router keeps only `translation_completion`.
+  - Approved deviations: `SnapshotPageReads` is `@runtime_checkable`, because Litestar's `isinstance` check returns 500 without it. Loop A may carry temporary wiring, which loop B removes. The enqueuer keys are registered in the discovery map only, because no translation handler uses them.
 
 ## F05b (chief of staff, 2026-12-06)
 
@@ -213,7 +217,7 @@ The loop branch `refactor/features-layering` is local and unpushed. The table re
 | F09 | merged `deb98150` | search |
 | F10 | merged `7ff295c1` | translation |
 | F10b | merged `356cf2e4` | translation repository takes page reads through its constructor (option A) |
-| F10c | pending | full Litestar DI for `SnapshotEnqueuer` and the translation service, before the release (user ruling 2026-12-06). Chapter file `chapters/F10c-translation-di.md` written at `5119445a`. Not started. |
+| F10c | in progress | full Litestar DI for `SnapshotEnqueuer` and the translation service, before the release (user ruling 2026-12-06). Chapter file `chapters/F10c-translation-di.md` at `5119445a`, amended at `946a3752` on the chapter branch. Loop A green: `5b522759`. Loop B red: `dbbc3d97`. The implementer resumed for loop B. |
 | F11 | merged `39628ed6` | discovery repositories |
 | F12 | merged `f8845fd6` | discovery controllers |
 | F13 | merged `0f419465` | discovery services |
