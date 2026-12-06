@@ -63,6 +63,7 @@ touches:
   - .plans/crawlers/chapters/04-retry-and-backoff.md
   - .plans/crawlers/chapters/03-kind-filtered-claim.md
   - .plans/crawlers/chapters/11-candidate-emit.md
+  - apps/api/app/features/translation/services/snapshot_enqueue.py
 execution: chapter-implementer
 isProject: false
 ---

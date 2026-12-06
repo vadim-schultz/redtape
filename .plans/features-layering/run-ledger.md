@@ -165,6 +165,13 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 - Test commit prefixes: `test(features)` accepted in place of `test(layout)`.
 - Release PR: opened and merged to `main` only after R1 conditions hold. Remote CI must be green, and every chapter must be done. The user's go-ahead on 2026-12-05 covers exactly that condition.
 
+## F10b and F10c (chief of staff)
+
+- F10b is narrowed to option A. The translation repository takes a Protocol that translation defines, and it imports nothing from discovery. `SnapshotEnqueuer` builds the discovery reads by default. Every live caller builds the service from a session, and the discovery providers sit in files F10b may not touch, so a provider would have no consumer.
+- Deviation from the user's DI rule: the translation service still imports the discovery reads at its default. This is recorded for you to review.
+- F10c, after F14 and before Z1: remove the service's default import. Callers in `discovery/dependencies.py`, `translation/services/enqueue.py`, `translation/services/translation.py`, `translation/router.py`, and the scripts get the reads through Litestar providers.
+- F13 rewrites the translation service's `page_reads` import when it moves `page_reads.py`. That file is on F13's touches list.
+
 ## Chapter status
 
 | Chapter | Status | Commit | Pull request |
