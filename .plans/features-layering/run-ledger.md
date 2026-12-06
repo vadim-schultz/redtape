@@ -184,7 +184,7 @@ Open item, outside the layout scope: `EventLogService.record` takes five argumen
 | F09 | done: merged at `deb98150`. Locked full gate exit 0 at the chapter head `bcb4b113`, after the inventory sync. Layer rulings B1 and B2 are recorded in the F09 rulings section. | `bcb4b113` (chapter), merged at `deb98150` | none (local-first) |
 | F10 | done: merged at `7ff295c1`. Locked full gate exit 0 at the chapter head `d8326516`, after the inventory sync. Rulings: events split, coverage to services. | `d8326516` (chapter), merged at `7ff295c1` | none (local-first) |
 | F11 | done: merged at `39628ed6`. Locked full gate exit 0 at `b38b501f`, after the inventory sync, the composite row fix and the crawlers links (option A). `page_reads.py` stays at the root until F13. |
-| F12 | pending | none | none |
+| F12 | done: merged at `f8845fd6`. Locked full gate exit 0 at the chapter head `8240c8f7`, after the inventory sync. Rulings: list queries built in the service (B1), db headroom split (B2a), transitional `discovery/services I1 F13` entry (B3). |
 | F13 | pending | none | none |
 | F14 | pending | none | none |
 | Z1 | pending | none | none |
