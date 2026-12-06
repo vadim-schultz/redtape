@@ -56,10 +56,14 @@ Litestar's default error shape throughout:
 
 ## Backend layout
 
-Feature slice `apps/api/app/features/auth/` — `jwt.py` (`JwtVerifier`, no database), `repository.py`
-(`UserRepository`, `ApiKeyRepository`), `service.py` (`UserService`, `ApiKeyService`), `dependencies.py`
-(`provide_principal`, `provide_current_user`), `guards.py` (`require_role`, `require_machine`),
-`controller.py` / `router.py` (`GET /api/v1/me`). Models `app_user` and `api_key` live in
+Feature slice modules: `apps/api/app/features/auth/adapters/jwt.py` (`JwtVerifier`, no database),
+`apps/api/app/features/auth/repository.py` (`UserRepository`, `ApiKeyRepository`),
+`apps/api/app/features/auth/services/users.py` (`UserService`) and
+`apps/api/app/features/auth/services/api_keys.py` (`ApiKeyService`),
+`apps/api/app/features/auth/dependencies.py` (`provide_principal`, `provide_current_user`),
+`apps/api/app/features/auth/controllers/guards.py` (`require_role`, `require_machine`), and
+`apps/api/app/features/auth/controllers/auth.py` and `apps/api/app/features/auth/router.py`
+(`GET /api/v1/me`). Models `app_user` and `api_key` live in
 `apps/api/app/models/`. Other features reach auth only through the `current_user` dependency, never through
 `UserRepository` directly (tdd-workflow layering).
 
