@@ -31,11 +31,9 @@ discovery/flow/topology.py I1 F14
 discovery/flow/translation.py I1 F14
 discovery/list_query.py I1 F14
 discovery/mention_rows.py I1 F14
-discovery/page_reads.py I1 F13
 discovery/pipeline.py I1 F14
 discovery/read_mappers.py I1 F14
 discovery/render_gate.py I1 F14
-discovery/services I1 F13
 discovery/steckbrief_key.py I1 F14
 discovery/tags.py I1 F14
 discovery/task_lease.py I1 F14

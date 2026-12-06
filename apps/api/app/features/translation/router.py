@@ -6,7 +6,7 @@ from litestar import Router
 from litestar.di import Provide
 from sqlalchemy.orm import Session
 
-from app.features.discovery.artifact_read import ArtifactReadService
+from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.search.services.translation_subscriber import refresh_search_text_on_stored
 from app.features.translation.controllers.machine import TranslationMachineController
 from app.features.translation.controllers.snapshot_machine import SnapshotMachineController

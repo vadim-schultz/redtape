@@ -8,7 +8,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.discovery.artifact_read import ArtifactReadService, LatestSnapshot
+from app.features.discovery.domain.latest_snapshot import LatestSnapshot
+from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.discovery.task_retry import FailureKind
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.repositories.leased_queue import LeasedQueue

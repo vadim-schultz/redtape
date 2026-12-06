@@ -14,7 +14,7 @@ from app.features.discovery.errors import (
     UnknownJurisdictionError,
 )
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.service import DiscoveryMachineService
+from app.features.discovery.services.machine import DiscoveryMachineService
 from app.models.discovery import CatalogueService, DiscoverySource
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.discovery.machine import (

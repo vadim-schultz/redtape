@@ -11,10 +11,10 @@ from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
-from app.features.discovery.emit import DiscoveryEmitService
-from app.features.discovery.retention import DiscoveryRetentionService
-from app.features.discovery.run_service import DiscoveryRunService
-from app.features.discovery.service import DiscoveryMachineService
+from app.features.discovery.services.emit import DiscoveryEmitService
+from app.features.discovery.services.machine import DiscoveryMachineService
+from app.features.discovery.services.retention import DiscoveryRetentionService
+from app.features.discovery.services.run import DiscoveryRunService
 from app.schema.discovery.machine import (
     CatalogueBatchRequest,
     CatalogueBatchResponse,

@@ -17,8 +17,8 @@ from uuid import UUID
 
 from app.db import SessionLocal
 from app.features.discovery.budget_meter import ledger_meter
-from app.features.discovery.budgets import BudgetService
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
 from app.features.discovery.services.database_headroom import db_headroom
 from app.features.search.domain.results import RefreshTotals
 from app.features.search.domain.text import TS_CONFIG_BY_LOCALE

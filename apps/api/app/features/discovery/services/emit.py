@@ -9,9 +9,9 @@ from pydantic import ValidationError
 
 from app.features.discovery.candidate_emit_skip import EmitSkip
 from app.features.discovery.emit_preview import claim_to_suggestion_payload
-from app.features.discovery.emit_submit import idempotency_key, submit_or_skip
-from app.features.discovery.lookups import require_catalogue
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent
+from app.features.discovery.services.emit_submit import idempotency_key, submit_or_skip
+from app.features.discovery.services.lookups import require_catalogue
 from app.features.suggestions.domain.submitter_types import Submitter
 from app.features.suggestions.services.submitters import CrawlerSubmitter
 from app.features.suggestions.services.suggestion import SuggestionService

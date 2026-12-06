@@ -5,10 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.features.discovery.domain.latest_snapshot import LatestSnapshot
 from app.features.discovery.errors import ArtifactNotFoundError
-from app.features.discovery.lookups import require_artifact
 from app.features.discovery.read_mappers import artifact_read
 from app.features.discovery.repositories import ArtifactFilter, DiscoveryRepository, Page
+from app.features.discovery.services.lookups import require_artifact
 from app.models.discovery import DiscoveryArtifact
 from app.schema.discovery.artifacts import (
     ArtifactListResponse,
@@ -25,15 +26,6 @@ class ArtifactContent:
 
     content_type: str
     data: bytes
-
-
-@dataclass(frozen=True, slots=True)
-class LatestSnapshot:
-    """The newest HTML snapshot of a catalogue row: the artifact a page translation is made from."""
-
-    artifact_id: UUID
-    sha256: str
-    source_url: str
 
 
 class ArtifactReadService:

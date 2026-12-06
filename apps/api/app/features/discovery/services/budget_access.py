@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.budgets import BudgetService, BudgetStatus, Reservation
 from app.features.discovery.errors import DiscoveryNotFoundError
+from app.features.discovery.services.budgets import BudgetService, BudgetStatus, Reservation
 from app.schema.discovery.budgets import BudgetListResponse, BudgetRead, BudgetReserveResponse
 
 

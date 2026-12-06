@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from app.features.discovery.domain.superseded_result import SupersededResult
 from app.features.discovery.errors import TaskNotClaimedError
-from app.features.discovery.lookups import require_task
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent, TaskTarget
-from app.features.discovery.stage_sync import advance_stage
-from app.features.discovery.task_enqueue import EnqueueOutcome, enqueue_task_if_needed, enqueue_task_with_outcome
+from app.features.discovery.services.lookups import require_task
+from app.features.discovery.services.stage_sync import advance_stage
+from app.features.discovery.services.task_enqueue import (
+    EnqueueOutcome,
+    enqueue_task_if_needed,
+    enqueue_task_with_outcome,
+)
 from app.features.discovery.task_lease import clear_lease, hand_back, lease
 from app.features.discovery.task_retry import MAX_ATTEMPTS, TRANSIENT_COOLDOWN, settle_failure
 from app.models.api_key import ApiKey
@@ -24,14 +28,6 @@ from app.models.discovery import (
     DiscoveryTaskKind,
     DiscoveryTaskStatus,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class SupersededResult:
-    """What a superseded requeue matched, and how many it re-pended; a dry run re-pends none."""
-
-    matched: int
-    requeued: int
 
 
 class TaskQueue:

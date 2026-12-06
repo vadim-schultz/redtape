@@ -8,8 +8,8 @@ from uuid import UUID
 from app.features.discovery.candidate_key import candidate_key
 from app.features.discovery.edge_rows import new_edge, refresh_edge
 from app.features.discovery.errors import InvalidDiscoveryInputError
-from app.features.discovery.lookups import require_catalogue
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.lookups import require_catalogue
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.schema.discovery.candidate_edges import (
     CandidateEdgeItem,

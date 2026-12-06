@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.discovery.page_reads import ProcedurePageReads
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.domain.page_state import LocalesOf, PageState, classify, is_skipped, priority_of
 from app.features.translation.domain.plan import Classification, EnqueueTotals
 from app.features.translation.repositories.snapshot_enqueue import PageStateRepository
