@@ -10,7 +10,7 @@ from litestar.status_codes import HTTP_200_OK
 
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.discovery.domain.task_target import ExtractedText
-from app.features.discovery.service import DiscoveryMachineService
+from app.features.discovery.services.machine import DiscoveryMachineService
 from app.models.discovery import DiscoveryTaskKind
 from app.schema.discovery.machine import (
     TEXT_HASH_PATTERN,

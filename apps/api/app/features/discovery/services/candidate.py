@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from uuid import UUID
 
 from app.features.discovery.candidate_codes import CodeVocabulary
 from app.features.discovery.candidate_key import candidate_key
-from app.features.discovery.lookups import require_catalogue
+from app.features.discovery.domain.mention_outcome import MentionOutcome
 from app.features.discovery.mention_rows import PreparedMention, new_mention, refresh_mention
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.lookups import require_catalogue
 from app.features.search.services.search import SearchTextService
 from app.features.taxonomy.service import TaxonomyService
 from app.features.translation.services.enqueue import TranslationEnqueuer
@@ -19,15 +19,6 @@ from app.schema.discovery.candidates import (
     CandidateMentionsRequest,
     CandidateMentionsResponse,
 )
-
-
-@dataclass(frozen=True, slots=True)
-class MentionOutcome:
-    """Whether recording one item created its candidate and its mention."""
-
-    candidate_id: UUID
-    candidate_created: bool
-    mention_created: bool
 
 
 def merge_titles(existing: dict[str, str], incoming: dict[str, str]) -> dict[str, str]:

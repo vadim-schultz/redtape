@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from app.features.discovery.artifact_read import LatestSnapshot
+from app.features.discovery.domain.latest_snapshot import LatestSnapshot
 from app.models.snapshot_translation import SnapshotTranslation, SnapshotTranslationTask
 from app.schema.suggestion.payload import validate_i18n_value
 from app.schema.translation.snapshot_machine import (

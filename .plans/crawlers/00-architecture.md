@@ -82,7 +82,7 @@ All kinds live in the existing `discovery_task` table. New kinds extend the nati
 
 There are six kinds in total. `render_page` is added to the enum in chapter 14's migration (chapter 3 added the other three new labels), together with `result_note`.
 
-**Kind-filtered claim.** `TaskClaimRequest` gains `kinds`. When omitted it defaults to the two legacy kinds, so the scheduled drain can never lease a kind it cannot handle and fail it. Today `claim_pending` ([task_queue.py](../../apps/api/app/features/discovery/task_queue.py)) and `list_pending_tasks_for_claim` ([repository/tasks.py](../../apps/api/app/features/discovery/repositories/tasks.py)) have no kind filter.
+**Kind-filtered claim.** `TaskClaimRequest` gains `kinds`. When omitted it defaults to the two legacy kinds, so the scheduled drain can never lease a kind it cannot handle and fail it. Today `claim_pending` ([task_queue.py](../../apps/api/app/features/discovery/services/task_queue.py)) and `list_pending_tasks_for_claim` ([repository/tasks.py](../../apps/api/app/features/discovery/repositories/tasks.py)) have no kind filter.
 
 **Task inputs.** `discovery_task` gains nullable `artifact_id` and `input_key` (for example `extractor@version`). The queue's "a completed task for the same target is never re-enqueued" rule then no longer blocks re-extraction after an extractor changes.
 

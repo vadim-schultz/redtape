@@ -10,13 +10,13 @@ from app.features.candidates.domain.search_plan import SearchPlanner
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.candidates import CandidateReadService
 from app.features.candidates.services.screenshot import ScreenshotService
-from app.features.discovery.artifact_read import ArtifactReadService
 from app.features.discovery.dependencies import (
     provide_discovery_artifact_read_service,
     provide_discovery_budget_service,
     provide_discovery_repository,
     provide_metered_object_store,
 )
+from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies

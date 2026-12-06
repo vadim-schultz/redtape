@@ -15,8 +15,8 @@ import pytest
 from app.config import settings
 from app.features.auth.adapters.jwt import JwtVerifier
 from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.budgets import BudgetService
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,

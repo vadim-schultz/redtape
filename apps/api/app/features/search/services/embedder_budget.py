@@ -12,8 +12,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.features.discovery.budget_resources import BudgetResource
-from app.features.discovery.budgets import BudgetService
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.domain.query import NormalisedQuery
 from app.features.search.domain.query_embedder import QueryEmbedder, QueryVector

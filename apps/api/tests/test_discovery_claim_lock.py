@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from app.db import engine as db_engine
 from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
-from app.features.discovery.task_queue import TaskQueue
+from app.features.discovery.services.task_queue import TaskQueue
 from app.models.api_key import ApiKey
 from app.models.discovery import CatalogueService, DiscoveryTask, DiscoveryTaskKind
 from app.models.jurisdiction import Jurisdiction

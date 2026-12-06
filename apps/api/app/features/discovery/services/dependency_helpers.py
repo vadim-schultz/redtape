@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.config import settings
-from app.features.discovery.artifact_upload import SnapshotStoredListener, UploadPolicy
+from app.features.discovery.domain.artifact_upload import SnapshotStoredListener, UploadPolicy
 
 
 def artifact_upload_policy(listener: SnapshotStoredListener) -> UploadPolicy:

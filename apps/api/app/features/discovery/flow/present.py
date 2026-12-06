@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from app.features.discovery.budgets import BudgetStatus
 from app.features.discovery.flow.context import Gathered
 from app.features.discovery.flow.failure_reads import FailedTask
 from app.features.discovery.flow.reads import Intake, LastRun
 from app.features.discovery.flow.stage import Edge, Stage
 from app.features.discovery.flow.state import StageFacts, StageState
 from app.features.discovery.flow.task_reads import TaskTallies, tally_of_kinds
+from app.features.discovery.services.budgets import BudgetStatus
 from app.models.discovery import DiscoveryTaskStatus
 from app.schema.discovery.flow import (
     FlowAllotmentRead,

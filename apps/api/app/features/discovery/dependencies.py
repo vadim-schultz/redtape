@@ -13,31 +13,31 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
-from app.features.discovery.artifact_read import ArtifactReadService
-from app.features.discovery.artifact_upload import ArtifactUploadService
-from app.features.discovery.budget_access import BudgetApiService
 from app.features.discovery.budget_meter import ledger_meter
-from app.features.discovery.budgets import BudgetService
-from app.features.discovery.candidate_admin_service import CandidateAdminService
-from app.features.discovery.candidate_emit import DiscoveryCandidateEmitService
-from app.features.discovery.candidate_service import CandidateService
-from app.features.discovery.catalogue_upsert import CatalogueUpsertService
-from app.features.discovery.claim_ingest import ClaimIngest
-from app.features.discovery.edge_service import EdgeService
-from app.features.discovery.emit import DiscoveryEmitService
 from app.features.discovery.flow.context import FlowSources
 from app.features.discovery.flow.service import FlowService
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.retention import DiscoveryRetentionService
-from app.features.discovery.run_service import DiscoveryRunService
-from app.features.discovery.service import DiscoveryMachineService
+from app.features.discovery.services.artifact_read import ArtifactReadService
+from app.features.discovery.services.artifact_upload import ArtifactUploadService
+from app.features.discovery.services.budget_access import BudgetApiService
+from app.features.discovery.services.budgets import BudgetService
+from app.features.discovery.services.candidate import CandidateService
+from app.features.discovery.services.candidate_admin import CandidateAdminService
+from app.features.discovery.services.candidate_emit import DiscoveryCandidateEmitService
+from app.features.discovery.services.catalogue_upsert import CatalogueUpsertService
+from app.features.discovery.services.claim_ingest import ClaimIngest
 from app.features.discovery.services.dependency_helpers import artifact_upload_policy
+from app.features.discovery.services.edge import EdgeService
+from app.features.discovery.services.emit import DiscoveryEmitService
+from app.features.discovery.services.machine import DiscoveryMachineService
 from app.features.discovery.services.machine_lists import (
     MachineArtifactQuery,
     MachineCandidateQuery,
     MachineCandidateSourceQuery,
 )
-from app.features.discovery.task_queue import TaskQueue
+from app.features.discovery.services.retention import DiscoveryRetentionService
+from app.features.discovery.services.run import DiscoveryRunService
+from app.features.discovery.services.task_queue import TaskQueue
 from app.features.documents.dependencies import router_dependencies as document_dependencies
 from app.features.events.dependencies import router_dependencies as event_dependencies
 from app.features.search.services.search import SearchTextService

@@ -27,7 +27,7 @@ isProject: false
 
 ## Goal
 
-[`TaskQueue.claim_pending`](../../../apps/api/app/features/discovery/task_queue.py) and `list_pending_tasks_for_claim` in [repository/tasks.py](../../../apps/api/app/features/discovery/repositories/tasks.py) lease any pending task regardless of kind. The current worker answers an unknown kind with `unsupported task kind` and fails the task. Adding new kinds without a filter would make the scheduled drain consume and fail them. This chapter adds the filter first and prepares every later chapter's schema in one place.
+[`TaskQueue.claim_pending`](../../../apps/api/app/features/discovery/services/task_queue.py) and `list_pending_tasks_for_claim` in [repository/tasks.py](../../../apps/api/app/features/discovery/repositories/tasks.py) lease any pending task regardless of kind. The current worker answers an unknown kind with `unsupported task kind` and fails the task. Adding new kinds without a filter would make the scheduled drain consume and fail them. This chapter adds the filter first and prepares every later chapter's schema in one place.
 
 ## Contract
 

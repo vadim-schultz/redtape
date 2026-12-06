@@ -6,8 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.features.discovery.repositories import DiscoveryRepository, TaskTarget
+from app.features.discovery.services.task_enqueue import enqueue_task_with_outcome
 from app.features.discovery.steckbrief_key import steckbrief_key
-from app.features.discovery.task_enqueue import enqueue_task_with_outcome
 from app.models.discovery import (
     CatalogueService,
     DiscoverySource,

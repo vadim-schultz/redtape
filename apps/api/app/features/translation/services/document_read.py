@@ -12,8 +12,9 @@ from pydantic import ValidationError
 
 from app.features.candidates.domain.etag import etag_matches
 from app.features.candidates.services.candidates import BestMention, CandidateReadService
-from app.features.discovery.artifact_read import ArtifactReadService, LatestSnapshot
+from app.features.discovery.domain.latest_snapshot import LatestSnapshot
 from app.features.discovery.errors import CandidateNotFoundError, InvalidDiscoveryInputError
+from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.translation.adapters.snapshot_store import SnapshotPayload
 from app.features.translation.domain.errors import DocumentUnavailableError
 from app.features.translation.domain.translation_replies import DocumentReply, StoredPage, reply_etag

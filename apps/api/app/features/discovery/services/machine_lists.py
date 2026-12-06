@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from app.features.discovery.artifact_read import ArtifactReadService
-from app.features.discovery.candidate_admin_service import CandidateAdminService
 from app.features.discovery.repositories import ArtifactFilter, CandidateFilter, CandidateSourceFilter, Page
+from app.features.discovery.services.artifact_read import ArtifactReadService
+from app.features.discovery.services.candidate_admin import CandidateAdminService
 from app.models.discovery import DiscoveryArtifactKind, DiscoveryCandidateStatus
 from app.schema.discovery.artifacts import ArtifactListResponse
 from app.schema.discovery.candidate_sources import CandidateSourceListResponse

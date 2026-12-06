@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.discovery.artifact_read import LatestSnapshot
+from app.features.discovery.domain.latest_snapshot import LatestSnapshot
 from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import DiscoveryArtifact
 
