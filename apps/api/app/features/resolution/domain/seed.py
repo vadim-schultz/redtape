@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import Final, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
+
+_STRICT_MODEL: Final = ConfigDict(frozen=True, extra="forbid")
 
 
 class MustLink(BaseModel):
     """An alias text that must resolve to the document with ``document_key``."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = _STRICT_MODEL
 
     alias: str
     document_key: str
@@ -19,7 +21,7 @@ class MustLink(BaseModel):
 class CannotLink(BaseModel):
     """Two document keys that must never share one document."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = _STRICT_MODEL
 
     left: str
     right: str
@@ -28,7 +30,7 @@ class CannotLink(BaseModel):
 class ResolutionSeed(BaseModel):
     """The known links that seed the resolver. Every key that a link names must be in ``document_keys``."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = _STRICT_MODEL
 
     document_keys: tuple[str, ...]
     must_link: tuple[MustLink, ...] = ()
