@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 import { parityProblems, placeholders } from "../../test/localeParity";
 import { flatten, type Nested } from "./index";
 
+/** The seven keys of the two rings that the rating badge replaces. */
+const RING_KEY_PATTERN =
+  /^documents\.(confidence_(aria|low|mid|high|caption)|similarity_(aria|caption))$/;
+
 /** Every locale file next to this test, by code. */
 function localeFiles(): Record<string, Record<string, string>> {
   return Object.fromEntries(
@@ -35,6 +39,16 @@ describe("parity", () => {
     );
 
     expect(sortKeys).toEqual([]);
+  });
+
+  it("i18n · the confidence and similarity ring keys are gone from every locale", () => {
+    const ringKeys = Object.entries(localeFiles()).flatMap(([locale, keys]) =>
+      Object.keys(keys)
+        .filter((key) => RING_KEY_PATTERN.test(key))
+        .map((key) => `${locale}: ${key}`),
+    );
+
+    expect(ringKeys).toEqual([]);
   });
 
   it("fails the suite for a real locale file that loses a key or a placeholder", () => {

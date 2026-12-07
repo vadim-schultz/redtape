@@ -14,6 +14,11 @@ function categoryTags(card: CandidateCard): DocumentTag[] {
   return [...card.categories].sort((a, b) => b.confidence - a.confidence);
 }
 
+/** The rating a card shows; an older API sends none, so the score or else the confidence stands in. */
+function ratingIn(card: CandidateCard): number {
+  return card.rating ?? card.score ?? card.confidence;
+}
+
 /** The similarity a card shows: only hybrid matches have one, whatever else the payload carries. */
 function similarityIn(card: CandidateCard, mode: SearchMode): number | null {
   return mode === "hybrid" ? (card.similarity ?? null) : null;
@@ -30,6 +35,8 @@ export function toDocumentSummary(
     description: card.description,
     tags: categoryTags(card),
     confidence: card.confidence,
+    rating: ratingIn(card),
+    flags: card.flags ?? null,
     similarity: similarityIn(card, mode),
     translation: card.translation ?? null,
   };

@@ -66,4 +66,31 @@ describe("mapper", () => {
       toDocumentSummary(candidateFixture({ translation: null })).translation,
     ).toBeNull();
   });
+
+  it("documentMapper · a card maps its rating and flags", () => {
+    const flags = {
+      has_category: true,
+      has_edges: false,
+      has_snapshot: true,
+      has_screenshot: false,
+    };
+
+    const mapped = toDocumentSummary(candidateFixture({ rating: 0.83, flags }));
+
+    expect(mapped.rating).toBe(0.83);
+    expect(mapped.flags).toEqual(flags);
+  });
+
+  it("documentMapper · an older API payload keeps working", () => {
+    const withScore = toDocumentSummary(
+      candidateFixture({ confidence: 0.8, score: 0.61 }),
+    );
+    const withConfidence = toDocumentSummary(
+      candidateFixture({ confidence: 0.8 }),
+    );
+
+    expect(withScore.rating).toBe(0.61);
+    expect(withConfidence.rating).toBe(0.8);
+    expect(withScore.flags).toBeNull();
+  });
 });

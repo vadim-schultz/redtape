@@ -138,7 +138,30 @@ Expected: every test in those paths passes. Then run the web chapter gate from 0
 
 ## Refactor report
 
-_The implementer fills this in after the refactor pass for each slice._
+### Slice 1: types and mapper
+
+- Containing entity: `documentMapper.ts`, a module of four functions. It is 56 lines.
+- Smell: the rating fallback was an inline `??` chain inside `toDocumentSummary`. Evidence: `rating: card.rating ?? card.score ?? card.confidence` in the object literal.
+- Refactoring: extracted `ratingIn(card)`, a named helper with a one-line body.
+- Audit: each function has one concern. The `??` chain is one fallback, not a decision with three or more arms. There is no nesting, no boolean parameter and no duplicated shape.
+- Narrow suite after the step: 10 mapper tests pass. Lint and format check pass.
+- Outcome: smell found, one inline fallback chain -> refactoring applied, `ratingIn` extracted.
+
+### Slice 2: the card shows one badge
+
+- Containing entity: `DocumentCardHeader.tsx`. It is 27 lines after the swap.
+- Smells: none. The component has one prop and one concern, the title row. It has no branch. The three children read in order: the title, the translation trigger and the rating badge.
+- Audit: each unit is short. There is no duplicated shape and no data clump.
+- Outcome: no change needed.
+- Deviation: the chapter says to drop `confidence` from `DocumentSummary` once no consumer reads it. The card header no longer reads it. Dropping the field still failed `contract · an API response without the new fields still parses` in `apps/web/src/test/contract/contract.test.ts`. That file is off limits for this chapter, so the field stays and the mapper still fills it. The chief of staff decides whether a later chapter removes the field together with that contract test.
+
+### Slice 3: remove the dead code
+
+- Containing entity: `parity.test.ts`, the test that names the seven ring keys.
+- Smell: the test listed the seven key names as literals. The dead-code search then matched the test file, so the search was not empty. The chapter expected no refactor in this slice.
+- Refactoring: replaced the literal list with one anchored pattern, `RING_KEY_PATTERN`. Before the change, the pattern selected the same seven keys in each of the seven pre-removal locale files. The parity test still passes.
+- Dead-code search, run from the worktree root: `grep -rn "ConfidenceCircle\|SimilarityCircle\|CardScores\|ScoreWithCaption\|useBandedRing\|confidenceBand\|ScoreRing\|bandFor\|BAND_PALETTE\|confidence_aria\|similarity_aria\|confidence_caption\|similarity_caption\|confidence_low\|confidence_mid\|confidence_high" apps/web/src`. Result: no match, grep exit 1.
+- Outcome: smell found, one literal key list -> refactoring applied, pattern match.
 
 ## Git workflow
 

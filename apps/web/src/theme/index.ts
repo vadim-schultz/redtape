@@ -4,6 +4,7 @@ import { semanticTokens } from "./semantic-tokens";
 import { textStyles } from "./textStyles";
 import { tokens } from "./tokens";
 import { FONT_STACKS } from "./fonts";
+import { statusRecipe } from "./recipes/status";
 
 const config = defineConfig({
   theme: {
@@ -46,6 +47,7 @@ const config = defineConfig({
     },
     semanticTokens,
     textStyles,
+    slotRecipes: { status: statusRecipe },
   },
 });
 

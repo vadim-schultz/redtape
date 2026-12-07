@@ -1,8 +1,40 @@
+import { defaultConfig } from "@chakra-ui/react";
 import { expect, it } from "vitest";
 
 import { system } from "./index";
 
 const UNREGISTERED_SEMANTIC_TOKEN = "colors.not.a.real.token";
+const DEFAULT_STATUS_SIZES = ["sm", "md", "lg"] as const;
+
+type StatusSizeStyle = {
+  root?: { textStyle?: string };
+  indicator?: { width?: string };
+};
+type StatusSizeTable = Partial<Record<string, StatusSizeStyle>>;
+type TextStyleTable = Partial<
+  Record<string, { value?: { fontSize?: string } }>
+>;
+
+function statusSizes(): StatusSizeTable {
+  return system._config.theme?.slotRecipes?.status?.variants?.size ?? {};
+}
+
+function statusVariant(size: string): StatusSizeStyle | undefined {
+  return statusSizes()[size];
+}
+
+function statusIndicatorEm(size: string): number {
+  const base =
+    system._config.theme?.slotRecipes?.status?.base?.indicator?.width;
+  return parseFloat(String(statusVariant(size)?.indicator?.width ?? base));
+}
+
+function statusTextRem(size: string): number {
+  const textStyle = statusVariant(size)?.root?.textStyle ?? "";
+  const styles: TextStyleTable = system._config.theme?.textStyles ?? {};
+  const fontSize = styles[textStyle]?.value?.fontSize;
+  return parseFloat(String(system.token(`fontSizes.${fontSize}`)));
+}
 
 function semanticBase(path: string): unknown {
   const token = system.tokens.getByName(path);
@@ -191,4 +223,18 @@ it("theme · the sub-selection chip has a border role and rejects unregistered o
     system.tokens.getByName("colors.chip.sub.selected.border"),
   ).toBeDefined();
   expect(system.tokens.getByName("colors.chip.sub.hovered.bg")).toBeUndefined();
+});
+
+it("theme · the status recipe has an xs size with a smaller indicator and text", () => {
+  expect(statusVariant("xs"), "xs size").toBeDefined();
+  expect(statusIndicatorEm("xs")).toBeLessThan(statusIndicatorEm("sm"));
+  expect(statusTextRem("xs")).toBeLessThan(statusTextRem("sm"));
+});
+
+it("theme · the sm, md and lg status sizes are unchanged", () => {
+  const defaults = defaultConfig.theme?.slotRecipes?.status?.variants?.size;
+
+  for (const size of DEFAULT_STATUS_SIZES) {
+    expect(statusVariant(size), size).toEqual(defaults?.[size]);
+  }
 });

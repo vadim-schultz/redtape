@@ -85,7 +85,7 @@ it("category filter · unknown URL category does not select a root", async () =>
   ).toBe(false);
 });
 
-it("DocumentsListPage · a hybrid response shows both rings and no keyword hint", async () => {
+it("DocumentsListPage · a hybrid response shows one rating badge and no keyword hint", async () => {
   stubCandidatesApi(() =>
     json({
       ...candidatePage([candidateFixture({ similarity: 0.66 })]),
@@ -95,13 +95,13 @@ it("DocumentsListPage · a hybrid response shows both rings and no keyword hint"
   renderAt("/documents?q=passport");
 
   expect(
-    await screen.findByRole("progressbar", { name: /^Similarity 66%/ }),
+    await screen.findByRole("button", { name: /^Rating:/ }),
   ).toBeInTheDocument();
   expect(screen.getByText("1 result")).toBeInTheDocument();
   expect(screen.queryByText(/Semantic matching is unavailable/)).toBeNull();
 });
 
-it("DocumentsListPage · a keyword response hints once and draws no similarity ring", async () => {
+it("DocumentsListPage · a keyword response hints once and draws no progress ring", async () => {
   stubCandidatesApi(() =>
     json({
       ...candidatePage([candidateFixture({ similarity: 0.66 })]),
@@ -113,8 +113,6 @@ it("DocumentsListPage · a keyword response hints once and draws no similarity r
   expect(
     await screen.findAllByText(/Semantic matching is unavailable/),
   ).toHaveLength(1);
-  expect(screen.queryByRole("progressbar", { name: /Similarity/ })).toBeNull();
-  expect(
-    screen.getByRole("progressbar", { name: /^Confidence/ }),
-  ).toBeInTheDocument();
+  expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+  expect(screen.getByRole("button", { name: /^Rating:/ })).toBeInTheDocument();
 });
