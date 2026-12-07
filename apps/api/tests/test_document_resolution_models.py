@@ -210,3 +210,71 @@ def test_candidate_cannot_join_two_documents(db_session: Session) -> None:
         db_session.flush()
 
     assert _member_count(db_session, candidate.id) == 1
+
+
+def _document_count(session: Session, jurisdiction: Jurisdiction) -> int:
+    """Count the documents of one jurisdiction."""
+    return session.execute(
+        select(func.count()).select_from(Document).where(Document.jurisdiction_id == jurisdiction.id)
+    ).scalar_one()
+
+
+def test_confidence_at_bounds_is_stored(db_session: Session) -> None:
+    """Happy path: a resolution confidence of exactly 0 and exactly 1 is stored unchanged."""
+    jurisdiction = _jurisdiction(db_session)
+    db_session.add_all(
+        [
+            Document(jurisdiction_id=jurisdiction.id, slug="low", resolution_confidence=0.0),
+            Document(jurisdiction_id=jurisdiction.id, slug="high", resolution_confidence=1.0),
+        ]
+    )
+    db_session.flush()
+
+    stored = dict(
+        db_session.execute(
+            select(Document.slug, Document.resolution_confidence).where(Document.jurisdiction_id == jurisdiction.id)
+        ).all()
+    )
+    assert stored == {"low": 0.0, "high": 1.0}
+
+
+@pytest.mark.parametrize("confidence", [-0.01, 1.01])
+def test_confidence_outside_unit_interval_is_rejected(db_session: Session, confidence: float) -> None:
+    """Negative path: a resolution confidence outside [0, 1] is rejected and no document row is written."""
+    jurisdiction = _jurisdiction(db_session)
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(Document(jurisdiction_id=jurisdiction.id, slug="out", resolution_confidence=confidence))
+        db_session.flush()
+
+    assert _document_count(db_session, jurisdiction) == 0
+
+
+def test_document_can_merge_into_another_live_document(db_session: Session) -> None:
+    """Happy path: a document names a different document as its merge target, and that target is still live."""
+    jurisdiction = _jurisdiction(db_session)
+    survivor = _document(db_session, jurisdiction, "survivor")
+    loser = Document(jurisdiction_id=jurisdiction.id, slug="loser", merged_into_id=survivor.id)
+    db_session.add(loser)
+    db_session.flush()
+    db_session.expire_all()
+
+    stored_loser = db_session.get(Document, loser.id)
+    assert stored_loser is not None
+    assert stored_loser.merged_into_id == survivor.id
+    stored_survivor = db_session.get(Document, survivor.id)
+    assert stored_survivor is not None
+    assert stored_survivor.merged_into_id is None
+
+
+def test_document_cannot_merge_into_itself(db_session: Session) -> None:
+    """Negative path: a document cannot name itself as its merge target, and its row keeps no merge target."""
+    jurisdiction = _jurisdiction(db_session)
+    document = _document(db_session, jurisdiction, "self")
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        document.merged_into_id = document.id
+        db_session.flush()
+
+    stored = db_session.execute(select(Document.merged_into_id).where(Document.id == document.id)).scalar_one()
+    assert stored is None
