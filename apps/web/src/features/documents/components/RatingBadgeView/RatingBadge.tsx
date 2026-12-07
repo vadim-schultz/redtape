@@ -28,7 +28,6 @@ export default function RatingBadge({ rating }: RatingBadgeProps) {
       positioning={{ placement: "bottom" }}
       autoFocus={false}
       lazyMount
-      unmountOnExit
     >
       <Popover.Trigger asChild>
         <chakra.button
