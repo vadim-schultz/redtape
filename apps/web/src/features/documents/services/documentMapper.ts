@@ -30,6 +30,8 @@ export function toDocumentSummary(
     description: card.description,
     tags: categoryTags(card),
     confidence: card.confidence,
+    rating: card.rating ?? card.score ?? card.confidence,
+    flags: card.flags ?? null,
     similarity: similarityIn(card, mode),
     translation: card.translation ?? null,
   };

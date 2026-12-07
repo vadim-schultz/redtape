@@ -1,3 +1,4 @@
+import type { CompletenessFlags } from "../../../components/data-display/CompletenessChips";
 import type { ListQueryState } from "../../../services/listQuery";
 import type { SearchMode, TranslationSummary } from "../../candidates/types";
 import type { CategoryTag } from "../../taxonomy/types";
@@ -11,6 +12,10 @@ export type DocumentSummary = {
   description: string | null;
   tags: DocumentTag[];
   confidence: number;
+  /** The display rating in 0..1 that the badge shows. */
+  rating: number;
+  /** The four completeness steps; null when the API sent none. */
+  flags: CompletenessFlags | null;
   /** Query match in 0..1; null when the list is not a hybrid search, so no ring shows. */
   similarity: number | null;
   /** Set when a stored translation exists for the reader's locale; the card then offers it in a pop-over. */

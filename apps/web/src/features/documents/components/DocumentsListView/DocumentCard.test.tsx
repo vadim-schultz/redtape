@@ -14,6 +14,8 @@ const baseDocument: DocumentSummary = {
   description: null,
   tags: [],
   confidence: 0.5,
+  rating: 0.5,
+  flags: null,
   similarity: null,
   translation: null,
 };
