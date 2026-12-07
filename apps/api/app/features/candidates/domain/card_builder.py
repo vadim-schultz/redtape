@@ -50,7 +50,7 @@ def _category_tags(scored: tuple[ScoredCode, ...], names: Mapping[str, str]) -> 
 
 
 def card_for(row: CardRow, context: CardContext) -> CandidateCard:
-    """Return the public card of ``row`` with its localized title, categories and confidence."""
+    """Return the public card of ``row`` with its localized title, categories, confidence and flags."""
     candidate = row.candidate
     description, source = context.describe(candidate.id)
     return CandidateCard(
@@ -64,5 +64,6 @@ def card_for(row: CardRow, context: CardContext) -> CandidateCard:
         confidence=row.confidence,
         score=displayed_score(row.score),
         similarity=rescaled_similarity(row.cosine, context.min_similarity),
+        flags=row.flags,
         translation=context.translation_of(candidate, description),
     )

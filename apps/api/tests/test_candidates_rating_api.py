@@ -98,7 +98,9 @@ def test_the_list_order_does_not_depend_on_the_rating(client: TestClient[Litesta
     scene.scored("confident", categories={HOUSING: 0.9})
     _complete_at(scene, "thorough", confidence=0.5)
     weights = RatingWeights.from_settings()
-    confident = RatingInputs(has_category=True, has_edges=False, has_snapshot=False, has_screenshot=False, confidence=0.9)
+    confident = RatingInputs(
+        has_category=True, has_edges=False, has_snapshot=False, has_screenshot=False, confidence=0.9
+    )
     thorough = RatingInputs(has_category=True, has_edges=True, has_snapshot=True, has_screenshot=True, confidence=0.5)
     # Precondition from the formula: the rating ranks "thorough" first, while the score ranks "confident" first.
     assert rating_of(thorough, weights) > rating_of(confident, weights)

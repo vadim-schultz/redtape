@@ -29,6 +29,7 @@ class CandidateCard(BaseModel):
 
     ``similarity`` (0..1) is the vector leg's cosine rescaled to its cut-off; ``null`` without a vector hit.
     ``score`` (0..1, four decimals) is the combined ranking score; it equals ``confidence`` outside a search.
+    ``flags`` are the four completeness flags of the candidate.
     ``translation`` says a stored translation exists for the request locale; it is ``null`` for German readers.
     """
 
@@ -44,6 +45,7 @@ class CandidateCard(BaseModel):
     confidence: float
     score: float
     similarity: float | None
+    flags: CandidateFlags
     translation: CandidateTranslationSummary | None = None
 
 
