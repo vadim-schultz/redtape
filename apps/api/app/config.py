@@ -165,6 +165,42 @@ class Settings(BaseSettings):
             "0 ignores the match, 1 rates by the match alone. Without a similarity the rating is the evidence."
         ),
     )
+    resolution_weight_title: float = Field(
+        default=0.30,
+        ge=0,
+        le=1,
+        description="Weight of the title cosine in a document-resolution pair score; placeholder until the gold set (D7) sets it.",
+    )
+    resolution_weight_member: float = Field(
+        default=0.25,
+        ge=0,
+        le=1,
+        description="Weight of the best-member cosine in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_category: float = Field(
+        default=0.15,
+        ge=0,
+        le=1,
+        description="Weight of the category agreement in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_edge: float = Field(
+        default=0.15,
+        ge=0,
+        le=1,
+        description="Weight of the edge-neighbourhood Jaccard in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_jurisdiction: float = Field(
+        default=0.05,
+        ge=0,
+        le=1,
+        description="Weight of the jurisdiction overlap in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_url: float = Field(
+        default=0.10,
+        ge=0,
+        le=1,
+        description="Weight of the URL overlap in a document-resolution pair score; placeholder until D7.",
+    )
     query_embed_timeout_s: float = Field(
         default=1.2,
         gt=0,
