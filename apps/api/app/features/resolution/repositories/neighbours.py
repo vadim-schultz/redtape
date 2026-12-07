@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
-from app.features.search.repositories.vector_scan import apply_vector_scan
+from app.features.resolution.repositories.ports import VectorScanSetup
 from app.models.resolution import DocumentMember
 from app.models.search import CandidateEmbedding
 
@@ -22,13 +22,22 @@ class Neighbour:
     similarity: float
 
 
-def nearest_assigned_members(session: Session, *, candidate_id: uuid.UUID, model: str, limit: int) -> list[Neighbour]:
-    """Return up to ``limit`` assigned members nearest to ``candidate_id``, nearest first."""
-    vector = _stored_vector(session, candidate_id, model)
+@dataclass(frozen=True, slots=True)
+class NeighbourQuery:
+    """The candidate to find neighbours for, the embedding model to compare under, and how many to return."""
+
+    candidate_id: uuid.UUID
+    model: str
+    limit: int
+
+
+def nearest_assigned_members(session: Session, query: NeighbourQuery, *, scan: VectorScanSetup) -> list[Neighbour]:
+    """Return up to ``query.limit`` assigned members nearest to ``query.candidate_id``, nearest first."""
+    vector = _stored_vector(session, query.candidate_id, query.model)
     if vector is None:
         return []
-    apply_vector_scan(session, index_enabled=True)
-    rows = session.execute(_nearest(vector, candidate_id, model, limit)).all()
+    scan(session, index_enabled=True)
+    rows = session.execute(_nearest(vector, query)).all()
     return [
         Neighbour(candidate_id=neighbour_id, document_id=document_id, similarity=1.0 - float(dist))
         for neighbour_id, document_id, dist in rows
@@ -48,13 +57,13 @@ def _stored_vector(session: Session, candidate_id: uuid.UUID, model: str) -> lis
     )
 
 
-def _nearest(vector: list[float], candidate_id: uuid.UUID, model: str, limit: int) -> Select:
-    """Return the assigned members by cosine distance to ``vector``, excluding ``candidate_id`` itself."""
+def _nearest(vector: list[float], query: NeighbourQuery) -> Select:
+    """Return the assigned members by cosine distance to ``vector``, excluding the query candidate itself."""
     distance = CandidateEmbedding.embedding.cosine_distance(vector)
     return (
         select(CandidateEmbedding.candidate_id, DocumentMember.document_id, distance.label("dist"))
         .join(DocumentMember, DocumentMember.candidate_id == CandidateEmbedding.candidate_id)
-        .where(CandidateEmbedding.model == model, CandidateEmbedding.candidate_id != candidate_id)
+        .where(CandidateEmbedding.model == query.model, CandidateEmbedding.candidate_id != query.candidate_id)
         .order_by(distance)
-        .limit(limit)
+        .limit(query.limit)
     )

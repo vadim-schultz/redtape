@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from app.features.resolution.repositories.neighbours import nearest_assigned_members
+from app.features.resolution.repositories.neighbours import NeighbourQuery, nearest_assigned_members
+from app.features.search.repositories.vector_scan import apply_vector_scan
 from sqlalchemy.orm import Session
 
 from features.resolution.repositories.support import (
@@ -36,7 +37,9 @@ def test_neighbours_return_documents_of_nearest_assigned_members(db_session: Ses
     embed(db_session, cut_off, unit_vector(0.3))
     assign(db_session, cut_off, first_doc, run)
 
-    found = nearest_assigned_members(db_session, candidate_id=query.id, model=EMBEDDING_MODEL, limit=2)
+    found = nearest_assigned_members(
+        db_session, NeighbourQuery(candidate_id=query.id, model=EMBEDDING_MODEL, limit=2), scan=apply_vector_scan
+    )
 
     assert [(row.candidate_id, row.document_id) for row in found] == [
         (nearest.id, first_doc.id),
@@ -59,7 +62,9 @@ def test_neighbours_exclude_the_candidate_itself_and_unassigned_candidates(db_se
     embed(db_session, member, unit_vector(0.5))
     assign(db_session, member, document, run)
 
-    found = nearest_assigned_members(db_session, candidate_id=query.id, model=EMBEDDING_MODEL, limit=5)
+    found = nearest_assigned_members(
+        db_session, NeighbourQuery(candidate_id=query.id, model=EMBEDDING_MODEL, limit=5), scan=apply_vector_scan
+    )
 
     assert [(row.candidate_id, row.document_id) for row in found] == [(member.id, document.id)]
 
@@ -74,6 +79,8 @@ def test_missing_embedding_returns_no_neighbours_without_error(db_session: Sessi
     embed(db_session, member, unit_vector(0.5))
     assign(db_session, member, document, run)
 
-    found = nearest_assigned_members(db_session, candidate_id=query.id, model=EMBEDDING_MODEL, limit=5)
+    found = nearest_assigned_members(
+        db_session, NeighbourQuery(candidate_id=query.id, model=EMBEDDING_MODEL, limit=5), scan=apply_vector_scan
+    )
 
     assert found == []
