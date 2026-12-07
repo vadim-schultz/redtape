@@ -153,7 +153,7 @@ Expected: every test in those paths passes. Then run the web chapter gate from 0
   - `smells found -> moved FLAG_LABELS to CompletenessChips/flagLabels.ts`. `CompletenessChips.tsx` and `StepsTable.tsx` import it. The copy is gone. Suite: 11 passed.
   - `smells found -> split StepMark into PresentMark and MissingMark`. The caller picks the mark. Suite: 11 passed.
 - Audit:
-  - `StepsTable.tsx` (54 lines): one table and two small marks. Size passes.
+  - `StepsTable.tsx`: renders through the shared `DataTable`. The architecture test forbids a Chakra `Table` outside that component, so the first version failed the gate. The `DataTable` header row is the extra row. The body test counts the four step rows after it (commit `b9f05e41`).
   - `PresentMark` and `MissingMark` share a shape: an icon and hidden text. The chapter asks for the split. A shared `StepMark({ icon, labelKey })` would remove the repeat. Left for the chief of staff to decide.
   - `RatingPopoverBody.tsx` (32 lines): two independent conditionals, one for `flags` and one for `similarity`. Each is one level deep.
   - `CompletenessChips.tsx`: only the import changed. The chip output is the same, and the existing tests pass unchanged.
