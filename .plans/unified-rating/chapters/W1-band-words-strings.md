@@ -144,7 +144,11 @@ Expected: every test in the three files passes. Then run the web chapter gate fr
 
 ### Slice 3: strings
 
-Not started. Blocked by a scope conflict. `apps/web/src/i18n/fallback/fallback.test.ts` requires each web locale file to match the API seed file in `apps/api/scripts/seed_data/translations/` byte for byte. The chapter does not allow edits under `apps/api/`. With only the seven web files changed, the mirror tests and the parity test fail. Refactor for this slice: none, because it is data.
+Done after the scope decision. The API seed files under `apps/api/scripts/seed_data/translations/` take the same ten keys, and each web locale file is byte-identical to its seed file. Refactor for this slice: none, because it is data.
+
+- Red commit: `b729434a test(i18n): add English rating strings so parity fails until every locale has them`. The parity test failed with 60 problems, which is 10 keys across six locales.
+- Green commit: `15051bab feat(i18n): add rating and match strings to all seven locales`. The parity and fallback tests pass, 48 of 48.
+- `review.json` is unchanged. The five generated locales keep `machine_accepted`. The German and English strings are hand-written, and all six non-English strings need native review.
 
 ## Git workflow
 
