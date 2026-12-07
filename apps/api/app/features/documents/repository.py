@@ -13,8 +13,20 @@ from app.features.candidates.repositories.public_filter import PublicCandidateFi
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.resolution import DocumentGroup, DocumentMember
+from app.models.resolution import DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
+
+
+def _visible() -> list[ColumnElement[bool]]:
+    """Hide a tombstoned document, and a resolved document with no member; a suggestion stays listed as before.
+
+    Suggestion documents are outside the resolved-membership rule: a promoted suggestion with no members is shown.
+    """
+    members = select(DocumentMember.document_id)
+    return [
+        Document.merged_into_id.is_(None),
+        or_(Document.origin == DocumentOrigin.SUGGESTION, Document.id.in_(members)),
+    ]
 
 
 def _category_filter(stmt: Select, category_ids: Sequence[UUID]) -> Select:
@@ -77,7 +89,7 @@ class DocumentRepository:
         self._session = session
 
     def _base_select(self, jurisdiction_id: UUID | None, category_ids: Sequence[UUID]) -> Select:
-        stmt = select(Document).order_by(*_order_by(category_ids))
+        stmt = select(Document).where(*_visible()).order_by(*_order_by(category_ids))
         if jurisdiction_id is not None:
             stmt = stmt.where(Document.jurisdiction_id == jurisdiction_id)
         return _category_filter(stmt, category_ids)
