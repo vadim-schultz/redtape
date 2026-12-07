@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import datetime
 
 import pytest
+from app.db import engine as db_engine
+from app.features.documents.repository import DocumentRepository
 from app.main import create_app
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document
@@ -14,7 +17,7 @@ from app.models.taxonomy import Category
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from candidates_public_world import HOUSING, Scene
@@ -37,6 +40,22 @@ def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tes
 def scene(db_session: Session) -> Scene:
     """One jurisdiction with candidates and their category scores."""
     return Scene(db_session)
+
+
+@contextmanager
+def _counted_statements() -> Iterator[list[str]]:
+    """Record the SQL statements the engine runs inside the block."""
+    statements: list[str] = []
+
+    def record(conn: object, cursor: object, statement: str, parameters: object, context: object, many: bool) -> None:
+        """Keep the text of one statement."""
+        statements.append(statement)
+
+    event.listen(db_engine, "before_cursor_execute", record)
+    try:
+        yield statements
+    finally:
+        event.remove(db_engine, "before_cursor_execute", record)
 
 
 def _document(
@@ -206,3 +225,33 @@ def test_category_filter_ignores_a_link_to_another_category(
 
     assert body["items"] == []
     assert body["total"] == 0
+
+
+def test_member_cards_are_read_in_one_query_per_page(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """The statements of a page do not grow with its documents or members (DD3, partner added at implementation)."""
+    client.get(URL)
+    _document(db_session, scene, "single", [scene.scored("single-candidate", categories={HOUSING: 0.9})])
+    db_session.flush()
+    with _counted_statements() as one_document:
+        client.get(URL)
+    for slug in ("first", "second", "third"):
+        members = [
+            scene.scored(f"{slug}-a", categories={HOUSING: 0.9}),
+            scene.scored(f"{slug}-b", categories={HOUSING: 0.4}),
+        ]
+        _document(db_session, scene, slug, members)
+    with _counted_statements() as three_documents:
+        client.get(URL)
+
+    assert len(three_documents) == len(one_document)
+
+
+def test_member_card_read_with_no_ids_runs_no_query(db_session: Session) -> None:
+    """A page with no member ids reads no card and runs no statement (DD3, partner added at implementation)."""
+    with _counted_statements() as statements:
+        rows = DocumentRepository(db_session).member_card_rows([], [])
+
+    assert rows == []
+    assert statements == []
