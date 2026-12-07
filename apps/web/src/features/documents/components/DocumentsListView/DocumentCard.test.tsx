@@ -13,6 +13,7 @@ const baseDocument: DocumentSummary = {
   title: "Residency Registration",
   description: null,
   tags: [],
+  confidence: 0.5,
   rating: 0.5,
   flags: null,
   similarity: null,

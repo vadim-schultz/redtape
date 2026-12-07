@@ -11,6 +11,8 @@ export type DocumentSummary = {
   title: string;
   description: string | null;
   tags: DocumentTag[];
+  /** Kept while the contract test reads it; no card UI shows it. */
+  confidence: number;
   /** The display rating in 0..1 that the badge shows. */
   rating: number;
   /** The four completeness steps; null when the API sent none. */
