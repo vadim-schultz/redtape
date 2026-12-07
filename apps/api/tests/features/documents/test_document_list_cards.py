@@ -10,14 +10,18 @@ from app.main import create_app
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.resolution import AssignmentMethod, DocumentMember, DocumentOrigin, ResolutionRun
+from app.models.taxonomy import Category
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from candidates_public_world import HOUSING, MOVING, Scene
+from candidates_public_world import HOUSING, Scene
 
 URL = "/api/v1/documents"
+IDENTITY = "identity-and-documents"
+# A root category that is not a descendant of HOUSING; it serves the negative cases.
 
 
 @pytest.fixture
@@ -112,7 +116,7 @@ def test_list_supports_category_filter_sort_and_paging(
 ) -> None:
     """The category filter matches member scores, sort and paging apply, and each item is a card."""
     _document(db_session, scene, "alpha", [scene.scored("alpha-candidate", categories={HOUSING: 0.9})])
-    _document(db_session, scene, "beta", [scene.scored("beta-candidate", categories={MOVING: 0.9})])
+    _document(db_session, scene, "beta", [scene.scored("beta-candidate", categories={IDENTITY: 0.9})])
     _document(db_session, scene, "gamma", [scene.scored("gamma-candidate", categories={HOUSING: 0.4})])
     db_session.flush()
     query = {"filter[category]": HOUSING, "sort_by": "slug", "sort_order": "desc", "limit": "1"}
@@ -126,3 +130,79 @@ def test_list_supports_category_filter_sort_and_paging(
     card = first["items"][0]
     assert {"confidence", "rating", "flags", "categories", "translation", "group"} <= set(card)
     assert [tag["code"] for tag in card["categories"]] == [HOUSING]
+
+
+def test_member_category_filter_lists_a_document_once_however_many_members_match(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A document whose two members both score in the category is listed once (DD3, partner added at implementation)."""
+    members = [
+        scene.scored("first-candidate", categories={HOUSING: 0.9}),
+        scene.scored("second-candidate", categories={HOUSING: 0.6}),
+    ]
+    _document(db_session, scene, "two-matches", members)
+
+    body = client.get(URL, params={"filter[category]": HOUSING}).json()
+
+    assert [item["slug"] for item in body["items"]] == ["two-matches"]
+    assert body["total"] == 1
+
+
+def test_member_category_filter_excludes_documents_whose_members_lack_the_category(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """Only the document with a member scoring in the category is listed, not one whose member scores elsewhere.
+
+    Partner added at implementation. The control document has a member in the filtered category, so the test
+    fails unless the member match works.
+    """
+    _document(db_session, scene, "moving-only", [scene.scored("moving-candidate", categories={IDENTITY: 0.9})])
+    _document(db_session, scene, "housing", [scene.scored("housing-candidate", categories={HOUSING: 0.9})])
+
+    body = client.get(URL, params={"filter[category]": HOUSING}).json()
+
+    assert [item["slug"] for item in body["items"]] == ["housing"]
+
+
+def _linked(session: Session, scene: Scene, slug: str, code: str) -> Document:
+    """Persist a suggestion document with a category link to ``code`` and no members, as promotion writes it."""
+    category = session.scalars(select(Category).where(Category.code == code)).one()
+    document = Document(
+        jurisdiction_id=scene.jurisdiction.id,
+        slug=slug,
+        title_i18n={"de": slug},
+        description_i18n={"de": ""},
+        categories=[category],
+        origin=DocumentOrigin.SUGGESTION,
+    )
+    session.add(document)
+    session.flush()
+    return document
+
+
+def test_category_filter_matches_document_links_and_member_scores(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A suggestion linked to the category and a resolved document with a member in it are both listed.
+
+    Partner added at implementation. The filter is the union of the two sources, as the chief decided.
+    """
+    _linked(db_session, scene, "linked", HOUSING)
+    _document(db_session, scene, "resolved", [scene.scored("resolved-candidate", categories={HOUSING: 0.8})])
+
+    body = client.get(URL, params={"filter[category]": HOUSING}).json()
+
+    assert sorted(item["slug"] for item in body["items"]) == ["linked", "resolved"]
+    assert body["total"] == 2
+
+
+def test_category_filter_ignores_a_link_to_another_category(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A suggestion linked only to another category is not listed under the filter (partner added at implementation)."""
+    _linked(db_session, scene, "identity-link", IDENTITY)
+
+    body = client.get(URL, params={"filter[category]": HOUSING}).json()
+
+    assert body["items"] == []
+    assert body["total"] == 0
