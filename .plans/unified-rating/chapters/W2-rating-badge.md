@@ -147,8 +147,8 @@ Expected: every test in those paths passes. Then run the web chapter gate from 0
 ### Slice 3: popover body (`StepsTable.tsx`, `RatingPopoverBody.tsx`, `CompletenessChips.tsx`)
 
 - Smells found before the edit:
-  - The green step copied the four flag labels into `StepsTable.tsx`. The copy duplicates `CompletenessChips.tsx`.
-  - `StepMark` takes a boolean `present` prop to pick the icon.
+  - The green step copied the four flag labels into `StepsTable.tsx`. The copy duplicated `CompletenessChips.tsx`.
+  - `StepMark` took a boolean `present` prop to pick the icon.
 - Refactorings applied, one step at a time:
   - `smells found -> moved FLAG_LABELS to CompletenessChips/flagLabels.ts`. `CompletenessChips.tsx` and `StepsTable.tsx` import it. The copy is gone. Suite: 11 passed.
   - `smells found -> split StepMark into PresentMark and MissingMark`. The caller picks the mark. Suite: 11 passed.
