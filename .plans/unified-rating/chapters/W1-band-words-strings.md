@@ -123,7 +123,28 @@ Expected: every test in the three files passes. Then run the web chapter gate fr
 
 ## Refactor report
 
-_The implementer fills this in after the refactor pass for each slice._
+### Slice 1: rating band
+
+- Containing entity: `apps/web/src/features/documents/utils/ratingBand.ts`, function `ratingBand`.
+- Smells found: a chain of three `if` arms and a final return for one decision. The cut-off literals 0.25, 0.5 and 0.75 sat inline.
+- Refactoring applied: an ordered cut-off table that the function walks. Each limit is a table row.
+- Audit: about 5 lines per function, one nesting level, one concern, no boolean parameter, no data clump. The table walk is the only branch.
+- Narrow suite: green after the step, 12 of 12.
+- Commit: `c6f9208e refactor(web): walk an ordered cut-off table for rating bands`.
+
+### Slice 2: similarity words
+
+- Containing entities: `apps/web/src/features/documents/utils/similarityWord.ts` and its sibling `ratingBand.ts`.
+- Smells found: `clampUnit` duplicated in both modules. Both modules made the same first-limit-above decision in different shapes. The cut-off literals 0.4 and 0.7 sat inline.
+- Refactorings applied: `bandAt` and `clampUnit` moved to `bandLookup.ts`, with their own test. Both modules call them. The limits are table rows.
+- Audit: each function holds one decision. `similarityWord` keeps only its null guard. No nesting, no boolean parameter.
+- The extraction test in `bandLookup.test.ts` describes behavior that the two modules already cover. Its cases pass on arrival, as expected for an extraction.
+- Narrow suite: green after each step, 36 of 36 across the three utility tests.
+- Commit: `5a7cb383 refactor(web): share the band lookup and clamp between rating and similarity`.
+
+### Slice 3: strings
+
+Not started. Blocked by a scope conflict. `apps/web/src/i18n/fallback/fallback.test.ts` requires each web locale file to match the API seed file in `apps/api/scripts/seed_data/translations/` byte for byte. The chapter does not allow edits under `apps/api/`. With only the seven web files changed, the mirror tests and the parity test fail. Refactor for this slice: none, because it is data.
 
 ## Git workflow
 
