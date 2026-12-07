@@ -13,6 +13,12 @@ def test_document_confidence_is_mention_weighted_mean() -> None:
     assert resolution_confidence(members) == pytest.approx(0.5)
 
 
+def test_document_confidence_without_members_is_rejected() -> None:
+    """A document with no members has no resolution confidence, so the call raises ValueError and returns nothing."""
+    with pytest.raises(ValueError, match="no members"):
+        resolution_confidence([])
+
+
 @pytest.mark.parametrize("resolution", [0.0, 0.25, 0.5, 1.0])
 def test_discount_never_exceeds_category_confidence(resolution: float) -> None:
     """The discount is the card confidence times the resolution, so it never exceeds the card confidence."""
