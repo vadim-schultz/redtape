@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from app.features.resolution.domain.settings import ResolutionSettings
 
@@ -21,7 +22,14 @@ class PairEvidence:
     url_overlap: float | None = None
 
 
-def _present_signals(evidence: PairEvidence, settings: ResolutionSettings) -> tuple[tuple[float, float], ...]:
+class WeightedSignal(NamedTuple):
+    """A present signal and the weight it carries in the blend."""
+
+    value: float
+    weight: float
+
+
+def _present_signals(evidence: PairEvidence, settings: ResolutionSettings) -> tuple[WeightedSignal, ...]:
     """Return each signal that is present, with its weight. A missing signal is left out."""
     pairs = (
         (evidence.title_cosine, settings.weight_title),
@@ -31,7 +39,7 @@ def _present_signals(evidence: PairEvidence, settings: ResolutionSettings) -> tu
         (evidence.jurisdiction_overlap, settings.weight_jurisdiction),
         (evidence.url_overlap, settings.weight_url),
     )
-    return tuple((value, weight) for value, weight in pairs if value is not None)
+    return tuple(WeightedSignal(value, weight) for value, weight in pairs if value is not None)
 
 
 def _clamp_unit(value: float) -> float:
@@ -39,12 +47,12 @@ def _clamp_unit(value: float) -> float:
     return min(1.0, max(0.0, value))
 
 
-def _blend(signals: tuple[tuple[float, float], ...]) -> float:
+def _blend(signals: tuple[WeightedSignal, ...]) -> float:
     """Return the weighted mean of ``signals``, or zero when no weight is present."""
-    total_weight = sum(weight for _, weight in signals)
+    total_weight = sum(signal.weight for signal in signals)
     if total_weight == 0:
         return 0.0
-    return _clamp_unit(sum(value * weight for value, weight in signals) / total_weight)
+    return _clamp_unit(sum(signal.value * signal.weight for signal in signals) / total_weight)
 
 
 def score_pair(evidence: PairEvidence, settings: ResolutionSettings) -> float:
