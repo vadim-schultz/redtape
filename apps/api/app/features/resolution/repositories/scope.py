@@ -18,7 +18,21 @@ def document_scope(session: Session, *, document_id: uuid.UUID) -> uuid.UUID | N
     leaves = set(session.execute(_member_jurisdictions(document_id)).scalars().all())
     if not leaves:
         return None
-    parent_of = _parent_links(session, leaves)
+    return lowest_common_ancestor(_parent_links(session, leaves), leaves)
+
+
+def lowest_common_ancestor(
+    parent_of: Mapping[uuid.UUID, uuid.UUID | None], leaves: Collection[uuid.UUID]
+) -> uuid.UUID | None:
+    """Return the deepest jurisdiction that contains every leaf, or None without leaves.
+
+    ``parent_of`` maps each jurisdiction on the leaves' paths to its geographic parent.
+
+    Every common ancestor lies on each leaf's path to the root, so the first node of one path that every path shares
+    is the deepest one.
+    """
+    if not leaves:
+        return None
     chains = [_chain(leaf, parent_of) for leaf in leaves]
     common = set.intersection(*(set(chain) for chain in chains))
     return next((node for node in chains[0] if node in common), None)
