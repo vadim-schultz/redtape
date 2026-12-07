@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,12 +18,28 @@ class InvalidCalibrationTable(ValueError):
     """A calibration table in which the precision falls as the score rises."""
 
 
+def _check_monotone(points: tuple[CalibrationPoint, ...]) -> None:
+    """Raise when the precision falls as the score rises."""
+    ordered = sorted(points, key=lambda point: point.score)
+    for lower, higher in pairwise(ordered):
+        if higher.precision < lower.precision:
+            raise InvalidCalibrationTable(
+                f"precision falls from {lower.precision} at score {lower.score} "
+                f"to {higher.precision} at score {higher.score}"
+            )
+
+
 @dataclass(frozen=True, slots=True)
 class Calibration:
     """A table of measured points. A raw score maps to the precision of its nearest point."""
 
     points: tuple[CalibrationPoint, ...]
 
+    def __post_init__(self) -> None:
+        """Reject a table whose precision falls as the score rises."""
+        _check_monotone(self.points)
+
     def precision_for(self, score: float) -> float:
         """Return the measured precision of the point nearest to ``score``."""
-        raise NotImplementedError
+        nearest = min(self.points, key=lambda point: abs(point.score - score))
+        return nearest.precision
