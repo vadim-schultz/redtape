@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.features.resolution.domain.confidence import discount_confidence
-from app.schema.candidate import CandidateCard
+from app.schema.candidate import CandidateCard, CandidateFlags
 from app.schema.document.read import DocumentCard, DocumentGroupRead
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
@@ -91,3 +91,34 @@ class DocumentCardBuilder:
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
         return _document_card(facts, members, _Standing(representative, confidence, rating))
+
+
+def document_only_card(
+    facts: DocumentFacts,
+    *,
+    title: str,
+    description: str | None,
+    categories: Sequence[CategoryTagRead],
+    weights: RatingWeights,
+) -> DocumentCard:
+    """Return the card of a memberless suggestion document, which shows its own text and its category links.
+
+    No candidate stands behind such a document, so its mention count is zero and its flags say only whether
+    it has a category. Its confidence is the best category link, the same value the list sorts by.
+    """
+    confidence = max((tag.confidence for tag in categories), default=0.0)
+    flags = CandidateFlags(has_category=bool(categories), has_edges=False, has_snapshot=False, has_screenshot=False)
+    return DocumentCard(
+        id=facts.id,
+        slug=facts.slug,
+        title=title,
+        description=description,
+        description_source=None,
+        categories=sorted(categories, key=lambda tag: (-tag.confidence, tag.code)),
+        mention_count=0,
+        confidence=confidence,
+        flags=flags,
+        rating=rating_of(rating_inputs(flags, confidence), weights),
+        translation=None,
+        group=facts.group,
+    )

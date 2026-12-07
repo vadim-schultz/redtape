@@ -8,8 +8,12 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.features.candidates.repositories.cards import CardRelations, CardRow
+from app.features.candidates.repositories.public_filter import PublicCandidateFilter
+from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.models.resolution import DocumentGroup, DocumentMember
 from app.models.taxonomy import Category, document_category
 
 
@@ -208,6 +212,35 @@ class DocumentRepository:
         self._session.add(requirement)
         self._session.flush()
         return requirement
+
+    def member_candidate_ids(self, document_id: UUID) -> list[UUID]:
+        """Return the ids of the candidates that belong to ``document_id``, in id order."""
+        stmt = select(DocumentMember.candidate_id).where(DocumentMember.document_id == document_id)
+        return list(self._session.scalars(stmt.order_by(DocumentMember.candidate_id)))
+
+    def member_card_rows(self, candidate_ids: Sequence[UUID], category_codes: Sequence[str]) -> list[CardRow]:
+        """Return the card rows of ``candidate_ids``; the confidence is the best score among ``category_codes``, else overall.
+
+        An empty id list runs no query, so a memberless document costs nothing here.
+        """
+        if not candidate_ids:
+            return []
+        relations = CardRelations.build(PublicCandidateFilter(category_codes=tuple(category_codes)))
+        stmt = relations.cards().where(Candidate.id.in_(candidate_ids))
+        return [CardRow(*row) for row in self._session.execute(stmt).all()]
+
+    def category_links(self, document_id: UUID) -> list[tuple[Category, float]]:
+        """Return the category links of ``document_id`` with their confidence."""
+        stmt = (
+            select(Category, document_category.c.confidence)
+            .join(document_category, document_category.c.category_id == Category.id)
+            .where(document_category.c.document_id == document_id)
+        )
+        return [(category, confidence) for category, confidence in self._session.execute(stmt).tuples()]
+
+    def group_of(self, group_id: UUID) -> DocumentGroup | None:
+        """Return the document group with ``group_id``, or ``None`` when it does not exist."""
+        return self._session.get(DocumentGroup, group_id)
 
     def requirement_edge_exists(self, *, parent_document_id: UUID, required_document_id: UUID) -> bool:
         """Whether `parent_document_id` already directly requires `required_document_id`, in any jurisdiction."""
