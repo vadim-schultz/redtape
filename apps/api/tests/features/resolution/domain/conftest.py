@@ -9,5 +9,5 @@ from app.features.resolution.domain.settings import ResolutionSettings
 
 @pytest.fixture
 def weights() -> ResolutionSettings:
-    """Return the resolution weights built from the configured defaults."""
-    return ResolutionSettings.from_settings(Settings(_env_file=None))
+    """Return the resolution weights at their declared defaults, without reading the environment."""
+    return ResolutionSettings.from_settings(Settings.model_construct())

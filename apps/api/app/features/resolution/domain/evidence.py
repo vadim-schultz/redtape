@@ -21,6 +21,40 @@ class PairEvidence:
     url_overlap: float | None = None
 
 
+def _present_signals(evidence: PairEvidence, settings: ResolutionSettings) -> tuple[tuple[float, float], ...]:
+    """Return each signal that is present, with its weight. A missing signal is left out."""
+    pairs = (
+        (evidence.title_cosine, settings.weight_title),
+        (evidence.member_cosine, settings.weight_member),
+        (evidence.category_agreement, settings.weight_category),
+        (evidence.edge_jaccard, settings.weight_edge),
+        (evidence.jurisdiction_overlap, settings.weight_jurisdiction),
+        (evidence.url_overlap, settings.weight_url),
+    )
+    return tuple((value, weight) for value, weight in pairs if value is not None)
+
+
+def _clamp_unit(value: float) -> float:
+    """Return ``value`` limited to the range [0, 1]."""
+    return min(1.0, max(0.0, value))
+
+
+def _blend(signals: tuple[tuple[float, float], ...]) -> float:
+    """Return the weighted mean of ``signals``, or zero when no weight is present."""
+    total_weight = sum(weight for _, weight in signals)
+    if total_weight == 0:
+        return 0.0
+    return _clamp_unit(sum(value * weight for value, weight in signals) / total_weight)
+
+
 def score_pair(evidence: PairEvidence, settings: ResolutionSettings) -> float:
-    """Return the raw score of a candidate and document pair, in [0, 1]."""
-    raise NotImplementedError
+    """Return the raw score of a candidate and document pair, in [0, 1].
+
+    A cannot-link pair scores zero. An exact alias scores one. Otherwise the score is the weighted mean
+    of the signals that are present.
+    """
+    if evidence.cannot_link:
+        return 0.0
+    if evidence.exact_alias:
+        return 1.0
+    return _blend(_present_signals(evidence, settings))
