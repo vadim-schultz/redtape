@@ -12,7 +12,13 @@ from typing import Final
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionRun, ResolutionRunStatus
+from app.models.resolution import (
+    AssignmentMethod,
+    DocumentAlias,
+    DocumentMember,
+    ResolutionRun,
+    ResolutionRunStatus,
+)
 from app.models.search import EMBEDDING_DIM, CandidateEmbedding
 from sqlalchemy.orm import Session
 
@@ -94,3 +100,20 @@ def embed(session: Session, candidate: DiscoveryDocumentCandidate, vector: list[
         )
     )
     session.flush()
+
+
+def make_alias(
+    session: Session, document: Document, *, locale: str, normalized_text: str, confidence: float = 0.9
+) -> DocumentAlias:
+    """Insert and return an alias of ``document`` in ``locale`` with the given normalised text."""
+    row = DocumentAlias(
+        document_id=document.id,
+        locale=locale,
+        text=normalized_text,
+        normalized_text=normalized_text,
+        source="manual",
+        confidence=confidence,
+    )
+    session.add(row)
+    session.flush()
+    return row
