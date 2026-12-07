@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from sqlalchemy import Row, Select, select
 from sqlalchemy.orm import Session
 
+from app.models.document import Document
 from app.models.resolution import DocumentAlias
 
 
@@ -26,9 +27,15 @@ def aliases_matching(session: Session, *, locale: str, normalized_text: str) -> 
 
 
 def _matching(locale: str, normalized_text: str) -> Select:
-    """Return the document and confidence of each alias with ``locale`` and ``normalized_text``."""
-    return select(DocumentAlias.document_id, DocumentAlias.confidence).where(
-        DocumentAlias.locale == locale, DocumentAlias.normalized_text == normalized_text
+    """Return the document and confidence of each live document's alias with ``locale`` and ``normalized_text``."""
+    return (
+        select(DocumentAlias.document_id, DocumentAlias.confidence)
+        .join(Document, Document.id == DocumentAlias.document_id)
+        .where(
+            DocumentAlias.locale == locale,
+            DocumentAlias.normalized_text == normalized_text,
+            Document.merged_into_id.is_(None),
+        )
     )
 
 
