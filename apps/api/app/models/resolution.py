@@ -153,6 +153,7 @@ class DocumentAlias(Base):
         UniqueConstraint(
             "document_id", "locale", "normalized_text", name="uq_document_alias_document_locale_normalized"
         ),
+        Index("ix_document_alias_locale_normalized_text", "locale", "normalized_text"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)

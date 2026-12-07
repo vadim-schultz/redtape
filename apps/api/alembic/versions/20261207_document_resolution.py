@@ -182,6 +182,12 @@ def _create_decision_member_alias_and_task() -> None:
         sa.Column("decided_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_index("ix_document_member_document_id", "document_member", ["document_id"])
+    _create_document_alias()
+    _create_resolution_task()
+
+
+def _create_document_alias() -> None:
+    """Create ``document_alias`` and the index that serves the exact alias lookup by locale and normalized text."""
     op.create_table(
         "document_alias",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
@@ -195,7 +201,7 @@ def _create_decision_member_alias_and_task() -> None:
             "document_id", "locale", "normalized_text", name="uq_document_alias_document_locale_normalized"
         ),
     )
-    _create_resolution_task()
+    op.create_index("ix_document_alias_locale_normalized_text", "document_alias", ["locale", "normalized_text"])
 
 
 def _create_resolution_task() -> None:
