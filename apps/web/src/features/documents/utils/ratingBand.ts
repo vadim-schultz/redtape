@@ -1,3 +1,5 @@
+import { type BandCutoff, bandAt, clampUnit } from "./bandLookup";
+
 /** Band of a rating, from the weakest to the strongest. */
 export type RatingBand = "poor" | "weak" | "fair" | "good";
 
@@ -12,16 +14,8 @@ export const RATING_PALETTE: Record<
   good: "green",
 };
 
-function clampUnit(rating: number): number {
-  if (!Number.isFinite(rating)) return 0;
-  return Math.min(1, Math.max(0, rating));
-}
-
-/** A band and the rating below which a rating takes it. */
-type RatingCutoff = readonly [limit: number, band: RatingBand];
-
 /** Upper limit of each band below the top one, weakest first. */
-const RATING_CUTOFFS: readonly RatingCutoff[] = [
+const RATING_CUTOFFS: readonly BandCutoff<RatingBand>[] = [
   [0.25, "poor"],
   [0.5, "weak"],
   [0.75, "fair"],
@@ -29,7 +23,5 @@ const RATING_CUTOFFS: readonly RatingCutoff[] = [
 
 /** The band a rating falls in; non-finite input counts as 0, others are clamped to [0, 1]. */
 export function ratingBand(rating: number): RatingBand {
-  const value = clampUnit(rating);
-  const cutoff = RATING_CUTOFFS.find(([limit]) => value < limit);
-  return cutoff?.[1] ?? "good";
+  return bandAt(clampUnit(rating), RATING_CUTOFFS, "good");
 }
