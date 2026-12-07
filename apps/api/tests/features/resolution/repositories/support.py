@@ -9,7 +9,10 @@ import math
 import uuid
 from typing import Final
 
+from app.models.discovery.catalogue_service import CatalogueService
+from app.models.discovery.discovery_candidate_edge import DiscoveryCandidateEdge
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
+from app.models.discovery.enums import DiscoveryEdgeBasis, DiscoverySource
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import (
@@ -117,3 +120,39 @@ def make_alias(
     session.add(row)
     session.flush()
     return row
+
+
+def make_service(session: Session, jurisdiction: Jurisdiction) -> CatalogueService:
+    """Insert and return a catalogue service in ``jurisdiction``, the procedure that states a requirement edge."""
+    row = CatalogueService(
+        source=DiscoverySource.GOVDATA,
+        external_id=uuid.uuid4().hex,
+        jurisdiction_id=jurisdiction.id,
+        title_i18n={"de": "Leistung"},
+        raw_payload={},
+        pipeline_stage="T0",
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def make_edge(
+    session: Session,
+    parent: DiscoveryDocumentCandidate,
+    required: DiscoveryDocumentCandidate,
+    service: CatalogueService,
+) -> None:
+    """Store a requirement edge: ``parent`` requires ``required``, as ``service`` states."""
+    session.add(
+        DiscoveryCandidateEdge(
+            parent_candidate_id=parent.id,
+            required_candidate_id=required.id,
+            catalogue_service_id=service.id,
+            excerpt="Personalausweis",
+            basis=DiscoveryEdgeBasis.EXPLICIT,
+            extractor="llm",
+            extractor_version="1",
+        )
+    )
+    session.flush()
