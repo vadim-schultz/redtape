@@ -1,0 +1,99 @@
+{
+  "run_date": "2026-12-07",
+  "gold_file": "gold_sample_v1.tsv",
+  "queries": {
+    "neighbours_top30_de": "select a.candidate_id, b.candidate_id, b.cos from candidate_embedding a cross join lateral (select x.candidate_id, 1 - (x.embedding <=> a.embedding) as cos from candidate_embedding x where x.model = a.model and x.locale = a.locale and x.candidate_id <> a.candidate_id order by x.embedding <=> a.embedding limit 30) b where a.model = %(model)s and a.locale = 'de' and a.candidate_id = any(%(ids)s)",
+    "pairs_within_gold_de": "select a.candidate_id, b.candidate_id, 1 - (a.embedding <=> b.embedding) from candidate_embedding a join candidate_embedding b on b.model = a.model and b.locale = a.locale and b.candidate_id <> a.candidate_id where a.model = %(model)s and a.locale = 'de' and a.candidate_id = any(%(ids)s) and b.candidate_id = any(%(ids)s)"
+  },
+  "metrics": {
+    "gold_rows": 400,
+    "slug_labelled_rows": 113,
+    "same_document_ordered_pairs": 476,
+    "recall_at_10": 0.2353,
+    "recall_at_30": 0.479,
+    "separation_all_slug_pairs": {
+      "same_pairs": 238,
+      "different_pairs": 6090,
+      "same_cos_median": 0.6254,
+      "different_cos_median": 0.389,
+      "bands": {
+        "0.05-0.10": {
+          "different": 7
+        },
+        "0.10-0.15": {
+          "different": 38
+        },
+        "0.15-0.20": {
+          "different": 55
+        },
+        "0.20-0.25": {
+          "different": 229
+        },
+        "0.25-0.30": {
+          "different": 661,
+          "same": 2
+        },
+        "0.30-0.35": {
+          "different": 1081,
+          "same": 2
+        },
+        "0.35-0.40": {
+          "different": 1282,
+          "same": 9
+        },
+        "0.40-0.45": {
+          "different": 1141,
+          "same": 15
+        },
+        "0.45-0.50": {
+          "different": 775,
+          "same": 13
+        },
+        "0.50-0.55": {
+          "different": 411,
+          "same": 26
+        },
+        "0.55-0.60": {
+          "different": 197,
+          "same": 34
+        },
+        "0.60-0.65": {
+          "different": 101,
+          "same": 42
+        },
+        "0.65-0.70": {
+          "different": 53,
+          "same": 36
+        },
+        "0.70-0.75": {
+          "same": 23,
+          "different": 30
+        },
+        "0.75-0.80": {
+          "same": 9,
+          "different": 15
+        },
+        "0.80-0.85": {
+          "different": 5,
+          "same": 6
+        },
+        "0.85-0.90": {
+          "same": 7,
+          "different": 3
+        },
+        "0.90-0.95": {
+          "different": 2,
+          "same": 8
+        },
+        "0.95-1.00": {
+          "different": 4,
+          "same": 6
+        }
+      }
+    },
+    "hard_negatives_in_top10": {
+      "count": 88,
+      "cos_median": 0.76
+    }
+  }
+}
