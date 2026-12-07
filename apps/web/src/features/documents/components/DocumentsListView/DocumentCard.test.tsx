@@ -20,6 +20,13 @@ const baseDocument: DocumentSummary = {
   translation: null,
 };
 
+const FLAGS = {
+  has_category: true,
+  has_edges: false,
+  has_snapshot: true,
+  has_screenshot: true,
+};
+
 function StateProbe() {
   const state = useLocation().state as { fromList?: boolean } | null;
   return <p data-testid="from-list">{String(Boolean(state?.fromList))}</p>;
@@ -355,4 +362,43 @@ it("DocumentCard · an untagged card without a translation has one link and no b
 
   expect(screen.getAllByRole("link")).toHaveLength(1);
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("DocumentCard · one rating badge replaces the two rings", async () => {
+  const { user } = renderWithProviders(
+    <DocumentCard
+      document={{ ...baseDocument, rating: 0.9, flags: FLAGS, similarity: 0.9 }}
+    />,
+  );
+
+  expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+  expect(screen.queryByText("Confidence")).toBeNull();
+  expect(screen.queryByText("Similarity")).toBeNull();
+
+  await user.hover(await screen.findByRole("button", { name: "Rating: good" }));
+
+  expect(await screen.findByText("Strong match")).toBeVisible();
+});
+
+it("DocumentCard · hovering or clicking the badge does not navigate", async () => {
+  const { user } = renderWithProviders(
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <DocumentCard
+            document={{ ...baseDocument, rating: 0.9, flags: FLAGS }}
+          />
+        }
+      />
+      <Route path="/candidates/:id" element={<p>detail</p>} />
+    </Routes>,
+  );
+
+  const badge = await screen.findByRole("button", { name: "Rating: good" });
+  await user.hover(badge);
+  await user.click(badge);
+
+  expect(screen.queryByText("detail")).toBeNull();
+  expect(screen.getAllByRole("link")).toHaveLength(1);
 });
