@@ -380,3 +380,24 @@ it("contract · the API always sends search_mode and similarity may be absent", 
   );
   expect(required("CandidateCard")).not.toContain("similarity");
 });
+
+it("contract · CandidateCard requires rating and flags", () => {
+  const required = new Set(API_SCHEMAS["CandidateCard"].required ?? []);
+
+  expect(required).toContain("rating");
+  expect(required).toContain("flags");
+});
+
+it("contract · confidence, score and similarity are unchanged", () => {
+  const card = API_SCHEMAS["CandidateCard"];
+  const fields = propertyNames(API_SCHEMAS, "CandidateCard");
+  const required = new Set(card.required ?? []);
+
+  expect(fields).toEqual(
+    expect.arrayContaining(["confidence", "score", "similarity"]),
+  );
+  expect(required).toContain("confidence");
+  expect(required).toContain("score");
+  expect(required).not.toContain("similarity");
+  expect(card.properties?.similarity?.oneOf).toContainEqual({ type: "null" });
+});
