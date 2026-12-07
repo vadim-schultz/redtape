@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schema.candidate.read import CandidateFlags
+from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.taxonomy.read import CategoryTagRead
 
 
@@ -69,6 +71,50 @@ class DocumentListResponse(BaseModel):
     """Paginated list response."""
 
     items: list[DocumentSummary]
+    total: int
+    offset: int
+    limit: int
+
+
+class DocumentGroupRead(BaseModel):
+    """The group of sibling documents that a document belongs to, with its localized label."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    code: str
+    label: str
+
+
+class DocumentCard(BaseModel):
+    """One document in the list, read from its representative member.
+
+    ``confidence`` is the best member confidence times the document's resolution confidence, so it never exceeds
+    the best member. ``categories`` is the union of the member categories, each at its highest member score.
+    ``mention_count`` sums the members. The other fields are those of the representative's candidate card.
+    """
+
+    model_config = ConfigDict(from_attributes=False)
+
+    id: UUID
+    slug: str
+    title: str
+    description: str | None
+    description_source: str | None
+    categories: list[CategoryTagRead]
+    mention_count: int
+    confidence: float
+    flags: CandidateFlags
+    rating: float
+    translation: CandidateTranslationSummary | None = None
+    group: DocumentGroupRead | None = None
+
+
+class DocumentCardListResponse(BaseModel):
+    """One page of document cards, in the same shape as the candidate list."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    items: list[DocumentCard]
     total: int
     offset: int
     limit: int
