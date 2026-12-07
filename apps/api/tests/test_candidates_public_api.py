@@ -140,7 +140,8 @@ def test_public_candidate_responses_omit_staging_and_completeness_metadata(
 
     listing = client.get(URL).json()
     detail = client.get(f"{URL}/{owner.id}").json()
-    presentation_fields = {"status", "completeness", "complete", "flags"}
+    # The four completeness flags are public by design (A2); the staging and completeness counters stay internal.
+    presentation_fields = {"status", "completeness", "complete"}
 
     assert all(presentation_fields.isdisjoint(item) for item in listing["items"])
     assert presentation_fields.isdisjoint(detail)

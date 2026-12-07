@@ -323,6 +323,9 @@
           }
         ]
       },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
       "id": {
         "format": "uuid",
         "type": "string"
@@ -332,6 +335,9 @@
       },
       "mention_count": {
         "type": "integer"
+      },
+      "rating": {
+        "type": "number"
       },
       "score": {
         "type": "number"
@@ -363,9 +369,11 @@
     "required": [
       "categories",
       "confidence",
+      "flags",
       "id",
       "key",
       "mention_count",
+      "rating",
       "score",
       "title"
     ],
@@ -413,6 +421,9 @@
         "default": false,
         "type": "boolean"
       },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
       "id": {
         "format": "uuid",
         "type": "string"
@@ -432,6 +443,9 @@
       },
       "mention_count": {
         "type": "integer"
+      },
+      "rating": {
+        "type": "number"
       },
       "score": {
         "type": "number"
@@ -485,9 +499,11 @@
     "required": [
       "categories",
       "confidence",
+      "flags",
       "id",
       "key",
       "mention_count",
+      "rating",
       "score",
       "title"
     ],

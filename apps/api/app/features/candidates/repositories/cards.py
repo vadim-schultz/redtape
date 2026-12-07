@@ -14,21 +14,37 @@ from app.features.candidates.repositories.public_filter import PublicCandidateFi
 from app.features.candidates.repositories.public_order import RankColumns
 from app.features.candidates.repositories.public_scores import best_scores
 from app.features.discovery.repositories.candidate_completeness import completeness_subquery
+from app.features.discovery.repositories.candidate_completeness_flags import FLAG_NAMES
 from app.features.discovery.repositories.candidate_listing import mention_count_of, mention_stats, with_stats
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.search.repositories.retrieval import fused_relation
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
+from app.schema.candidate import CandidateFlags
 
 
 class CardRow(NamedTuple):
-    """One listed candidate, its mention count, card confidence and ranking score; a search adds relevance and cosine."""
+    """One listed candidate with its confidence, score and four flags; a search adds relevance and cosine."""
 
     candidate: Candidate
     mention_count: int
     confidence: float
     score: float
+    has_category: bool
+    has_edges: bool
+    has_snapshot: bool
+    has_screenshot: bool
     relevance: float | None = None
     cosine: float | None = None
+
+    @property
+    def flags(self) -> CandidateFlags:
+        """Return the four completeness flags of the candidate as one value."""
+        return CandidateFlags(
+            has_category=self.has_category,
+            has_edges=self.has_edges,
+            has_snapshot=self.has_snapshot,
+            has_screenshot=self.has_screenshot,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,9 +102,15 @@ class CardRelations:
         """Return the where-clauses of ``card_filter`` over these relations."""
         return card_filter.conditions(self.completeness, self.best)
 
+    @property
+    def flag_columns(self) -> list[ColumnElement[bool]]:
+        """The four completeness flags, in the order of :class:`CardRow`."""
+        return [self.completeness.c[name] for name in FLAG_NAMES]
+
     def cards(self) -> Select:
-        """Select candidates with their mention count, confidence, score and search columns, joined to all relations."""
-        return self.join(select(Candidate, self.mention_count, self.confidence, self.score, *self.search.columns))
+        """Select candidates with their mention count, confidence, score, flags and search columns, joined to all relations."""
+        columns = (self.mention_count, self.confidence, self.score, *self.flag_columns, *self.search.columns)
+        return self.join(select(Candidate, *columns))
 
     def join(self, stmt: Select) -> Select:
         """Join all relations to a select over candidates; a candidate without a best score keeps its row.
