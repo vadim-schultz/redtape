@@ -19,12 +19,14 @@ it("RatingPopoverBody · a table lists the four steps with a check or its absenc
   const rows = within(
     screen.getByRole("table", { name: "Steps" }),
   ).getAllByRole("row");
+  // The first row is the DataTable header; the four step rows follow it.
+  const steps = rows.slice(1);
 
-  expect(rows).toHaveLength(4);
-  expect(within(rows[0]).getByText("Category")).toBeInTheDocument();
-  expect(within(rows[0]).getByText("present")).toBeInTheDocument();
-  expect(within(rows[1]).getByText("Dependencies")).toBeInTheDocument();
-  expect(within(rows[1]).getByText("missing")).toBeInTheDocument();
+  expect(steps).toHaveLength(4);
+  expect(within(steps[0]).getByText("Category")).toBeInTheDocument();
+  expect(within(steps[0]).getByText("present")).toBeInTheDocument();
+  expect(within(steps[1]).getByText("Dependencies")).toBeInTheDocument();
+  expect(within(steps[1]).getByText("missing")).toBeInTheDocument();
   expect(screen.getByText("Strong match")).toBeVisible();
 });
 

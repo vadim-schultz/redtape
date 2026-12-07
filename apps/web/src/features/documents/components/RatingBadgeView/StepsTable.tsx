@@ -1,31 +1,52 @@
-import { Table, VisuallyHidden } from "@chakra-ui/react";
+import { VisuallyHidden } from "@chakra-ui/react";
 import { LuCheck, LuMinus } from "react-icons/lu";
 
-import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
 import { FLAG_LABELS } from "../../../../components/data-display/CompletenessChips/flagLabels";
+import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "../../../../components/data-display/DataTable";
 import { useLocale } from "../../../../contexts/LocaleContext";
 
 export interface StepsTableProps {
   flags: CompletenessFlags;
 }
 
-/** The four completed steps as rows; a check marks a present step and a dash a missing one. */
+/** One completed step as a table row. */
+interface StepRow {
+  key: string;
+  labelKey: string;
+  present: boolean;
+}
+
+/** The four completed steps; a check marks a present step and a dash a missing one. */
 export default function StepsTable({ flags }: StepsTableProps) {
   const { t } = useLocale();
+  const items: readonly StepRow[] = FLAG_LABELS.map(([flag, labelKey]) => ({
+    key: flag,
+    labelKey,
+    present: flags[flag],
+  }));
+  const columns: readonly DataTableColumn<StepRow, never, never>[] = [
+    {
+      key: "step",
+      header: t("documents.steps_label"),
+      render: (row) => t(row.labelKey),
+    },
+    {
+      key: "mark",
+      header: null,
+      render: (row) => (row.present ? <PresentMark /> : <MissingMark />),
+    },
+  ];
 
   return (
-    <Table.Root size="sm" aria-label={t("documents.steps_label")}>
-      <Table.Body>
-        {FLAG_LABELS.map(([flag, labelKey]) => (
-          <Table.Row key={flag}>
-            <Table.Cell>{t(labelKey)}</Table.Cell>
-            <Table.Cell>
-              {flags[flag] ? <PresentMark /> : <MissingMark />}
-            </Table.Cell>
-          </Table.Row>
-        ))}
-      </Table.Body>
-    </Table.Root>
+    <DataTable
+      label={t("documents.steps_label")}
+      columns={columns}
+      rows={{ items, getKey: (row) => row.key }}
+    />
   );
 }
 
