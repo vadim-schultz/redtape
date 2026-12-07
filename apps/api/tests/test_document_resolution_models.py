@@ -22,7 +22,7 @@ from app.models.resolution import (
     ResolutionTaskKind,
 )
 from app.models.search import CANONICAL_LOCALE, WorkTaskStatus
-from sqlalchemy import func, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -325,3 +325,54 @@ def test_candidate_cannot_be_decided_twice_in_one_run(db_session: Session) -> No
         db_session.flush()
 
     assert _decision_count(db_session, candidate.id) == 1
+
+
+def _alias_documents(session: Session, locale: str, normalized_text: str) -> list[uuid.UUID]:
+    """Return the ids of the documents that carry ``normalized_text`` as an alias in ``locale``."""
+    return list(
+        session.execute(
+            select(DocumentAlias.document_id).where(
+                DocumentAlias.locale == locale, DocumentAlias.normalized_text == normalized_text
+            )
+        ).scalars()
+    )
+
+
+def test_alias_lookup_is_served_by_an_index_on_locale_and_text(db_session: Session) -> None:
+    """Happy path: the exact alias lookup by locale and normalized text finds the document, and an index serves it."""
+    jurisdiction = _jurisdiction(db_session)
+    document = _document(db_session, jurisdiction, "residence-permit")
+    db_session.add(
+        DocumentAlias(
+            document_id=document.id,
+            locale="de",
+            text="Aufenthaltstitel",
+            normalized_text="aufenthaltstitel",
+            source="manual",
+            confidence=0.9,
+        )
+    )
+    db_session.flush()
+
+    assert _alias_documents(db_session, "de", "aufenthaltstitel") == [document.id]
+    indexes = inspect(db_session.connection()).get_indexes("document_alias")
+    assert ["locale", "normalized_text"] in [index["column_names"] for index in indexes]
+
+
+def test_alias_lookup_does_not_match_another_locale(db_session: Session) -> None:
+    """Negative path: an alias in one locale is not found by the same normalized text in another locale."""
+    jurisdiction = _jurisdiction(db_session)
+    document = _document(db_session, jurisdiction, "residence-permit")
+    db_session.add(
+        DocumentAlias(
+            document_id=document.id,
+            locale="de",
+            text="Aufenthaltstitel",
+            normalized_text="aufenthaltstitel",
+            source="manual",
+            confidence=0.9,
+        )
+    )
+    db_session.flush()
+
+    assert _alias_documents(db_session, "en", "aufenthaltstitel") == []
