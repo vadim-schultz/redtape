@@ -6,7 +6,7 @@ from typing import Final, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-_STRICT_MODEL: Final = ConfigDict(frozen=True, extra="ignore")
+_STRICT_MODEL: Final = ConfigDict(frozen=True, extra="forbid")
 
 
 class MustLink(BaseModel):
