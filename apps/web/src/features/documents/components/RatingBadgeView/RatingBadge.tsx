@@ -4,6 +4,7 @@ import { useState, type MouseEvent as ReactMouseEvent } from "react";
 import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
 import { useLocale } from "../../../../contexts/LocaleContext";
 import { RATING_PALETTE, ratingBand } from "../../utils/ratingBand";
+import RatingPopoverBody from "./RatingPopoverBody";
 
 export interface RatingBadgeProps {
   rating: number;
@@ -59,7 +60,11 @@ const CONTENT_STYLE = {
 } as const;
 
 /** A status dot for a rating band; hover, focus or click opens the detail popover. */
-export default function RatingBadge({ rating }: RatingBadgeProps) {
+export default function RatingBadge({
+  rating,
+  flags,
+  similarity,
+}: RatingBadgeProps) {
   const { t } = useLocale();
   const { open, onOpenChange, triggerProps, contentProps } = useHoverOpen();
   const band = ratingBand(rating);
@@ -91,7 +96,9 @@ export default function RatingBadge({ rating }: RatingBadgeProps) {
       <Portal>
         <Popover.Positioner>
           <Popover.Content {...contentProps} {...CONTENT_STYLE}>
-            <Popover.Body />
+            <Popover.Body>
+              <RatingPopoverBody flags={flags} similarity={similarity} />
+            </Popover.Body>
           </Popover.Content>
         </Popover.Positioner>
       </Portal>
