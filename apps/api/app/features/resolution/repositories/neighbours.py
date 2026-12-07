@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import Select, select
+from sqlalchemy import ColumnElement, Select, and_, select
 from sqlalchemy.orm import Session
 
 from app.features.resolution.repositories.ports import VectorScanSetup
@@ -50,8 +50,7 @@ def _stored_vector(session: Session, candidate_id: uuid.UUID, model: str) -> lis
         session.execute(
             select(CandidateEmbedding.embedding).where(
                 CandidateEmbedding.candidate_id == candidate_id,
-                CandidateEmbedding.model == model,
-                CandidateEmbedding.locale == CANONICAL_LOCALE,
+                _canonical_for(model),
             )
         )
         .scalars()
@@ -65,11 +64,12 @@ def _nearest(vector: list[float], query: NeighbourQuery) -> Select:
     return (
         select(CandidateEmbedding.candidate_id, DocumentMember.document_id, distance.label("dist"))
         .join(DocumentMember, DocumentMember.candidate_id == CandidateEmbedding.candidate_id)
-        .where(
-            CandidateEmbedding.model == query.model,
-            CandidateEmbedding.locale == CANONICAL_LOCALE,
-            CandidateEmbedding.candidate_id != query.candidate_id,
-        )
+        .where(_canonical_for(query.model), CandidateEmbedding.candidate_id != query.candidate_id)
         .order_by(distance)
         .limit(query.limit)
     )
+
+
+def _canonical_for(model: str) -> ColumnElement[bool]:
+    """Return the predicate for the embeddings of ``model`` in the canonical locale, the only locale neighbours use."""
+    return and_(CandidateEmbedding.model == model, CandidateEmbedding.locale == CANONICAL_LOCALE)
