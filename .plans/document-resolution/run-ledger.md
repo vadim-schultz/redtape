@@ -5,8 +5,8 @@
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
 | D0 | done (chief of staff), see D0 results | `docs(plans): record document resolution baseline` on the loop branch | not applicable (no code); baseline gate `./ci.sh` @ `0c1495c1` passed | not run (policy) | none (integrated locally) |
-| D1 | pending | none | not run | not run (policy) | none (integrated locally) |
-| D2 | pending | none | not run | not run (policy) | none (integrated locally) |
+| D1 | integrated (merge `e06badc5` of chapter head `045fdbf3`) | `045fdbf3` (chapter head) | `./ci.sh @ 045fdbf3`, exit 0 | not run (policy) | none (integrated locally) |
+| D2 | integrated (merge `558ef348` of chapter head `a938874b`) | `a938874b` (chapter head) | `./ci.sh @ a938874b`, exit 0, all five stages | not run (policy) | none (integrated locally) |
 | D3 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D8 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D4 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -29,7 +29,7 @@
 - Loop branch: `feat/document-resolution`, in the worktree `/mnt/projects/redtape-wt/document-resolution`. Created from `origin/main` at `0c1495c1` on 2026-12-07. Its upstream is unset, so a plain `git push` cannot target `main`. The main checkout at `/mnt/projects/redtape` is not used for this loop.
 - Local gate: `./ci.sh` (it takes no stage argument). It starts Docker Compose for the database.
 - Gate lock: every gate runs as `flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./ci.sh`. This resolves to `/mnt/projects/redtape/.git/ci-gate.lock`. The same lock path serializes gates of every worktree in this repository.
-- Gate duration: about 22 minutes for the baseline gate (API pytest 63 s, the npm build and the other stages take the rest). Gates serialize, so each chapter costs one chapter gate, plus the loop gate under the rule below when the loop has moved.
+- Gate duration: about 22 minutes for the baseline gate (API pytest 18 minutes, discovery-ingest pytest 63 s, and the npm build and the other stages take the rest). Gates serialize, so each chapter costs one chapter gate, plus the loop gate under the rule below when the loop has moved.
 - Loop gate after a merge: the chief runs the loop gate again when the loop branch moved. When the merged tree is byte-identical to the chapter tree that already passed the gate, the chief records the loop gate as `identical tree to gated chapter @ <sha>` and does not re-run it. The chief checks identity with `git diff --quiet <chapter-sha> HEAD` before it records this.
 - Probe environment: `~/.config/redtape/probe.env`. Source it only inside the one command that reads production. Never print its values.
 - Neuron cap: read the live cap before each live run. Do not reuse a value from an earlier run. The config default is 9,500 neurons per day (see D0).
@@ -38,12 +38,24 @@
 - OpenAPI baseline: the SHA-256 of `apps/web/src/test/contract/openapi.schemas.json` at `main` (`0c1495c1`) is `a8c62354ccdaa5a01fbdaa4cb483d9f13a865c3c81fa76e7cf8c014d08876d00`. The check is I6.
 - Other sessions: another session ran `./ci.sh` without the lock at 22:13 to 22:37 on 2026-12-07 (its docs-branch gate). That gate was still in its API pytest stage at 22:36, so overlapping gates are possible. The lock protects only gates that use it.
 
+## Decisions made during the run
+
+- C-12 (2026-12-07, chief). Any chapter that adds a module under `apps/api/app/features/` also adds one row per new module to `.plans/features-layering/inventory.md`. The row names the layer, the target, the owner (the chapter ID) and the line count. The guard `tests/test_feature_layout.py::test_inventory_lists_every_feature_module` fails on any module without a row. The guard checks presence only. D2 is the first chapter this applies to. Its owner value is `D2`. Every later chapter that adds a feature module (D3, D4, D5, D8, D9, D10, D12) must list the inventory file in its touches and add its own rows. Rows stay sorted by module path, so adjacent chapters edit nearby lines and the chief resolves any merge conflict by keeping both sets of rows.
+- C-14 (2026-12-07, chief). The inventory owner column in `tests/layout_ast.py` accepted only features-layering codes (`F\d{2}`). New rows owned by this loop's chapters need `D` codes, so the owner pattern widens to `[FD]\d{1,2}`. Two tests in `tests/test_feature_layout.py` pin the change: a document-resolution owner is mapped, and an unknown owner code is not. D2 is the first chapter to change these two files. The owner value for resolution modules is the chapter ID (for example `D2`), not an F-code.
+- C-13 (2026-12-07, chief). D2 gets five negative tests beyond its chapter table, for invariant I7 and the guards the implementer found untested: clamp, empty member sequence, zero total weight, empty calibration table and misspelt seed key. Each has a happy partner that already exists in the chapter.
+
 ## Run log
 
 - 2026-12-07 22:33. Loop bootstrap. `origin/main` fetched. The loop branch was created in its worktree. The API virtualenv was created with `uv venv`.
-- 2026-12-07 22:41 to 23:02. Baseline local gate `./ci.sh` @ `0c1495c1`, under the gate lock. Result: exit 0. The API suite passed 2,740 tests in 62.8 s. The web and discovery-ingest checks passed.
+- 2026-12-07 22:41 to 23:02. Baseline local gate `./ci.sh` @ `0c1495c1`, under the gate lock. Result: exit 0. API pytest passed 2,345 tests, with 29 skipped and 2 xfailed (1,098.8 s). Discovery-ingest pytest passed 2,740 tests (62.8 s). The web and discovery-ingest lint and build stages passed.
 - 2026-12-07 23:03. The gate's `npm install` in the fresh worktree rewrote `apps/web/package-lock.json` by dropping the `libc` fields (an npm version difference). Every resolved URL stays on `https://registry.npmjs.org`. The change was reverted with `git checkout --` and is not committed. Every chapter gate in a fresh worktree can repeat this, so implementers revert the file before they commit (I10).
 - 2026-12-07 22:50. D0 probes ran against production in read-only sessions (`default_transaction_read_only=on`). Each probe source was `probe.env`, sourced only inside its own command.
+- 2026-12-07, evening. Batch 1 started. D1 and D2 ran in parallel in their own worktrees. The D2 gate first failed on `tests/test_feature_layout.py::test_inventory_lists_every_feature_module`, because the resolution modules had no inventory rows. The owner pattern also rejected the chapter-ID owners that the rows needed. Decisions C-12 and C-14 resolved both.
+- 2026-12-07, evening. The chief stopped two queued or stale D2 gate runs before they produced a result (a queued run that would have failed on the owner test, then a run that had started on a pre-merge tree). Neither run produced a test result. Both stops were recorded here, and the D2 chapter gate was re-run on the merged tree.
+- 2026-12-07, late evening. D1 integrated. Gate `./ci.sh @ 045fdbf3`, exit 0, log `d1-ci-gate.log`: migration check passed, web 1049 tests passed, actions 60 passed, discovery-ingest 2740 passed, API 2356 passed (the D1 report quotes this count with 29 skipped and 2 xfailed). Merge `e06badc5`, tree identical to the gated commit, so the loop gate was not re-run.
+- 2026-12-08 00:20. D2 integrated. Gate `./ci.sh @ a938874b`, exit 0, log `d2-gate4.log`: API 2390 passed, 29 skipped, 2 xfailed (1040 s); web eslint 0 errors and 3 warnings, vitest 1049 passed; actions 60 passed; discovery-ingest 2740 passed. Merge `558ef348`, tree identical to the gated commit, so the loop gate was not re-run.
+- D1 deviations (accepted). Four happy-path partner tests passed at red, because each guards a valid input that the constraint must keep accepting. The red for each loop came from its negative test. D1 also added four tests beyond the chapter table from its data-design review (one decision per candidate and run, and a locale-first alias index).
+- D1 data-design findings for the owner (not implemented). Finding 3, `resolution_computed_at`, and finding 4, `created_by_run_id` on `document_group`, contradict the architecture's column lists. Finding 6 says incremental assignment (D-6) writes membership during a run, so readers may see partial state. Findings 5 and 7 are accepted risks with triggers named in the D1 report. Finding 8 (indexes on `resolution_decision.candidate_id` and `document_member.run_id`) is deferred until a query needs it.
 
 ## D0 results (2026-12-07, unverified where marked)
 
