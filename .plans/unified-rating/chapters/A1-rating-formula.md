@@ -107,7 +107,49 @@ Expected: every test in both files passes. Then run the API chapter gate from 01
 
 ## Refactor report
 
-_The implementer fills this in after the refactor pass for each slice._
+### Slice 1: steps and category score
+
+Refactor gate: smells found -> Mysterious Name; refactorings applied -> Rename Variable (`share` to `confidence_weight`). Commit `62a4f32a`. The narrow suite stayed green.
+
+Audit of `rating.py`, whole module:
+
+- About 5 lines per function: yes. `rating_of` has 4 lines.
+- About 100 lines per module: yes. The module has 40 lines.
+- Single concern: yes.
+- Rule of three: no decision chain. `rating_of` has no branch.
+- One nesting level: yes.
+- Dispatch only in `match`: not applicable.
+- Duplication: none.
+- Boolean parameters: none.
+- Data clumps: the four step flags are read in one place.
+- Names: checked.
+- Types: no `Any` and no `object`. Each public name has a docstring.
+
+### Slice 2: similarity
+
+Refactor gate: smells found -> Long Function (`rating_of`, 8 lines), Magic number (`4` in `_as_rating`); refactorings applied -> Extract Function (`_completed_share`), Extract Function (`_evidence`), Name constant (`_RATING_DECIMALS`). Commit `aff689da`. The narrow suite stayed green after each step.
+
+Audit of `rating.py`, whole module:
+
+- About 5 lines per function: yes. `rating_of` has 5 body lines.
+- About 100 lines per module: yes. The module has 56 lines.
+- Single concern: yes. Each part of the formula has a helper.
+- Rule of three: `rating_of` has one `if` with two arms, with or without a similarity. The total is below three, so no factory.
+- One nesting level: yes.
+- Clamp and rounding: both in `_as_rating`.
+- Data clumps: the four flags are read together only in `_completed_share`.
+- Names: checked. Types: no `Any` and no `object`.
+
+### Slice 3: settings
+
+Refactor gate: no change needed. The new code is one classmethod with a one-line body.
+
+Observed, not touched:
+
+- `from_settings` takes a `source` that defaults to the process settings. The default is Global Data. The chapter asks for `from_settings()` to read the settings, so the default stays. Tests pass their own `source`.
+- `Settings` is a long class that predates this chapter. The chapter says to add only the two fields, so no other setting changed.
+
+The narrow suite stayed green.
 
 ## Git workflow
 
