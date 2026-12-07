@@ -2,6 +2,7 @@ import { Stack } from "@chakra-ui/react";
 
 import { useLocale } from "../../../contexts/LocaleContext";
 import type { CompletenessFlags } from "./types";
+import { FLAG_LABELS } from "./flagLabels";
 import FlagChip from "./FlagChip";
 
 export interface CompletenessChipsProps {
@@ -9,13 +10,6 @@ export interface CompletenessChipsProps {
   /** `vertical` stacks the chips as a checklist; the default is a wrapping row. */
   orientation?: "horizontal" | "vertical";
 }
-
-const FLAG_LABELS = [
-  ["has_category", "candidates.flag_category"],
-  ["has_edges", "candidates.flag_edges"],
-  ["has_snapshot", "candidates.flag_snapshot"],
-  ["has_screenshot", "candidates.flag_screenshot"],
-] as const satisfies readonly (readonly [keyof CompletenessFlags, string])[];
 
 const LAYOUTS = {
   horizontal: { direction: "row" },
