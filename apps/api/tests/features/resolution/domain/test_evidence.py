@@ -28,3 +28,19 @@ def test_missing_signal_is_neutral_not_zero(weights: ResolutionSettings) -> None
 
     assert score_pair(lone, weights) == pytest.approx(0.8)
     assert score_pair(with_zero_edge, weights) < score_pair(lone, weights)
+
+
+def test_blend_with_zero_total_weight_is_rejected() -> None:
+    """Present signals whose weights sum to zero cannot be blended, so the call raises ValueError."""
+    unweighted = ResolutionSettings(
+        weight_title=0.0,
+        weight_member=0.0,
+        weight_category=0.0,
+        weight_edge=0.0,
+        weight_jurisdiction=0.0,
+        weight_url=0.0,
+    )
+    evidence = PairEvidence(exact_alias=False, cannot_link=False, title_cosine=0.8)
+
+    with pytest.raises(ValueError, match="zero total weight"):
+        score_pair(evidence, unweighted)
