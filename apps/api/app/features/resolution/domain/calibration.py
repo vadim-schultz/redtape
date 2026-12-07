@@ -18,15 +18,19 @@ class InvalidCalibrationTable(ValueError):
     """A calibration table in which the precision falls as the score rises."""
 
 
+def _fall_message(lower: CalibrationPoint, higher: CalibrationPoint) -> str:
+    """Return the error text for a fall in precision between two adjacent points."""
+    return (
+        f"precision falls from {lower.precision} at score {lower.score} to {higher.precision} at score {higher.score}"
+    )
+
+
 def _check_monotone(points: tuple[CalibrationPoint, ...]) -> None:
     """Raise when the precision falls as the score rises."""
     ordered = sorted(points, key=lambda point: point.score)
     for lower, higher in pairwise(ordered):
         if higher.precision < lower.precision:
-            raise InvalidCalibrationTable(
-                f"precision falls from {lower.precision} at score {lower.score} "
-                f"to {higher.precision} at score {higher.score}"
-            )
+            raise InvalidCalibrationTable(_fall_message(lower, higher))
 
 
 @dataclass(frozen=True, slots=True)
