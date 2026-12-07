@@ -7,7 +7,7 @@ Create Date: 2026-12-07
 Creates the group, run, decision, membership, alias and task tables. It adds to ``document`` the columns that
 resolution reads: ``group_id``, ``merged_into_id``, ``resolution_confidence``, ``origin`` and
 ``representative_candidate_id``. Each new document column is nullable or has a default, so existing code keeps
-working.
+working. The check constraints keep the confidence in [0, 1] and forbid a document from merging into itself.
 
 The downgrade removes what this revision added. It leaves ``work_task_status`` in place, because the other task
 queues still use it.
@@ -38,6 +38,8 @@ work_task_status = postgresql.ENUM(
 )
 
 _NEW_ENUM_TYPES = (document_origin, resolution_outcome, assignment_method, resolution_run_status, resolution_task_kind)
+_UNIT_INTERVAL_CHECK = "ck_document_resolution_confidence_unit_interval"
+_NOT_SELF_MERGE_CHECK = "ck_document_not_merged_into_self"
 _GROUP_INDEX = "ix_document_group_id"
 _OPEN_TASK_INDEX_WHERE = sa.text("status in ('pending', 'claimed')")
 
@@ -125,10 +127,14 @@ def _extend_document() -> None:
             nullable=True,
         ),
     )
+    op.create_check_constraint(_UNIT_INTERVAL_CHECK, "document", "resolution_confidence BETWEEN 0 AND 1")
+    op.create_check_constraint(_NOT_SELF_MERGE_CHECK, "document", "merged_into_id IS NULL OR merged_into_id <> id")
 
 
 def _shrink_document() -> None:
     """Remove the resolution columns, their constraints and the group index from ``document``."""
+    op.drop_constraint(_NOT_SELF_MERGE_CHECK, "document", type_="check")
+    op.drop_constraint(_UNIT_INTERVAL_CHECK, "document", type_="check")
     op.drop_column("document", "representative_candidate_id")
     op.drop_column("document", "origin")
     op.drop_column("document", "resolution_confidence")

@@ -6,6 +6,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    CheckConstraint,
     Date,
     DateTime,
     Float,
@@ -43,6 +44,10 @@ class Document(Base):
     __table_args__ = (
         UniqueConstraint("jurisdiction_id", "slug", name="uq_document_jurisdiction_slug"),
         Index("ix_document_jurisdiction_normalized_url", "jurisdiction_id", "normalized_url"),
+        CheckConstraint(
+            "resolution_confidence BETWEEN 0 AND 1", name="ck_document_resolution_confidence_unit_interval"
+        ),
+        CheckConstraint("merged_into_id IS NULL OR merged_into_id <> id", name="ck_document_not_merged_into_self"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
