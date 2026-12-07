@@ -118,7 +118,39 @@ Expected: the narrow run passes. The export changes only the fixture. The contra
 
 ## Refactor report
 
-_The implementer fills this in after the refactor pass for each slice._
+### Slice 1: flags on the card
+
+- Smells found: a data clump. The four flag booleans sat loose on `CardRow` and a helper rebuilt them into `CandidateFlags`. `cards.py` was 101 lines at f9efa49f, and it grew to 123.
+- Refactoring applied: `CardRow.flags` returns the one `CandidateFlags` value. `card_for` reads `row.flags`, and the helper is gone. The narrow run stayed green after the step.
+- Audit of `cards.py`, `card_builder.py`, `CardRow` and `CardRelations`:
+  - ~5 LOC: `card_for` is one constructor call with one expression per field, as the chapter asks. Kept.
+  - ~100 LOC: `card_builder.py` is 79 lines. `cards.py` is 123 lines and was already over the limit. A split needs a new module, and the inventory row for it is owned by the layering guard. Not split. Reported.
+  - Single concern, one nesting level, no boolean parameters, no `match`: pass.
+  - Rule of three: no decision chain in either file.
+  - Duplication: the flag column list is built once, from `FLAG_NAMES`.
+  - Names: pass.
+- Commit: the refactor is folded into `1d6cb00f` with the green change.
+- Guard proof (negative path, list order): with the list sorted by `rating` for one run, the test failed with `assert ['thorough', 'confident'] == ['confident', 'thorough']`. The mutation was reverted. The proof ran after slice 2 green, because `rating` did not exist before that.
+
+### Slice 2: rating on the card
+
+- Smells found: the helper `_rating_of` shared a name with the imported domain function `rating_of`. The four flags map to `RatingInputs` in one place only.
+- Refactoring applied: rename `_rating_of` to `_card_rating` (`6ba117b9`). The `CardContext` docstring names the rating weights. The narrow run stayed green.
+- Audit of `card_builder.py`:
+  - ~5 LOC: `_card_rating` is one mapping and one call. `card_for` keeps one expression per field. `similarity` is computed once and shared by the card field and the rating input.
+  - ~100 LOC: 87 lines. No split.
+  - `CardContext` has seven fields. Its class is about 25 lines.
+  - Data clump with `min_similarity`: none. `min_similarity` maps the cosine to the similarity. `rating_weights` is used only by `_card_rating`. The two are never checked or passed together.
+  - Single concern, one nesting level, no `match`, no boolean parameters: pass.
+
+### Slice 3: contract
+
+- Smells found: none in production code. The slice adds two test blocks and a generated fixture.
+- Refactoring applied: no change needed. The reason is that the fixture is generated and the new test code has no duplication to remove.
+- OpenAPI sha256 after regeneration: `a8c62354ccdaa5a01fbdaa4cb483d9f13a865c3c81fa76e7cf8c014d08876d00`. The baseline was `2fe1eec01aec1b8b3d2f65336fdc5e5af7ca6f86d7e67d3d25b4bdb31f4a7b56`.
+- Diff against f9efa49f: 16 insertions and 0 deletions. The diff adds `flags` and `rating` to `CandidateCard` and `CandidateDetail`, and to their required lists. Nothing else changes.
+- Guard proof (`confidence, score and similarity are unchanged`): with `CandidateCard.score` removed in a temporary copy of the fixture, the test failed with `expected [ 'categories', 'confidence', …(8) ] to deeply equal ArrayContaining{…}`. The copy was reverted to the baseline.
+- Open: `contract · the web type has exactly the API fields of CandidateCard` fails with `missing: ["flags", "rating"]`. The web `CandidateCard` type lacks the two fields, and that type belongs to W3. This failure is not resolved by A2.
 
 ## Git workflow
 
