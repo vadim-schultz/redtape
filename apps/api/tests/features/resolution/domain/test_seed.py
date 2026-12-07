@@ -27,3 +27,15 @@ def test_seed_rejects_an_unknown_document_key() -> None:
 
     with pytest.raises(ValidationError, match="passport-x"):
         ResolutionSeed.model_validate(unknown)
+
+
+def test_seed_rejects_a_misspelt_key() -> None:
+    """A misspelt field name is rejected with a validation error, so a typo cannot drop a link silently."""
+    misspelt = {
+        "document_keys": SEED["document_keys"],
+        "must_link": SEED["must_link"],
+        "cannot_links": SEED["cannot_link"],
+    }
+
+    with pytest.raises(ValidationError, match="cannot_links"):
+        ResolutionSeed.model_validate(misspelt)
