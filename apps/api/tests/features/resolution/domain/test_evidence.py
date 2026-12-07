@@ -44,3 +44,28 @@ def test_blend_with_zero_total_weight_is_rejected() -> None:
 
     with pytest.raises(ValueError, match="zero total weight"):
         score_pair(evidence, unweighted)
+
+
+@pytest.mark.parametrize(
+    ("cosine", "expected"),
+    [(-1.0, 0.0), (-0.5, 0.0), (1.5, 1.0), (3.0, 1.0)],
+    ids=["below-zero", "half-below-zero", "above-one", "far-above-one"],
+)
+def test_out_of_range_confidence_is_clamped_to_the_unit_interval(
+    cosine: float, expected: float, weights: ResolutionSettings
+) -> None:
+    """A signal outside [0, 1] is clamped, so every score lies in the unit interval."""
+    evidence = PairEvidence(exact_alias=False, cannot_link=False, title_cosine=cosine)
+
+    score = score_pair(evidence, weights)
+
+    assert score == pytest.approx(expected)
+    assert 0.0 <= score <= 1.0
+
+
+@pytest.mark.parametrize("cosine", [0.0, 0.4, 1.0])
+def test_in_range_confidence_is_returned_unchanged(cosine: float, weights: ResolutionSettings) -> None:
+    """A lone signal inside [0, 1] is the score itself."""
+    evidence = PairEvidence(exact_alias=False, cannot_link=False, title_cosine=cosine)
+
+    assert score_pair(evidence, weights) == pytest.approx(cosine)

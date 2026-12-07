@@ -42,11 +42,6 @@ def _present_signals(evidence: PairEvidence, settings: ResolutionSettings) -> tu
     return tuple(WeightedSignal(value, weight) for value, weight in pairs if value is not None)
 
 
-def _clamp_unit(value: float) -> float:
-    """Return ``value`` limited to the range [0, 1]."""
-    return min(1.0, max(0.0, value))
-
-
 def _blend(signals: tuple[WeightedSignal, ...]) -> float:
     """Return the weighted mean of ``signals``, or zero when no signal is present.
 
@@ -57,7 +52,7 @@ def _blend(signals: tuple[WeightedSignal, ...]) -> float:
     total_weight = sum(signal.weight for signal in signals)
     if total_weight == 0:
         raise ValueError("the present signals carry zero total weight")
-    return _clamp_unit(sum(signal.value * signal.weight for signal in signals) / total_weight)
+    return sum(signal.value * signal.weight for signal in signals) / total_weight
 
 
 def score_pair(evidence: PairEvidence, settings: ResolutionSettings) -> float:
