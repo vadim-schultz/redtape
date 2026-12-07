@@ -37,9 +37,13 @@ class DocumentListService:
 
         codes = self._expanded_codes(filters)
         category_ids = self._taxonomy.resolve_category_ids(codes)
-        total = self._repo.count(jurisdiction_id=jurisdiction_id, category_ids=category_ids)
+        total = self._repo.count(jurisdiction_id=jurisdiction_id, category_ids=category_ids, category_codes=codes)
         rows = self._repo.list_page(
-            offset=offset, limit=limit, jurisdiction_id=jurisdiction_id, category_ids=category_ids
+            offset=offset,
+            limit=limit,
+            jurisdiction_id=jurisdiction_id,
+            category_ids=category_ids,
+            category_codes=codes,
         )
         locales = ResolvedLocale(code=locale, enabled=enabled_locales)
         items = self._cards.cards(rows, locale=locales, category_codes=codes)

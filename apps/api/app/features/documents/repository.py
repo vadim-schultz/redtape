@@ -7,9 +7,12 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.sql.expression import Subquery
 
 from app.features.candidates.repositories.cards import CardRelations, CardRow
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
+from app.features.candidates.repositories.public_scores import best_scores
+from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -29,16 +32,48 @@ def _visible() -> list[ColumnElement[bool]]:
     ]
 
 
-def _category_filter(stmt: Select, category_ids: Sequence[UUID]) -> Select:
-    """Keep the documents linked to any of ``category_ids``; no ids keeps every document."""
-    if not category_ids:
-        return stmt
-    linked = (
+def _member_best(codes: Sequence[str]) -> Subquery:
+    """Return ``(document_id, best)``: the best member score per document among ``codes``, in one grouped pass.
+
+    The score relation is grouped once by candidate (``best_scores``), then once by document. A document without a
+    member scoring in ``codes`` has no row, so the outer join leaves its ``best`` empty.
+    """
+    scores = best_scores(tag_scores_subquery(), tuple(codes))
+    return (
+        select(DocumentMember.document_id.label("document_id"), func.max(scores.c.best).label("best"))
+        .join(scores, scores.c.candidate_id == DocumentMember.candidate_id)
+        .group_by(DocumentMember.document_id)
+        .subquery("member_best")
+    )
+
+
+def _narrow(stmt: Select, category_ids: Sequence[UUID], category_codes: Sequence[str]) -> Select:
+    """Keep the documents that a category link or a member score puts in the selected categories.
+
+    The two sources are OR-ed: a suggestion linked to a category and a resolved document with a member in it are both
+    kept. With no codes and no ids, every document is kept.
+    """
+    if not category_codes:
+        return stmt.where(_linked(category_ids)) if category_ids else stmt
+    return _narrow_by_members(stmt, category_ids, category_codes)
+
+
+def _narrow_by_members(stmt: Select, category_ids: Sequence[UUID], category_codes: Sequence[str]) -> Select:
+    """Join the grouped member scores, and keep the documents with a matching member or a matching link."""
+    member_best = _member_best(category_codes)
+    arms: list[ColumnElement[bool]] = [member_best.c.best.is_not(None)]
+    if category_ids:
+        arms.append(_linked(category_ids))
+    return stmt.outerjoin(member_best, member_best.c.document_id == Document.id).where(or_(*arms))
+
+
+def _linked(category_ids: Sequence[UUID]) -> ColumnElement[bool]:
+    """Return the condition that a category link of the document names any of ``category_ids``."""
+    return (
         select(1)
         .where(document_category.c.document_id == Document.id, document_category.c.category_id.in_(category_ids))
         .exists()
     )
-    return stmt.where(linked)
 
 
 def _order_by(category_ids: Sequence[UUID]) -> tuple:
@@ -88,15 +123,23 @@ class DocumentRepository:
         """Bind the repository to the request's database session."""
         self._session = session
 
-    def _base_select(self, jurisdiction_id: UUID | None, category_ids: Sequence[UUID]) -> Select:
+    def _base_select(
+        self, jurisdiction_id: UUID | None, category_ids: Sequence[UUID], category_codes: Sequence[str]
+    ) -> Select:
         stmt = select(Document).where(*_visible()).order_by(*_order_by(category_ids))
         if jurisdiction_id is not None:
             stmt = stmt.where(Document.jurisdiction_id == jurisdiction_id)
-        return _category_filter(stmt, category_ids)
+        return _narrow(stmt, category_ids, category_codes)
 
-    def count(self, *, jurisdiction_id: UUID | None, category_ids: Sequence[UUID] = ()) -> int:
+    def count(
+        self,
+        *,
+        jurisdiction_id: UUID | None,
+        category_ids: Sequence[UUID] = (),
+        category_codes: Sequence[str] = (),
+    ) -> int:
         """Count documents matching the jurisdiction and category filters, ignoring pagination."""
-        filtered = self._base_select(jurisdiction_id, category_ids).order_by(None).subquery()
+        filtered = self._base_select(jurisdiction_id, category_ids, category_codes).order_by(None).subquery()
         return int(self._session.scalar(select(func.count()).select_from(filtered)) or 0)
 
     def list_page(
@@ -106,9 +149,10 @@ class DocumentRepository:
         offset: int,
         limit: int,
         category_ids: Sequence[UUID] = (),
+        category_codes: Sequence[str] = (),
     ) -> list[Document]:
         """Return one page of matching documents in the repository ordering."""
-        stmt = self._base_select(jurisdiction_id, category_ids).offset(offset).limit(limit)
+        stmt = self._base_select(jurisdiction_id, category_ids, category_codes).offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
 
     def add(
