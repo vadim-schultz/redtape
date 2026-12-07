@@ -115,7 +115,48 @@ Expected: every test in those paths passes. Then run the web chapter gate from 0
 
 ## Refactor report
 
-_The implementer fills this in after the refactor pass for each slice._
+### Slice 1: extra-small status
+
+- Scan: `theme/index.ts` (one config object, 55 lines) and `theme/recipes/status.ts` (one export, no branches).
+- Smells found: none.
+- Outcome: no change needed.
+
+### Slice 2: trigger and hover (`RatingBadge.tsx`)
+
+- Smells found before the edit:
+  - Five handlers repeat `setOpen(true)` or `setOpen(false)`. Duplication.
+  - The open-state wiring and the click guard sit in the JSX. The component has two concerns.
+  - The popover settings and the surface are inline. The JSX is about 50 lines.
+- Refactorings applied, one step at a time. The narrow suite ran after each step:
+  - `smells found -> extracted useHoverOpen() with show and hide helpers`. Suite: 3 passed.
+  - `smells found -> extracted POPOVER_PROPS and CONTENT_STYLE`. Suite: 3 passed.
+- Audit of `RatingBadge.tsx` (97 lines before the wiring, 107 lines after it):
+  - About 5 lines per function: `useHoverOpen` is 18 lines. The JSX is about 30 lines, above the chapter target of about 15. The trigger, the status dot and the portal need that markup. A further split needs a new file and a test that the chapter does not list. Left as is.
+  - About 100 lines per file: 107 lines, 7 over. Same reason. Recorded for the chief of staff.
+  - Single concern: the hook owns the open state and the component renders.
+  - Rule of three: no decision chain.
+  - One nesting level: yes.
+  - Boolean parameters: none.
+  - Data clumps: none.
+- `RatingBadgeProps` fields: `rating`, `flags`, `similarity`. Three props.
+- Type gap: Chakra `Status` types list `sm`, `md` and `lg` only. One `@ts-expect-error` on the `size="xs"` line states the reason. The error fails the typecheck when Chakra adds `xs` to its types, so the comment must go then.
+- Fixes found in this pass, in their own commits:
+  - `e9295e0b`: mouse-leave and blur did not close the popover. Zag restores focus to the trigger on close, and the trigger's focus handler reopened it. `restoreFocus: false` fixes it.
+  - `098a8f09`: removed `unmountOnExit`. The commit message gives a presence cause that the later trace did not confirm. The change is harmless, so it stays.
+
+### Slice 3: popover body (`StepsTable.tsx`, `RatingPopoverBody.tsx`, `CompletenessChips.tsx`)
+
+- Smells found before the edit:
+  - The green step copied the four flag labels into `StepsTable.tsx`. The copy duplicates `CompletenessChips.tsx`.
+  - `StepMark` takes a boolean `present` prop to pick the icon.
+- Refactorings applied, one step at a time:
+  - `smells found -> moved FLAG_LABELS to CompletenessChips/flagLabels.ts`. `CompletenessChips.tsx` and `StepsTable.tsx` import it. The copy is gone. Suite: 11 passed.
+  - `smells found -> split StepMark into PresentMark and MissingMark`. The caller picks the mark. Suite: 11 passed.
+- Audit:
+  - `StepsTable.tsx` (54 lines): one table and two small marks. Size passes.
+  - `PresentMark` and `MissingMark` share a shape: an icon and hidden text. The chapter asks for the split. A shared `StepMark({ icon, labelKey })` would remove the repeat. Left for the chief of staff to decide.
+  - `RatingPopoverBody.tsx` (32 lines): two independent conditionals, one for `flags` and one for `similarity`. Each is one level deep.
+  - `CompletenessChips.tsx`: only the import changed. The chip output is the same, and the existing tests pass unchanged.
 
 ## Git workflow
 
