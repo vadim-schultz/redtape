@@ -6,6 +6,8 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.config import Settings, settings
+
 _RATING_DECIMALS: Final = 4
 
 
@@ -16,6 +18,11 @@ class RatingWeights(BaseModel):
 
     confidence: float = Field(ge=0, le=1)
     similarity: float = Field(ge=0, le=1)
+
+    @classmethod
+    def from_settings(cls, source: Settings = settings) -> RatingWeights:
+        """Return the weights that ``source`` holds; the process settings unless a test passes its own."""
+        return cls(confidence=source.rating_confidence_weight, similarity=source.rating_similarity_weight)
 
 
 class RatingInputs(BaseModel):

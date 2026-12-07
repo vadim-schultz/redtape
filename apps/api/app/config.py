@@ -147,6 +147,24 @@ class Settings(BaseSettings):
             "0 ranks by relevance alone, 1 by confidence alone within the relevance pool; tuned in the search evaluation."
         ),
     )
+    rating_confidence_weight: float = Field(
+        default=0.5,
+        ge=0,
+        le=1,
+        description=(
+            "Weight `c` of the category score in the candidate rating `(1 - c) * completed steps + c * confidence`: "
+            "0 rates by the completed steps alone, 1 by the category score alone."
+        ),
+    )
+    rating_similarity_weight: float = Field(
+        default=0.3,
+        ge=0,
+        le=1,
+        description=(
+            "Weight `s` of the similarity in a hybrid search rating `(1 - s) * evidence + s * similarity`: "
+            "0 ignores the match, 1 rates by the match alone. Without a similarity the rating is the evidence."
+        ),
+    )
     query_embed_timeout_s: float = Field(
         default=1.2,
         gt=0,
