@@ -264,7 +264,7 @@ def feature_names(features_root: Path) -> list[str]:
     return sorted(p.name for p in features_root.iterdir() if p.is_dir() and p.name != "__pycache__")
 
 
-_INVENTORY_ROW = re.compile(r"^\| `([^`]+\.py)` \| ([a-z]+) \| (.+) \| (F\d{2}) \| (\d+) \| (yes|no) \|$")
+_INVENTORY_ROW = re.compile(r"^\| `([^`]+\.py)` \| ([a-z]+) \| (.+) \| ([FD]\d{1,2}) \| (\d+) \| (yes|no) \|$")
 
 
 def _inventory_modules(inventory_text: str) -> list[str]:
