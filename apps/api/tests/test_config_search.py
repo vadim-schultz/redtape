@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from app.config import Settings
+from app.features.candidates.domain.rating import RatingWeights
 from pydantic import ValidationError
 
 
@@ -122,3 +123,25 @@ def test_embedding_locales_with_an_unsupported_or_repeated_code_fails_at_load(va
     """settings · EMBEDDING_LOCALES with an unsupported or repeated code fails at load."""
     with pytest.raises(ValidationError):
         _settings(embedding_locales=value)
+
+
+def test_the_rating_weights_default_to_0_5_and_0_3() -> None:
+    """config · the rating weights default to 0.5 and 0.3."""
+    defaults = _settings()
+
+    assert (defaults.rating_confidence_weight, defaults.rating_similarity_weight) == (0.5, 0.3)
+    assert RatingWeights.from_settings(defaults) == RatingWeights(confidence=0.5, similarity=0.3)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"rating_confidence_weight": 1.01},
+        {"rating_similarity_weight": 1.01},
+        {"rating_confidence_weight": 2},
+    ],
+)
+def test_a_rating_weight_above_one_fails_settings_validation(overrides: dict[str, object]) -> None:
+    """config · a rating weight above 1 fails settings validation."""
+    with pytest.raises(ValidationError):
+        _settings(**overrides)
