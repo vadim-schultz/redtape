@@ -278,3 +278,50 @@ def test_document_cannot_merge_into_itself(db_session: Session) -> None:
 
     stored = db_session.execute(select(Document.merged_into_id).where(Document.id == document.id)).scalar_one()
     assert stored is None
+
+
+def _decision(run: ResolutionRun, candidate: DiscoveryDocumentCandidate) -> ResolutionDecision:
+    """Return a new decision of ``run`` for ``candidate``, not yet added to the session."""
+    return ResolutionDecision(
+        run_id=run.id,
+        candidate_id=candidate.id,
+        outcome=ResolutionOutcome.CREATED,
+        raw_score=0.1,
+        confidence=0.4,
+        evidence={},
+    )
+
+
+def _decision_count(session: Session, candidate_id: uuid.UUID) -> int:
+    """Count the decisions recorded for one candidate across all runs."""
+    return session.execute(
+        select(func.count()).select_from(ResolutionDecision).where(ResolutionDecision.candidate_id == candidate_id)
+    ).scalar_one()
+
+
+def test_candidate_is_decided_once_in_each_run(db_session: Session) -> None:
+    """Happy path: one candidate gets one decision in each of two runs, and both decisions are stored."""
+    jurisdiction = _jurisdiction(db_session)
+    candidate = _candidate(db_session, jurisdiction)
+    first_run = _run(db_session)
+    second_run = _run(db_session)
+
+    db_session.add_all([_decision(first_run, candidate), _decision(second_run, candidate)])
+    db_session.flush()
+
+    assert _decision_count(db_session, candidate.id) == 2
+
+
+def test_candidate_cannot_be_decided_twice_in_one_run(db_session: Session) -> None:
+    """Negative path: a second decision for one candidate in one run is rejected and the first one stays."""
+    jurisdiction = _jurisdiction(db_session)
+    candidate = _candidate(db_session, jurisdiction)
+    run = _run(db_session)
+    db_session.add(_decision(run, candidate))
+    db_session.flush()
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(_decision(run, candidate))
+        db_session.flush()
+
+    assert _decision_count(db_session, candidate.id) == 1
