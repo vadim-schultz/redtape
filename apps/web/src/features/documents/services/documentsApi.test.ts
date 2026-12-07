@@ -111,7 +111,6 @@ it("documentsApi · maps a candidate card to a document with tags, rating and co
       id: "c9",
       title: "Passport",
       description: "Proof of identity.",
-      confidence: 0.8,
       rating: 0.8,
       flags: null,
       similarity: null,

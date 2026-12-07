@@ -11,7 +11,6 @@ export type DocumentSummary = {
   title: string;
   description: string | null;
   tags: DocumentTag[];
-  confidence: number;
   /** The display rating in 0..1 that the badge shows. */
   rating: number;
   /** The four completeness steps; null when the API sent none. */

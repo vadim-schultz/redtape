@@ -34,7 +34,6 @@ export function toDocumentSummary(
     title: card.title,
     description: card.description,
     tags: categoryTags(card),
-    confidence: card.confidence,
     rating: ratingIn(card),
     flags: card.flags ?? null,
     similarity: similarityIn(card, mode),

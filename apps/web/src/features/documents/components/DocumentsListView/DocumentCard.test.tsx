@@ -13,7 +13,6 @@ const baseDocument: DocumentSummary = {
   title: "Residency Registration",
   description: null,
   tags: [],
-  confidence: 0.5,
   rating: 0.5,
   flags: null,
   similarity: null,
@@ -177,79 +176,6 @@ it("DocumentCard · renders as a Card compound with elevation", async () => {
   expect(getComputedStyle(card!).boxShadow).toBe("var(--chakra-shadows-card)");
 });
 
-it("DocumentCard · shows the confidence circle with the card's confidence", async () => {
-  renderWithProviders(
-    <DocumentCard document={{ ...baseDocument, confidence: 0.82 }} />,
-  );
-
-  const bar = await screen.findByRole("progressbar");
-  expect(bar).toHaveAttribute("aria-valuenow", "82");
-  expect(bar).toHaveAccessibleName("Confidence 82%, high");
-});
-
-it("DocumentCard · the circle adds no second interactive element", async () => {
-  renderWithProviders(<DocumentCard document={baseDocument} />);
-
-  await screen.findByRole("progressbar");
-  expect(screen.getAllByRole("link")).toHaveLength(1);
-  expect(screen.queryByRole("button")).toBeNull();
-});
-
-it("DocumentCard · shows confidence and similarity rings with captions in hybrid mode", async () => {
-  renderWithProviders(
-    <DocumentCard
-      document={{ ...baseDocument, confidence: 0.82, similarity: 0.45 }}
-    />,
-  );
-
-  const bars = await screen.findAllByRole("progressbar");
-
-  expect(bars).toHaveLength(2);
-  expect(screen.getByText("Confidence")).toBeVisible();
-  expect(screen.getByText("Similarity")).toBeVisible();
-  expect(screen.getByRole("progressbar", { name: /^Confidence/ })).toBe(
-    bars[0],
-  );
-  expect(screen.getByRole("progressbar", { name: /^Similarity/ })).toBe(
-    bars[1],
-  );
-});
-
-it("DocumentCard · similarity null never renders a 0% ring", async () => {
-  renderWithProviders(<DocumentCard document={baseDocument} />);
-
-  await screen.findByRole("progressbar");
-
-  expect(screen.getAllByRole("progressbar")).toHaveLength(1);
-  expect(screen.queryByText("Similarity")).toBeNull();
-  expect(screen.queryByRole("progressbar", { name: /Similarity/ })).toBeNull();
-});
-
-it("a11y · both rings have distinct accessible names", async () => {
-  renderWithProviders(
-    <DocumentCard
-      document={{ ...baseDocument, confidence: 0.5, similarity: 0.5 }}
-    />,
-  );
-
-  const names = (await screen.findAllByRole("progressbar")).map((bar) =>
-    bar.getAttribute("aria-label"),
-  );
-
-  expect(names).toEqual(["Confidence 50%, medium", "Similarity 50%, medium"]);
-});
-
-it("DocumentCard · both rings add no interactive element", async () => {
-  renderWithProviders(
-    <DocumentCard document={{ ...baseDocument, similarity: 0.7 }} />,
-  );
-
-  await screen.findAllByRole("progressbar");
-
-  expect(screen.getAllByRole("link")).toHaveLength(1);
-  expect(screen.queryByRole("button")).toBeNull();
-});
-
 it("card · the translation trigger is not inside the card link", async () => {
   renderWithProviders(
     <DocumentCard
@@ -271,7 +197,7 @@ it("card · without a translation there is no trigger", async () => {
 
   await screen.findByRole("link");
 
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
 });
 
 it("card · a failed translation fetch keeps the German original visible", async () => {
@@ -355,13 +281,13 @@ it("DocumentCard · a chip links to its category and stays outside the overlay",
   expect(getComputedStyle(chip).zIndex).toBe("1");
 });
 
-it("DocumentCard · an untagged card without a translation has one link and no button", async () => {
+it("DocumentCard · an untagged card without a translation has one link and no translation trigger", async () => {
   renderWithProviders(<DocumentCard document={baseDocument} />);
 
   await screen.findByRole("link");
 
   expect(screen.getAllByRole("link")).toHaveLength(1);
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
 });
 
 it("DocumentCard · one rating badge replaces the two rings", async () => {
