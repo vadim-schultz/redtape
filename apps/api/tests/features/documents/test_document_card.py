@@ -1,0 +1,105 @@
+"""Document cards: the discount, the category union and the singleton parity with the candidate card."""
+
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from app.features.candidates.domain.card_builder import CardContext, card_for
+from app.features.candidates.domain.rating import RatingWeights
+from app.features.candidates.repositories import CardRow, ScoredCode
+from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts
+from app.models.discovery import DiscoveryCandidateStatus, DiscoveryDocumentCandidate
+from app.schema.candidate import CandidateCard
+from app.shared.locale import ResolvedLocale
+
+WEIGHTS = RatingWeights(confidence=0.6, similarity=0.5)
+HOME, MOVE, IDENTITY = "home-and-housing", "moving-house", "identity-and-documents"
+SHARED_FIELDS = {
+    "title",
+    "description",
+    "description_source",
+    "categories",
+    "mention_count",
+    "confidence",
+    "flags",
+    "rating",
+    "translation",
+}
+
+
+def _card(
+    scores: dict[str, float],
+    *,
+    mention_count: int = 1,
+    flags: tuple[bool, bool, bool, bool] = (True, False, False, False),
+) -> CandidateCard:
+    """Return the candidate card of one candidate with ``scores`` as its category scores, from the candidate builder."""
+    candidate = DiscoveryDocumentCandidate(
+        id=uuid.uuid4(),
+        jurisdiction_id=uuid.uuid4(),
+        key=f"candidate-{uuid.uuid4().hex[:8]}",
+        title_i18n={"de": "Personalausweis"},
+        status=DiscoveryCandidateStatus.STAGED,
+    )
+    best = max(scores.values(), default=0.0)
+    ranked = tuple(ScoredCode(code, score) for code, score in sorted(scores.items(), key=lambda item: -item[1]))
+    row = CardRow(candidate, mention_count, best, best, *flags)
+    context = CardContext(
+        locale=ResolvedLocale(code="de", enabled={"de"}),
+        tag_scores={candidate.id: ranked},
+        descriptions={},
+        translations={},
+        category_names={},
+        min_similarity=0.0,
+        rating_weights=WEIGHTS,
+    )
+    return card_for(row, context)
+
+
+def _facts(resolution: float, representative: uuid.UUID | None = None) -> DocumentFacts:
+    """Return the stored facts of one document with the given resolution confidence."""
+    return DocumentFacts(
+        id=uuid.uuid4(),
+        slug="personalausweis",
+        resolution_confidence=resolution,
+        representative_candidate_id=representative,
+        group=None,
+    )
+
+
+def test_two_member_document_shows_max_member_confidence_times_resolution_confidence() -> None:
+    """The document confidence is the best member confidence times the resolution confidence (0.9 x 0.8)."""
+    members = [_card({HOME: 0.9}), _card({HOME: 0.5})]
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(0.8), members)
+
+    assert card.confidence == pytest.approx(0.72)
+
+
+def test_discount_never_raises_confidence() -> None:
+    """Every valid resolution keeps the confidence at or below the best member; a resolution above one is rejected."""
+    members = [_card({HOME: 0.9}), _card({HOME: 0.5})]
+
+    for resolution in (0.0, 0.3, 0.8, 1.0):
+        assert DocumentCardBuilder(WEIGHTS).build(_facts(resolution), members).confidence <= 0.9
+    with pytest.raises(ValueError, match="resolution_confidence"):
+        DocumentCardBuilder(WEIGHTS).build(_facts(1.2), members)
+
+
+def test_document_categories_are_the_union_of_member_scores() -> None:
+    """Each category appears once, with the highest member score for it, best first; ties sort by code."""
+    members = [_card({MOVE: 0.9, HOME: 0.6}), _card({HOME: 0.8, IDENTITY: 0.4})]
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(0.9), members)
+
+    assert [(tag.code, tag.confidence) for tag in card.categories] == [(MOVE, 0.9), (HOME, 0.8), (IDENTITY, 0.4)]
+
+
+def test_singleton_document_card_equals_candidate_card() -> None:
+    """A one-member document gets no discount: its shared card fields equal those of its candidate card."""
+    member = _card({HOME: 0.7, MOVE: 0.5}, mention_count=3, flags=(True, True, False, True))
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(1.0, representative=member.id), [member])
+
+    assert card.model_dump(include=SHARED_FIELDS) == member.model_dump(include=SHARED_FIELDS)
