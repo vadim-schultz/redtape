@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import Select, select
+from sqlalchemy import Row, Select, select
 from sqlalchemy.orm import Session
 
 from app.models.resolution import DocumentAlias
@@ -21,10 +22,7 @@ class AliasMatch:
 
 def aliases_matching(session: Session, *, locale: str, normalized_text: str) -> list[AliasMatch]:
     """Return the aliases in ``locale`` whose normalised text equals ``normalized_text``."""
-    return [
-        AliasMatch(document_id=document_id, confidence=confidence)
-        for document_id, confidence in session.execute(_matching(locale, normalized_text)).all()
-    ]
+    return _to_matches(session.execute(_matching(locale, normalized_text)).all())
 
 
 def _matching(locale: str, normalized_text: str) -> Select:
@@ -32,3 +30,8 @@ def _matching(locale: str, normalized_text: str) -> Select:
     return select(DocumentAlias.document_id, DocumentAlias.confidence).where(
         DocumentAlias.locale == locale, DocumentAlias.normalized_text == normalized_text
     )
+
+
+def _to_matches(rows: Iterable[Row[tuple[uuid.UUID, float]]]) -> list[AliasMatch]:
+    """Map each ``(document_id, confidence)`` row of the alias query to an :class:`AliasMatch`."""
+    return [AliasMatch(document_id=document_id, confidence=confidence) for document_id, confidence in rows]
