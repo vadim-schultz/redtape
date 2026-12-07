@@ -16,9 +16,12 @@ class MemberConfidence:
 
 def resolution_confidence(members: Sequence[MemberConfidence]) -> float:
     """Return the mention-weighted mean of the member confidences. A one-member document is 1.0."""
-    raise NotImplementedError
+    if len(members) == 1:
+        return 1.0
+    total_mentions = sum(member.mention_count for member in members)
+    return sum(member.confidence * member.mention_count for member in members) / total_mentions
 
 
 def discount_confidence(card_confidence: float, resolution: float) -> float:
-    """Return the card confidence discounted by the resolution confidence."""
-    raise NotImplementedError
+    """Return the card confidence times the resolution confidence, which never exceeds the card confidence."""
+    return card_confidence * resolution
