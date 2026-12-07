@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from candidates_public_world import HOUSING, Scene
 from query_embedder_support import FakeQueryEmbedder
-from search_api_fixtures import serve_with
+from search_api_fixtures import indexed_scored, serve_with, vector_for
 
 URL = "/api/v1/candidates"
 
@@ -108,3 +108,77 @@ def test_the_list_order_does_not_depend_on_the_rating(client: TestClient[Litesta
     keys = [item["key"] for item in client.get(URL).json()["items"]]
 
     assert keys[:2] == ["confident", "thorough"]
+
+
+def _partly_complete(scene: Scene, key: str, confidence: float) -> DiscoveryDocumentCandidate:
+    """Return a candidate with three of the four steps done: a category, an edge and a snapshot."""
+    owner = scene.candidate(key)
+    procedure = scene.procedure()
+    scene.mention(owner, procedure, extractor="pvog", categories=[HOUSING], category_confidence=confidence)
+    scene.artifact(procedure, DiscoveryArtifactKind.HTML_SNAPSHOT, content_type="text/html")
+    scene.edge(owner, scene.candidate(f"{key}-needs"))
+    return owner
+
+
+def test_a_browse_card_rating_equals_the_formula_of_its_flags_and_confidence(
+    client: TestClient[Litestar], scene: Scene
+) -> None:
+    """candidates API · a browse card rating equals the formula of its flags and confidence."""
+    _partly_complete(scene, "partial", confidence=0.8)
+
+    card = _cards(client.get(URL))["partial"]
+    inputs = RatingInputs(
+        has_category=True, has_edges=True, has_snapshot=True, has_screenshot=False, confidence=card["confidence"]
+    )
+
+    # Hand computed: completed = 3 / 4 = 0.75, evidence = 0.5 * 0.75 + 0.5 * 0.8 = 0.775.
+    assert card["confidence"] == pytest.approx(0.8)
+    assert card["rating"] == pytest.approx(0.775)
+    assert card["rating"] == rating_of(inputs, RatingWeights.from_settings())
+
+
+def test_a_hybrid_card_rating_includes_its_similarity(
+    search_client: TestClient[Litestar], embedder: FakeQueryEmbedder, db_session: Session, search_scene: Scene
+) -> None:
+    """candidates API · a hybrid card rating includes its similarity."""
+    indexed_scored(db_session, search_scene, "hybrid", "Kindergeld Antrag", {HOUSING: 0.8}, similarity=0.65)
+    embedder.vectors = vector_for("kindergeld")
+
+    card = _cards(search_client.get(URL, params={"q": "kindergeld"}))["hybrid"]
+    inputs = RatingInputs(
+        has_category=True,
+        has_edges=False,
+        has_snapshot=False,
+        has_screenshot=False,
+        confidence=card["confidence"],
+        similarity=card["similarity"],
+    )
+
+    # Hand computed: evidence = 0.5 * 0.25 + 0.5 * 0.8 = 0.525; similarity = (0.65 - 0.3) / (1 - 0.3) = 0.5;
+    # rating = (1 - 0.3) * 0.525 + 0.3 * 0.5 = 0.5175.
+    assert card["similarity"] == pytest.approx(0.5, abs=5e-3)
+    assert card["rating"] == pytest.approx(0.5175, abs=1e-4)
+    assert card["rating"] == rating_of(inputs, RatingWeights.from_settings())
+
+
+def test_a_keyword_card_has_no_similarity_and_its_rating_is_the_evidence_alone(
+    keyword_client: TestClient[Litestar], db_session: Session, search_scene: Scene
+) -> None:
+    """candidates API · a keyword-mode card has no similarity and the rating is the evidence alone."""
+    indexed_scored(db_session, search_scene, "keyword", "Kindergeld Antrag", {HOUSING: 0.8}, similarity=None)
+
+    card = _cards(keyword_client.get(URL, params={"q": "kindergeld"}))["keyword"]
+
+    # Hand computed: the evidence alone, 0.5 * 0.25 + 0.5 * 0.8 = 0.525. No similarity pulls it down.
+    assert card["similarity"] is None
+    assert card["rating"] == pytest.approx(0.525)
+
+
+def test_the_detail_response_carries_the_same_rating_and_flags(client: TestClient[Litestar], scene: Scene) -> None:
+    """candidates API · the detail response carries the same rating and flags."""
+    owner = _partly_complete(scene, "detail", confidence=0.8)
+
+    card = _cards(client.get(URL))["detail"]
+    detail = client.get(f"{URL}/{owner.id}").json()
+
+    assert (detail["rating"], detail["flags"]) == (card["rating"], card["flags"])
