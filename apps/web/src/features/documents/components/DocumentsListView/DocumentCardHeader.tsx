@@ -2,13 +2,13 @@ import { Card, Flex } from "@chakra-ui/react";
 
 import { TranslationPopover } from "../../../../components/data-display/TranslationPopover";
 import type { DocumentSummary } from "../../types";
-import CardScores from "./CardScores";
+import { RatingBadge } from "../RatingBadgeView";
 
 export interface DocumentCardHeaderProps {
   document: DocumentSummary;
 }
 
-/** The title row of a document card: the plain title, the translation trigger and the score rings. */
+/** The title row of a document card: the plain title, the translation trigger and the rating badge. */
 export default function DocumentCardHeader({
   document,
 }: DocumentCardHeaderProps) {
@@ -22,8 +22,9 @@ export default function DocumentCardHeader({
         summary={document.translation}
         label={document.title}
       />
-      <CardScores
-        confidence={document.confidence}
+      <RatingBadge
+        rating={document.rating}
+        flags={document.flags}
         similarity={document.similarity}
       />
     </Flex>

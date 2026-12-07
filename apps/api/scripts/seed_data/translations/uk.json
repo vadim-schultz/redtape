@@ -295,11 +295,6 @@
     }
   },
   "documents": {
-    "confidence_aria": "Достовірність {percent} %, {band}",
-    "confidence_caption": "Достовірність",
-    "confidence_high": "висока",
-    "confidence_low": "низька",
-    "confidence_mid": "середня",
     "count_few": "{count} документи",
     "count_many": "{count} документів",
     "count_one": "{count} документ",
@@ -331,8 +326,6 @@
     "search_label": "Пошук за назвами документів",
     "search_placeholder": "Шукати за назвою",
     "search_submit": "Шукати",
-    "similarity_aria": "Подібність {percent} %, {band}",
-    "similarity_caption": "Подібність",
     "steps_label": "Кроки",
     "translation_error": "Не вдалося завантажити переклад.",
     "translation_machine_note": "Машинний переклад, може містити помилки. Чинним є німецький оригінал.",

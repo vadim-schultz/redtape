@@ -294,11 +294,6 @@
     }
   },
   "documents": {
-    "confidence_aria": "Încredere {percent}%, {band}",
-    "confidence_caption": "Încredere",
-    "confidence_high": "ridicată",
-    "confidence_low": "scăzută",
-    "confidence_mid": "medie",
     "count_few": "{count} documente",
     "count_one": "{count} document",
     "count_other": "{count} de documente",
@@ -328,8 +323,6 @@
     "search_label": "Căutați în titlurile documentelor",
     "search_placeholder": "Căutați după titlu",
     "search_submit": "Căutare",
-    "similarity_aria": "Similaritate {percent}%, {band}",
-    "similarity_caption": "Similaritate",
     "steps_label": "Pași",
     "translation_error": "Traducerea nu a putut fi încărcată.",
     "translation_machine_note": "Traducere automată, poate conține erori. Textul german original este cel autentic.",

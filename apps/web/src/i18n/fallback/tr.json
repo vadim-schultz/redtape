@@ -293,11 +293,6 @@
     }
   },
   "documents": {
-    "confidence_aria": "Güven %{percent}, {band}",
-    "confidence_caption": "Güven",
-    "confidence_high": "yüksek",
-    "confidence_low": "düşük",
-    "confidence_mid": "orta",
     "count_one": "{count} belge",
     "count_other": "{count} belge",
     "detail_title": "Belge ayrıntıları",
@@ -325,8 +320,6 @@
     "search_label": "Belge başlıklarında ara",
     "search_placeholder": "Başlığa göre ara",
     "search_submit": "Ara",
-    "similarity_aria": "Benzerlik %{percent}, {band}",
-    "similarity_caption": "Benzerlik",
     "steps_label": "Adımlar",
     "translation_error": "Çeviri yüklenemedi.",
     "translation_machine_note": "Makine çevirisidir, hata içerebilir. Geçerli olan Almanca aslıdır.",

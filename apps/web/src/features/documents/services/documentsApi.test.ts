@@ -88,7 +88,7 @@ it("documentsApi · sends only the bracketed canonical category filter", async (
   expect(params.get("filter[category]")).toBe("a");
 });
 
-it("documentsApi · maps a candidate card to a document with tags and confidence", async () => {
+it("documentsApi · maps a candidate card to a document with tags, rating and confidence", async () => {
   respondWith([
     candidateFixture({
       id: "c9",
@@ -112,6 +112,8 @@ it("documentsApi · maps a candidate card to a document with tags and confidence
       title: "Passport",
       description: "Proof of identity.",
       confidence: 0.8,
+      rating: 0.8,
+      flags: null,
       similarity: null,
       translation: null,
       tags: [
