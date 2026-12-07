@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.features.resolution.repositories.ports import VectorScanSetup
 from app.models.resolution import DocumentMember
-from app.models.search import CandidateEmbedding
+from app.models.search import CANONICAL_LOCALE, CandidateEmbedding
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +49,9 @@ def _stored_vector(session: Session, candidate_id: uuid.UUID, model: str) -> lis
     return (
         session.execute(
             select(CandidateEmbedding.embedding).where(
-                CandidateEmbedding.candidate_id == candidate_id, CandidateEmbedding.model == model
+                CandidateEmbedding.candidate_id == candidate_id,
+                CandidateEmbedding.model == model,
+                CandidateEmbedding.locale == CANONICAL_LOCALE,
             )
         )
         .scalars()
@@ -63,7 +65,11 @@ def _nearest(vector: list[float], query: NeighbourQuery) -> Select:
     return (
         select(CandidateEmbedding.candidate_id, DocumentMember.document_id, distance.label("dist"))
         .join(DocumentMember, DocumentMember.candidate_id == CandidateEmbedding.candidate_id)
-        .where(CandidateEmbedding.model == query.model, CandidateEmbedding.candidate_id != query.candidate_id)
+        .where(
+            CandidateEmbedding.model == query.model,
+            CandidateEmbedding.locale == CANONICAL_LOCALE,
+            CandidateEmbedding.candidate_id != query.candidate_id,
+        )
         .order_by(distance)
         .limit(query.limit)
     )
