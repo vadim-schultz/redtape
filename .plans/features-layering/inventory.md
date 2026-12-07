@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 371 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 377 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -212,6 +212,12 @@ Chapter C1 output. One row for each of the 371 Python modules under `apps/api/ap
 | `resolution/domain/names.py` | domain | `resolution/domain/names.py` | D2 | 94 | no |
 | `resolution/domain/seed.py` | domain | `resolution/domain/seed.py` | D2 | 52 | no |
 | `resolution/domain/settings.py` | domain | `resolution/domain/settings.py` | D2 | 33 | no |
+| `resolution/repositories/__init__.py` | init | `resolution/repositories/__init__.py` | D3 | 1 | no |
+| `resolution/repositories/aliases.py` | repository | `resolution/repositories/aliases.py` | D3 | 44 | no |
+| `resolution/repositories/edges.py` | repository | `resolution/repositories/edges.py` | D3 | 53 | no |
+| `resolution/repositories/neighbours.py` | repository | `resolution/repositories/neighbours.py` | D3 | 75 | no |
+| `resolution/repositories/ports.py` | repository | `resolution/repositories/ports.py` | D3 | 14 | no |
+| `resolution/repositories/scope.py` | repository | `resolution/repositories/scope.py` | D3 | 73 | no |
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/domain/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/adapters/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
