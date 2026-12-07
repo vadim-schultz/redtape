@@ -151,6 +151,7 @@ Expected: the narrow run passes. The export changes only the fixture. The contra
 - Diff against f9efa49f: 16 insertions and 0 deletions. The diff adds `flags` and `rating` to `CandidateCard` and `CandidateDetail`, and to their required lists. Nothing else changes.
 - Guard proof (`confidence, score and similarity are unchanged`): with `CandidateCard.score` removed in a temporary copy of the fixture, the test failed with `expected [ 'categories', 'confidence', …(8) ] to deeply equal ArrayContaining{…}`. The copy was reverted to the baseline.
 - Open: `contract · the web type has exactly the API fields of CandidateCard` fails with `missing: ["flags", "rating"]`. The web `CandidateCard` type lacks the two fields, and that type belongs to W3. This failure is not resolved by A2.
+- Scope change: the chief of staff widened A2 to make the web contract pass. `CandidateCard` in `apps/web/src/features/candidates/types/index.ts` gains the optional `rating` and `flags` (D11), and `PUBLIC_CARD` lists both keys. This is commit `df2bdf2f`. The contract test passes, and the web chapter gate passes.
 
 ## Git workflow
 
