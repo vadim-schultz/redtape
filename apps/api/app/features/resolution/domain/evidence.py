@@ -48,10 +48,15 @@ def _clamp_unit(value: float) -> float:
 
 
 def _blend(signals: tuple[WeightedSignal, ...]) -> float:
-    """Return the weighted mean of ``signals``, or zero when no weight is present."""
+    """Return the weighted mean of ``signals``, or zero when no signal is present.
+
+    Raises ``ValueError`` when signals are present but their weights sum to zero, because a blend needs weight.
+    """
+    if not signals:
+        return 0.0
     total_weight = sum(signal.weight for signal in signals)
     if total_weight == 0:
-        return 0.0
+        raise ValueError("the present signals carry zero total weight")
     return _clamp_unit(sum(signal.value * signal.weight for signal in signals) / total_weight)
 
 
