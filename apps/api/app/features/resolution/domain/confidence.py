@@ -15,7 +15,12 @@ class MemberConfidence:
 
 
 def resolution_confidence(members: Sequence[MemberConfidence]) -> float:
-    """Return the mention-weighted mean of the member confidences. A one-member document is 1.0."""
+    """Return the mention-weighted mean of the member confidences. A one-member document is 1.0.
+
+    Raises ``ValueError`` when ``members`` is empty, because a document with no members has no confidence.
+    """
+    if not members:
+        raise ValueError("a document with no members has no resolution confidence")
     if len(members) == 1:
         return 1.0
     total_mentions = sum(member.mention_count for member in members)
