@@ -1,5 +1,5 @@
 import { chakra, Popover, Portal, Status } from "@chakra-ui/react";
-import { useState } from "react";
+import { useState, type MouseEvent as ReactMouseEvent } from "react";
 
 import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
 import { useLocale } from "../../../../contexts/LocaleContext";
@@ -11,24 +11,61 @@ export interface RatingBadgeProps {
   similarity: number | null;
 }
 
+/**
+ * Open state of the detail popover. Hover, focus and click open it; blur,
+ * mouse-leave and dismiss close it. The click handler calls `preventDefault`,
+ * because Zag skips its own toggle for a default-prevented click, so a click
+ * never closes a popover that the hover opened.
+ */
+function useHoverOpen() {
+  const [open, setOpen] = useState(false);
+  const show = () => setOpen(true);
+  const hide = () => setOpen(false);
+
+  return {
+    open,
+    onOpenChange: ({ open: next }: { open: boolean }) => setOpen(next),
+    triggerProps: {
+      onMouseEnter: show,
+      onMouseLeave: hide,
+      onFocus: show,
+      onBlur: hide,
+      onClick: (event: ReactMouseEvent) => {
+        event.preventDefault();
+        show();
+      },
+    },
+    contentProps: { onMouseEnter: show, onMouseLeave: hide },
+  };
+}
+
+/** Popover settings shared by every rating badge; the `xs` size is Chakra's built-in. */
+const POPOVER_PROPS = {
+  size: "xs",
+  positioning: { placement: "bottom" },
+  autoFocus: false,
+  lazyMount: true,
+} as const;
+
+/** Surface of the detail popover, the same overlay as the translation popover. */
+const CONTENT_STYLE = {
+  backgroundColor: "surface.overlay",
+  borderWidth: "1px",
+  borderColor: "border",
+  shadow: "dropdown",
+} as const;
+
 /** A status dot for a rating band; hover, focus or click opens the detail popover. */
 export default function RatingBadge({ rating }: RatingBadgeProps) {
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
+  const { open, onOpenChange, triggerProps, contentProps } = useHoverOpen();
   const band = ratingBand(rating);
   const label = t("documents.rating_aria", {
     band: t(`documents.rating_${band}`),
   });
 
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={({ open: next }) => setOpen(next)}
-      size="xs"
-      positioning={{ placement: "bottom" }}
-      autoFocus={false}
-      lazyMount
-    >
+    <Popover.Root {...POPOVER_PROPS} open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
         <chakra.button
           type="button"
@@ -36,14 +73,7 @@ export default function RatingBadge({ rating }: RatingBadgeProps) {
           display="inline-flex"
           alignItems="center"
           cursor="pointer"
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={() => setOpen(false)}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
-          onClick={(event) => {
-            event.preventDefault();
-            setOpen(true);
-          }}
+          {...triggerProps}
         >
           <Status.Root
             as="span"
@@ -57,14 +87,7 @@ export default function RatingBadge({ rating }: RatingBadgeProps) {
       </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
-          <Popover.Content
-            onMouseEnter={() => setOpen(true)}
-            onMouseLeave={() => setOpen(false)}
-            backgroundColor="surface.overlay"
-            borderWidth="1px"
-            borderColor="border"
-            shadow="dropdown"
-          >
+          <Popover.Content {...contentProps} {...CONTENT_STYLE}>
             <Popover.Body />
           </Popover.Content>
         </Popover.Positioner>
