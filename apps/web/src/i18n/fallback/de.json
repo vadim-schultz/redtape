@@ -86,7 +86,17 @@
     "translation_open": "Übersetzung anzeigen",
     "translation_machine_note": "Maschinelle Übersetzung, kann Fehler enthalten. Maßgeblich ist das deutsche Original.",
     "translation_stale_note": "Das deutsche Original hat sich seit dieser Übersetzung geändert.",
-    "translation_error": "Die Übersetzung konnte nicht geladen werden."
+    "translation_error": "Die Übersetzung konnte nicht geladen werden.",
+    "rating_aria": "Bewertung: {band}",
+    "rating_poor": "mangelhaft",
+    "rating_weak": "schwach",
+    "rating_fair": "mittel",
+    "rating_good": "gut",
+    "match_weak": "Schwache Übereinstimmung",
+    "match_fair": "Mittlere Übereinstimmung",
+    "match_strong": "Starke Übereinstimmung",
+    "match_label": "Übereinstimmung",
+    "steps_label": "Schritte"
   },
   "candidates": {
     "flag_category": "Kategorie",
