@@ -5,12 +5,26 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, String, UniqueConstraint, Uuid, func, text
+from sqlalchemy import (
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.models.base import Base
+from app.models.discovery.enums import enum_values
 from app.models.jurisdiction import Jurisdiction
+from app.models.resolution import DocumentOrigin
 from app.models.taxonomy import Category, DocumentExternalClassification
 from app.url_normalization import normalize_url
 
@@ -45,6 +59,27 @@ class Document(Base):
     # Wider than official_url: re-encoding in normalize_url can lengthen a 500-character URL.
     normalized_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    group_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("document_group.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    merged_into_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("document.id", ondelete="RESTRICT"), nullable=True
+    )
+    resolution_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=1.0, server_default=text("1"))
+    origin: Mapped[DocumentOrigin] = mapped_column(
+        SAEnum(DocumentOrigin, name="document_origin", native_enum=True, values_callable=enum_values),
+        nullable=False,
+        default=DocumentOrigin.SUGGESTION,
+        server_default=text("'suggestion'"),
+    )
+    representative_candidate_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("discovery_document_candidate.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     jurisdiction: Mapped[Jurisdiction] = relationship("Jurisdiction")
     outgoing_requirements: Mapped[list[DocumentRequirement]] = relationship(

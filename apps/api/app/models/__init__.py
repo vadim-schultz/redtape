@@ -23,6 +23,19 @@ from app.models.fair_selection_state import FairSelectionState
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.locale import SupportedLocale, UITranslation
 from app.models.locality import Locality
+from app.models.resolution import (
+    AssignmentMethod,
+    DocumentAlias,
+    DocumentGroup,
+    DocumentMember,
+    DocumentOrigin,
+    ResolutionDecision,
+    ResolutionOutcome,
+    ResolutionRun,
+    ResolutionRunStatus,
+    ResolutionTask,
+    ResolutionTaskKind,
+)
 from app.models.search import (
     CandidateEmbedding,
     CandidateSearchText,
@@ -44,6 +57,7 @@ from app.models.user import AppUser, UserRole
 __all__ = [
     "ApiKey",
     "AppUser",
+    "AssignmentMethod",
     "Base",
     "CandidateEmbedding",
     "CandidateSearchText",
@@ -63,7 +77,11 @@ __all__ = [
     "DiscoveryTaskKind",
     "DiscoveryTaskStatus",
     "Document",
+    "DocumentAlias",
     "DocumentExternalClassification",
+    "DocumentGroup",
+    "DocumentMember",
+    "DocumentOrigin",
     "DocumentRequirement",
     "EmbeddingTask",
     "EventType",
@@ -71,6 +89,12 @@ __all__ = [
     "Jurisdiction",
     "JurisdictionKind",
     "Locality",
+    "ResolutionDecision",
+    "ResolutionOutcome",
+    "ResolutionRun",
+    "ResolutionRunStatus",
+    "ResolutionTask",
+    "ResolutionTaskKind",
     "SnapshotTranslation",
     "SnapshotTranslationTask",
     "Suggestion",
