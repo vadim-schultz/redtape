@@ -60,6 +60,16 @@ class ResolutionTaskKind(enum.StrEnum):
     GROUP = "group"
 
 
+def native_enum(enum_cls: type[enum.StrEnum], name: str) -> SAEnum:
+    """Return the native Postgres enum column type for ``enum_cls``, stored under the type ``name``."""
+    return SAEnum(enum_cls, name=name, native_enum=True, values_callable=enum_values)
+
+
+def _candidate_fk() -> ForeignKey:
+    """Return a new foreign key to the candidate; rows disappear with their candidate."""
+    return ForeignKey("discovery_document_candidate.id", ondelete="CASCADE")
+
+
 class DocumentGroup(CreatedAtMixin, Base):
     """A set of sibling documents that belong together, linked by group and never merged."""
 
@@ -82,7 +92,7 @@ class ResolutionRun(CreatedAtMixin, Base):
     params: Mapped[dict[str, JsonValue]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     counts: Mapped[dict[str, JsonValue]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     status: Mapped[ResolutionRunStatus] = mapped_column(
-        SAEnum(ResolutionRunStatus, name="resolution_run_status", native_enum=True, values_callable=enum_values),
+        native_enum(ResolutionRunStatus, "resolution_run_status"),
         nullable=False,
         default=ResolutionRunStatus.RUNNING,
         server_default=text("'running'"),
@@ -99,11 +109,9 @@ class ResolutionDecision(CreatedAtMixin, Base):
     run_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("resolution_run.id", ondelete="CASCADE"), nullable=False
     )
-    candidate_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("discovery_document_candidate.id", ondelete="CASCADE"), nullable=False
-    )
+    candidate_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), _candidate_fk(), nullable=False)
     outcome: Mapped[ResolutionOutcome] = mapped_column(
-        SAEnum(ResolutionOutcome, name="resolution_outcome", native_enum=True, values_callable=enum_values),
+        native_enum(ResolutionOutcome, "resolution_outcome"),
         nullable=False,
     )
     raw_score: Mapped[float] = mapped_column(Float, nullable=False)
@@ -119,7 +127,7 @@ class DocumentMember(Base):
 
     candidate_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("discovery_document_candidate.id", ondelete="CASCADE"),
+        _candidate_fk(),
         primary_key=True,
     )
     document_id: Mapped[uuid.UUID] = mapped_column(
@@ -127,7 +135,7 @@ class DocumentMember(Base):
     )
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
     method: Mapped[AssignmentMethod] = mapped_column(
-        SAEnum(AssignmentMethod, name="assignment_method", native_enum=True, values_callable=enum_values),
+        native_enum(AssignmentMethod, "assignment_method"),
         nullable=False,
     )
     run_id: Mapped[uuid.UUID] = mapped_column(
@@ -173,18 +181,16 @@ class ResolutionTask(TimestampMixin, Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    candidate_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("discovery_document_candidate.id", ondelete="CASCADE"), nullable=False
-    )
+    candidate_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), _candidate_fk(), nullable=False)
     kind: Mapped[ResolutionTaskKind] = mapped_column(
-        SAEnum(ResolutionTaskKind, name="resolution_task_kind", native_enum=True, values_callable=enum_values),
+        native_enum(ResolutionTaskKind, "resolution_task_kind"),
         nullable=False,
     )
     model: Mapped[str] = mapped_column(String(100), nullable=False)
     locale: Mapped[str] = mapped_column(String(16), nullable=False)
     text_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[WorkTaskStatus] = mapped_column(
-        SAEnum(WorkTaskStatus, name="work_task_status", native_enum=True, values_callable=enum_values),
+        native_enum(WorkTaskStatus, "work_task_status"),
         nullable=False,
         default=WorkTaskStatus.PENDING,
         server_default=text("'pending'"),

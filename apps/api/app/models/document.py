@@ -18,16 +18,24 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.models.base import Base
-from app.models.discovery.enums import enum_values
 from app.models.jurisdiction import Jurisdiction
-from app.models.resolution import DocumentOrigin
+from app.models.resolution import DocumentOrigin, native_enum
 from app.models.taxonomy import Category, DocumentExternalClassification
 from app.url_normalization import normalize_url
+
+
+def _resolution_check_constraints() -> tuple[CheckConstraint, ...]:
+    """Return the checks that keep the resolution columns of ``document`` in range and free of self-merges."""
+    return (
+        CheckConstraint(
+            "resolution_confidence BETWEEN 0 AND 1", name="ck_document_resolution_confidence_unit_interval"
+        ),
+        CheckConstraint("merged_into_id IS NULL OR merged_into_id <> id", name="ck_document_not_merged_into_self"),
+    )
 
 
 class Document(Base):
@@ -44,10 +52,7 @@ class Document(Base):
     __table_args__ = (
         UniqueConstraint("jurisdiction_id", "slug", name="uq_document_jurisdiction_slug"),
         Index("ix_document_jurisdiction_normalized_url", "jurisdiction_id", "normalized_url"),
-        CheckConstraint(
-            "resolution_confidence BETWEEN 0 AND 1", name="ck_document_resolution_confidence_unit_interval"
-        ),
-        CheckConstraint("merged_into_id IS NULL OR merged_into_id <> id", name="ck_document_not_merged_into_self"),
+        *_resolution_check_constraints(),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -75,7 +80,7 @@ class Document(Base):
     )
     resolution_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=1.0, server_default=text("1"))
     origin: Mapped[DocumentOrigin] = mapped_column(
-        SAEnum(DocumentOrigin, name="document_origin", native_enum=True, values_callable=enum_values),
+        native_enum(DocumentOrigin, "document_origin"),
         nullable=False,
         default=DocumentOrigin.SUGGESTION,
         server_default=text("'suggestion'"),
