@@ -22,7 +22,7 @@ from app.models.resolution import (
     ResolutionRun,
     ResolutionRunStatus,
 )
-from app.models.search import EMBEDDING_DIM, CandidateEmbedding
+from app.models.search import CANONICAL_LOCALE, EMBEDDING_DIM, CandidateEmbedding
 from sqlalchemy.orm import Session
 
 EMBEDDING_MODEL: Final = "test-embed"
@@ -90,7 +90,9 @@ def assign(session: Session, candidate: DiscoveryDocumentCandidate, document: Do
     session.flush()
 
 
-def embed(session: Session, candidate: DiscoveryDocumentCandidate, vector: list[float], *, locale: str = "de") -> None:
+def embed(
+    session: Session, candidate: DiscoveryDocumentCandidate, vector: list[float], *, locale: str = CANONICAL_LOCALE
+) -> None:
     """Store ``vector`` as the embedding of ``candidate`` for the test model and ``locale``."""
     session.add(
         CandidateEmbedding(
