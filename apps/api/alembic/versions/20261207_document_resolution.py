@@ -163,6 +163,7 @@ def _create_decision_member_alias_and_task() -> None:
         sa.Column("evidence", postgresql.JSONB(), nullable=False, server_default=sa.text("'{}'::jsonb")),
         sa.Column("adjudication", postgresql.JSONB(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.UniqueConstraint("run_id", "candidate_id", name="uq_resolution_decision_run_candidate"),
     )
     op.create_table(
         "document_member",

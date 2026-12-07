@@ -104,6 +104,7 @@ class ResolutionDecision(CreatedAtMixin, Base):
     """Append-only record of what one run decided for one candidate, with its evidence and any adjudication."""
 
     __tablename__ = "resolution_decision"
+    __table_args__ = (UniqueConstraint("run_id", "candidate_id", name="uq_resolution_decision_run_candidate"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     run_id: Mapped[uuid.UUID] = mapped_column(
