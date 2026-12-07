@@ -17,9 +17,12 @@ describe("ratingBand", () => {
     [0.25, "weak"],
     [0.5, "fair"],
     [0.75, "good"],
-  ] as const)("ratingBand · the edge %s goes up a band to %s", (rating, band) => {
-    expect(ratingBand(rating)).toBe(band);
-  });
+  ] as const)(
+    "ratingBand · the edge %s goes up a band to %s",
+    (rating, band) => {
+      expect(ratingBand(rating)).toBe(band);
+    },
+  );
 
   it.each([
     [Number.NaN, "poor"],
