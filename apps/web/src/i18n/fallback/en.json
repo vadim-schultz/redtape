@@ -86,7 +86,17 @@
     "translation_open": "Show translation",
     "translation_machine_note": "Machine translation, may contain errors. The German original is authoritative.",
     "translation_stale_note": "The German original has changed since this translation was made.",
-    "translation_error": "The translation could not be loaded."
+    "translation_error": "The translation could not be loaded.",
+    "rating_aria": "Rating: {band}",
+    "rating_poor": "poor",
+    "rating_weak": "weak",
+    "rating_fair": "fair",
+    "rating_good": "good",
+    "match_weak": "Weak match",
+    "match_fair": "Fair match",
+    "match_strong": "Strong match",
+    "match_label": "Match",
+    "steps_label": "Steps"
   },
   "candidates": {
     "flag_category": "Category",
