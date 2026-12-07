@@ -25,6 +25,12 @@ def _fall_message(lower: CalibrationPoint, higher: CalibrationPoint) -> str:
     )
 
 
+def _check_not_empty(points: tuple[CalibrationPoint, ...]) -> None:
+    """Raise when the table holds no measured point."""
+    if not points:
+        raise InvalidCalibrationTable("the calibration table is empty")
+
+
 def _check_monotone(points: tuple[CalibrationPoint, ...]) -> None:
     """Raise when the precision falls as the score rises."""
     ordered = sorted(points, key=lambda point: point.score)
@@ -40,7 +46,8 @@ class Calibration:
     points: tuple[CalibrationPoint, ...]
 
     def __post_init__(self) -> None:
-        """Reject a table whose precision falls as the score rises."""
+        """Reject a table that is empty or whose precision falls as the score rises."""
+        _check_not_empty(self.points)
         _check_monotone(self.points)
 
     def precision_for(self, score: float) -> float:
