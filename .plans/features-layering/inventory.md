@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 288 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 371 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -204,6 +204,14 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `metrics/__init__.py` | init | `metrics/__init__.py` | F03 | 19 | no |
 | `metrics/adapters/fair_selection_metrics.py` | adapter | `metrics/adapters/fair_selection_metrics.py` | F03 | 60 | no |
 | `metrics/repository.py` | repository | `metrics/repository.py` | F03 | 86 | no |
+| `resolution/__init__.py` | init | `resolution/__init__.py` | D2 | 1 | no |
+| `resolution/domain/__init__.py` | init | `resolution/domain/__init__.py` | D2 | 1 | no |
+| `resolution/domain/calibration.py` | domain | `resolution/domain/calibration.py` | D2 | 56 | no |
+| `resolution/domain/confidence.py` | domain | `resolution/domain/confidence.py` | D2 | 32 | no |
+| `resolution/domain/evidence.py` | domain | `resolution/domain/evidence.py` | D2 | 73 | no |
+| `resolution/domain/names.py` | domain | `resolution/domain/names.py` | D2 | 94 | no |
+| `resolution/domain/seed.py` | domain | `resolution/domain/seed.py` | D2 | 52 | no |
+| `resolution/domain/settings.py` | domain | `resolution/domain/settings.py` | D2 | 33 | no |
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/domain/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/adapters/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
