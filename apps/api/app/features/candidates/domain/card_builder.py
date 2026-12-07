@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.features.candidates.domain.localize import localized
-from app.features.candidates.domain.rating import RatingInputs, RatingWeights, rating_of
 from app.features.candidates.domain.translation_summary import translation_summary
 from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
 from app.features.search.domain.scoring import displayed_score
@@ -16,6 +15,7 @@ from app.features.translation.domain.unit import TranslationUnit
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.schema.candidate import CandidateCard, CandidateTranslationSummary
 from app.schema.taxonomy.read import CategoryTagRead
+from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
 from app.shared.locale import ResolvedLocale
 
 DESCRIPTION_MAX_LENGTH = 300
@@ -53,16 +53,7 @@ def _category_tags(scored: tuple[ScoredCode, ...], names: Mapping[str, str]) -> 
 
 def _card_rating(row: CardRow, similarity: float | None, weights: RatingWeights) -> float:
     """Return the rating of ``row`` from its flags, its confidence and the similarity the card shows."""
-    flags = row.flags
-    inputs = RatingInputs(
-        has_category=flags.has_category,
-        has_edges=flags.has_edges,
-        has_snapshot=flags.has_snapshot,
-        has_screenshot=flags.has_screenshot,
-        confidence=row.confidence,
-        similarity=similarity,
-    )
-    return rating_of(inputs, weights)
+    return rating_of(rating_inputs(row.flags, row.confidence, similarity), weights)
 
 
 def card_for(row: CardRow, context: CardContext) -> CandidateCard:
