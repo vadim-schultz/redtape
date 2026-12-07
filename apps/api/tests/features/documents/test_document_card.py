@@ -103,3 +103,18 @@ def test_singleton_document_card_equals_candidate_card() -> None:
     card = DocumentCardBuilder(WEIGHTS).build(_facts(1.0, representative=member.id), [member])
 
     assert card.model_dump(include=SHARED_FIELDS) == member.model_dump(include=SHARED_FIELDS)
+
+
+def test_document_mention_count_sums_member_mentions() -> None:
+    """The mention count of a document is the sum over its members (partner added at implementation)."""
+    members = [_card({HOME: 0.9}, mention_count=2), _card({HOME: 0.5}, mention_count=3)]
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(0.8), members)
+
+    assert card.mention_count == 5
+
+
+def test_memberless_document_has_no_card() -> None:
+    """A document with no members has no card, so the builder raises ValueError (partner added at implementation)."""
+    with pytest.raises(ValueError, match="no members"):
+        DocumentCardBuilder(WEIGHTS).build(_facts(1.0), [])
