@@ -187,6 +187,8 @@ const PUBLIC_CARD: Keys<CandidateCard> = {
   score: true,
   similarity: true,
   translation: true,
+  rating: true,
+  flags: true,
 };
 
 const TRANSLATION_SUMMARY: Keys<TranslationSummary> = {

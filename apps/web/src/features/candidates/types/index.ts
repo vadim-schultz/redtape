@@ -1,3 +1,4 @@
+import type { CompletenessFlags } from "../../../components/data-display/CompletenessChips";
 import type { TranslationSummary } from "../../../services/candidateTranslationApi";
 import type { CategoryTag } from "../../taxonomy/types";
 
@@ -24,6 +25,10 @@ export type CandidateCard = {
   similarity?: number | null;
   /** A stored translation exists for the request locale; null for German readers and absent on older APIs. */
   translation?: TranslationSummary | null;
+  /** The display rating in 0..1 from the API; absent on older APIs, which the mapper covers with score. */
+  rating?: number;
+  /** The four completeness flags; absent on older APIs. */
+  flags?: CompletenessFlags;
 };
 
 export type CandidateListResponse = {
