@@ -33,13 +33,14 @@ def _card(
     *,
     mention_count: int = 1,
     flags: tuple[bool, bool, bool, bool] = (True, False, False, False),
+    title: str = "Personalausweis",
 ) -> CandidateCard:
     """Return the candidate card of one candidate with ``scores`` as its category scores, from the candidate builder."""
     candidate = DiscoveryDocumentCandidate(
         id=uuid.uuid4(),
         jurisdiction_id=uuid.uuid4(),
         key=f"candidate-{uuid.uuid4().hex[:8]}",
-        title_i18n={"de": "Personalausweis"},
+        title_i18n={"de": title},
         status=DiscoveryCandidateStatus.STAGED,
     )
     best = max(scores.values(), default=0.0)
@@ -118,3 +119,37 @@ def test_memberless_document_has_no_card() -> None:
     """A document with no members has no card, so the builder raises ValueError (partner added at implementation)."""
     with pytest.raises(ValueError, match="no members"):
         DocumentCardBuilder(WEIGHTS).build(_facts(1.0), [])
+
+
+def _rated_pair() -> tuple[CandidateCard, CandidateCard]:
+    """Return a well-rated member titled "strong" and a weak member titled "weak"."""
+    strong = _card({HOME: 0.9}, flags=(True, True, True, True), title="strong")
+    weak = _card({HOME: 0.2}, flags=(False, False, False, False), title="weak")
+    return strong, weak
+
+
+def test_representative_without_stored_choice_is_the_best_rated_member() -> None:
+    """With no stored representative the card shows the best-rated member's text (partner added at implementation)."""
+    strong, weak = _rated_pair()
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(1.0), [weak, strong])
+
+    assert card.title == "strong"
+
+
+def test_stored_representative_wins_over_rating() -> None:
+    """A stored representative that is a member is shown, even when another member rates higher (partner added at implementation)."""
+    strong, weak = _rated_pair()
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(1.0, representative=weak.id), [strong, weak])
+
+    assert card.title == "weak"
+
+
+def test_stale_representative_falls_back_to_the_best_rated_member() -> None:
+    """A stored representative that is no longer a member falls back to the best-rated member (partner added at implementation)."""
+    strong, weak = _rated_pair()
+
+    card = DocumentCardBuilder(WEIGHTS).build(_facts(1.0, representative=uuid.uuid4()), [weak, strong])
+
+    assert card.title == "strong"
