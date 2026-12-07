@@ -44,6 +44,9 @@ const POPOVER_PROPS = {
   size: "xs",
   positioning: { placement: "bottom" },
   autoFocus: false,
+  // Zag moves focus back to the trigger on close. The trigger's onFocus would
+  // then reopen the popover, so focus is not restored.
+  restoreFocus: false,
   lazyMount: true,
 } as const;
 
