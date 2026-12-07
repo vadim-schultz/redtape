@@ -29,5 +29,5 @@ def rating_of(inputs: RatingInputs, weights: RatingWeights) -> float:
     """Return the rating of ``inputs``: the completed-step share and the category score, blended by ``weights``."""
     flags = (inputs.has_category, inputs.has_edges, inputs.has_snapshot, inputs.has_screenshot)
     completed = sum(flags) / len(flags)
-    share = weights.confidence
-    return (1 - share) * completed + share * inputs.confidence
+    confidence_weight = weights.confidence
+    return (1 - confidence_weight) * completed + confidence_weight * inputs.confidence
