@@ -25,9 +25,18 @@ class RatingInputs(BaseModel):
     similarity: float | None = None
 
 
+def _as_rating(value: float) -> float:
+    """Return ``value`` clamped to 0..1 and rounded to four decimals, as a card shows it."""
+    return round(min(1.0, max(0.0, value)), 4)
+
+
 def rating_of(inputs: RatingInputs, weights: RatingWeights) -> float:
     """Return the rating of ``inputs``: the completed-step share and the category score, blended by ``weights``."""
     flags = (inputs.has_category, inputs.has_edges, inputs.has_snapshot, inputs.has_screenshot)
     completed = sum(flags) / len(flags)
     confidence_weight = weights.confidence
-    return (1 - confidence_weight) * completed + confidence_weight * inputs.confidence
+    evidence = (1 - confidence_weight) * completed + confidence_weight * inputs.confidence
+    if inputs.similarity is None:
+        return _as_rating(evidence)
+    similarity_weight = weights.similarity
+    return _as_rating((1 - similarity_weight) * evidence + similarity_weight * inputs.similarity)
