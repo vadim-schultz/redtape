@@ -153,6 +153,7 @@ Expected: every test in those paths passes. Then run the web chapter gate from 0
 - Smells: none. The component has one prop and one concern, the title row. It has no branch. The three children read in order: the title, the translation trigger and the rating badge.
 - Audit: each unit is short. There is no duplicated shape and no data clump.
 - Outcome: no change needed.
+- Deviation: the chapter says to drop `confidence` from `DocumentSummary` once no consumer reads it. The card header no longer reads it. Dropping the field still failed `contract · an API response without the new fields still parses` in `apps/web/src/test/contract/contract.test.ts`. That file is off limits for this chapter, so the field stays and the mapper still fills it. The chief of staff decides whether a later chapter removes the field together with that contract test.
 
 ### Slice 3: remove the dead code
 
