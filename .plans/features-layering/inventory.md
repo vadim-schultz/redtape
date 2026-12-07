@@ -35,6 +35,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `candidates/domain/links.py` | domain | `candidates/domain/links.py` | F08 | 88 | no |
 | `candidates/domain/list_query.py` | domain | `candidates/domain/list_query.py` | F08 | 64 | no |
 | `candidates/domain/localize.py` | domain | `candidates/domain/localize.py` | F08 | 11 | no |
+| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 62 | no |
 | `candidates/repositories/__init__.py` | init | `candidates/repositories/__init__.py` | F08 | 21 | no |
 | `candidates/repositories/card_repository.py` | repository | `candidates/repositories/card_repository.py` | F08 | 38 | no |
 | `candidates/repositories/card_search.py` | repository | `candidates/repositories/card_search.py` | F08 | 96 | no |
