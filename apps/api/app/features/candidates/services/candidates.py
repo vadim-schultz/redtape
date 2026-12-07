@@ -11,6 +11,7 @@ from app.config import settings
 from app.features.candidates.domain.card_builder import CardContext, card_for
 from app.features.candidates.domain.detail import Evidence, detail_of
 from app.features.candidates.domain.links import public_url
+from app.features.candidates.domain.rating import RatingWeights
 from app.features.candidates.domain.search_plan import SearchPlanner
 from app.features.candidates.repositories import CardRow, PublicCandidateFilter, PublicCandidateRepository
 from app.features.discovery.domain.errors import CandidateNotFoundError
@@ -107,6 +108,7 @@ class CandidateReadService:
             translations=self._repo.translations_for(candidate_ids, locale.code),
             category_names=self._taxonomy.category_names(locale=locale),
             min_similarity=self._search.params.min_similarity,
+            rating_weights=RatingWeights.from_settings(),
         )
 
     def _resolve_filter(self, card_filter: PublicCandidateFilter) -> PublicCandidateFilter:

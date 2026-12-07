@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.features.candidates.domain.localize import localized
+from app.features.candidates.domain.rating import RatingInputs, RatingWeights, rating_of
 from app.features.candidates.domain.translation_summary import translation_summary
 from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
 from app.features.search.domain.scoring import displayed_score
@@ -30,6 +31,7 @@ class CardContext:
     translations: Mapping[UUID, TranslationIndexRow]
     category_names: Mapping[str, str]
     min_similarity: float
+    rating_weights: RatingWeights
 
     def describe(self, candidate_id: UUID) -> tuple[str | None, str | None]:
         """Return the description (cut to 300 characters) and the title of its procedure, or two ``None``."""
@@ -49,10 +51,25 @@ def _category_tags(scored: tuple[ScoredCode, ...], names: Mapping[str, str]) -> 
     return [CategoryTagRead(code=code, name=names.get(code, code), confidence=score) for code, score in scored]
 
 
+def _rating_of(row: CardRow, similarity: float | None, weights: RatingWeights) -> float:
+    """Return the rating of ``row`` from its flags, its confidence and the similarity the card shows."""
+    flags = row.flags
+    inputs = RatingInputs(
+        has_category=flags.has_category,
+        has_edges=flags.has_edges,
+        has_snapshot=flags.has_snapshot,
+        has_screenshot=flags.has_screenshot,
+        confidence=row.confidence,
+        similarity=similarity,
+    )
+    return rating_of(inputs, weights)
+
+
 def card_for(row: CardRow, context: CardContext) -> CandidateCard:
-    """Return the public card of ``row`` with its localized title, categories, confidence and flags."""
+    """Return the public card of ``row`` with its localized title, categories, confidence, flags and rating."""
     candidate = row.candidate
     description, source = context.describe(candidate.id)
+    similarity = rescaled_similarity(row.cosine, context.min_similarity)
     return CandidateCard(
         id=candidate.id,
         key=candidate.key,
@@ -63,7 +80,8 @@ def card_for(row: CardRow, context: CardContext) -> CandidateCard:
         mention_count=row.mention_count,
         confidence=row.confidence,
         score=displayed_score(row.score),
-        similarity=rescaled_similarity(row.cosine, context.min_similarity),
+        similarity=similarity,
         flags=row.flags,
+        rating=_rating_of(row, similarity, context.rating_weights),
         translation=context.translation_of(candidate, description),
     )
