@@ -23,7 +23,7 @@ DESCRIPTION_MAX_LENGTH = 300
 
 @dataclass(frozen=True, slots=True)
 class CardContext:
-    """What a page of cards needs besides the rows: locale, category scores, descriptions, translations, names, cut-off."""
+    """What a page of cards needs besides the rows: locale, scores, texts, names, cut-off and rating weights."""
 
     locale: ResolvedLocale
     tag_scores: Mapping[UUID, tuple[ScoredCode, ...]]
@@ -51,7 +51,7 @@ def _category_tags(scored: tuple[ScoredCode, ...], names: Mapping[str, str]) -> 
     return [CategoryTagRead(code=code, name=names.get(code, code), confidence=score) for code, score in scored]
 
 
-def _rating_of(row: CardRow, similarity: float | None, weights: RatingWeights) -> float:
+def _card_rating(row: CardRow, similarity: float | None, weights: RatingWeights) -> float:
     """Return the rating of ``row`` from its flags, its confidence and the similarity the card shows."""
     flags = row.flags
     inputs = RatingInputs(
@@ -82,6 +82,6 @@ def card_for(row: CardRow, context: CardContext) -> CandidateCard:
         score=displayed_score(row.score),
         similarity=similarity,
         flags=row.flags,
-        rating=_rating_of(row, similarity, context.rating_weights),
+        rating=_card_rating(row, similarity, context.rating_weights),
         translation=context.translation_of(candidate, description),
     )
