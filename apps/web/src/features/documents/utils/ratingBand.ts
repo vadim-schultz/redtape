@@ -17,11 +17,19 @@ function clampUnit(rating: number): number {
   return Math.min(1, Math.max(0, rating));
 }
 
+/** A band and the rating below which a rating takes it. */
+type RatingCutoff = readonly [limit: number, band: RatingBand];
+
+/** Upper limit of each band below the top one, weakest first. */
+const RATING_CUTOFFS: readonly RatingCutoff[] = [
+  [0.25, "poor"],
+  [0.5, "weak"],
+  [0.75, "fair"],
+];
+
 /** The band a rating falls in; non-finite input counts as 0, others are clamped to [0, 1]. */
 export function ratingBand(rating: number): RatingBand {
   const value = clampUnit(rating);
-  if (value < 0.25) return "poor";
-  if (value < 0.5) return "weak";
-  if (value < 0.75) return "fair";
-  return "good";
+  const cutoff = RATING_CUTOFFS.find(([limit]) => value < limit);
+  return cutoff?.[1] ?? "good";
 }
