@@ -27,3 +27,9 @@ def test_non_monotone_table_is_rejected() -> None:
 
     with pytest.raises(InvalidCalibrationTable, match="falls"):
         Calibration(points=falling)
+
+
+def test_empty_calibration_table_is_rejected() -> None:
+    """A table with no measured points cannot map any score, so it is rejected at construction."""
+    with pytest.raises(InvalidCalibrationTable, match="empty"):
+        Calibration(points=())
