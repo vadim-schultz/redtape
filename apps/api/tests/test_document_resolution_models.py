@@ -1,0 +1,212 @@
+"""Document resolution schema (D1): the resolution tables, the new document columns and their constraints."""
+
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from app.models.discovery import DiscoveryDocumentCandidate
+from app.models.document import Document
+from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.models.resolution import (
+    AssignmentMethod,
+    DocumentAlias,
+    DocumentGroup,
+    DocumentMember,
+    DocumentOrigin,
+    ResolutionDecision,
+    ResolutionOutcome,
+    ResolutionRun,
+    ResolutionRunStatus,
+    ResolutionTask,
+    ResolutionTaskKind,
+)
+from app.models.search import CANONICAL_LOCALE, WorkTaskStatus
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+HASH = "a" * 64
+
+
+def _jurisdiction(session: Session) -> Jurisdiction:
+    """Insert and return a country with a unique code."""
+    row = Jurisdiction(kind=JurisdictionKind.COUNTRY, code=f"T{uuid.uuid4().hex[:8]}")
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _candidate(session: Session, jurisdiction: Jurisdiction) -> DiscoveryDocumentCandidate:
+    """Insert and return a candidate in ``jurisdiction``."""
+    row = DiscoveryDocumentCandidate(jurisdiction_id=jurisdiction.id, key=uuid.uuid4().hex, title_i18n={"de": "Antrag"})
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _document(session: Session, jurisdiction: Jurisdiction, slug: str) -> Document:
+    """Insert and return a document with the given slug."""
+    row = Document(jurisdiction_id=jurisdiction.id, slug=slug)
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _run(session: Session) -> ResolutionRun:
+    """Insert and return a resolution run."""
+    row = ResolutionRun(algorithm_version="v1", calibration_version="c1", status=ResolutionRunStatus.RUNNING)
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _member_count(session: Session, candidate_id: uuid.UUID) -> int:
+    """Count the membership rows of one candidate."""
+    return session.execute(
+        select(func.count()).select_from(DocumentMember).where(DocumentMember.candidate_id == candidate_id)
+    ).scalar_one()
+
+
+def test_resolution_rows_round_trip(db_session: Session) -> None:
+    """Happy path: one row in every resolution table, and the new document columns, read back unchanged."""
+    jurisdiction = _jurisdiction(db_session)
+    candidate = _candidate(db_session, jurisdiction)
+    group = DocumentGroup(code="residence-permit", label_i18n={"de": "Aufenthaltstitel"})
+    db_session.add(group)
+    db_session.flush()
+    document = Document(
+        jurisdiction_id=jurisdiction.id,
+        slug="residence-permit",
+        group_id=group.id,
+        resolution_confidence=0.75,
+        origin=DocumentOrigin.RESOLVED,
+        representative_candidate_id=candidate.id,
+    )
+    db_session.add(document)
+    db_session.flush()
+    run = ResolutionRun(
+        algorithm_version="v1",
+        calibration_version="c1",
+        params={"accept": 0.9, "floor": 0.4},
+        counts={"joined": 0, "created": 1},
+        status=ResolutionRunStatus.COMPLETED,
+    )
+    db_session.add(run)
+    db_session.flush()
+    decision = ResolutionDecision(
+        run_id=run.id,
+        candidate_id=candidate.id,
+        outcome=ResolutionOutcome.CREATED,
+        raw_score=0.1,
+        confidence=0.4,
+        evidence={"alias_hit": False},
+        adjudication=None,
+    )
+    task = ResolutionTask(
+        candidate_id=candidate.id,
+        kind=ResolutionTaskKind.CANDIDATE,
+        model="embed-model",
+        locale=CANONICAL_LOCALE,
+        text_hash=HASH,
+        status=WorkTaskStatus.PENDING,
+    )
+    member = DocumentMember(
+        candidate_id=candidate.id,
+        document_id=document.id,
+        confidence=0.4,
+        method=AssignmentMethod.SINGLETON,
+        run_id=run.id,
+    )
+    alias = DocumentAlias(
+        document_id=document.id,
+        locale=CANONICAL_LOCALE,
+        text="Aufenthaltstitel",
+        normalized_text="aufenthaltstitel",
+        source="manual",
+        confidence=0.9,
+    )
+    db_session.add_all([decision, task, member, alias])
+    db_session.flush()
+    db_session.expire_all()
+
+    stored_document = db_session.get(Document, document.id)
+    assert stored_document is not None
+    assert (
+        stored_document.group_id,
+        stored_document.merged_into_id,
+        stored_document.resolution_confidence,
+        stored_document.origin,
+        stored_document.representative_candidate_id,
+    ) == (group.id, None, 0.75, DocumentOrigin.RESOLVED, candidate.id)
+    stored_run = db_session.get(ResolutionRun, run.id)
+    assert stored_run is not None
+    assert (stored_run.params, stored_run.counts, stored_run.status) == (
+        {"accept": 0.9, "floor": 0.4},
+        {"joined": 0, "created": 1},
+        ResolutionRunStatus.COMPLETED,
+    )
+    stored_decision = db_session.get(ResolutionDecision, decision.id)
+    assert stored_decision is not None
+    assert (stored_decision.outcome, stored_decision.raw_score, stored_decision.evidence) == (
+        ResolutionOutcome.CREATED,
+        0.1,
+        {"alias_hit": False},
+    )
+    stored_task = db_session.get(ResolutionTask, task.id)
+    assert stored_task is not None
+    assert (stored_task.kind, stored_task.status, stored_task.attempt_count) == (
+        ResolutionTaskKind.CANDIDATE,
+        WorkTaskStatus.PENDING,
+        0,
+    )
+    stored_member = db_session.get(DocumentMember, candidate.id)
+    assert stored_member is not None
+    assert (stored_member.document_id, stored_member.method, stored_member.run_id) == (
+        document.id,
+        AssignmentMethod.SINGLETON,
+        run.id,
+    )
+    stored_group = db_session.get(DocumentGroup, group.id)
+    assert stored_group is not None
+    assert (stored_group.code, stored_group.label_i18n) == ("residence-permit", {"de": "Aufenthaltstitel"})
+    stored_alias = db_session.get(DocumentAlias, alias.id)
+    assert stored_alias is not None
+    assert (stored_alias.document_id, stored_alias.normalized_text, stored_alias.confidence) == (
+        document.id,
+        "aufenthaltstitel",
+        0.9,
+    )
+
+
+def test_candidate_cannot_join_two_documents(db_session: Session) -> None:
+    """Negative path: a second membership for a candidate is rejected and leaves the first one in place."""
+    jurisdiction = _jurisdiction(db_session)
+    candidate = _candidate(db_session, jurisdiction)
+    first = _document(db_session, jurisdiction, "first")
+    second = _document(db_session, jurisdiction, "second")
+    run = _run(db_session)
+    db_session.add(
+        DocumentMember(
+            candidate_id=candidate.id,
+            document_id=first.id,
+            confidence=0.9,
+            method=AssignmentMethod.ALIAS,
+            run_id=run.id,
+        )
+    )
+    db_session.flush()
+
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.add(
+            DocumentMember(
+                candidate_id=candidate.id,
+                document_id=second.id,
+                confidence=0.5,
+                method=AssignmentMethod.SCORE,
+                run_id=run.id,
+            )
+        )
+        db_session.flush()
+
+    assert _member_count(db_session, candidate.id) == 1
