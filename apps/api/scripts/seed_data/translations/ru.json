@@ -295,11 +295,6 @@
     }
   },
   "documents": {
-    "confidence_aria": "Доверие {percent} %, {band}",
-    "confidence_caption": "Доверие",
-    "confidence_high": "высокое",
-    "confidence_low": "низкое",
-    "confidence_mid": "среднее",
     "count_few": "{count} документа",
     "count_many": "{count} документов",
     "count_one": "{count} документ",
@@ -331,8 +326,6 @@
     "search_label": "Поиск по названиям документов",
     "search_placeholder": "Искать по названию",
     "search_submit": "Поиск",
-    "similarity_aria": "Сходство {percent} %, {band}",
-    "similarity_caption": "Сходство",
     "steps_label": "Шаги",
     "translation_error": "Перевод не удалось загрузить.",
     "translation_machine_note": "Машинный перевод, может содержать ошибки. Окончательный вариант — немецкий оригинал.",
