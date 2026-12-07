@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 371 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 373 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -26,7 +26,7 @@ Chapter C1 output. One row for each of the 371 Python modules under `apps/api/ap
 | `auth/router.py` | router | `auth/router.py` | F04 | 15 | no |
 | `auth/services/users.py` | service | `auth/services/users.py`, `auth/services/api_keys.py` | F04 | 59 | no |
 | `candidates/__init__.py` | init | `candidates/__init__.py` | F08 | 1 | no |
-| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 68 | no |
+| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 78 | no |
 | `candidates/controller.py` | controller | `candidates/controller.py` | F08 | 125 | yes |
 | `candidates/dependencies.py` | dependencies | `candidates/dependencies.py` | F08 | 86 | no |
 | `candidates/domain/detail.py` | domain | `candidates/domain/detail.py` | F08 | 60 | no |
@@ -35,7 +35,7 @@ Chapter C1 output. One row for each of the 371 Python modules under `apps/api/ap
 | `candidates/domain/links.py` | domain | `candidates/domain/links.py` | F08 | 88 | no |
 | `candidates/domain/list_query.py` | domain | `candidates/domain/list_query.py` | F08 | 64 | no |
 | `candidates/domain/localize.py` | domain | `candidates/domain/localize.py` | F08 | 11 | no |
-| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 62 | no |
+| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 7 | no |
 | `candidates/repositories/__init__.py` | init | `candidates/repositories/__init__.py` | F08 | 21 | no |
 | `candidates/repositories/card_repository.py` | repository | `candidates/repositories/card_repository.py` | F08 | 38 | no |
 | `candidates/repositories/card_search.py` | repository | `candidates/repositories/card_search.py` | F08 | 96 | no |
@@ -176,6 +176,8 @@ Chapter C1 output. One row for each of the 371 Python modules under `apps/api/ap
 | `documents/repository.py` | repository | `documents/repository.py` | F06 | 210 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
 | `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 82 | no |
+| `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
+| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 93 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |
