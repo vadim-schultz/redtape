@@ -24,6 +24,15 @@ class DocumentFacts:
     group: DocumentGroupRead | None
 
 
+@dataclass(frozen=True, slots=True)
+class _Standing:
+    """The representative of a document and the discounted confidence and rating its card shows."""
+
+    representative: CandidateCard
+    confidence: float
+    rating: float
+
+
 def _check_resolution(resolution: float) -> None:
     """Reject a resolution confidence outside 0 to 1; the table's check constraint says the same."""
     if not 0 <= resolution <= 1:
@@ -39,17 +48,17 @@ def union_categories(members: Sequence[CandidateCard]) -> list[CategoryTagRead]:
     return sorted(best.values(), key=lambda tag: (-tag.confidence, tag.code))
 
 
-@dataclass(frozen=True, slots=True)
-class _Figures:
-    """The discounted confidence of a document and the rating that the card shows for it."""
+def _representative(stored: UUID | None, members: Sequence[CandidateCard]) -> CandidateCard:
+    """Return the stored representative when it is a member, else the best-rated member: rating, then mentions, then id."""
+    stored_member = next((member for member in members if member.id == stored), None)
+    if stored_member is not None:
+        return stored_member
+    return min(members, key=lambda member: (-member.rating, -member.mention_count, str(member.id)))
 
-    confidence: float
-    rating: float
 
-
-def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], figures: _Figures) -> DocumentCard:
-    """Return the card that shows the first member's text, the union of the ``members``' categories and their mentions."""
-    representative = members[0]
+def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], standing: _Standing) -> DocumentCard:
+    """Return the card that shows the representative's text, the union of the members' categories and their mentions."""
+    representative = standing.representative
     return DocumentCard(
         id=facts.id,
         slug=facts.slug,
@@ -58,9 +67,9 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], figur
         description_source=representative.description_source,
         categories=union_categories(members),
         mention_count=sum(member.mention_count for member in members),
-        confidence=figures.confidence,
+        confidence=standing.confidence,
         flags=representative.flags,
-        rating=figures.rating,
+        rating=standing.rating,
         translation=representative.translation,
         group=facts.group,
     )
@@ -79,5 +88,6 @@ class DocumentCardBuilder:
         if not members:
             raise ValueError("a document with no members has no card")
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
-        rating = rating_of(rating_inputs(members[0].flags, confidence), self._weights)
-        return _document_card(facts, members, _Figures(confidence=confidence, rating=rating))
+        representative = _representative(facts.representative_candidate_id, members)
+        rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
+        return _document_card(facts, members, _Standing(representative, confidence, rating))
