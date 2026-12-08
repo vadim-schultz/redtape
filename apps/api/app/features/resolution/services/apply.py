@@ -11,7 +11,7 @@ from app.features.resolution.services.decisions import Decision, claim_decision,
 from app.features.resolution.services.documents import create_singleton
 from app.features.resolution.services.errors import CandidateRejected
 from app.features.resolution.services.merge import merge_documents
-from app.features.resolution.services.outcomes import Adjudicate, Create, Hold, Join, ResolutionPlan
+from app.features.resolution.services.outcomes import Adjudicate, Create, Fragment, Hold, Join, ResolutionPlan
 from app.features.resolution.services.representative import reselect
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionRun
@@ -23,7 +23,8 @@ def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) ->
     The claim comes first, and the writes follow in the same transaction. A claim that another writer won writes
     nothing. For a join, the write sets the membership, reselects the representative of each affected document, in id
     order, and then merges the bridged documents. The stored title of a document follows its representative inside
-    that write, and only when the representative changes. A hold writes no membership. An adjudication has no decision.
+    that write, and only when the representative changes. A hold writes no membership. An adjudication and a fragment
+    have no decision.
     """
     recorded = describe(plan)
     if recorded is None:
@@ -43,13 +44,13 @@ def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) ->
 
 
 def _write(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> None:
-    """Dispatch the plan to the writer of its outcome. A hold and an adjudication write no membership."""
+    """Dispatch the plan to the writer of its outcome. A hold, an adjudication and a fragment write no membership."""
     match plan.outcome:
         case Join() as join:
             _write_join(session, plan.candidate_id, join, run)
         case Create():
             _write_singleton(session, plan, run)
-        case Hold() | Adjudicate():
+        case Hold() | Adjudicate() | Fragment():
             return
 
 
