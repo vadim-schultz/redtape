@@ -31,6 +31,37 @@ export type DocumentListResponse = {
   search_mode: SearchMode;
 };
 
+/** The sibling group a document belongs to, with its localized label. */
+export type DocumentGroup = {
+  code: string;
+  label: string;
+};
+
+/** One document as `GET /api/v1/documents` sends it (the API's `DocumentCard`). */
+export type DocumentCard = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  description_source?: string | null;
+  categories: DocumentTag[];
+  mention_count: number;
+  /** The best member confidence times the resolution confidence, so it is discounted. */
+  confidence: number;
+  flags: CompletenessFlags;
+  /** The display rating; the API derives it from the discounted confidence. */
+  rating: number;
+  translation?: TranslationSummary | null;
+  group?: DocumentGroup | null;
+};
+
+export type DocumentCardListResponse = {
+  items: DocumentCard[];
+  total: number;
+  offset: number;
+  limit: number;
+};
+
 /** Search and page of the documents list (results are always best first, so there is no sort); the taxonomy chips travel beside it. */
 export type DocumentListQuery = ListQueryState<never, never>;
 

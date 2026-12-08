@@ -17,8 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 function stubDocumentsApi() {
   const fetchMock = vi.fn(async (input?: unknown) => {
     const url = new URL(String(input));
-    if (url.pathname.endsWith("/api/v1/categories"))
-      return json(CATEGORY_TREE);
+    if (url.pathname.endsWith("/api/v1/categories")) return json(CATEGORY_TREE);
     if (url.pathname.endsWith("/api/v1/documents"))
       return json({
         items: [documentCardFixture()],
@@ -41,8 +40,8 @@ it("renders cards from /api/v1/documents and links to /documents/:id when the so
 
   const link = await screen.findByRole("link", { name: /Passport/ });
   expect(link).toHaveAttribute("href", "/documents/d-1");
-  const paths = fetchMock.mock.calls.map(([input]) =>
-    new URL(String(input)).pathname,
+  const paths = fetchMock.mock.calls.map(
+    ([input]) => new URL(String(input)).pathname,
   );
   expect(paths).toContain("/api/v1/documents");
   expect(paths).not.toContain("/api/v1/candidates");
