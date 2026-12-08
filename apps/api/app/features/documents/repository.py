@@ -148,12 +148,14 @@ def _linked(category_ids: Sequence[UUID]) -> ColumnElement[bool]:
 
 
 def _option_conditions(options: DocumentListOptions, members: Subquery | None) -> list[ColumnElement[bool]]:
-    """Return the title search and the completeness condition that the options set."""
+    """Return the title search, the completeness and the group conditions that the options set."""
     conditions: list[ColumnElement[bool]] = []
     if options.q is not None:
         conditions.append(_title_matches(options.q))
     if options.complete is not None:
         conditions.append(func.coalesce(_required(members).c.complete, False).is_(options.complete))
+    if options.group is not None:
+        conditions.append(Document.group_id.in_(select(DocumentGroup.id).where(DocumentGroup.code == options.group)))
     return conditions
 
 
