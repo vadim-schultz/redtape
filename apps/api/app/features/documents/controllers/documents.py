@@ -21,6 +21,11 @@ DOCUMENTS_PATH = "/api/v1/documents"
 """The public path of the document catalog; the router mounts the controller here."""
 
 
+def _redirect(moved: DocumentMoved, suffix: str = "") -> Redirect:
+    """Return the 307 redirect to the survivor of a tombstone, ``suffix`` appended below the survivor's path."""
+    return Redirect(path=f"{DOCUMENTS_PATH}/{moved.survivor_id}{suffix}", status_code=HTTP_307_TEMPORARY_REDIRECT)
+
+
 class DocumentsController(Controller):
     """Read-only document catalog (Wave 1)."""
 
@@ -54,15 +59,17 @@ class DocumentsController(Controller):
         if found is None:
             raise NotFoundException("Document not found")
         if isinstance(found, DocumentMoved):
-            return Redirect(path=f"{DOCUMENTS_PATH}/{found.survivor_id}", status_code=HTTP_307_TEMPORARY_REDIRECT)
+            return _redirect(found)
         return found
 
     @get("/{document_id:uuid}/members", sync_to_thread=True)
     def list_members(
         self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
-    ) -> DocumentMemberListResponse:
-        """Return the candidates behind a live document, each with its confidence and method; 404 otherwise."""
+    ) -> DocumentMemberListResponse | Redirect:
+        """Return the candidates behind a live document; a tombstone redirects to its survivor's members, else 404."""
         members = document_service.list_members(document_id=document_id, locale=locale)
         if members is None:
             raise NotFoundException("Document not found")
+        if isinstance(members, DocumentMoved):
+            return _redirect(members, "/members")
         return members

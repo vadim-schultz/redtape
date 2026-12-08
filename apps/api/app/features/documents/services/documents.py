@@ -64,10 +64,12 @@ class DocumentService:
         survivor_id = self._repo.live_survivor_id(document_id)
         return None if survivor_id is None else DocumentMoved(survivor_id)
 
-    def list_members(self, *, document_id: UUID, locale: ResolvedLocale) -> DocumentMemberListResponse | None:
-        """Return the candidates behind a live document; ``None`` when no live document has this id."""
+    def list_members(
+        self, *, document_id: UUID, locale: ResolvedLocale
+    ) -> DocumentMemberListResponse | DocumentMoved | None:
+        """Return the candidates behind a live document, its survivor's redirect for a tombstone, or ``None``."""
         if not self._repo.is_live(document_id):
-            return None
+            return self._moved(document_id)
         return DocumentMemberListResponse(
             items=[
                 self._links.member(member, candidate, locale)
