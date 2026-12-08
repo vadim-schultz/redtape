@@ -42,14 +42,30 @@ def test_unknown_id_is_404(client: TestClient[Litestar]) -> None:
     assert response.json()["detail"] == "Document not found"
 
 
-def test_members_of_a_tombstoned_id_are_not_served(
+def test_members_of_a_tombstoned_id_redirect_to_survivor_members(
     client: TestClient[Litestar], db_session: Session, scene: Scene
 ) -> None:
-    """A tombstone has no members of its own, so its members request is a 404 (partner added at implementation)."""
+    """A tombstoned id redirects in one hop, with 307, to the members of its live survivor (partner, happy path)."""
     survivor = resolved_document(db_session, scene, "survivor", [scene.candidate("kept-candidate")])
     loser = resolved_document(db_session, scene, "loser", merged_into=survivor)
+    db_session.flush()
 
-    response = client.get(f"{DOCUMENTS}/{loser.id}/members")
+    response = client.get(f"{DOCUMENTS}/{loser.id}/members", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == f"{DOCUMENTS}/{survivor.id}/members"
+
+
+def test_members_of_a_chained_tombstone_are_not_served(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A tombstone whose survivor is itself a tombstone answers 404, never a redirect to a tombstone."""
+    final = resolved_document(db_session, scene, "final", [scene.candidate("final-candidate")])
+    middle = resolved_document(db_session, scene, "middle", merged_into=final)
+    first = resolved_document(db_session, scene, "first", merged_into=middle)
+    db_session.flush()
+
+    response = client.get(f"{DOCUMENTS}/{first.id}/members", follow_redirects=False)
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Document not found"
+    assert "location" not in response.headers
