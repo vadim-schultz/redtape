@@ -44,13 +44,11 @@ class CandidateResolver:
     def plan(self, session: Session, candidate_id: uuid.UUID) -> ResolutionPlan:
         """Return the plan for ``candidate_id``. It reads the database and writes no row."""
         candidate = _load_candidate(session, candidate_id)
-        identity = identify(candidate)
+        identity = identify(candidate, self.known)
         scores = self._score(session, candidate, identity)
         return ResolutionPlan(
             candidate_id=candidate.id,
-            name=identity.name,
-            source_title=identity.source_title,
-            key=identity.key,
+            identity=identity,
             raw_score=scores[0].raw_score if scores else 0.0,
             outcome=choose(scores, self.policy),
         )
@@ -66,6 +64,7 @@ class CandidateResolver:
             retrieved=retrieved,
             weights=self.weights,
             calibration=self.calibration,
+            known=self.known,
         )
         return score_documents(session, context)
 

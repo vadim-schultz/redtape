@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app.features.resolution.domain.calibration import Calibration
 from app.features.resolution.domain.evidence import PairEvidence, score_pair
 from app.features.resolution.domain.settings import ResolutionSettings
+from app.features.resolution.services.edge_overlap import edge_overlaps
 from app.features.resolution.services.identity import CandidateIdentity
+from app.features.resolution.services.known_links import KnownLinks
 from app.features.resolution.services.retrieval import Retrieved
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
@@ -36,19 +38,21 @@ class ScoringContext:
     retrieved: Retrieved
     weights: ResolutionSettings
     calibration: Calibration
+    known: KnownLinks
 
 
 def score_documents(session: Session, context: ScoringContext) -> list[DocumentScore]:
     """Return one score for each live document that retrieval found, ordered by raw score, highest first."""
     ids = context.retrieved.exact_ids | {neighbour.document_id for neighbour in context.retrieved.neighbours}
     documents = [document for document_id in ids if (document := session.get(Document, document_id)) is not None]
-    scores = [_score(document, context) for document in documents]
+    overlaps = edge_overlaps(session, context.candidate.id, [document.id for document in documents])
+    scores = [_score(document, context, overlaps.get(document.id)) for document in documents]
     return sorted(scores, key=lambda score: (-score.raw_score, score.document_id))
 
 
-def _score(document: Document, context: ScoringContext) -> DocumentScore:
+def _score(document: Document, context: ScoringContext, edge_jaccard: float | None) -> DocumentScore:
     """Return the calibrated score of ``document`` for the candidate."""
-    evidence = _evidence(document, context)
+    evidence = _evidence(document, context, edge_jaccard)
     raw = score_pair(evidence, context.weights)
     return DocumentScore(
         document_id=document.id,
@@ -58,12 +62,13 @@ def _score(document: Document, context: ScoringContext) -> DocumentScore:
     )
 
 
-def _evidence(document: Document, context: ScoringContext) -> PairEvidence:
+def _evidence(document: Document, context: ScoringContext, edge_jaccard: float | None) -> PairEvidence:
     """Return the signals that compare the candidate with ``document``. A signal that cannot be read is missing."""
     return PairEvidence(
         exact_alias=document.id in context.retrieved.exact_ids,
-        cannot_link=False,
+        cannot_link=context.known.cannot_link(context.identity.key, document.slug),
         member_cosine=_best_member_cosine(document.id, context.retrieved),
+        edge_jaccard=edge_jaccard,
         jurisdiction_overlap=_jurisdiction_overlap(document, context.candidate),
         url_overlap=_url_overlap(document, context.candidate),
     )

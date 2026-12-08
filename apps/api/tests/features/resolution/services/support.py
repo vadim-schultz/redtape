@@ -7,9 +7,8 @@ calibration are test values; production values come from D7.
 from __future__ import annotations
 
 import uuid
-from typing import Final
-
 from dataclasses import replace
+from typing import Final
 
 from app.features.resolution.domain.calibration import Calibration, CalibrationPoint
 from app.features.resolution.domain.settings import ResolutionSettings

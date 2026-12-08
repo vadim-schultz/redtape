@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Literal
 
-from app.features.resolution.domain.names import NameKey
+from app.features.resolution.services.identity import CandidateIdentity
 from app.models.resolution import AssignmentMethod
 
 
@@ -62,8 +62,6 @@ class ResolutionPlan:
     """What the resolver proposes for one candidate. Planning writes nothing; applying writes the outcome."""
 
     candidate_id: uuid.UUID
-    name: NameKey
-    source_title: str
-    key: str
+    identity: CandidateIdentity
     raw_score: float
     outcome: Outcome

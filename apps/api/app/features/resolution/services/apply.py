@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from app.features.resolution.services.documents import create_document
+from app.features.resolution.services.documents import create_singleton
 from app.features.resolution.services.errors import CandidateRejected
 from app.features.resolution.services.outcomes import Adjudicate, Create, Join, ResolutionPlan
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
@@ -42,7 +42,7 @@ def _write_singleton(session: Session, plan: ResolutionPlan, run: ResolutionRun)
     candidate = session.get(DiscoveryDocumentCandidate, plan.candidate_id)
     if candidate is None:
         raise CandidateRejected(f"no candidate {plan.candidate_id}")
-    document = create_document(session, candidate, slug=plan.key)
+    document = create_singleton(session, candidate, plan.identity)
     session.add(
         DocumentMember(
             candidate_id=candidate.id,

@@ -73,4 +73,3 @@ def test_plan_writes_no_rows(db_session: Session) -> None:
     make_resolver().plan(db_session, candidate.id)
 
     assert row_counts(db_session) == before
-
