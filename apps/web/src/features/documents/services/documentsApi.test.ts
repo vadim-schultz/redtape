@@ -116,6 +116,7 @@ it("documentsApi · maps a candidate card to a document with tags, rating and co
       flags: null,
       similarity: null,
       translation: null,
+      detailPath: "/candidates/c9",
       tags: [
         { code: "moving", name: "Moving", confidence: 0.9 },
         { code: "identity", name: "Identity", confidence: 0.4 },
@@ -131,4 +132,12 @@ it("documentsApi · a card without categories maps to no tags", async () => {
   const page = await fetchWith({});
 
   expect(page.items[0].tags).toEqual([]);
+});
+
+it("still calls /api/v1/candidates when the flag is unset", async () => {
+  expect(import.meta.env.VITE_DOCUMENTS_SOURCE).toBeUndefined();
+
+  await fetchWith({});
+
+  expect(requestedUrl().pathname).toBe("/api/v1/candidates");
 });
