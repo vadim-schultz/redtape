@@ -11,6 +11,8 @@ import math
 import uuid
 from typing import Final
 
+import pytest
+from app.config import Settings
 from app.features.resolution.domain.groups import GroupPlan, group_code
 from app.features.resolution.repositories.groups import write_groups
 from app.features.resolution.services.groups import GroupPass
@@ -22,6 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from features.resolution.repositories.support import (
+    EMBEDDING_MODEL,
     assign,
     embed,
     make_candidate,
@@ -48,6 +51,16 @@ def stranger_vector() -> list[float]:
     vector = [0.0] * EMBEDDING_DIM
     vector[EMBEDDING_DIM - 1] = 1.0
     return vector
+
+
+def pair_vectors(cosine: float, axis: int) -> tuple[list[float], list[float]]:
+    """Return two unit vectors on axes ``axis`` and ``axis + 1`` whose cosine is ``cosine``."""
+    first = [0.0] * EMBEDDING_DIM
+    first[axis] = 1.0
+    second = [0.0] * EMBEDDING_DIM
+    second[axis] = cosine
+    second[axis + 1] = math.sqrt(1.0 - cosine * cosine)
+    return first, second
 
 
 def document_with_vector(session: Session, jurisdiction: Jurisdiction, vector: list[float]) -> Document:
@@ -149,3 +162,26 @@ def test_write_never_links_a_merged_document(db_session: Session) -> None:
 
     assert group_of(db_session, live) is not None
     assert group_of(db_session, merged) is None
+
+
+def test_group_pass_uses_the_configured_threshold(db_session: Session) -> None:
+    """Happy path: the pass built from the settings links a pair at 0.85 and leaves a pair at 0.78 ungrouped."""
+    from app.features.resolution.dependencies import build_group_pass
+
+    source = Settings(_env_file=None, embedding_model=EMBEDDING_MODEL)
+    jurisdiction = make_jurisdiction(db_session)
+    linked = [document_with_vector(db_session, jurisdiction, vector) for vector in pair_vectors(0.85, 1)]
+    unlinked = [document_with_vector(db_session, jurisdiction, vector) for vector in pair_vectors(0.78, 3)]
+
+    build_group_pass(source).run(db_session)
+
+    assert group_of(db_session, linked[0]) is not None
+    assert group_of(db_session, linked[0]) == group_of(db_session, linked[1])
+    assert group_of(db_session, unlinked[0]) is None
+    assert group_of(db_session, unlinked[1]) is None
+
+
+def test_group_pass_with_no_threshold_does_not_fall_back_to_the_merge_floor() -> None:
+    """Invalid input: a pass built without a threshold fails at construction, so it never runs at the merge floor."""
+    with pytest.raises(TypeError, match="threshold"):
+        GroupPass(POLICY)
