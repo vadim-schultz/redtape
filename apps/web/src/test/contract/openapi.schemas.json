@@ -2238,9 +2238,21 @@
       "description": {
         "type": "string"
       },
+      "egress": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentNeighbour"
+        },
+        "type": "array"
+      },
       "id": {
         "format": "uuid",
         "type": "string"
+      },
+      "ingress": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentNeighbour"
+        },
+        "type": "array"
       },
       "jurisdiction_id": {
         "format": "uuid",
@@ -2299,6 +2311,53 @@
       "label"
     ],
     "title": "DocumentGroupRead",
+    "type": "object"
+  },
+  "DocumentNeighbour": {
+    "properties": {
+      "basis": {
+        "$ref": "#/components/schemas/DiscoveryEdgeBasis"
+      },
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": {
+        "type": "string"
+      },
+      "excerpt": {
+        "type": "string"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "is_optional": {
+        "type": "boolean"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "basis",
+      "description",
+      "excerpt",
+      "id",
+      "is_optional",
+      "slug",
+      "title"
+    ],
+    "title": "DocumentNeighbour",
     "type": "object"
   },
   "DocumentSummary": {
