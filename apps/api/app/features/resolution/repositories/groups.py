@@ -6,7 +6,7 @@ import uuid
 from collections.abc import Sequence
 
 from pgvector.sqlalchemy import HALFVEC
-from sqlalchemy import and_, func, select, type_coerce, update
+from sqlalchemy import and_, delete, func, select, type_coerce, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import Subquery
@@ -35,11 +35,25 @@ def centroid_pairs(session: Session, *, model: str, threshold: float) -> list[Ce
 
 
 def write_groups(session: Session, plans: Sequence[GroupPlan]) -> None:
-    """Create the group row of each plan, once, and set the group of each of its member documents."""
-    for plan in plans:
-        group_id = _group_id(session, plan.code)
-        session.execute(update(Document).where(Document.id.in_(plan.members)).values(group_id=group_id))
+    """Hold exactly the groups of ``plans``: link each plan's members to its group, then dissolve the other groups."""
+    kept = [_link(session, plan) for plan in plans]
+    _dissolve_except(session, kept)
     session.flush()
+
+
+def _link(session: Session, plan: GroupPlan) -> uuid.UUID:
+    """Create the group row of ``plan`` when it is missing, set the group of its members, and return the group id."""
+    group_id = _group_id(session, plan.code)
+    session.execute(update(Document).where(Document.id.in_(plan.members)).values(group_id=group_id))
+    return group_id
+
+
+def _dissolve_except(session: Session, kept: Sequence[uuid.UUID]) -> None:
+    """Clear the group of every document whose group is not in ``kept``, then delete the groups that nothing holds."""
+    session.execute(
+        update(Document).where(Document.group_id.is_not(None), Document.group_id.not_in(kept)).values(group_id=None)
+    )
+    session.execute(delete(DocumentGroup).where(DocumentGroup.id.not_in(kept)))
 
 
 def _centroids(model: str) -> Subquery:
