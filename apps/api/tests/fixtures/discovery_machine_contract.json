@@ -6423,6 +6423,18 @@
   },
   {
    "method": "POST",
+   "path": "/api/v1/discovery/machine/resolution/claim"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/discovery/machine/resolution/complete"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/resolution/summary"
+  },
+  {
+   "method": "POST",
    "path": "/api/v1/discovery/machine/retention/prune"
   },
   {

@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 407 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 412 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -216,6 +216,8 @@ Chapter C1 output. One row for each of the 407 Python modules under `apps/api/ap
 | `metrics/adapters/fair_selection_metrics.py` | adapter | `metrics/adapters/fair_selection_metrics.py` | F03 | 60 | no |
 | `metrics/repository.py` | repository | `metrics/repository.py` | F03 | 86 | no |
 | `resolution/__init__.py` | init | `resolution/__init__.py` | D2 | 1 | no |
+| `resolution/controllers/__init__.py` | init | `resolution/controllers/__init__.py` | D5 | 1 | no |
+| `resolution/controllers/machine.py` | controller | `resolution/controllers/machine.py` | D5 | 49 | no |
 | `resolution/dependencies.py` | dependencies | `resolution/dependencies.py` | D4 | 48 | no |
 | `resolution/domain/__init__.py` | init | `resolution/domain/__init__.py` | D2 | 1 | no |
 | `resolution/domain/calibration.py` | domain | `resolution/domain/calibration.py` | D2 | 56 | no |
@@ -230,6 +232,7 @@ Chapter C1 output. One row for each of the 407 Python modules under `apps/api/ap
 | `resolution/repositories/neighbours.py` | repository | `resolution/repositories/neighbours.py` | D3 | 75 | no |
 | `resolution/repositories/ports.py` | repository | `resolution/repositories/ports.py` | D3 | 14 | no |
 | `resolution/repositories/scope.py` | repository | `resolution/repositories/scope.py` | D3 | 73 | no |
+| `resolution/router.py` | router | `resolution/router.py` | D5 | 67 | no |
 | `resolution/services/__init__.py` | init | `resolution/services/__init__.py` | D4 | 1 | no |
 | `resolution/services/apply.py` | service | `resolution/services/apply.py` | D4 | 108 | yes |
 | `resolution/services/decide.py` | domain | `resolution/services/decide.py` | D4 | 86 | no |
@@ -244,6 +247,7 @@ Chapter C1 output. One row for each of the 407 Python modules under `apps/api/ap
 | `resolution/services/outcomes.py` | domain | `resolution/services/outcomes.py` | D4 | 76 | no |
 | `resolution/services/packet.py` | domain | `resolution/services/packet.py` | D4 | 32 | no |
 | `resolution/services/policy.py` | domain | `resolution/services/policy.py` | D4 | 22 | no |
+| `resolution/services/queue.py` | service | `resolution/services/queue.py` | D5 | 355 | yes |
 | `resolution/services/representative.py` | repository | `resolution/services/representative.py` | D4 | 47 | no |
 | `resolution/services/resolver.py` | service | `resolution/services/resolver.py` | D4 | 91 | no |
 | `resolution/services/retrieval.py` | service | `resolution/services/retrieval.py` | D4 | 46 | no |
@@ -272,6 +276,7 @@ Chapter C1 output. One row for each of the 407 Python modules under `apps/api/ap
 | `search/domain/query.py` | domain | `search/domain/query.py` | F09 | 34 | no |
 | `search/domain/query_embedder.py` | domain | `search/domain/query_embedder.py` | F09 | 34 | no |
 | `search/services/queue.py` | service | `search/services/queue.py` | F09 | 94 | no |
+| `search/services/resolution_subscriber.py` | service | `search/services/resolution_subscriber.py` | D5 | 27 | no |
 | `search/controllers/rate_limit.py` | controller | `search/controllers/rate_limit.py` | F09 | 53 | no |
 | `search/repositories/search.py` | repository | `search/repositories/search.py` | F09 | 85 | no |
 | `search/domain/results.py` | domain | `search/domain/results.py` | F09 | 62 | no |
@@ -458,6 +463,7 @@ The split units named below are the seams. The owning chapter keeps each seam an
 | `fair_selection/state_machine.py` | 379 | domain | split: `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` |
 | `locations/openplz/client.py` | 197 | adapter | split: `locations/adapters/openplz/client.py`, `locations/adapters/openplz/rate_limit.py`, `locations/adapters/openplz/errors.py` |
 | `locations/service.py` | 115 | service | keep: one service class, 115 lines |
+| `resolution/services/queue.py` | 355 | service | keep: one queue class with its verdict rules; a split needs service files outside the D5 touches |
 | `search/embedding_repository.py` | 103 | repository | keep: one repository class |
 | `search/leased_queue.py` | 148 | repository | keep: one queue class, claim and reclaim with row locks |
 | `search/phase.py` | 149 | repository | split: `search/domain/phase_rules.py`, `search/repositories/phase.py` |

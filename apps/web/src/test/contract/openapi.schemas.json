@@ -1746,6 +1746,40 @@
     "title": "ClaimedEmbeddingTask",
     "type": "object"
   },
+  "ClaimedResolutionTask": {
+    "properties": {
+      "candidate_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "documents": {
+        "items": {
+          "$ref": "#/components/schemas/PacketDocument"
+        },
+        "type": "array"
+      },
+      "lease_expires_at": {
+        "format": "date-time",
+        "type": "string"
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "candidate_id",
+      "documents",
+      "lease_expires_at",
+      "task_id",
+      "title"
+    ],
+    "title": "ClaimedResolutionTask",
+    "type": "object"
+  },
   "ClaimedSnapshotTask": {
     "properties": {
       "artifact_id": {
@@ -3639,6 +3673,34 @@
     "title": "NewRequirementPayload",
     "type": "object"
   },
+  "PacketDocument": {
+    "properties": {
+      "confidence": {
+        "type": "number"
+      },
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "raw_score": {
+        "type": "number"
+      },
+      "title_i18n": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "confidence",
+      "document_id",
+      "raw_score",
+      "title_i18n"
+    ],
+    "title": "PacketDocument",
+    "type": "object"
+  },
   "PreviewedDocumentPayload": {
     "properties": {
       "category_codes": {
@@ -3896,6 +3958,172 @@
     ],
     "title": "RequirementRead",
     "type": "object"
+  },
+  "ResolutionClaimRequest": {
+    "properties": {
+      "limit": {
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "limit"
+    ],
+    "title": "ResolutionClaimRequest",
+    "type": "object"
+  },
+  "ResolutionClaimResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ClaimedResolutionTask"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionClaimResponse",
+    "type": "object"
+  },
+  "ResolutionCompleteItem": {
+    "properties": {
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "verdict": {
+        "oneOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "task_id",
+      "verdict"
+    ],
+    "title": "ResolutionCompleteItem",
+    "type": "object"
+  },
+  "ResolutionCompleteRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ResolutionCompleteItem"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionCompleteRequest",
+    "type": "object"
+  },
+  "ResolutionCompleteResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ResolutionItemResult"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionCompleteResponse",
+    "type": "object"
+  },
+  "ResolutionItemResult": {
+    "properties": {
+      "outcome": {
+        "$ref": "#/components/schemas/ResolutionVerdictOutcome"
+      },
+      "reason": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "task_id"
+    ],
+    "title": "ResolutionItemResult",
+    "type": "object"
+  },
+  "ResolutionSummaryResponse": {
+    "properties": {
+      "claimed": {
+        "type": "integer"
+      },
+      "completed": {
+        "type": "integer"
+      },
+      "failed": {
+        "type": "integer"
+      },
+      "pending": {
+        "type": "integer"
+      },
+      "ready": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "claimed",
+      "completed",
+      "failed",
+      "pending",
+      "ready"
+    ],
+    "title": "ResolutionSummaryResponse",
+    "type": "object"
+  },
+  "ResolutionVerdictOutcome": {
+    "description": "Whether a posted verdict changed state.",
+    "enum": [
+      "applied",
+      "rejected"
+    ],
+    "title": "ResolutionVerdictOutcome",
+    "type": "string"
   },
   "RetentionPruneResponse": {
     "properties": {
