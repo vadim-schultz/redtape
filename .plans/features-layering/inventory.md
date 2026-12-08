@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 412 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 415 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -223,12 +223,14 @@ Chapter C1 output. One row for each of the 412 Python modules under `apps/api/ap
 | `resolution/domain/calibration.py` | domain | `resolution/domain/calibration.py` | D2 | 56 | no |
 | `resolution/domain/confidence.py` | domain | `resolution/domain/confidence.py` | D2 | 32 | no |
 | `resolution/domain/evidence.py` | domain | `resolution/domain/evidence.py` | D2 | 73 | no |
+| `resolution/domain/groups.py` | domain | `resolution/domain/groups.py` | D12 | 89 | no |
 | `resolution/domain/names.py` | domain | `resolution/domain/names.py` | D2 | 94 | no |
 | `resolution/domain/seed.py` | domain | `resolution/domain/seed.py` | D2 | 52 | no |
 | `resolution/domain/settings.py` | domain | `resolution/domain/settings.py` | D2 | 33 | no |
 | `resolution/repositories/__init__.py` | init | `resolution/repositories/__init__.py` | D3 | 1 | no |
 | `resolution/repositories/aliases.py` | repository | `resolution/repositories/aliases.py` | D3 | 44 | no |
 | `resolution/repositories/edges.py` | repository | `resolution/repositories/edges.py` | D3 | 53 | no |
+| `resolution/repositories/groups.py` | repository | `resolution/repositories/groups.py` | D12 | 93 | no |
 | `resolution/repositories/neighbours.py` | repository | `resolution/repositories/neighbours.py` | D3 | 75 | no |
 | `resolution/repositories/ports.py` | repository | `resolution/repositories/ports.py` | D3 | 14 | no |
 | `resolution/repositories/scope.py` | repository | `resolution/repositories/scope.py` | D3 | 73 | no |
@@ -241,6 +243,7 @@ Chapter C1 output. One row for each of the 412 Python modules under `apps/api/ap
 | `resolution/services/edge_overlap.py` | repository | `resolution/services/edge_overlap.py` | D4 | 65 | no |
 | `resolution/services/errors.py` | domain | `resolution/services/errors.py` | D4 | 15 | no |
 | `resolution/services/evidence.py` | service | `resolution/services/evidence.py` | D4 | 97 | no |
+| `resolution/services/groups.py` | service | `resolution/services/groups.py` | D12 | 42 | no |
 | `resolution/services/identity.py` | domain | `resolution/services/identity.py` | D4 | 47 | no |
 | `resolution/services/known_links.py` | service | `resolution/services/known_links.py` | D4 | 83 | no |
 | `resolution/services/merge.py` | repository | `resolution/services/merge.py` | D4 | 71 | no |
