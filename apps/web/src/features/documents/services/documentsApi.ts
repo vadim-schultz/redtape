@@ -31,30 +31,18 @@ function listQuery(request: DocumentListRequest) {
   });
 }
 
-/** One page from the candidate list, shown as documents. */
-async function fetchCandidatePage({
-  locale,
-  request,
-}: ListParams): Promise<DocumentListResponse> {
-  const page = await apiRequest<CandidateListResponse>("/api/v1/candidates", {
+/** One page from a list endpoint, mapped to documents. */
+async function fetchListPage<TPage>(
+  path: string,
+  toPage: (page: TPage) => DocumentListResponse,
+  { locale, request }: ListParams,
+): Promise<DocumentListResponse> {
+  const page = await apiRequest<TPage>(path, {
     method: "GET",
     locale,
     query: listQuery(request),
   });
-  return toDocumentListResponse(page);
-}
-
-/** One page of resolved document cards. */
-async function fetchCardPage({
-  locale,
-  request,
-}: ListParams): Promise<DocumentListResponse> {
-  const page = await apiRequest<DocumentCardListResponse>("/api/v1/documents", {
-    method: "GET",
-    locale,
-    query: listQuery(request),
-  });
-  return toDocumentCardListResponse(page);
+  return toPage(page);
 }
 
 /** One page of documents, from the list source that the build selects. */
@@ -62,9 +50,17 @@ export async function fetchDocuments(
   params: ListParams,
 ): Promise<DocumentListResponse> {
   if (documentsSource === "resolved") {
-    return fetchCardPage(params);
+    return fetchListPage<DocumentCardListResponse>(
+      "/api/v1/documents",
+      toDocumentCardListResponse,
+      params,
+    );
   }
-  return fetchCandidatePage(params);
+  return fetchListPage<CandidateListResponse>(
+    "/api/v1/candidates",
+    toDocumentListResponse,
+    params,
+  );
 }
 
 export async function fetchDocumentDetail(params: {

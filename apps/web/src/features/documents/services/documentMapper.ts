@@ -58,7 +58,7 @@ export function toDocumentListResponse(
 }
 
 /** A document card as the list shows it; its rating already reflects the discounted confidence. */
-export function toCardSummary(card: DocumentCard): DocumentSummary {
+function toCardSummary(card: DocumentCard): DocumentSummary {
   return {
     id: card.id,
     title: card.title,
