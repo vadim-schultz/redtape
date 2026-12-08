@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Final
 
 from app.features.resolution.domain.names import NameKey, UnresolvableName, name_key
 from app.features.resolution.domain.seed import MustLink, ResolutionSeed
+
+SEED_PATH: Final = Path(__file__).resolve().parents[1] / "data" / "seed_v1.json"
+"""The committed seed of version 1, built from the D0 gold labels."""
 
 _NO_PAIRS: Final[frozenset[frozenset[str]]] = frozenset()
 
@@ -49,3 +53,8 @@ def _must_link_index(links: Iterable[MustLink]) -> dict[str, str]:
         if not isinstance(name, UnresolvableName):
             index[name.value] = link.document_key
     return index
+
+
+def load_seed(path: Path = SEED_PATH) -> ResolutionSeed:
+    """Return the seed stored at ``path``. Placeholder until the implementation lands."""
+    raise NotImplementedError
