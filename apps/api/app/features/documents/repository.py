@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, func, or_, select
@@ -269,10 +269,19 @@ class DocumentRepository:
         self._session.flush()
         return requirement
 
-    def member_candidate_ids(self, document_id: UUID) -> list[UUID]:
-        """Return the ids of the candidates that belong to ``document_id``, in id order."""
-        stmt = select(DocumentMember.candidate_id).where(DocumentMember.document_id == document_id)
-        return list(self._session.scalars(stmt.order_by(DocumentMember.candidate_id)))
+    def member_candidate_ids(self, document_ids: Sequence[UUID]) -> dict[UUID, list[UUID]]:
+        """Return the member candidate ids of each document in ``document_ids``, in id order, in one query."""
+        if not document_ids:
+            return {}
+        stmt = (
+            select(DocumentMember.document_id, DocumentMember.candidate_id)
+            .where(DocumentMember.document_id.in_(document_ids))
+            .order_by(DocumentMember.candidate_id)
+        )
+        grouped: dict[UUID, list[UUID]] = {}
+        for document_id, candidate_id in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(candidate_id)
+        return grouped
 
     def member_card_rows(self, candidate_ids: Sequence[UUID], category_codes: Sequence[str]) -> list[CardRow]:
         """Return the card rows of ``candidate_ids``; the confidence is the best score among ``category_codes``, else overall.
@@ -285,18 +294,26 @@ class DocumentRepository:
         stmt = relations.cards().where(Candidate.id.in_(candidate_ids))
         return [CardRow(*row) for row in self._session.execute(stmt).all()]
 
-    def category_links(self, document_id: UUID) -> list[tuple[Category, float]]:
-        """Return the category links of ``document_id`` with their confidence."""
+    def category_links(self, document_ids: Sequence[UUID]) -> dict[UUID, list[tuple[Category, float]]]:
+        """Return the category links of each document in ``document_ids`` with their confidence, in one query."""
+        if not document_ids:
+            return {}
         stmt = (
-            select(Category, document_category.c.confidence)
-            .join(document_category, document_category.c.category_id == Category.id)
-            .where(document_category.c.document_id == document_id)
+            select(document_category.c.document_id, Category, document_category.c.confidence)
+            .join(Category, Category.id == document_category.c.category_id)
+            .where(document_category.c.document_id.in_(document_ids))
         )
-        return [(category, confidence) for category, confidence in self._session.execute(stmt).tuples()]
+        grouped: dict[UUID, list[tuple[Category, float]]] = {}
+        for document_id, category, confidence in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append((category, confidence))
+        return grouped
 
-    def group_of(self, group_id: UUID) -> DocumentGroup | None:
-        """Return the document group with ``group_id``, or ``None`` when it does not exist."""
-        return self._session.get(DocumentGroup, group_id)
+    def groups_of(self, group_ids: Set[UUID]) -> dict[UUID, DocumentGroup]:
+        """Return the document groups with the ids in ``group_ids``, in one query; unknown ids are absent."""
+        if not group_ids:
+            return {}
+        stmt = select(DocumentGroup).where(DocumentGroup.id.in_(group_ids))
+        return {group.id: group for group in self._session.scalars(stmt)}
 
     def requirement_edge_exists(self, *, parent_document_id: UUID, required_document_id: UUID) -> bool:
         """Whether `parent_document_id` already directly requires `required_document_id`, in any jurisdiction."""
