@@ -26,8 +26,8 @@ def is_document_name(title: str) -> bool:
 
 
 def opens_with_clause_word(words: Words) -> bool:
-    """Return whether the first word is a conditional or causal word, such as "Falls" or "Wenn"."""
-    return words[0].lower() in CLAUSE_OPENERS
+    """Return whether the first word is a conditional or causal word and the title names no document noun."""
+    return words[0].lower() in CLAUSE_OPENERS and not _has_document_noun(words)
 
 
 def starts_lowercase_without_document_noun(words: Words) -> bool:
