@@ -4,14 +4,16 @@ import type {
   SearchMode,
 } from "../../candidates/types";
 import type {
+  DocumentCard,
+  DocumentCardListResponse,
   DocumentListResponse,
   DocumentSummary,
   DocumentTag,
 } from "../types";
 
 /** Canonical category tags in the API's confidence order. */
-function categoryTags(card: CandidateCard): DocumentTag[] {
-  return [...card.categories].sort((a, b) => b.confidence - a.confidence);
+function sortedTags(categories: DocumentTag[]): DocumentTag[] {
+  return [...categories].sort((a, b) => b.confidence - a.confidence);
 }
 
 /** The rating a card shows; an older API sends none, so the score or else the confidence stands in. */
@@ -33,12 +35,13 @@ export function toDocumentSummary(
     id: card.id,
     title: card.title,
     description: card.description,
-    tags: categoryTags(card),
+    tags: sortedTags(card.categories),
     confidence: card.confidence,
     rating: ratingIn(card),
     flags: card.flags ?? null,
     similarity: similarityIn(card, mode),
     translation: card.translation ?? null,
+    detailPath: `/candidates/${card.id}`,
   };
 }
 
@@ -52,5 +55,38 @@ export function toDocumentListResponse(
     ...page,
     search_mode: mode,
     items: page.items.map((card) => toDocumentSummary(card, mode)),
+  };
+}
+
+/**
+ * A document card as the list shows it; its rating already reflects the discounted confidence.
+ * A resolved card's id is a document id, which the candidate translation route cannot serve,
+ * so the summary carries no translation until an API field carries the candidate id (D14).
+ */
+function toCardSummary(card: DocumentCard): DocumentSummary {
+  return {
+    id: card.id,
+    title: card.title,
+    description: card.description,
+    tags: sortedTags(card.categories),
+    confidence: card.confidence,
+    rating: card.rating,
+    flags: card.flags,
+    similarity: null,
+    translation: null,
+    detailPath: `/documents/${card.id}`,
+  };
+}
+
+/** A page of resolved document cards as a page of documents; the API sends no search mode, so it is browse. */
+export function toDocumentCardListResponse(
+  page: DocumentCardListResponse,
+): DocumentListResponse {
+  return {
+    items: page.items.map(toCardSummary),
+    total: page.total,
+    offset: page.offset,
+    limit: page.limit,
+    search_mode: "browse",
   };
 }
