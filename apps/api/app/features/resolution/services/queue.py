@@ -18,6 +18,7 @@ from app.features.resolution.services.outcomes import (
     Adjudicate,
     AdjudicationPacket,
     Create,
+    Fragment,
     Join,
     Outcome,
     ResolutionPlan,
@@ -100,7 +101,12 @@ class ResolutionPass:
         return self._now
 
     def apply(self, plan: ResolutionPlan) -> None:
-        """Write ``plan`` under the run of this pass, opening that run on the first write."""
+        """Write ``plan`` under the run of this pass, opening that run on the first write.
+
+        A fragment has no outcome to write, so it opens no run.
+        """
+        if isinstance(plan.outcome, Fragment):
+            return
         if self._planner.apply(self._session, plan, self._open_run()):
             self._applied += 1
 

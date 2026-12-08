@@ -7,6 +7,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.features.resolution.domain.calibration import Calibration
+from app.features.resolution.domain.fragments import is_document_name
 from app.features.resolution.domain.settings import ResolutionSettings
 from app.features.resolution.repositories.ports import VectorScanSetup
 from app.features.resolution.services.apply import write_outcome
@@ -15,7 +16,7 @@ from app.features.resolution.services.errors import CandidateRejected, RunVersio
 from app.features.resolution.services.evidence import DocumentScore, ScoringContext, score_documents
 from app.features.resolution.services.identity import CandidateIdentity, identify
 from app.features.resolution.services.known_links import KnownLinks
-from app.features.resolution.services.outcomes import ResolutionPlan
+from app.features.resolution.services.outcomes import Fragment, ResolutionPlan
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.retrieval import Retriever
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
@@ -42,9 +43,11 @@ class CandidateResolver:
         self.retriever = Retriever(policy=policy, scan=scan)
 
     def plan(self, session: Session, candidate_id: uuid.UUID) -> ResolutionPlan:
-        """Return the plan for ``candidate_id``. It reads the database and writes no row."""
+        """Return the plan for ``candidate_id``. It writes no row. A fragment plans no outcome and no retrieval."""
         candidate = _load_candidate(session, candidate_id)
         identity = identify(candidate, self.known)
+        if not is_document_name(identity.source_title):
+            return ResolutionPlan(candidate_id=candidate.id, identity=identity, raw_score=0.0, outcome=Fragment())
         scores = self._score(session, candidate, identity)
         current = session.get(DocumentMember, candidate.id)
         return ResolutionPlan(

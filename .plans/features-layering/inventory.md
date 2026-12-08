@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 415 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 417 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -223,6 +223,8 @@ Chapter C1 output. One row for each of the 415 Python modules under `apps/api/ap
 | `resolution/domain/calibration.py` | domain | `resolution/domain/calibration.py` | D2 | 56 | no |
 | `resolution/domain/confidence.py` | domain | `resolution/domain/confidence.py` | D2 | 32 | no |
 | `resolution/domain/evidence.py` | domain | `resolution/domain/evidence.py` | D2 | 73 | no |
+| `resolution/domain/fragment_words.py` | domain | `resolution/domain/fragment_words.py` | D16 | 68 | no |
+| `resolution/domain/fragments.py` | domain | `resolution/domain/fragments.py` | D16 | 61 | no |
 | `resolution/domain/groups.py` | domain | `resolution/domain/groups.py` | D12 | 89 | no |
 | `resolution/domain/names.py` | domain | `resolution/domain/names.py` | D2 | 94 | no |
 | `resolution/domain/seed.py` | domain | `resolution/domain/seed.py` | D2 | 52 | no |
