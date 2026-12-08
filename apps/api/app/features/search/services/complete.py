@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Final
 from uuid import UUID
 
@@ -53,15 +54,32 @@ def _result(task_id: UUID, outcome: EmbeddingOutcome, reason: str | None = None)
     return EmbeddingItemResult(task_id=task_id, outcome=outcome, reason=reason)
 
 
+@dataclass(frozen=True, slots=True)
+class EmbeddingStored:
+    """A vector that a completion stored: its candidate, model, locale and the text hash it was computed from."""
+
+    candidate_id: UUID
+    model: str
+    locale: str
+    text_hash: str
+
+
+EmbeddingStoredSubscriber = Callable[[EmbeddingStored], None]
+"""``on_embedding_stored(stored)``: called in the completion's transaction, after the vector is written."""
+
+
 class EmbeddingCompletion:
     """Settle the vectors a worker posts: store the current ones, discard stale ones and refuse invalid ones."""
 
-    def __init__(self, session: Session, clock: Clock = utc_now) -> None:
-        """Bind the completion to ``session``; ``clock`` supplies the current time."""
+    def __init__(
+        self, session: Session, clock: Clock = utc_now, subscribers: Sequence[EmbeddingStoredSubscriber] = ()
+    ) -> None:
+        """Bind the completion to ``session``; ``clock`` supplies the current time and ``subscribers`` hear each store."""
         self._session = session
         self._leased = LeasedQueue(session, EmbeddingTask)
         self._repo = EmbeddingRepository(session)
         self._clock = clock
+        self._subscribers = tuple(subscribers)
 
     def complete(self, api_key_id: UUID, items: Sequence[EmbeddingCompleteItem]) -> list[EmbeddingItemResult]:
         """Return one result per item, in order; one item that is stale or invalid never affects the others."""
@@ -84,9 +102,18 @@ class EmbeddingCompletion:
         complete_task(task)
         if current is not None and item.text_hash == task.text_hash == current.content_hash:
             self._repo.store_embedding(task, item.vector)
+            self._notify(task)
             return _result(task.id, EmbeddingOutcome.STORED)
         self._requeue(task, current)
         return _result(task.id, EmbeddingOutcome.STALE)
+
+    def _notify(self, task: EmbeddingTask) -> None:
+        """Tell every subscriber that the vector of ``task`` is stored, inside the same transaction."""
+        stored = EmbeddingStored(
+            candidate_id=task.candidate_id, model=task.model, locale=task.locale, text_hash=task.text_hash
+        )
+        for subscriber in self._subscribers:
+            subscriber(stored)
 
     def _requeue(self, task: EmbeddingTask, current: BuiltText | None) -> None:
         if current is None:

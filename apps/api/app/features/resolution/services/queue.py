@@ -1,0 +1,322 @@
+"""The resolution task queue: enqueue a candidate, lease its packet, settle the verdict and count the queue."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Final, Protocol
+from uuid import UUID, uuid4
+
+from pydantic import ValidationError
+from sqlalchemy import delete, exists, func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session
+
+from app.features.discovery.domain.task_retry import FailureKind
+from app.features.resolution.services.errors import CandidateRejected
+from app.features.resolution.services.outcomes import (
+    Adjudicate,
+    AdjudicationPacket,
+    Create,
+    Join,
+    Outcome,
+    ResolutionPlan,
+)
+from app.features.resolution.services.policy import ResolutionPolicy
+from app.features.search.domain.clock import Clock, utc_now
+from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
+from app.features.search.repositories.leased_queue import LeasedQueue, ready_clause
+from app.features.search.services.task_settle import complete_task, fail_task
+from app.models.document import Document
+from app.models.resolution import (
+    AssignmentMethod,
+    ResolutionRun,
+    ResolutionRunStatus,
+    ResolutionTask,
+    ResolutionTaskKind,
+)
+from app.models.search import CANONICAL_LOCALE, CandidateEmbedding, WorkTaskStatus
+from app.schema.resolution.machine import (
+    VERDICT_ADAPTER,
+    AbstainVerdict,
+    AcceptVerdict,
+    ClaimedResolutionTask,
+    NewVerdict,
+    PacketDocument,
+    ResolutionClaimResponse,
+    ResolutionCompleteItem,
+    ResolutionCompleteResponse,
+    ResolutionItemResult,
+    ResolutionSummaryResponse,
+    ResolutionVerdictOutcome,
+)
+
+NOT_OWNED: Final = "task is not claimed by this key"
+LEASE_EXPIRED: Final = "lease expired"
+INVALID_VERDICT: Final = "invalid verdict"
+NO_PACKET: Final = "no adjudication is pending"
+OUTSIDE_PACKET: Final = "the document is outside the packet"
+DEFAULT_PRIORITY: Final = 100
+_CANDIDATE_SCOPE: Final = (ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,)
+
+
+class CandidatePlanner(Protocol):
+    """The resolver as the queue uses it: plan one candidate without writing, and apply a plan under a run."""
+
+    @property
+    def policy(self) -> ResolutionPolicy:
+        """Return the policy whose versions every run of the queue records."""
+
+    def plan(self, session: Session, candidate_id: UUID) -> ResolutionPlan:
+        """Return the plan for ``candidate_id``; it writes no row."""
+
+    def apply(self, session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
+        """Write the outcome of ``plan`` under ``run``; return whether this call wrote it."""
+
+
+class VerdictRefused(ValueError):
+    """A verdict that the packet does not support; its message is the reason the item reports."""
+
+
+class ResolutionPass:
+    """One pass of the resolver: a run that the first write opens and the close of the pass completes."""
+
+    def __init__(self, session: Session, planner: CandidatePlanner, now: datetime) -> None:
+        """Bind the pass to ``session``, the ``planner`` that writes and the time it ends at."""
+        self._session = session
+        self._planner = planner
+        self._now = now
+        self._run: ResolutionRun | None = None
+        self._applied = 0
+
+    def apply(self, plan: ResolutionPlan) -> None:
+        """Write ``plan`` under the run of this pass, opening that run on the first write."""
+        if self._planner.apply(self._session, plan, self._open_run()):
+            self._applied += 1
+
+    def close(self) -> None:
+        """Complete the run of this pass with the number of outcomes it wrote; a pass that wrote none opens no run."""
+        if self._run is None:
+            return
+        self._run.status = ResolutionRunStatus.COMPLETED
+        self._run.finished_at = self._now
+        self._run.counts = {"applied": self._applied}
+        self._session.flush()
+
+    def _open_run(self) -> ResolutionRun:
+        """Return the run of this pass, creating it under the policy versions when it does not exist yet."""
+        if self._run is None:
+            policy = self._planner.policy
+            self._run = ResolutionRun(
+                algorithm_version=policy.algorithm_version,
+                calibration_version=policy.calibration_version,
+                status=ResolutionRunStatus.RUNNING,
+            )
+            self._session.add(self._run)
+            self._session.flush()
+        return self._run
+
+
+class ResolutionQueue:
+    """Enqueue candidates for resolution, lease their packets to machine keys, settle the verdicts and count the queue."""
+
+    def __init__(self, session: Session, planner: CandidatePlanner, clock: Clock = utc_now) -> None:
+        """Bind the queue to ``session``, the resolver ``planner`` and the ``clock`` that supplies the current time."""
+        self._session = session
+        self._planner = planner
+        self._leased = LeasedQueue(session, ResolutionTask)
+        self._clock = clock
+
+    def enqueue(self, candidate_id: UUID, model: str, text_hash: str) -> bool:
+        """Queue ``candidate_id`` at ``text_hash``; return whether an open task now carries that hash.
+
+        A candidate that a completed task already resolved at this hash is not queued again. A changed hash queues the
+        candidate again, so the resolver reselects its representative in the same write.
+        """
+        if self._resolved_at(candidate_id, text_hash):
+            self._retire_pending(candidate_id)
+            return False
+        return self._upsert_open(candidate_id, model, text_hash)
+
+    def enqueue_all(self, model: str) -> int:
+        """Enqueue every candidate that has a canonical-locale vector of ``model``; return how many were queued."""
+        rows = self._session.execute(
+            select(CandidateEmbedding.candidate_id, CandidateEmbedding.text_hash).where(
+                CandidateEmbedding.model == model, CandidateEmbedding.locale == CANONICAL_LOCALE
+            )
+        ).all()
+        return sum(self.enqueue(candidate_id, model, text_hash) for candidate_id, text_hash in rows)
+
+    def claim(self, api_key_id: UUID, limit: int) -> ResolutionClaimResponse:
+        """Lease up to ``limit`` candidates to ``api_key_id``; an ambiguous one comes back as a packet, the rest settle."""
+        now = self._clock()
+        tasks = self._leased.claim(api_key_id, now, limit, scope=_CANDIDATE_SCOPE)
+        resolver_pass = ResolutionPass(self._session, self._planner, now)
+        items = [item for task in tasks if (item := self._serve(task, resolver_pass, now)) is not None]
+        resolver_pass.close()
+        return ResolutionClaimResponse(items=items)
+
+    def complete(self, api_key_id: UUID, items: Sequence[ResolutionCompleteItem]) -> ResolutionCompleteResponse:
+        """Settle the verdicts ``api_key_id`` posts; each item is applied or rejected, and a rejection changes nothing."""
+        now = self._clock()
+        resolver_pass = ResolutionPass(self._session, self._planner, now)
+        results = [self._settle(api_key_id, item, resolver_pass, now) for item in items]
+        resolver_pass.close()
+        self._session.flush()
+        return ResolutionCompleteResponse(items=results)
+
+    def summary(self) -> ResolutionSummaryResponse:
+        """Count the candidate tasks by status, and the pending ones that are ready to lease now."""
+        now = self._clock()
+        counts = self._session.execute(
+            select(
+                func.count().filter(ResolutionTask.status == WorkTaskStatus.PENDING),
+                func.count().filter(ResolutionTask.status == WorkTaskStatus.CLAIMED),
+                func.count().filter(ResolutionTask.status == WorkTaskStatus.COMPLETED),
+                func.count().filter(ResolutionTask.status == WorkTaskStatus.FAILED),
+                func.count().filter(*ready_clause(ResolutionTask, now)),
+            ).where(*_CANDIDATE_SCOPE)
+        ).one()
+        pending, claimed, completed, failed, ready = counts
+        return ResolutionSummaryResponse(
+            pending=pending, claimed=claimed, completed=completed, failed=failed, ready=ready
+        )
+
+    def _serve(
+        self, task: ResolutionTask, resolver_pass: ResolutionPass, now: datetime
+    ) -> ClaimedResolutionTask | None:
+        """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict."""
+        try:
+            plan = self._planner.plan(self._session, task.candidate_id)
+        except CandidateRejected as error:
+            fail_task(task, str(error), FailureKind.PERMANENT, now)
+            return None
+        if isinstance(plan.outcome, Adjudicate):
+            return self._packet_item(task, plan.identity.source_title, plan.outcome.packet)
+        resolver_pass.apply(plan)
+        complete_task(task)
+        return None
+
+    def _packet_item(self, task: ResolutionTask, title: str, packet: AdjudicationPacket) -> ClaimedResolutionTask:
+        """Return the claim item of ``task``: its title and the documents of ``packet``, under the task's lease."""
+        assert task.lease_expires_at is not None
+        documents = [
+            PacketDocument(
+                document_id=entry.document_id,
+                title_i18n=self._title_of(entry.document_id),
+                raw_score=entry.raw_score,
+                confidence=entry.confidence,
+            )
+            for entry in packet.documents
+        ]
+        return ClaimedResolutionTask(
+            task_id=task.id,
+            candidate_id=task.candidate_id,
+            title=title,
+            lease_expires_at=task.lease_expires_at,
+            documents=documents,
+        )
+
+    def _title_of(self, document_id: UUID) -> dict[str, str]:
+        """Return the titles of the document ``document_id``; a missing document has none."""
+        document = self._session.get(Document, document_id)
+        return {} if document is None else dict(document.title_i18n)
+
+    def _settle(
+        self, api_key_id: UUID, item: ResolutionCompleteItem, resolver_pass: ResolutionPass, now: datetime
+    ) -> ResolutionItemResult:
+        """Validate, check the lease and the packet, then write the verdict. A rejection leaves every row as it was."""
+        try:
+            verdict = VERDICT_ADAPTER.validate_python(item.verdict)
+        except ValidationError:
+            return _rejected(item.task_id, INVALID_VERDICT)
+        task = self._leased.owned(item.task_id, api_key_id)
+        if task is None:
+            return _rejected(item.task_id, NOT_OWNED)
+        if not _lease_is_live(task, now):
+            return _rejected(item.task_id, LEASE_EXPIRED)
+        try:
+            plan = self._planner.plan(self._session, task.candidate_id)
+            outcome = _outcome_of(verdict, plan)
+        except (VerdictRefused, CandidateRejected) as error:
+            return _rejected(item.task_id, str(error))
+        resolver_pass.apply(
+            ResolutionPlan(
+                candidate_id=plan.candidate_id, identity=plan.identity, raw_score=plan.raw_score, outcome=outcome
+            )
+        )
+        complete_task(task)
+        return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
+
+    def _resolved_at(self, candidate_id: UUID, text_hash: str) -> bool:
+        """Return whether a completed task already resolved ``candidate_id`` at ``text_hash``."""
+        stmt = select(
+            exists().where(
+                ResolutionTask.candidate_id == candidate_id,
+                ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,
+                ResolutionTask.status == WorkTaskStatus.COMPLETED,
+                ResolutionTask.text_hash == text_hash,
+            )
+        )
+        return bool(self._session.scalar(stmt))
+
+    def _retire_pending(self, candidate_id: UUID) -> None:
+        """Delete the pending task of ``candidate_id``, which a resolution at the current hash makes unnecessary."""
+        self._session.execute(
+            delete(ResolutionTask).where(
+                ResolutionTask.candidate_id == candidate_id,
+                ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,
+                ResolutionTask.status == WorkTaskStatus.PENDING,
+            )
+        )
+
+    def _upsert_open(self, candidate_id: UUID, model: str, text_hash: str) -> bool:
+        """Insert the open task of ``candidate_id``, or move a pending one to ``text_hash``; a claimed one stays."""
+        insert = pg_insert(ResolutionTask).values(
+            id=uuid4(),
+            candidate_id=candidate_id,
+            kind=ResolutionTaskKind.CANDIDATE,
+            model=model,
+            locale=CANONICAL_LOCALE,
+            text_hash=text_hash,
+            status=WorkTaskStatus.PENDING,
+            priority=DEFAULT_PRIORITY,
+            phase=1,
+        )
+        upsert = insert.on_conflict_do_update(
+            index_elements=[ResolutionTask.candidate_id, ResolutionTask.kind],
+            index_where=OPEN_TASK_PREDICATE,
+            set_={"text_hash": insert.excluded.text_hash, "updated_at": func.now()},
+            where=(ResolutionTask.status == WorkTaskStatus.PENDING)
+            & (ResolutionTask.text_hash != insert.excluded.text_hash),
+        )
+        return self._session.execute(upsert.returning(ResolutionTask.id)).first() is not None
+
+
+def _outcome_of(verdict: AcceptVerdict | NewVerdict | AbstainVerdict, plan: ResolutionPlan) -> Outcome:
+    """Return the outcome that ``verdict`` gives the candidate of ``plan``; refuse a verdict the packet does not support."""
+    if not isinstance(plan.outcome, Adjudicate):
+        raise VerdictRefused(NO_PACKET)
+    match verdict:
+        case AcceptVerdict():
+            return _join_packet_document(verdict.document_id, plan.outcome.packet)
+        case NewVerdict() | AbstainVerdict():
+            return Create()
+
+
+def _join_packet_document(document_id: UUID, packet: AdjudicationPacket) -> Join:
+    """Return the join to ``document_id``, which must be one of the documents of ``packet``."""
+    entry = next((entry for entry in packet.documents if entry.document_id == document_id), None)
+    if entry is None:
+        raise VerdictRefused(OUTSIDE_PACKET)
+    return Join(target_id=entry.document_id, method=AssignmentMethod.ADJUDICATED, confidence=entry.confidence)
+
+
+def _lease_is_live(task: ResolutionTask, now: datetime) -> bool:
+    """Return whether the lease of ``task`` still runs at ``now``."""
+    return task.lease_expires_at is not None and task.lease_expires_at > now
+
+
+def _rejected(task_id: UUID, reason: str) -> ResolutionItemResult:
+    """Return the result of a verdict that changed nothing, with its reason."""
+    return ResolutionItemResult(task_id=task_id, outcome=ResolutionVerdictOutcome.REJECTED, reason=reason)
