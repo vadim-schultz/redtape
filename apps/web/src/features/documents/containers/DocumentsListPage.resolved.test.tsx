@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { translationSummaryFixture } from "../../../test/candidateFixtures";
 import { CATEGORY_TREE, json } from "../../../test/candidatesApiStub";
 import { renderWithProviders } from "../../../test/renderWithProviders";
 import { documentCardFixture } from "../documentCardFixture";
@@ -14,13 +15,13 @@ vi.hoisted(() => {
 beforeEach(() => window.localStorage.setItem("locale", "en"));
 afterEach(() => vi.unstubAllGlobals());
 
-function stubDocumentsApi() {
+function stubDocumentsApi(card = documentCardFixture()) {
   const fetchMock = vi.fn(async (input?: unknown) => {
     const url = new URL(String(input));
     if (url.pathname.endsWith("/api/v1/categories")) return json(CATEGORY_TREE);
     if (url.pathname.endsWith("/api/v1/documents"))
       return json({
-        items: [documentCardFixture()],
+        items: [card],
         total: 1,
         offset: 0,
         limit: 20,
@@ -60,4 +61,21 @@ it("resolved mode with a keyword query shows no keyword-mode hint", async () => 
       "Semantic matching is unavailable, so results match words only.",
     ),
   ).toBeNull();
+});
+
+it("resolved mode shows no translation trigger for a card that carries one", async () => {
+  const fetchMock = stubDocumentsApi(
+    documentCardFixture({ translation: translationSummaryFixture() }),
+  );
+
+  renderWithProviders(<DocumentsListPage />, {
+    initialEntries: ["/documents"],
+  });
+
+  await screen.findByRole("link", { name: /Passport/ });
+  expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
+  const paths = fetchMock.mock.calls.map(
+    ([input]) => new URL(String(input)).pathname,
+  );
+  expect(paths.filter((path) => path.endsWith("/translation"))).toEqual([]);
 });

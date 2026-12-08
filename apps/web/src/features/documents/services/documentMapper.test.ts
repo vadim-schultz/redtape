@@ -12,6 +12,7 @@ import {
 } from "./documentMapper";
 import { documentCardFixture } from "../documentCardFixture";
 
+
 describe("mapper", () => {
   it("maps similarity and search_mode", () => {
     const page = toDocumentListResponse({
@@ -117,5 +118,35 @@ describe("document cards", () => {
       similarity: null,
       translation: null,
     });
+  });
+
+  it("a resolved card links to its document page", () => {
+    const page = toDocumentCardListResponse({
+      items: [documentCardFixture({ id: "d-7" })],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(page.items[0].detailPath).toBe("/documents/d-7");
+  });
+
+  it("a resolved card drops a translation, since its id is not a candidate id", () => {
+    const page = toDocumentCardListResponse({
+      items: [
+        documentCardFixture({ translation: translationSummaryFixture() }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(page.items[0].translation).toBeNull();
+  });
+
+  it("a candidate card links to its candidate page", () => {
+    expect(toDocumentSummary(candidateFixture({ id: "c9" })).detailPath).toBe(
+      "/candidates/c9",
+    );
   });
 });
