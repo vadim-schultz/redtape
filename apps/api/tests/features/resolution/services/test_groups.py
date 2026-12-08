@@ -11,6 +11,8 @@ import math
 import uuid
 from typing import Final
 
+from app.features.resolution.domain.groups import GroupPlan, group_code
+from app.features.resolution.repositories.groups import write_groups
 from app.features.resolution.services.groups import GroupPass
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
@@ -119,3 +121,31 @@ def test_single_document_group_is_dissolved(db_session: Session) -> None:
 
     assert group_of(db_session, lone) is None
     assert db_session.scalar(select(func.count()).select_from(DocumentGroup).where(DocumentGroup.id == group.id)) == 0
+
+
+def test_write_links_every_live_member_of_a_plan(db_session: Session) -> None:
+    """Valid input: a plan of two live documents links both of them to the group the plan names."""
+    jurisdiction = make_jurisdiction(db_session)
+    pair = [document_with_vector(db_session, jurisdiction, identity_vector(axis)) for axis in (1, 2)]
+    members = tuple(sorted(document.id for document in pair))
+
+    write_groups(db_session, [GroupPlan(code=group_code(members), members=members, confidence=0.9)])
+
+    groups = {group_of(db_session, document) for document in pair}
+    assert len(groups) == 1
+    assert None not in groups
+
+
+def test_write_never_links_a_merged_document(db_session: Session) -> None:
+    """Invalid input: a plan that names a document merged away after its snapshot links the live member only."""
+    jurisdiction = make_jurisdiction(db_session)
+    live = document_with_vector(db_session, jurisdiction, identity_vector(1))
+    merged = document_with_vector(db_session, jurisdiction, identity_vector(2))
+    merged.merged_into_id = live.id
+    db_session.flush()
+    members = tuple(sorted((live.id, merged.id)))
+
+    write_groups(db_session, [GroupPlan(code=group_code(members), members=members, confidence=0.9)])
+
+    assert group_of(db_session, live) is not None
+    assert group_of(db_session, merged) is None
