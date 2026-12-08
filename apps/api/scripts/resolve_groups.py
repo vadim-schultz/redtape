@@ -3,6 +3,9 @@
 Run by hand for the backfill. The pass links sibling documents whose centroids are close. It changes no membership and
 merges no document. It reads ``DATABASE_URL`` from the environment and prints counts only, and a re-run keeps the groups
 that still hold.
+
+Exit code: 0 after a run. When the configured embedding model has no canonical vectors, the pass refuses before any
+write, prints one refusal line to stderr and exits 1. This supersedes the chapter's "exits 0" wording for that case.
 """
 
 from __future__ import annotations
