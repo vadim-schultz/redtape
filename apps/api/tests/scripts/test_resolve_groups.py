@@ -11,10 +11,9 @@ from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
 from app.models.resolution import DocumentGroup
 from app.models.search import EMBEDDING_DIM
+from scripts.resolve_groups import GroupCounts, run_group_pass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-
-from scripts.resolve_groups import GroupCounts, run_group_pass
 
 from features.resolution.repositories.support import (
     EMBEDDING_MODEL,
