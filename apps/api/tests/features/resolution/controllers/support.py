@@ -11,13 +11,14 @@ from app.features.resolution.services.queue import ResolutionQueue
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.resolution import ResolutionRun, ResolutionTask
-from app.models.search import WorkTaskStatus
+from app.models.search import CANONICAL_LOCALE, CandidateEmbedding, WorkTaskStatus
 from app.schema.resolution.machine import ResolutionCompleteItem
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import make_key
 from features.resolution.repositories.support import (
+    EMBEDDING_MODEL,
     assign,
     embed,
     make_candidate,
@@ -96,6 +97,19 @@ def open_task_count(session: Session, candidate_id: UUID) -> int:
         ResolutionTask.status.in_((WorkTaskStatus.PENDING, WorkTaskStatus.CLAIMED)),
     )
     return len(session.scalars(stmt).all())
+
+
+def store_text_hash(session: Session, candidate_id: UUID, text_hash: str) -> None:
+    """Set the text hash of the stored canonical-locale vector of ``candidate_id``, as a completed embedding does."""
+    row = session.scalars(
+        select(CandidateEmbedding).where(
+            CandidateEmbedding.candidate_id == candidate_id,
+            CandidateEmbedding.model == EMBEDDING_MODEL,
+            CandidateEmbedding.locale == CANONICAL_LOCALE,
+        )
+    ).one()
+    row.text_hash = text_hash
+    session.flush()
 
 
 def run_count(session: Session) -> int:

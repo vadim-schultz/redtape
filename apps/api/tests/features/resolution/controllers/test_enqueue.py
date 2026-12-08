@@ -6,7 +6,16 @@ from app.models.resolution import ResolutionTask
 from app.models.search import WorkTaskStatus
 from sqlalchemy.orm import Session
 
-from features.resolution.controllers.support import make_queue, open_task_count, open_task_for, task_for
+from features.resolution.controllers.support import (
+    ambiguous_candidate,
+    make_queue,
+    new_key_id,
+    open_task_count,
+    open_task_for,
+    store_text_hash,
+    task_for,
+    verdict_item,
+)
 from features.resolution.repositories.support import EMBEDDING_MODEL, TEXT_HASH, embed, make_jurisdiction, unit_vector
 from features.resolution.services.support import make_titled_candidate
 
@@ -75,3 +84,33 @@ def test_enqueue_all_creates_one_task_per_candidate(db_session: Session) -> None
     assert (first, second) == (2, 0)
     assert [open_task_count(db_session, candidate.id) for candidate in embedded] == [1, 1]
     assert open_task_count(db_session, unembedded.id) == 0
+
+
+def test_text_change_during_the_lease_queues_the_candidate_after_the_verdict(db_session: Session) -> None:
+    """Happy path: a text change while the packet is leased queues the candidate again once the verdict settles."""
+    candidate, documents = ambiguous_candidate(db_session)
+    queue = make_queue(db_session)
+    queue.enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
+    key_id = new_key_id(db_session)
+    queue.claim(key_id, limit=5)
+    task = task_for(db_session, candidate.id)
+    store_text_hash(db_session, candidate.id, OTHER_HASH)
+    queue.enqueue(candidate.id, EMBEDDING_MODEL, OTHER_HASH)
+
+    queue.complete(key_id, [verdict_item(task, {"verdict": "accept", "document_id": str(documents[0].id)})])
+
+    assert open_task_for(db_session, candidate.id).text_hash == OTHER_HASH
+
+
+def test_unchanged_text_during_the_lease_queues_nothing_after_the_verdict(db_session: Session) -> None:
+    """Negative path: when the stored vector still has the leased hash, settling the verdict queues nothing."""
+    candidate, documents = ambiguous_candidate(db_session)
+    queue = make_queue(db_session)
+    queue.enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
+    key_id = new_key_id(db_session)
+    queue.claim(key_id, limit=5)
+    task = task_for(db_session, candidate.id)
+
+    queue.complete(key_id, [verdict_item(task, {"verdict": "accept", "document_id": str(documents[0].id)})])
+
+    assert open_task_count(db_session, candidate.id) == 0
