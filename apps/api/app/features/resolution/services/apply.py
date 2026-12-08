@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.features.resolution.services.documents import create_singleton
 from app.features.resolution.services.errors import CandidateRejected
+from app.features.resolution.services.merge import merge_documents
 from app.features.resolution.services.outcomes import Adjudicate, Create, Join, ResolutionPlan
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionRun
@@ -23,7 +24,7 @@ def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) ->
 
 
 def _write_join(session: Session, plan: ResolutionPlan, join: Join, run: ResolutionRun) -> bool:
-    """Add the membership of the candidate in the target document."""
+    """Add the membership of the candidate in the target document, then fold the bridged documents into it."""
     session.add(
         DocumentMember(
             candidate_id=plan.candidate_id,
@@ -34,6 +35,8 @@ def _write_join(session: Session, plan: ResolutionPlan, join: Join, run: Resolut
         )
     )
     session.flush()
+    for loser_id in join.merge_ids:
+        merge_documents(session, survivor_id=join.target_id, loser_id=loser_id)
     return True
 
 

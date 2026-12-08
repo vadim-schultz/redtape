@@ -23,11 +23,20 @@ def choose(candidate_id: uuid.UUID, scores: Sequence[DocumentScore], policy: Res
 
 
 def _join(scores: Sequence[DocumentScore], policy: ResolutionPolicy) -> Join | None:
-    """Return a join to the best document when its raw score reaches ``accept``, and None otherwise."""
-    if not scores or scores[0].raw_score < policy.accept:
+    """Return a join to the best accepted document, merging the other accepted documents into it, or None.
+
+    A candidate that reaches two or more documents bridges them, so the other accepted documents are the losers.
+    """
+    accepted = [score for score in scores if score.raw_score >= policy.accept]
+    if not accepted:
         return None
-    best = scores[0]
-    return Join(target_id=best.document_id, method=_method(best), confidence=best.confidence)
+    best = accepted[0]
+    return Join(
+        target_id=best.document_id,
+        method=_method(best),
+        confidence=best.confidence,
+        merge_ids=tuple(score.document_id for score in accepted[1:]),
+    )
 
 
 def _adjudicate(
