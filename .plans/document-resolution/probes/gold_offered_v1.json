@@ -1,0 +1,3166 @@
+[
+ {
+  "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+  "label": "personalausweis",
+  "title": "deutscher Personalausweis",
+  "offered": [
+   {
+    "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+    "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+    "title": "Meldebescheinigung Ihres Gastlandes"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   }
+  ],
+  "truth": "bf821d4d-7366-4aa1-8c29-ffea95604c73"
+ },
+ {
+  "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+  "label": "personalausweis",
+  "title": "Kopie Ihres Personalausweises",
+  "offered": [
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "f5b7deac-984d-47ca-b7af-6c36dbad5d2a",
+    "title": "Meldebescheinigung mit neuer Adresse"
+   },
+   {
+    "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+    "title": "Aufenthaltstitels"
+   },
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   }
+  ],
+  "truth": "4fab6aed-266c-4e87-81d9-798d62e53767"
+ },
+ {
+  "candidate_id": "2f4b8ddc-cac4-4647-b4af-ed582f47311e",
+  "label": "personalausweis",
+  "title": "bei Namensänderung des Lufttüchtigkeitsprüfpersonals: Nachweis der Namensänderung, zum Beispiel eine Kopie des neuen Personalausweises",
+  "offered": [
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   },
+   {
+    "candidate_id": "ee8ba113-1594-45be-b2d4-f627f0483d81",
+    "title": "Zeugnis über die Pharmazeutische Prüfung"
+   },
+   {
+    "candidate_id": "f5b7deac-984d-47ca-b7af-6c36dbad5d2a",
+    "title": "Meldebescheinigung mit neuer Adresse"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   }
+  ],
+  "truth": "4fab6aed-266c-4e87-81d9-798d62e53767"
+ },
+ {
+  "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+  "label": "reisepass",
+  "title": "Reisepasses",
+  "offered": [
+   {
+    "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+    "title": "Aufenthaltstitels"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+    "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass"
+   }
+  ],
+  "truth": "9953c265-8b71-4315-bccb-672f73ef0723"
+ },
+ {
+  "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+  "label": "reisepass",
+  "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass",
+  "offered": [
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+    "title": "Reisepasses"
+   }
+  ],
+  "truth": "f1db5056-a3b7-4482-849f-c84784d2ce52"
+ },
+ {
+  "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+  "label": "reisepass",
+  "title": "eine Kopie Ihres Reisepasses",
+  "offered": [
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   },
+   {
+    "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+    "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass"
+   },
+   {
+    "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+    "title": "Reisepasses"
+   }
+  ],
+  "truth": "f1db5056-a3b7-4482-849f-c84784d2ce52"
+ },
+ {
+  "candidate_id": "a339554c-b485-4281-9ea7-370fd3404b6b",
+  "label": "reisepass",
+  "title": "Kopie des Reisepasses der Bewerberin beziehungsweise des Bewerbers",
+  "offered": [
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+    "title": "Reisepasses"
+   }
+  ],
+  "truth": "f1db5056-a3b7-4482-849f-c84784d2ce52"
+ },
+ {
+  "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+  "label": "vollmacht",
+  "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte",
+  "offered": [
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   },
+   {
+    "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+    "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "95bbf04f-70f8-42df-817a-bd5eaad1bc6d",
+    "title": "Vollmachtserklärung"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   }
+  ],
+  "truth": "5d45e8df-ebdd-4cce-ac75-c37002e30d88"
+ },
+ {
+  "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+  "label": "vollmacht",
+  "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person",
+  "offered": [
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   },
+   {
+    "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+    "title": "Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   },
+   {
+    "candidate_id": "95bbf04f-70f8-42df-817a-bd5eaad1bc6d",
+    "title": "Vollmachtserklärung"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "43c9b9db-bb4d-446b-8501-f176c4eb61c7",
+  "label": "vollmacht",
+  "title": "gegebenenfalls Vollmacht einer bevollmächtigten Person zur Antragstellung",
+  "offered": [
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+  "label": "vollmacht",
+  "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht",
+  "offered": [
+   {
+    "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+    "title": "Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt"
+   },
+   {
+    "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+    "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "9a66f2d3-20c7-4f7f-bc6a-c19dcdb304d9",
+  "label": "vollmacht",
+  "title": "Vollmacht des Praktikumsbetriebes",
+  "offered": [
+   {
+    "candidate_id": "4e032d6e-4bd3-4c96-b7ac-c583d3b6099f",
+    "title": "Vollmacht des Unternehmens"
+   },
+   {
+    "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+    "title": "Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt"
+   },
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   },
+   {
+    "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+    "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+  "label": "vollmacht",
+  "title": "Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt",
+  "offered": [
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   },
+   {
+    "candidate_id": "1838c0f5-fffa-465d-b79b-1d67524b813c",
+    "title": "Übersicht über den Werdegang/Lebenslauf der vertretungsberechtigten Personen"
+   },
+   {
+    "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+    "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "4e032d6e-4bd3-4c96-b7ac-c583d3b6099f",
+  "label": "vollmacht",
+  "title": "Vollmacht des Unternehmens",
+  "offered": [
+   {
+    "candidate_id": "9a66f2d3-20c7-4f7f-bc6a-c19dcdb304d9",
+    "title": "Vollmacht des Praktikumsbetriebes"
+   },
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   },
+   {
+    "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+    "title": "Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt"
+   },
+   {
+    "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+    "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "95bbf04f-70f8-42df-817a-bd5eaad1bc6d",
+  "label": "vollmacht",
+  "title": "Vollmachtserklärung",
+  "offered": [
+   {
+    "candidate_id": "adefd398-811e-411b-9e94-79dd7b6b9eff",
+    "title": "wenn Sie das Bauvorhaben im Auftrag ausführen, müssen Sie eine Vollmacht vorweisen"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+    "title": "falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   },
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+  "label": "vollmacht",
+  "title": "Nachweis der Vertretungsberechtigung (Vollmacht)",
+  "offered": [
+   {
+    "candidate_id": "71c79b24-bf4d-45ee-ae6f-006fea778bed",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht) für jeden Trainee"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "adefd398-811e-411b-9e94-79dd7b6b9eff",
+  "label": "vollmacht",
+  "title": "wenn Sie das Bauvorhaben im Auftrag ausführen, müssen Sie eine Vollmacht vorweisen",
+  "offered": [
+   {
+    "candidate_id": "95bbf04f-70f8-42df-817a-bd5eaad1bc6d",
+    "title": "Vollmachtserklärung"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   },
+   {
+    "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+    "title": "wenn eine andere Person Sie vertritt: gültige Vollmacht"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "71c79b24-bf4d-45ee-ae6f-006fea778bed",
+  "label": "vollmacht",
+  "title": "Nachweis der Vertretungsberechtigung (Vollmacht) für jeden Trainee",
+  "offered": [
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+    "title": "wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte"
+   }
+  ],
+  "truth": "df52fed5-e092-4094-b802-b0d136cbf621"
+ },
+ {
+  "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+  "label": "handelsregisterauszug",
+  "title": "Handelsregisterauszug",
+  "offered": [
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+    "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat"
+   },
+   {
+    "candidate_id": "6bcf53d5-daed-4271-91dc-0b84bbea082c",
+    "title": "zum Beispiel Handelsregisterauszug des Emittenten, der Anbieterin oder des Anbieters, der Zulassungsantragstellerin oder des Zulassungsantragstellers"
+   },
+   {
+    "candidate_id": "ca159ec3-1a85-4dc5-b138-d4eea3d67402",
+    "title": "zugelassene Wirtschaftsbeteiligte (AEO) benötigen den Fragebogen nicht"
+   },
+   {
+    "candidate_id": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+    "title": "bei juristischen Personen: in der Regel ein aktueller Handelsregisterauszug sowie die Benennung der Verantwortlichen"
+   }
+  ],
+  "truth": "479e6918-7f25-4b7d-898f-a11ce4871aa3"
+ },
+ {
+  "candidate_id": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+  "label": "handelsregisterauszug",
+  "title": "bei juristischen Personen: in der Regel ein aktueller Handelsregisterauszug sowie die Benennung der Verantwortlichen",
+  "offered": [
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "6bcf53d5-daed-4271-91dc-0b84bbea082c",
+    "title": "zum Beispiel Handelsregisterauszug des Emittenten, der Anbieterin oder des Anbieters, der Zulassungsantragstellerin oder des Zulassungsantragstellers"
+   },
+   {
+    "candidate_id": "7764ce98-ff07-4f9d-b30b-8d500e01c2a9",
+    "title": "falls Ihr Unternehmen im Handelsregister registriert ist: aktueller Handelsregisterauszug"
+   }
+  ],
+  "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831"
+ },
+ {
+  "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+  "label": "handelsregisterauszug",
+  "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache",
+  "offered": [
+   {
+    "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+    "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "6bcf53d5-daed-4271-91dc-0b84bbea082c",
+    "title": "zum Beispiel Handelsregisterauszug des Emittenten, der Anbieterin oder des Anbieters, der Zulassungsantragstellerin oder des Zulassungsantragstellers"
+   },
+   {
+    "candidate_id": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+    "title": "bei juristischen Personen: in der Regel ein aktueller Handelsregisterauszug sowie die Benennung der Verantwortlichen"
+   }
+  ],
+  "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831"
+ },
+ {
+  "candidate_id": "6bcf53d5-daed-4271-91dc-0b84bbea082c",
+  "label": "handelsregisterauszug",
+  "title": "zum Beispiel Handelsregisterauszug des Emittenten, der Anbieterin oder des Anbieters, der Zulassungsantragstellerin oder des Zulassungsantragstellers",
+  "offered": [
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+    "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat"
+   },
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+    "title": "bei juristischen Personen: in der Regel ein aktueller Handelsregisterauszug sowie die Benennung der Verantwortlichen"
+   }
+  ],
+  "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831"
+ },
+ {
+  "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+  "label": "handelsregisterauszug",
+  "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat",
+  "offered": [
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "6bcf53d5-daed-4271-91dc-0b84bbea082c",
+    "title": "zum Beispiel Handelsregisterauszug des Emittenten, der Anbieterin oder des Anbieters, der Zulassungsantragstellerin oder des Zulassungsantragstellers"
+   },
+   {
+    "candidate_id": "7764ce98-ff07-4f9d-b30b-8d500e01c2a9",
+    "title": "falls Ihr Unternehmen im Handelsregister registriert ist: aktueller Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   }
+  ],
+  "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831"
+ },
+ {
+  "candidate_id": "7764ce98-ff07-4f9d-b30b-8d500e01c2a9",
+  "label": "handelsregisterauszug",
+  "title": "falls Ihr Unternehmen im Handelsregister registriert ist: aktueller Handelsregisterauszug",
+  "offered": [
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+    "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat"
+   },
+   {
+    "candidate_id": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+    "title": "bei juristischen Personen: in der Regel ein aktueller Handelsregisterauszug sowie die Benennung der Verantwortlichen"
+   }
+  ],
+  "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831"
+ },
+ {
+  "candidate_id": "d68d01d9-d224-400c-8174-92a540adc67b",
+  "label": "steuer-2075",
+  "title": "Steueranmeldung für Bier im Einzelfall (Formular 2075)",
+  "offered": [
+   {
+    "candidate_id": "43512aee-94b2-4955-a2f4-874270ec5492",
+    "title": "Formular 2745: Antrag auf Erteilung einer Erlaubnis als registrierter Empfänger (Dauererlaubnis) für Bier"
+   },
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   },
+   {
+    "candidate_id": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+    "title": "Steueranmeldung für Alkoholerzeugnisse (Alkohol und alkoholhaltige Waren) im Einzelfall (Formular 1276)"
+   },
+   {
+    "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+    "title": "Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)"
+   },
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+  "label": "steuer-2781",
+  "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)",
+  "offered": [
+   {
+    "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2780)"
+   },
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   },
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+    "title": "Steueranmeldung für Alkoholerzeugnisse (Alkohol und alkoholhaltige Waren) im Einzelfall (Formular 1276)"
+   },
+   {
+    "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+    "title": "Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "028e9475-0fc3-4841-84fe-409bdbf56998",
+  "label": "steuer-2453",
+  "title": "Steueranmeldung für Zwischenerzeugnisse im Einzelfall (Formular 2453)",
+  "offered": [
+   {
+    "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+    "title": "Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)"
+   },
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   },
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   },
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   }
+  ],
+  "truth": "c917e5bf-84b0-49ee-88f1-d69ba784cbae"
+ },
+ {
+  "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+  "label": "steuer-2453",
+  "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)",
+  "offered": [
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   },
+   {
+    "candidate_id": "028e9475-0fc3-4841-84fe-409bdbf56998",
+    "title": "Steueranmeldung für Zwischenerzeugnisse im Einzelfall (Formular 2453)"
+   },
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+    "title": "Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)"
+   },
+   {
+    "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+    "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen"
+   }
+  ],
+  "truth": "028e9475-0fc3-4841-84fe-409bdbf56998"
+ },
+ {
+  "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+  "label": "steuer-2780",
+  "title": "Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2780)",
+  "offered": [
+   {
+    "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+    "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)"
+   },
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   },
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+    "title": "Steueranmeldung für Alkoholerzeugnisse (Alkohol und alkoholhaltige Waren) im Einzelfall (Formular 1276)"
+   },
+   {
+    "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+    "title": "Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+  "label": "steuer-1276",
+  "title": "Steueranmeldung für Alkoholerzeugnisse (Alkohol und alkoholhaltige Waren) im Einzelfall (Formular 1276)",
+  "offered": [
+   {
+    "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+    "title": "Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)"
+   },
+   {
+    "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+    "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)"
+   },
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   },
+   {
+    "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2780)"
+   }
+  ],
+  "truth": "c83a9eaa-662a-4649-ad47-3bb7f6072214"
+ },
+ {
+  "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+  "label": "steuer-2404",
+  "title": "Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)",
+  "offered": [
+   {
+    "candidate_id": "028e9475-0fc3-4841-84fe-409bdbf56998",
+    "title": "Steueranmeldung für Zwischenerzeugnisse im Einzelfall (Formular 2453)"
+   },
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   },
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   },
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   }
+  ],
+  "truth": "cd596370-5591-454d-8938-26b5496f0939"
+ },
+ {
+  "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+  "label": "steuer-1276",
+  "title": "Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)",
+  "offered": [
+   {
+    "candidate_id": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+    "title": "Steueranmeldung für Alkoholerzeugnisse (Alkohol und alkoholhaltige Waren) im Einzelfall (Formular 1276)"
+   },
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   },
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   },
+   {
+    "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+    "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)"
+   },
+   {
+    "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2780)"
+   }
+  ],
+  "truth": "17491e9b-a323-4edc-a6f6-02c3bf0303a4"
+ },
+ {
+  "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+  "label": "steuer-2404",
+  "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)",
+  "offered": [
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   },
+   {
+    "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+    "title": "Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)"
+   },
+   {
+    "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+    "title": "Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)"
+   },
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   }
+  ],
+  "truth": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9"
+ },
+ {
+  "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+  "label": "steuer-2401",
+  "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)",
+  "offered": [
+   {
+    "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)"
+   },
+   {
+    "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+    "title": "Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)"
+   },
+   {
+    "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+    "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)"
+   },
+   {
+    "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2780)"
+   },
+   {
+    "candidate_id": "028e9475-0fc3-4841-84fe-409bdbf56998",
+    "title": "Steueranmeldung für Zwischenerzeugnisse im Einzelfall (Formular 2453)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+  "label": "steuer-2451",
+  "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)",
+  "offered": [
+   {
+    "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)"
+   },
+   {
+    "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+    "title": "Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)"
+   },
+   {
+    "candidate_id": "028e9475-0fc3-4841-84fe-409bdbf56998",
+    "title": "Steueranmeldung für Zwischenerzeugnisse im Einzelfall (Formular 2453)"
+   },
+   {
+    "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+    "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)"
+   },
+   {
+    "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+    "title": "Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2780)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+  "label": "gewerbeanmeldung",
+  "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung",
+  "offered": [
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "e785c640-d9be-46ff-b5e8-7aebe5cfa072",
+    "title": "Gewerbeanmeldung aller Gesellschafter (für GbR mit kleingewerblicher Tätigkeit)"
+   }
+  ],
+  "truth": "5e3b9f85-314b-43cd-96c7-b67ba95d1535"
+ },
+ {
+  "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+  "label": "gewerbeanmeldung",
+  "title": "aktuelle Kopie der Gewerbeanmeldung",
+  "offered": [
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+    "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   }
+  ],
+  "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f"
+ },
+ {
+  "candidate_id": "e785c640-d9be-46ff-b5e8-7aebe5cfa072",
+  "label": "gewerbeanmeldung",
+  "title": "Gewerbeanmeldung aller Gesellschafter (für GbR mit kleingewerblicher Tätigkeit)",
+  "offered": [
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+    "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   }
+  ],
+  "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f"
+ },
+ {
+  "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+  "label": "gewerbeanmeldung",
+  "title": "Gewerbeanmeldung",
+  "offered": [
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+    "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung"
+   },
+   {
+    "candidate_id": "e785c640-d9be-46ff-b5e8-7aebe5cfa072",
+    "title": "Gewerbeanmeldung aller Gesellschafter (für GbR mit kleingewerblicher Tätigkeit)"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   }
+  ],
+  "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f"
+ },
+ {
+  "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+  "label": "gewerbeanmeldung",
+  "title": "beglaubigte Kopie der Gewerbeanmeldung",
+  "offered": [
+   {
+    "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+    "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung"
+   },
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   }
+  ],
+  "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f"
+ },
+ {
+  "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+  "label": "gewerbeanmeldung",
+  "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung",
+  "offered": [
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+    "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   }
+  ],
+  "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f"
+ },
+ {
+  "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+  "label": "meldebescheinigung",
+  "title": "aktuelle Meldebescheinigung",
+  "offered": [
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+    "title": "Meldebescheinigung Ihres Gastlandes"
+   },
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   },
+   {
+    "candidate_id": "77fb72e0-2517-4200-a8ba-d2629cdfda30",
+    "title": "Meldebescheinigung vom Einwohnermeldeamt"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   }
+  ],
+  "truth": "9443680f-8b04-44b1-943f-7a3eea5e410f"
+ },
+ {
+  "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+  "label": "meldebescheinigung",
+  "title": "Meldebescheinigung Ihres Gastlandes",
+  "offered": [
+   {
+    "candidate_id": "77fb72e0-2517-4200-a8ba-d2629cdfda30",
+    "title": "Meldebescheinigung vom Einwohnermeldeamt"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   },
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   }
+  ],
+  "truth": "a081a514-084a-48d9-8d80-d688483e33fa"
+ },
+ {
+  "candidate_id": "4aed19c6-4372-4b06-830a-55eec7a3959b",
+  "label": "meldebescheinigung",
+  "title": "zusätzliche Nachweise, zum Beispiel Meldebescheinigung oder äquivalente Dokumente, die eine Meldeadresse nachweisen",
+  "offered": [
+   {
+    "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+    "title": "Meldebescheinigung Ihres Gastlandes"
+   },
+   {
+    "candidate_id": "f5b7deac-984d-47ca-b7af-6c36dbad5d2a",
+    "title": "Meldebescheinigung mit neuer Adresse"
+   },
+   {
+    "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+    "title": "Ihr Zeugnis über die Ärztliche Prüfung"
+   },
+   {
+    "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+    "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   }
+  ],
+  "truth": "a081a514-084a-48d9-8d80-d688483e33fa"
+ },
+ {
+  "candidate_id": "f5b7deac-984d-47ca-b7af-6c36dbad5d2a",
+  "label": "meldebescheinigung",
+  "title": "Meldebescheinigung mit neuer Adresse",
+  "offered": [
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   },
+   {
+    "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+    "title": "Meldebescheinigung Ihres Gastlandes"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "4aed19c6-4372-4b06-830a-55eec7a3959b",
+    "title": "zusätzliche Nachweise, zum Beispiel Meldebescheinigung oder äquivalente Dokumente, die eine Meldeadresse nachweisen"
+   }
+  ],
+  "truth": "a081a514-084a-48d9-8d80-d688483e33fa"
+ },
+ {
+  "candidate_id": "77fb72e0-2517-4200-a8ba-d2629cdfda30",
+  "label": "meldebescheinigung",
+  "title": "Meldebescheinigung vom Einwohnermeldeamt",
+  "offered": [
+   {
+    "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+    "title": "Meldebescheinigung Ihres Gastlandes"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+    "title": "Aufenthaltstitels"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   }
+  ],
+  "truth": "a081a514-084a-48d9-8d80-d688483e33fa"
+ },
+ {
+  "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+  "label": "aufenthaltstitel",
+  "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen",
+  "offered": [
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+    "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass"
+   },
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "80c01e7f-7333-4e6c-8fef-903bb3c3ef33",
+    "title": "Aufenthaltstitel eines anderen Schengenstaats im Checkkartenformat"
+   }
+  ],
+  "truth": "80c01e7f-7333-4e6c-8fef-903bb3c3ef33"
+ },
+ {
+  "candidate_id": "80c01e7f-7333-4e6c-8fef-903bb3c3ef33",
+  "label": "aufenthaltstitel",
+  "title": "Aufenthaltstitel eines anderen Schengenstaats im Checkkartenformat",
+  "offered": [
+   {
+    "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+    "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass"
+   },
+   {
+    "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+    "title": "Nachweis über den Aufenthaltstitel"
+   },
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+    "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen"
+   }
+  ],
+  "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459"
+ },
+ {
+  "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+  "label": "aufenthaltstitel",
+  "title": "Aufenthaltstitels",
+  "offered": [
+   {
+    "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+    "title": "Reisepasses"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   },
+   {
+    "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+    "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen"
+   }
+  ],
+  "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459"
+ },
+ {
+  "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+  "label": "aufenthaltstitel",
+  "title": "Aufenthaltstitel (Kopie)",
+  "offered": [
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+    "title": "Aufenthaltstitels"
+   },
+   {
+    "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+    "title": "Reisepasses"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+    "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen"
+   }
+  ],
+  "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459"
+ },
+ {
+  "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+  "label": "aufenthaltstitel",
+  "title": "Aufenthaltstitel, jeweils in Kopie",
+  "offered": [
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+    "title": "Aufenthaltstitels"
+   },
+   {
+    "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+    "title": "Reisepasses"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+    "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen"
+   }
+  ],
+  "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459"
+ },
+ {
+  "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+  "label": "aufenthaltstitel",
+  "title": "Nachweis über den Aufenthaltstitel",
+  "offered": [
+   {
+    "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+    "title": "aktuelle Meldebescheinigung"
+   },
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   },
+   {
+    "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+    "title": "Meldebescheinigung Ihres Gastlandes"
+   },
+   {
+    "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+    "title": "Aufenthaltstitel, jeweils in Kopie"
+   },
+   {
+    "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+    "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen"
+   }
+  ],
+  "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459"
+ },
+ {
+  "candidate_id": "e83e4e73-8914-4705-85bb-d48e59a1923e",
+  "label": "aufenthaltstitel",
+  "title": "des elektronischen Aufenthaltstitels",
+  "offered": [
+   {
+    "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+    "title": "deutscher Personalausweis"
+   },
+   {
+    "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+    "title": "Aufenthaltstitel (Kopie)"
+   },
+   {
+    "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+    "title": "eine Kopie Ihres Reisepasses"
+   },
+   {
+    "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+    "title": "abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass"
+   },
+   {
+    "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+    "title": "gegebenenfalls Aufenthaltstitel der Familienangehörigen"
+   }
+  ],
+  "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459"
+ },
+ {
+  "candidate_id": "07df2fbd-1a7e-4d67-bf8f-5ea16c6665b9",
+  "label": "betriebserklaerung-1651",
+  "title": "Betriebserklärung für ein Steuerlager für Tabakwaren (Formular 1651)",
+  "offered": [
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   },
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+    "title": "Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+  "label": "betriebserklaerung-1241",
+  "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\"",
+  "offered": [
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   },
+   {
+    "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+    "title": "Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   },
+   {
+    "candidate_id": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+    "title": "eine Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung der Alkopops (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   }
+  ],
+  "truth": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc"
+ },
+ {
+  "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+  "label": "betriebserklaerung-1241",
+  "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)",
+  "offered": [
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+    "title": "Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   },
+   {
+    "candidate_id": "07df2fbd-1a7e-4d67-bf8f-5ea16c6665b9",
+    "title": "Betriebserklärung für ein Steuerlager für Tabakwaren (Formular 1651)"
+   }
+  ],
+  "truth": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb"
+ },
+ {
+  "candidate_id": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+  "label": "betriebserklaerung-2741",
+  "title": "eine Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung der Alkopops (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")",
+  "offered": [
+   {
+    "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+    "title": "Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   },
+   {
+    "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+    "title": "Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops (Formular 2781)"
+   },
+   {
+    "candidate_id": "07df2fbd-1a7e-4d67-bf8f-5ea16c6665b9",
+    "title": "Betriebserklärung für ein Steuerlager für Tabakwaren (Formular 1651)"
+   }
+  ],
+  "truth": "b99129b9-3d95-490b-8ede-076724f20a5c"
+ },
+ {
+  "candidate_id": "e5adf4c3-7f8b-4d87-808d-fa8e8aa32b83",
+  "label": "betriebserklaerung",
+  "title": "Betriebserklärung",
+  "offered": [
+   {
+    "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+    "title": "Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+    "title": "eine Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung der Alkopops (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+  "label": "betriebserklaerung-2741",
+  "title": "Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")",
+  "offered": [
+   {
+    "candidate_id": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+    "title": "eine Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung der Alkopops (Formular 2741 \"Betriebserklärung – Anlage zum Formular 2740\")"
+   },
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   },
+   {
+    "candidate_id": "07df2fbd-1a7e-4d67-bf8f-5ea16c6665b9",
+    "title": "Betriebserklärung für ein Steuerlager für Tabakwaren (Formular 1651)"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   }
+  ],
+  "truth": "8fba7a9a-28e0-417a-8f78-ba1687e51637"
+ },
+ {
+  "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+  "label": "lebenslauf",
+  "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise",
+  "offered": [
+   {
+    "candidate_id": "e1a7ac5e-4513-4a3d-96ec-bba54e9ee59f",
+    "title": "detaillierter, lückenloser, unterzeichneter Lebenslauf jedes Inhabers beziehungsweise Geschäftsleiters"
+   },
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   },
+   {
+    "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+    "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   }
+  ],
+  "truth": "ac3432bd-45fb-4335-aa93-bd39d3663bde"
+ },
+ {
+  "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+  "label": "lebenslauf",
+  "title": "ein Lebenslauf",
+  "offered": [
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+    "title": "Lebenslauf: eigenhändig unterschrieben und mit Datum versehen"
+   },
+   {
+    "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+    "title": "Lebenslauf der Person"
+   },
+   {
+    "candidate_id": "1838c0f5-fffa-465d-b79b-1d67524b813c",
+    "title": "Übersicht über den Werdegang/Lebenslauf der vertretungsberechtigten Personen"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+  "label": "lebenslauf",
+  "title": "Lebenslauf: eigenhändig unterschrieben und mit Datum versehen",
+  "offered": [
+   {
+    "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+    "title": "Lebenslauf der Person"
+   },
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   },
+   {
+    "candidate_id": "e1a7ac5e-4513-4a3d-96ec-bba54e9ee59f",
+    "title": "detaillierter, lückenloser, unterzeichneter Lebenslauf jedes Inhabers beziehungsweise Geschäftsleiters"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+  "label": "lebenslauf",
+  "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang",
+  "offered": [
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+    "title": "Lebenslauf der Person"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   },
+   {
+    "candidate_id": "1838c0f5-fffa-465d-b79b-1d67524b813c",
+    "title": "Übersicht über den Werdegang/Lebenslauf der vertretungsberechtigten Personen"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+  "label": "lebenslauf",
+  "title": "Lebenslauf der Person",
+  "offered": [
+   {
+    "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+    "title": "Lebenslauf: eigenhändig unterschrieben und mit Datum versehen"
+   },
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   },
+   {
+    "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+    "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "e1a7ac5e-4513-4a3d-96ec-bba54e9ee59f",
+  "label": "lebenslauf",
+  "title": "detaillierter, lückenloser, unterzeichneter Lebenslauf jedes Inhabers beziehungsweise Geschäftsleiters",
+  "offered": [
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   },
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+    "title": "Lebenslauf: eigenhändig unterschrieben und mit Datum versehen"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   },
+   {
+    "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+    "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+  "label": "lebenslauf",
+  "title": "Lebenslauf",
+  "offered": [
+   {
+    "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+    "title": "Lebenslauf der Person"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   },
+   {
+    "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+    "title": "Lebenslauf: eigenhändig unterschrieben und mit Datum versehen"
+   },
+   {
+    "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+    "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "3ece26b7-167b-4435-888b-4da0461e8226",
+  "label": "lebenslauf",
+  "title": "unterschriebener tabellarischer Lebenslauf mit Lichtbild",
+  "offered": [
+   {
+    "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+    "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang"
+   },
+   {
+    "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+    "title": "Lebenslauf: eigenhändig unterschrieben und mit Datum versehen"
+   },
+   {
+    "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+    "title": "Lebenslauf der Person"
+   },
+   {
+    "candidate_id": "e1a7ac5e-4513-4a3d-96ec-bba54e9ee59f",
+    "title": "detaillierter, lückenloser, unterzeichneter Lebenslauf jedes Inhabers beziehungsweise Geschäftsleiters"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "1838c0f5-fffa-465d-b79b-1d67524b813c",
+  "label": "lebenslauf",
+  "title": "Übersicht über den Werdegang/Lebenslauf der vertretungsberechtigten Personen",
+  "offered": [
+   {
+    "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+    "title": "Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt"
+   },
+   {
+    "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+    "title": "ein Lebenslauf"
+   },
+   {
+    "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+    "title": "tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang"
+   },
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+    "title": "Ihren Lebenslauf, einschließlich Befähigungsnachweise"
+   }
+  ],
+  "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2"
+ },
+ {
+  "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+  "label": "zeugnis-aerzt",
+  "title": "Ihr Zeugnis über die Ärztliche Prüfung",
+  "offered": [
+   {
+    "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+    "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung"
+   },
+   {
+    "candidate_id": "ee8ba113-1594-45be-b2d4-f627f0483d81",
+    "title": "Zeugnis über die Pharmazeutische Prüfung"
+   },
+   {
+    "candidate_id": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: gegebenenfalls Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+    "title": "Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   }
+  ],
+  "truth": "55b9f411-46c5-4d72-ace3-0cccc5f22781"
+ },
+ {
+  "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+  "label": "zeugnis-aerzt",
+  "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung",
+  "offered": [
+   {
+    "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+    "title": "Ihr Zeugnis über die Ärztliche Prüfung"
+   },
+   {
+    "candidate_id": "ee8ba113-1594-45be-b2d4-f627f0483d81",
+    "title": "Zeugnis über die Pharmazeutische Prüfung"
+   },
+   {
+    "candidate_id": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: gegebenenfalls Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+    "title": "Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   }
+  ],
+  "truth": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3"
+ },
+ {
+  "candidate_id": "13c60f8c-a7c8-4824-8db2-befadb808040",
+  "label": "zeugnis-ato",
+  "title": "aktuelle Version des ATO-Zeugnisses der bisherigen ATO und der dazugehörigen Anlage bei ATO, die nicht im Zuständigkeitsbereich des LBAs agieren",
+  "offered": [
+   {
+    "candidate_id": "71c79b24-bf4d-45ee-ae6f-006fea778bed",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht) für jeden Trainee"
+   },
+   {
+    "candidate_id": "518d8fb2-07ba-47aa-b1e9-abdeeeb3ee19",
+    "title": "Teile I bis III und V des Fragebogens zollrechtliche Bewilligung"
+   },
+   {
+    "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+    "title": "Nachweis der Vertretungsberechtigung (Vollmacht)"
+   },
+   {
+    "candidate_id": "e5d098a6-c595-4390-a4cf-474ac2daabd6",
+    "title": "Maximal 3 Monate alter Auszug aus dem Gewerbezentralregister"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "ee8ba113-1594-45be-b2d4-f627f0483d81",
+  "label": "zeugnis-pharm",
+  "title": "Zeugnis über die Pharmazeutische Prüfung",
+  "offered": [
+   {
+    "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+    "title": "Ihr Zeugnis über die Ärztliche Prüfung"
+   },
+   {
+    "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+    "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung"
+   },
+   {
+    "candidate_id": "2f4b8ddc-cac4-4647-b4af-ed582f47311e",
+    "title": "bei Namensänderung des Lufttüchtigkeitsprüfpersonals: Nachweis der Namensänderung, zum Beispiel eine Kopie des neuen Personalausweises"
+   },
+   {
+    "candidate_id": "f5b7deac-984d-47ca-b7af-6c36dbad5d2a",
+    "title": "Meldebescheinigung mit neuer Adresse"
+   },
+   {
+    "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+    "title": "Kopie Ihres Personalausweises"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "537f4622-fcdb-4b7f-af67-b73d3e48268b",
+  "label": "satzung",
+  "title": "Satzung des Vereins oder der (g)GmbH, beziehungsweise Geschäftsordnung",
+  "offered": [
+   {
+    "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+    "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   },
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+    "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+  "label": "erlaubnis-2753",
+  "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)",
+  "offered": [
+   {
+    "candidate_id": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+    "title": "Formular 2761: “Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnis“"
+   },
+   {
+    "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+    "title": "Formular 2761 \"Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“"
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+    "title": "bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "43512aee-94b2-4955-a2f4-874270ec5492",
+  "label": "erlaubnis-2745",
+  "title": "Formular 2745: Antrag auf Erteilung einer Erlaubnis als registrierter Empfänger (Dauererlaubnis) für Bier",
+  "offered": [
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   },
+   {
+    "candidate_id": "2329ad5d-638a-4fce-ac09-e655eb4579f3",
+    "title": "Antrag/Erlaubnis – registrierter Empfänger im Einzelfall (Formular 2728)"
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+  "label": "erlaubnis-2742",
+  "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“",
+  "offered": [
+   {
+    "candidate_id": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+    "title": "Formular 2761: “Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnis“"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+    "title": "Formular 2761 \"Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+  "label": "erlaubnis-1840",
+  "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\"",
+  "offered": [
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   },
+   {
+    "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+    "title": "Formular 2761 \"Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“"
+   },
+   {
+    "candidate_id": "172c795e-21b4-46a2-bcf5-2da9baf638fb",
+    "title": "Formular 1831 \"Antrag auf Erteilung einer Erlaubnis als Bezieher (Dauererlaubnis) oder Anzeige zur Änderung einer Erlaubnis\""
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+  "label": "erlaubnis-2761",
+  "title": "Formular 2761 \"Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“",
+  "offered": [
+   {
+    "candidate_id": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+    "title": "Formular 2761: “Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnis“"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "172c795e-21b4-46a2-bcf5-2da9baf638fb",
+    "title": "Formular 1831 \"Antrag auf Erteilung einer Erlaubnis als Bezieher (Dauererlaubnis) oder Anzeige zur Änderung einer Erlaubnis\""
+   }
+  ],
+  "truth": "cade0394-5d77-4494-b003-6cf9eecc9a7d"
+ },
+ {
+  "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+  "label": "erlaubnis-2000",
+  "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis",
+  "offered": [
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   },
+   {
+    "candidate_id": "43512aee-94b2-4955-a2f4-874270ec5492",
+    "title": "Formular 2745: Antrag auf Erteilung einer Erlaubnis als registrierter Empfänger (Dauererlaubnis) für Bier"
+   },
+   {
+    "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+    "title": "Formular 2481: Betriebserklärung für ein Steuerlager"
+   },
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "2329ad5d-638a-4fce-ac09-e655eb4579f3",
+  "label": "erlaubnis-2728",
+  "title": "Antrag/Erlaubnis – registrierter Empfänger im Einzelfall (Formular 2728)",
+  "offered": [
+   {
+    "candidate_id": "43512aee-94b2-4955-a2f4-874270ec5492",
+    "title": "Formular 2745: Antrag auf Erteilung einer Erlaubnis als registrierter Empfänger (Dauererlaubnis) für Bier"
+   },
+   {
+    "candidate_id": "e1eba5e6-9b8d-4821-90ab-703825708034",
+    "title": "Antrag auf Bewilligung einer vorübergehenden Verwendung (Formular 0288)"
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "17a88575-1cf9-4806-872e-996c44fe46e0",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Empfängers für den Unionsversand (Formular 0358)"
+   },
+   {
+    "candidate_id": "57dfe620-f719-4447-ab6e-c36407534c2f",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Ausstellers (Formular 0071)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+  "label": "bescheid-pflegegrad",
+  "title": "Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)",
+  "offered": [
+   {
+    "candidate_id": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: gegebenenfalls Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+    "title": "Ihr Zeugnis über die Ärztliche Prüfung"
+   },
+   {
+    "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+    "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung"
+   },
+   {
+    "candidate_id": "4aed19c6-4372-4b06-830a-55eec7a3959b",
+    "title": "zusätzliche Nachweise, zum Beispiel Meldebescheinigung oder äquivalente Dokumente, die eine Meldeadresse nachweisen"
+   }
+  ],
+  "truth": "cbf5ea59-642f-4369-8c42-a719b6737cbd"
+ },
+ {
+  "candidate_id": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+  "label": "bescheid-pflegegrad",
+  "title": "Wenn Sie bereits einen Pflegegrad haben: Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)",
+  "offered": [
+   {
+    "candidate_id": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: gegebenenfalls Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+    "title": "Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+    "title": "Ihr Zeugnis über die Ärztliche Prüfung"
+   },
+   {
+    "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+    "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung"
+   },
+   {
+    "candidate_id": "4aed19c6-4372-4b06-830a-55eec7a3959b",
+    "title": "zusätzliche Nachweise, zum Beispiel Meldebescheinigung oder äquivalente Dokumente, die eine Meldeadresse nachweisen"
+   }
+  ],
+  "truth": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290"
+ },
+ {
+  "candidate_id": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+  "label": "bescheid-pflegegrad",
+  "title": "Wenn Sie bereits einen Pflegegrad haben: gegebenenfalls Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)",
+  "offered": [
+   {
+    "candidate_id": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+    "title": "Wenn Sie bereits einen Pflegegrad haben: Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+    "title": "Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)"
+   },
+   {
+    "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+    "title": "Ihr Zeugnis über die Ärztliche Prüfung"
+   },
+   {
+    "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+    "title": "Ihr Zeugnis über die Ärztliche Staatsprüfung"
+   },
+   {
+    "candidate_id": "4aed19c6-4372-4b06-830a-55eec7a3959b",
+    "title": "zusätzliche Nachweise, zum Beispiel Meldebescheinigung oder äquivalente Dokumente, die eine Meldeadresse nachweisen"
+   }
+  ],
+  "truth": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290"
+ },
+ {
+  "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+  "label": "fragebogen-zoll",
+  "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“",
+  "offered": [
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   },
+   {
+    "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+    "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen"
+   },
+   {
+    "candidate_id": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+    "title": "Fragebogen zollrechtliche Bewilligung Teil I bis V auf der Internetseite der Zollverwaltung"
+   }
+  ],
+  "truth": "50dda5af-4124-4f49-aee0-5fef96ed913c"
+ },
+ {
+  "candidate_id": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+  "label": "fragebogen-zoll",
+  "title": "Fragebogen zollrechtliche Bewilligung Teil I bis V auf der Internetseite der Zollverwaltung",
+  "offered": [
+   {
+    "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+    "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls"
+   },
+   {
+    "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+    "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+  "label": "fragebogen-zoll",
+  "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen",
+  "offered": [
+   {
+    "candidate_id": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+    "title": "Fragebogen zollrechtliche Bewilligung Teil I bis V auf der Internetseite der Zollverwaltung"
+   },
+   {
+    "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+    "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+  "label": "fragebogen-zoll",
+  "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen",
+  "offered": [
+   {
+    "candidate_id": "ca159ec3-1a85-4dc5-b138-d4eea3d67402",
+    "title": "zugelassene Wirtschaftsbeteiligte (AEO) benötigen den Fragebogen nicht"
+   },
+   {
+    "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+    "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "ca159ec3-1a85-4dc5-b138-d4eea3d67402",
+  "label": "fragebogen-zoll",
+  "title": "zugelassene Wirtschaftsbeteiligte (AEO) benötigen den Fragebogen nicht",
+  "offered": [
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   },
+   {
+    "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+    "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "a97de4b1-d35d-4643-9578-84f3f023b879",
+  "label": "fragebogen-zoll",
+  "title": "Teil I bis III des Fragebogens zollrechtliche Bewilligungen",
+  "offered": [
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   },
+   {
+    "candidate_id": "518d8fb2-07ba-47aa-b1e9-abdeeeb3ee19",
+    "title": "Teile I bis III und V des Fragebogens zollrechtliche Bewilligung"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+    "title": "Fragebogen zollrechtliche Bewilligung Teil I bis V auf der Internetseite der Zollverwaltung"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+  "label": "fragebogen-zoll",
+  "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen",
+  "offered": [
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   },
+   {
+    "candidate_id": "ca159ec3-1a85-4dc5-b138-d4eea3d67402",
+    "title": "zugelassene Wirtschaftsbeteiligte (AEO) benötigen den Fragebogen nicht"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "518d8fb2-07ba-47aa-b1e9-abdeeeb3ee19",
+  "label": "fragebogen-zoll",
+  "title": "Teile I bis III und V des Fragebogens zollrechtliche Bewilligung",
+  "offered": [
+   {
+    "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+    "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "17a88575-1cf9-4806-872e-996c44fe46e0",
+  "label": "bewilligung-0358",
+  "title": "Antrag auf Bewilligung des Status eines zugelassenen Empfängers für den Unionsversand (Formular 0358)",
+  "offered": [
+   {
+    "candidate_id": "57dfe620-f719-4447-ab6e-c36407534c2f",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Ausstellers (Formular 0071)"
+   },
+   {
+    "candidate_id": "2329ad5d-638a-4fce-ac09-e655eb4579f3",
+    "title": "Antrag/Erlaubnis – registrierter Empfänger im Einzelfall (Formular 2728)"
+   },
+   {
+    "candidate_id": "e1eba5e6-9b8d-4821-90ab-703825708034",
+    "title": "Antrag auf Bewilligung einer vorübergehenden Verwendung (Formular 0288)"
+   },
+   {
+    "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+    "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen"
+   },
+   {
+    "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+    "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+  "label": "fragebogen-zoll",
+  "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls",
+  "offered": [
+   {
+    "candidate_id": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+    "title": "Fragebogen zollrechtliche Bewilligung Teil I bis V auf der Internetseite der Zollverwaltung"
+   },
+   {
+    "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+    "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+  "label": "fragebogen-zoll",
+  "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen",
+  "offered": [
+   {
+    "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+    "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen"
+   },
+   {
+    "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+    "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“"
+   },
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   },
+   {
+    "candidate_id": "ca159ec3-1a85-4dc5-b138-d4eea3d67402",
+    "title": "zugelassene Wirtschaftsbeteiligte (AEO) benötigen den Fragebogen nicht"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "e1eba5e6-9b8d-4821-90ab-703825708034",
+  "label": "bewilligung-0288",
+  "title": "Antrag auf Bewilligung einer vorübergehenden Verwendung (Formular 0288)",
+  "offered": [
+   {
+    "candidate_id": "2127afee-2d72-4917-91b5-70283de06480",
+    "title": "Antrag auf Erteilung der Bewilligung für die Inanspruchnahme der aktiven Veredelung (0281)"
+   },
+   {
+    "candidate_id": "2329ad5d-638a-4fce-ac09-e655eb4579f3",
+    "title": "Antrag/Erlaubnis – registrierter Empfänger im Einzelfall (Formular 2728)"
+   },
+   {
+    "candidate_id": "57dfe620-f719-4447-ab6e-c36407534c2f",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Ausstellers (Formular 0071)"
+   },
+   {
+    "candidate_id": "17a88575-1cf9-4806-872e-996c44fe46e0",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Empfängers für den Unionsversand (Formular 0358)"
+   },
+   {
+    "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+    "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "2127afee-2d72-4917-91b5-70283de06480",
+  "label": "bewilligung-0281",
+  "title": "Antrag auf Erteilung der Bewilligung für die Inanspruchnahme der aktiven Veredelung (0281)",
+  "offered": [
+   {
+    "candidate_id": "e1eba5e6-9b8d-4821-90ab-703825708034",
+    "title": "Antrag auf Bewilligung einer vorübergehenden Verwendung (Formular 0288)"
+   },
+   {
+    "candidate_id": "57dfe620-f719-4447-ab6e-c36407534c2f",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Ausstellers (Formular 0071)"
+   },
+   {
+    "candidate_id": "2329ad5d-638a-4fce-ac09-e655eb4579f3",
+    "title": "Antrag/Erlaubnis – registrierter Empfänger im Einzelfall (Formular 2728)"
+   },
+   {
+    "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+    "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen"
+   },
+   {
+    "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+    "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "57dfe620-f719-4447-ab6e-c36407534c2f",
+  "label": "bewilligung-0071",
+  "title": "Antrag auf Bewilligung des Status eines zugelassenen Ausstellers (Formular 0071)",
+  "offered": [
+   {
+    "candidate_id": "17a88575-1cf9-4806-872e-996c44fe46e0",
+    "title": "Antrag auf Bewilligung des Status eines zugelassenen Empfängers für den Unionsversand (Formular 0358)"
+   },
+   {
+    "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+    "title": "Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen"
+   },
+   {
+    "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+    "title": "Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls"
+   },
+   {
+    "candidate_id": "2127afee-2d72-4917-91b5-70283de06480",
+    "title": "Antrag auf Erteilung der Bewilligung für die Inanspruchnahme der aktiven Veredelung (0281)"
+   },
+   {
+    "candidate_id": "e1eba5e6-9b8d-4821-90ab-703825708034",
+    "title": "Antrag auf Bewilligung einer vorübergehenden Verwendung (Formular 0288)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+  "label": "fragebogen-zoll",
+  "title": "der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“",
+  "offered": [
+   {
+    "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+    "title": "Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen"
+   },
+   {
+    "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+    "title": "dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen"
+   },
+   {
+    "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+    "title": "die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen"
+   },
+   {
+    "candidate_id": "518d8fb2-07ba-47aa-b1e9-abdeeeb3ee19",
+    "title": "Teile I bis III und V des Fragebogens zollrechtliche Bewilligung"
+   },
+   {
+    "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+    "title": "zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“"
+   }
+  ],
+  "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6"
+ },
+ {
+  "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+  "label": "finanzierungsplan",
+  "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)",
+  "offered": [
+   {
+    "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+    "title": "Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+    "title": "Ausgaben- und Finanzierungsplan"
+   },
+   {
+    "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+    "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   },
+   {
+    "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+    "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)"
+   }
+  ],
+  "truth": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c"
+ },
+ {
+  "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+  "label": "ausgaben-finanzierungsplan",
+  "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)",
+  "offered": [
+   {
+    "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+    "title": "Ausgaben- und Finanzierungsplan"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   },
+   {
+    "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+    "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise"
+   },
+   {
+    "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+    "title": "Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+    "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)"
+   }
+  ],
+  "truth": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c"
+ },
+ {
+  "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+  "label": "ausgaben-finanzierungsplan",
+  "title": "Ausgaben- und Finanzierungsplan",
+  "offered": [
+   {
+    "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+    "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   },
+   {
+    "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+    "title": "Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+    "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise"
+   },
+   {
+    "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+    "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)"
+   }
+  ],
+  "truth": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24"
+ },
+ {
+  "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+  "label": "finanzierungsplan",
+  "title": "Finanzierungsplan",
+  "offered": [
+   {
+    "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+    "title": "Ausgaben- und Finanzierungsplan"
+   },
+   {
+    "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+    "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)"
+   },
+   {
+    "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+    "title": "Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+    "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise"
+   },
+   {
+    "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+    "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)"
+   }
+  ],
+  "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231"
+ },
+ {
+  "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+  "label": "finanzierungsplan",
+  "title": "Finanzierungsplan (Anlage 2, Muster 3)",
+  "offered": [
+   {
+    "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+    "title": "Ausgaben- und Finanzierungsplan"
+   },
+   {
+    "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+    "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise"
+   },
+   {
+    "candidate_id": "0100a88e-94fe-4d94-a333-c0bdca13c48a",
+    "title": "bei Änderungen der Projektfinanzierung: Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+    "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)"
+   },
+   {
+    "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+    "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)"
+   }
+  ],
+  "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231"
+ },
+ {
+  "candidate_id": "0100a88e-94fe-4d94-a333-c0bdca13c48a",
+  "label": "finanzierungsplan",
+  "title": "bei Änderungen der Projektfinanzierung: Finanzierungsplan (Anlage 2, Muster 3)",
+  "offered": [
+   {
+    "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+    "title": "Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+    "title": "Ausgaben- und Finanzierungsplan"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   },
+   {
+    "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+    "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise"
+   },
+   {
+    "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+    "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)"
+   }
+  ],
+  "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231"
+ },
+ {
+  "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+  "label": "finanzierungsplan",
+  "title": "Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise",
+  "offered": [
+   {
+    "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+    "title": "Finanzierungsplan (Anlage 2, Muster 3)"
+   },
+   {
+    "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+    "title": "Ausgaben- und Finanzierungsplan"
+   },
+   {
+    "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+    "title": "Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)"
+   },
+   {
+    "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+    "title": "grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)"
+   },
+   {
+    "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+    "title": "Finanzierungsplan"
+   }
+  ],
+  "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231"
+ },
+ {
+  "candidate_id": "5bb12b0e-773f-4431-9697-53c12cb6f5c8",
+  "label": "steuer-1100",
+  "title": "Energiesteueranmeldung ohne Heizstoffe, Erdgas und Kohle (Vordruck 1100)",
+  "offered": [
+   {
+    "candidate_id": "e98f774f-9c3b-4124-8715-ccba1a34286e",
+    "title": "Energiesteueranmeldung Heizstoffe ohne Erdgas und Kohle (Vordruck 1101)"
+   },
+   {
+    "candidate_id": "92ff4467-5c60-4170-b1ae-1e39c9221f46",
+    "title": "Energiesteueranmeldung Kohle (Vordruck 1104)"
+   },
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   },
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   },
+   {
+    "candidate_id": "e5adf4c3-7f8b-4d87-808d-fa8e8aa32b83",
+    "title": "Betriebserklärung"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "92ff4467-5c60-4170-b1ae-1e39c9221f46",
+  "label": "steuer-1104",
+  "title": "Energiesteueranmeldung Kohle (Vordruck 1104)",
+  "offered": [
+   {
+    "candidate_id": "e98f774f-9c3b-4124-8715-ccba1a34286e",
+    "title": "Energiesteueranmeldung Heizstoffe ohne Erdgas und Kohle (Vordruck 1101)"
+   },
+   {
+    "candidate_id": "5bb12b0e-773f-4431-9697-53c12cb6f5c8",
+    "title": "Energiesteueranmeldung ohne Heizstoffe, Erdgas und Kohle (Vordruck 1100)"
+   },
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   },
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   },
+   {
+    "candidate_id": "e5adf4c3-7f8b-4d87-808d-fa8e8aa32b83",
+    "title": "Betriebserklärung"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "e98f774f-9c3b-4124-8715-ccba1a34286e",
+  "label": "steuer-1101",
+  "title": "Energiesteueranmeldung Heizstoffe ohne Erdgas und Kohle (Vordruck 1101)",
+  "offered": [
+   {
+    "candidate_id": "5bb12b0e-773f-4431-9697-53c12cb6f5c8",
+    "title": "Energiesteueranmeldung ohne Heizstoffe, Erdgas und Kohle (Vordruck 1100)"
+   },
+   {
+    "candidate_id": "92ff4467-5c60-4170-b1ae-1e39c9221f46",
+    "title": "Energiesteueranmeldung Kohle (Vordruck 1104)"
+   },
+   {
+    "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+    "title": "Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)"
+   },
+   {
+    "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+    "title": "Schaumwein: Steueranmeldung (Vordruck: 2404)"
+   },
+   {
+    "candidate_id": "e5adf4c3-7f8b-4d87-808d-fa8e8aa32b83",
+    "title": "Betriebserklärung"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "e5d098a6-c595-4390-a4cf-474ac2daabd6",
+  "label": "gewerbezentralregister",
+  "title": "Maximal 3 Monate alter Auszug aus dem Gewerbezentralregister",
+  "offered": [
+   {
+    "candidate_id": "ed49d832-e2cd-4f93-bccc-ac85d5671817",
+    "title": "Auszug aus dem Gewerbezentralregister im Original"
+   },
+   {
+    "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+    "title": "Lebenslauf"
+   },
+   {
+    "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+    "title": "Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat"
+   },
+   {
+    "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+    "title": "Handelsregisterauszug"
+   },
+   {
+    "candidate_id": "7764ce98-ff07-4f9d-b30b-8d500e01c2a9",
+    "title": "falls Ihr Unternehmen im Handelsregister registriert ist: aktueller Handelsregisterauszug"
+   }
+  ],
+  "truth": "ed49d832-e2cd-4f93-bccc-ac85d5671817"
+ },
+ {
+  "candidate_id": "ed49d832-e2cd-4f93-bccc-ac85d5671817",
+  "label": "gewerbezentralregister",
+  "title": "Auszug aus dem Gewerbezentralregister im Original",
+  "offered": [
+   {
+    "candidate_id": "e5d098a6-c595-4390-a4cf-474ac2daabd6",
+    "title": "Maximal 3 Monate alter Auszug aus dem Gewerbezentralregister"
+   },
+   {
+    "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+    "title": "beglaubigte Kopie der Gewerbeanmeldung"
+   },
+   {
+    "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+    "title": "Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache"
+   },
+   {
+    "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+    "title": "Kopie der aktuellen Gewerbeanmeldung oder ummeldung"
+   },
+   {
+    "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+    "title": "Gewerbeanmeldung"
+   }
+  ],
+  "truth": "e5d098a6-c595-4390-a4cf-474ac2daabd6"
+ },
+ {
+  "candidate_id": "172c795e-21b4-46a2-bcf5-2da9baf638fb",
+  "label": "erlaubnis-1831",
+  "title": "Formular 1831 \"Antrag auf Erteilung einer Erlaubnis als Bezieher (Dauererlaubnis) oder Anzeige zur Änderung einer Erlaubnis\"",
+  "offered": [
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   },
+   {
+    "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+    "title": "Formular 2761 \"Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“"
+   },
+   {
+    "candidate_id": "43512aee-94b2-4955-a2f4-874270ec5492",
+    "title": "Formular 2745: Antrag auf Erteilung einer Erlaubnis als registrierter Empfänger (Dauererlaubnis) für Bier"
+   },
+   {
+    "candidate_id": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+    "title": "Formular 2761: “Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnis“"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   }
+  ],
+  "truth": "none"
+ },
+ {
+  "candidate_id": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+  "label": "erlaubnis-2761",
+  "title": "Formular 2761: “Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnis“",
+  "offered": [
+   {
+    "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+    "title": "Formular 2761 \"Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“"
+   },
+   {
+    "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+    "title": "Formular 2753 \"Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis\" mit Warenverzeichnis (Formular 2754)"
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+    "title": "Formular 1840 \"Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis\""
+   },
+   {
+    "candidate_id": "172c795e-21b4-46a2-bcf5-2da9baf638fb",
+    "title": "Formular 1831 \"Antrag auf Erteilung einer Erlaubnis als Bezieher (Dauererlaubnis) oder Anzeige zur Änderung einer Erlaubnis\""
+   }
+  ],
+  "truth": "47970847-7f0b-4b83-96d4-d6e6e094e43c"
+ },
+ {
+  "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+  "label": "betriebserklaerung-2481",
+  "title": "Formular 2481: Betriebserklärung für ein Steuerlager",
+  "offered": [
+   {
+    "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+    "title": "Formular 1241 \"Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops\""
+   },
+   {
+    "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+    "title": "Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)"
+   },
+   {
+    "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+    "title": "Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis"
+   },
+   {
+    "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+    "title": "Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“"
+   },
+   {
+    "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+    "title": "aktuelle Kopie der Gewerbeanmeldung"
+   }
+  ],
+  "truth": "none"
+ }
+]
