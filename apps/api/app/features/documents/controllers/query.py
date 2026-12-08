@@ -9,20 +9,11 @@ from litestar import Request
 from litestar.exceptions import HTTPException
 from litestar.params import Parameter
 
-from app.features.candidates.domain.list_query import CompleteChoice, codes_filter
-from app.features.candidates.repositories import PublicSortKey
-from app.features.documents.domain.list_options import DocumentListOptions
+from app.features.documents.domain.list_options import DOCUMENT_LIST_SPEC, DocumentListOptions, document_list_options
 from app.features.documents.services.documents import DocumentFilters
-from app.shared.list_query import ListQuery, ListQuerySpec, SortOrder, enum_filter, parse_list_query
+from app.shared.list_query import parse_list_query
 from app.shared.paging import PageParams
-from app.shared.retired_taxonomy import RETIRED_TAXONOMY_AXES, retired_axis_keys, retired_taxonomy_message
-
-DOCUMENT_LIST_SPEC = ListQuerySpec(
-    sort_keys=frozenset(key.value for key in PublicSortKey),
-    filters={"complete": enum_filter(CompleteChoice), "category": codes_filter},
-    retired_filters=RETIRED_TAXONOMY_AXES,
-)
-"""The sort keys and filters of the document list: the candidate list's, so one client contract serves both."""
+from app.shared.retired_taxonomy import retired_axis_keys, retired_taxonomy_message
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,22 +35,6 @@ def _combine(*values: list[str] | None) -> list[str]:
     return [value for group in values if group for value in group]
 
 
-def _options(query: ListQuery) -> DocumentListOptions:
-    """Map the validated list query to the options of the document list.
-
-    As on the candidate list, a sort order is ascending unless the request asks for descending, and only applies
-    when a sort key is given.
-    """
-    complete = query.filter_value("complete", CompleteChoice)
-    sort_by = None if query.sort_by is None else PublicSortKey(query.sort_by)
-    return DocumentListOptions(
-        q=query.q,
-        complete=None if complete is None else complete is CompleteChoice.YES,
-        sort_by=sort_by,
-        sort_order=(query.sort_order or SortOrder.ASC) if sort_by is not None else SortOrder.DESC,
-    )
-
-
 def provide_document_list_query(
     request: Request,
     page: PageParams,
@@ -78,4 +53,4 @@ def provide_document_list_query(
         category_codes=_codes(_combine(category, category_filter)),
     )
     query = parse_list_query(request.query_params, DOCUMENT_LIST_SPEC)
-    return DocumentListQuery(filters=filters, page=page, options=_options(query))
+    return DocumentListQuery(filters=filters, page=page, options=document_list_options(query))
