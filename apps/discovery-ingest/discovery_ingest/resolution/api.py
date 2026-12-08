@@ -5,7 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from discovery_ingest.client.http_client import MachineHttpClient
-from discovery_ingest.resolution.models import ClaimResponse, CompleteItem, CompleteRequest, CompleteResponse
+from discovery_ingest.resolution.models import (
+    ClaimResponse,
+    CompleteItem,
+    CompleteRequest,
+    CompleteResponse,
+    ResolutionSummary,
+)
 
 
 class ResolutionAPI:
@@ -25,3 +31,7 @@ class ResolutionAPI:
         return self._http.request_model(
             CompleteResponse, "POST", "/resolution/complete", json=body.model_dump(mode="json")
         )
+
+    def summary(self) -> ResolutionSummary:
+        """Count the resolution queue without leasing anything."""
+        return self._http.request_model(ResolutionSummary, "GET", "/resolution/summary")

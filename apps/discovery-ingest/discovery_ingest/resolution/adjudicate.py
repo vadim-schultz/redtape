@@ -13,7 +13,7 @@ from discovery_ingest.resolution.models import ClaimedPacket
 from discovery_ingest.resolution.prompt import ResolveRequest, build_request
 from discovery_ingest.resolution.refusal import refuse
 from discovery_ingest.resolution.reply import parse_reply
-from discovery_ingest.resolution.verdict import VerdictUnion, verdict_for
+from discovery_ingest.resolution.verdict import VerdictUnion, abstain_verdict, verdict_for
 from discovery_ingest.worker.tally import Tally
 
 
@@ -69,3 +69,17 @@ class ModelAdjudicator:
         """Write the neurons this run spent and whether the ledger went silent into ``tally``."""
         tally.neurons_used = round(self._meter.used_neurons, 1)
         tally.ledger_unavailable = self._meter.ledger_unavailable
+
+
+class AbstainAdjudicator:
+    """Give every packet the abstain verdict without a model call; the API then keeps each candidate as its own document."""
+
+    def before_claim(self) -> None:
+        """Never stop: an abstain spends no neurons, so no claim is refused."""
+
+    def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion:
+        """Return abstain for ``packet``; no model is called and no neuron is reserved."""
+        return abstain_verdict()
+
+    def settle_tally(self, tally: Tally) -> None:
+        """Write nothing: no neuron is spent and the ledger is never read."""

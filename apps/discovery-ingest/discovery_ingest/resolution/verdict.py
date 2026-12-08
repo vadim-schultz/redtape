@@ -58,16 +58,16 @@ def verdict_for(reply: Reply | None, documents: Sequence[UUID]) -> VerdictUnion:
     reply at all, abstains.
     """
     if reply is None:
-        return _abstain()
+        return abstain_verdict()
     if reply.document_id == NONE_REPLY:
         return _new()
     chosen = _uuid_or_none(reply.document_id)
     if chosen is not None and chosen in documents:
         return _accept(chosen)
-    return _abstain()
+    return abstain_verdict()
 
 
-def _abstain() -> VerdictUnion:
+def abstain_verdict() -> VerdictUnion:
     """Return the abstain verdict, validated against the closed set."""
     return VERDICT_ADAPTER.validate_python({"verdict": "abstain"})
 

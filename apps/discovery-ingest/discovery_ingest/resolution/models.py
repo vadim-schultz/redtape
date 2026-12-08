@@ -64,3 +64,13 @@ class CompleteResponse(BaseModel):
     """One result for each posted verdict, in request order."""
 
     items: list[ItemResult]
+
+
+class ResolutionSummary(BaseModel):
+    """The resolution queue by status, and how many pending packets are ready to lease now."""
+
+    pending: int
+    claimed: int
+    completed: int
+    failed: int
+    ready: int
