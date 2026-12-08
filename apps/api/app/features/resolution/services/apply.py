@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 
 from pydantic import JsonValue
 from sqlalchemy import func
@@ -18,37 +19,55 @@ from app.models.discovery.discovery_document_candidate import DiscoveryDocumentC
 from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionOutcome, ResolutionRun
 
 
+@dataclass(frozen=True, slots=True)
+class Recorded:
+    """What a writer did for one candidate: the outcome, its confidence and the evidence that supports it."""
+
+    outcome: ResolutionOutcome
+    confidence: float
+    evidence: dict[str, JsonValue]
+
+
 def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
     """Write the outcome of ``plan`` under ``run``, and record its decision. Return whether a decision was recorded.
 
     One write does the membership change, the representative reselection and the title copy. For a join, the write
     sets the membership, reselects the representative of the target and of the document the candidate left, then
     merges the bridged documents (each merge reselects its survivor). The stored title of a document follows its
-    representative inside that write, and only when the representative changes. An adjudication writes nothing.
+    representative inside that write, and only when the representative changes. A hold writes no membership. An
+    adjudication writes nothing.
     """
-    decision = _write(session, plan, run)
-    if decision is None:
+    recorded = _write(session, plan, run)
+    if recorded is None:
         return False
-    record_decision(session, decision)
+    record_decision(
+        session,
+        Decision(
+            run_id=run.id,
+            candidate_id=plan.candidate_id,
+            outcome=recorded.outcome,
+            raw_score=plan.raw_score,
+            confidence=recorded.confidence,
+            evidence=recorded.evidence,
+        ),
+    )
     return True
 
 
-def _write(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> Decision | None:
+def _write(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> Recorded | None:
     """Dispatch the plan to the writer of its outcome. An adjudication has no writer and no decision."""
     match plan.outcome:
         case Join() as join:
             return _write_join(session, plan, join, run)
         case Hold(document_id=document_id, confidence=confidence):
-            return _decision(
-                plan, run, ResolutionOutcome.JOINED, confidence, {"held": True, "document": str(document_id)}
-            )
+            return Recorded(ResolutionOutcome.JOINED, confidence, {"held": True, "document": str(document_id)})
         case Create():
             return _write_singleton(session, plan, run)
         case Adjudicate():
             return None
 
 
-def _write_join(session: Session, plan: ResolutionPlan, join: Join, run: ResolutionRun) -> Decision:
+def _write_join(session: Session, plan: ResolutionPlan, join: Join, run: ResolutionRun) -> Recorded:
     """Set the candidate's membership to the target, reselect the affected documents, and merge the bridged ones."""
     _set_membership(session, plan.candidate_id, join, run)
     if join.moved_from is not None:
@@ -61,7 +80,7 @@ def _write_join(session: Session, plan: ResolutionPlan, join: Join, run: Resolut
         "moved_from": None if join.moved_from is None else str(join.moved_from),
         "merged": [str(loser_id) for loser_id in join.merge_ids],
     }
-    return _decision(plan, run, ResolutionOutcome.JOINED, join.confidence, evidence)
+    return Recorded(ResolutionOutcome.JOINED, join.confidence, evidence)
 
 
 def _set_membership(session: Session, candidate_id: uuid.UUID, join: Join, run: ResolutionRun) -> None:
@@ -86,7 +105,7 @@ def _set_membership(session: Session, candidate_id: uuid.UUID, join: Join, run: 
     session.flush()
 
 
-def _write_singleton(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> Decision:
+def _write_singleton(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> Recorded:
     """Create the singleton document, with its candidate as representative and title, and add the candidate as member."""
     candidate = session.get(DiscoveryDocumentCandidate, plan.candidate_id)
     if candidate is None:
@@ -102,22 +121,4 @@ def _write_singleton(session: Session, plan: ResolutionPlan, run: ResolutionRun)
         )
     )
     session.flush()
-    return _decision(plan, run, ResolutionOutcome.CREATED, 1.0, {"method": AssignmentMethod.SINGLETON.value})
-
-
-def _decision(
-    plan: ResolutionPlan,
-    run: ResolutionRun,
-    outcome: ResolutionOutcome,
-    confidence: float,
-    evidence: dict[str, JsonValue],
-) -> Decision:
-    """Return the decision of ``run`` for the plan's candidate."""
-    return Decision(
-        run_id=run.id,
-        candidate_id=plan.candidate_id,
-        outcome=outcome,
-        raw_score=plan.raw_score,
-        confidence=confidence,
-        evidence=evidence,
-    )
+    return Recorded(ResolutionOutcome.CREATED, 1.0, {"method": AssignmentMethod.SINGLETON.value})

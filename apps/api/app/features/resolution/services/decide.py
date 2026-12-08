@@ -44,11 +44,9 @@ def _join(scores: Sequence[DocumentScore], policy: ResolutionPolicy, current: Do
     The other accepted documents are bridged, so they are merged into the target.
     """
     accepted = [score for score in scores if score.raw_score >= policy.accept]
-    if not accepted:
+    if not accepted or _holds_against(accepted[0], current, policy):
         return None
     best = accepted[0]
-    if not _may_take(best, current, policy):
-        return None
     return Join(
         target_id=best.document_id,
         method=_method(best),
@@ -58,11 +56,14 @@ def _join(scores: Sequence[DocumentScore], policy: ResolutionPolicy, current: Do
     )
 
 
-def _may_take(best: DocumentScore, current: DocumentMember | None, policy: ResolutionPolicy) -> bool:
-    """Return whether the best accepted document may take the candidate: no move, or a move past the margin."""
+def _holds_against(best: DocumentScore, current: DocumentMember | None, policy: ResolutionPolicy) -> bool:
+    """Return whether the candidate stays in its current document rather than move to ``best``.
+
+    It stays unless ``best`` is a different document whose confidence beats the current one by the margin.
+    """
     if current is None or current.document_id == best.document_id:
-        return True
-    return beats_hysteresis(best.confidence, current.confidence, policy.hysteresis_margin)
+        return False
+    return not beats_hysteresis(best.confidence, current.confidence, policy.hysteresis_margin)
 
 
 def _moved_from(current: DocumentMember | None, target_id: uuid.UUID) -> uuid.UUID | None:
