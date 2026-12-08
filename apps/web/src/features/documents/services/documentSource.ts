@@ -25,6 +25,9 @@ export const documentsSource: DocumentsSource = parseDocumentsSource(
   import.meta.env.VITE_DOCUMENTS_SOURCE,
 );
 
+/** Whether the item page can read its document, which only the resolved source serves. */
+export const documentDetailAvailable = documentsSource === "resolved";
+
 /** Whether a card's id is a candidate id, so the candidate translation route can serve it. */
 export const cardIdsAreCandidates = documentsSource === "candidates";
 
