@@ -1,0 +1,61 @@
+"""Enqueue every embedded candidate for resolution once, and print the counts.
+
+Run by hand for the backfill. It reads ``DATABASE_URL`` from the environment and prints counts only. Re-running queues
+nothing that is already open or resolved at its current text hash.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.config import Settings, settings
+from app.db import SessionLocal
+from app.features.resolution.dependencies import build_policy
+from app.features.resolution.router import provide_candidate_resolver
+from app.features.resolution.services.queue import ResolutionQueue
+from app.models.search import CANONICAL_LOCALE, CandidateEmbedding
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+
+@dataclass(frozen=True, slots=True)
+class EnqueueCounts:
+    """What one run did: the candidates it queued, and the candidates it left alone."""
+
+    enqueued: int
+    already_open: int
+
+
+def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCounts:
+    """Queue every embedded candidate of ``source.embedding_model`` and return the counts of the run."""
+    model = source.embedding_model
+    queue = ResolutionQueue(session, provide_candidate_resolver(build_policy(source)))
+    enqueued = queue.enqueue_all(model)
+    return EnqueueCounts(enqueued=enqueued, already_open=_embedded_count(session, model) - enqueued)
+
+
+def _embedded_count(session: Session, model: str) -> int:
+    """Return how many candidates hold a canonical-locale vector of ``model``."""
+    stmt = (
+        select(func.count())
+        .select_from(CandidateEmbedding)
+        .where(CandidateEmbedding.model == model, CandidateEmbedding.locale == CANONICAL_LOCALE)
+    )
+    return int(session.scalar(stmt) or 0)
+
+
+def format_counts(counts: EnqueueCounts) -> str:
+    """Return the counts as the one line the operator reads."""
+    return f"enqueued={counts.enqueued} already_open={counts.already_open}"
+
+
+def main() -> int:
+    """Enqueue the embedded candidates of the configured database, commit, and print the counts."""
+    with SessionLocal() as session:
+        print(format_counts(run_enqueue_all(session)))
+        session.commit()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

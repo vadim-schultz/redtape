@@ -5,10 +5,9 @@ from __future__ import annotations
 from app.config import Settings, settings
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import ResolutionTask
+from scripts.resolve_enqueue_all import EnqueueCounts, run_enqueue_all
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-
-from scripts.resolve_enqueue_all import EnqueueCounts, run_enqueue_all
 
 from features.resolution.controllers.support import open_task_count
 from features.resolution.repositories.support import EMBEDDING_MODEL, embed, make_jurisdiction, unit_vector
@@ -49,8 +48,8 @@ def test_enqueue_all_script_run_twice_creates_no_duplicates(db_session: Session)
 
     assert second == EnqueueCounts(enqueued=0, already_open=2)
     task_rows = db_session.scalar(
-        select(func.count()).select_from(ResolutionTask).where(
-            ResolutionTask.candidate_id.in_([candidate.id for candidate in embedded])
-        )
+        select(func.count())
+        .select_from(ResolutionTask)
+        .where(ResolutionTask.candidate_id.in_([candidate.id for candidate in embedded]))
     )
     assert task_rows == 2
