@@ -6,6 +6,8 @@ nothing that is already open or resolved at its current text hash.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from app.config import Settings, settings
@@ -49,11 +51,18 @@ def format_counts(counts: EnqueueCounts) -> str:
     return f"enqueued={counts.enqueued} already_open={counts.already_open}"
 
 
+@contextmanager
+def operator_session() -> Iterator[Session]:
+    """Yield a session on the configured database, and commit it when the block ends without an error."""
+    with SessionLocal() as session:
+        yield session
+        session.commit()
+
+
 def main() -> int:
     """Enqueue the embedded candidates of the configured database, commit, and print the counts."""
-    with SessionLocal() as session:
+    with operator_session() as session:
         print(format_counts(run_enqueue_all(session)))
-        session.commit()
     return 0
 
 
