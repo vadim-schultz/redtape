@@ -1,0 +1,1379 @@
+{
+ "model": "@cf/google/gemma-4-26b-a4b-it",
+ "run_date": "2026-12-08",
+ "items": 113,
+ "output_limit": 2048,
+ "gates": {
+  "valid_json_rate_at_least": 0.95,
+  "agreement_at_least": 0.9
+ },
+ "spend_cap": "none (user decision 2026-12-08: paid account; cap ignored)",
+ "summary": {
+  "items": 113,
+  "valid_json_rate": 0.8319,
+  "agreement": 0.4602,
+  "agreement_when_partner_exists": 0.3182,
+  "agreement_when_none": 0.96,
+  "completion_tokens_median": 806,
+  "errors": {},
+  "passes_gate": false
+ },
+ "rows": [
+  {
+   "candidate_id": "4fab6aed-266c-4e87-81d9-798d62e53767",
+   "truth": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+   "valid": true,
+   "agree": true,
+   "reply": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+   "tokens": {
+    "prompt": 321,
+    "completion": 595
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+   "truth": "4fab6aed-266c-4e87-81d9-798d62e53767",
+   "valid": true,
+   "agree": true,
+   "reply": "4fab6aed-266c-4e87-81d9-798d62e53767",
+   "tokens": {
+    "prompt": 303,
+    "completion": 660
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "2f4b8ddc-cac4-4647-b4af-ed582f47311e",
+   "truth": "4fab6aed-266c-4e87-81d9-798d62e53767",
+   "valid": true,
+   "agree": false,
+   "reply": "bf821d4d-7366-4aa1-8c29-ffea95604c73",
+   "tokens": {
+    "prompt": 333,
+    "completion": 1317
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+   "truth": "9953c265-8b71-4315-bccb-672f73ef0723",
+   "valid": true,
+   "agree": false,
+   "reply": "948cefb7-04c9-4511-9d19-8e16790b881b",
+   "tokens": {
+    "prompt": 313,
+    "completion": 1333
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "9953c265-8b71-4315-bccb-672f73ef0723",
+   "truth": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+   "valid": true,
+   "agree": true,
+   "reply": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+   "tokens": {
+    "prompt": 316,
+    "completion": 1735
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "948cefb7-04c9-4511-9d19-8e16790b881b",
+   "truth": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+   "valid": true,
+   "agree": true,
+   "reply": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+   "tokens": {
+    "prompt": 313,
+    "completion": 649
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "a339554c-b485-4281-9ea7-370fd3404b6b",
+   "truth": "f1db5056-a3b7-4482-849f-c84784d2ce52",
+   "valid": true,
+   "agree": false,
+   "reply": "948cefb7-04c9-4511-9d19-8e16790b881b",
+   "tokens": {
+    "prompt": 316,
+    "completion": 618
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "truth": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 367,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 381,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "43c9b9db-bb4d-446b-8501-f176c4eb61c7",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 338,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": true,
+   "agree": false,
+   "reply": "5d45e8df-ebdd-4cce-ac75-c37002e30d88",
+   "tokens": {
+    "prompt": 437,
+    "completion": 984
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "9a66f2d3-20c7-4f7f-bc6a-c19dcdb304d9",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": true,
+   "agree": false,
+   "reply": "4e032d6e-4bd3-4c96-b7ac-c583d3b6099f",
+   "tokens": {
+    "prompt": 377,
+    "completion": 978
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "32aef092-d393-4646-bb83-0c8e89b73982",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": true,
+   "agree": false,
+   "reply": "08c76c71-7337-4637-9279-cfeabc1a0d1a",
+   "tokens": {
+    "prompt": 396,
+    "completion": 1874
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "4e032d6e-4bd3-4c96-b7ac-c583d3b6099f",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 377,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "95bbf04f-70f8-42df-817a-bd5eaad1bc6d",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": true,
+   "agree": false,
+   "reply": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+   "tokens": {
+    "prompt": 358,
+    "completion": 1184
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": true,
+   "agree": false,
+   "reply": "71c79b24-bf4d-45ee-ae6f-006fea778bed",
+   "tokens": {
+    "prompt": 342,
+    "completion": 621
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "adefd398-811e-411b-9e94-79dd7b6b9eff",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 343,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "71c79b24-bf4d-45ee-ae6f-006fea778bed",
+   "truth": "df52fed5-e092-4094-b802-b0d136cbf621",
+   "valid": true,
+   "agree": false,
+   "reply": "114de82a-a516-4953-9bd0-d0aa90b38ffb",
+   "tokens": {
+    "prompt": 345,
+    "completion": 560
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "truth": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 377,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "479e6918-7f25-4b7d-898f-a11ce4871aa3",
+   "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 375,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "6e631277-b988-4990-9fa0-6bea279c6cef",
+   "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "valid": true,
+   "agree": true,
+   "reply": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "tokens": {
+    "prompt": 371,
+    "completion": 1163
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "6bcf53d5-daed-4271-91dc-0b84bbea082c",
+   "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "valid": true,
+   "agree": true,
+   "reply": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "tokens": {
+    "prompt": 372,
+    "completion": 1623
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf",
+   "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "valid": true,
+   "agree": true,
+   "reply": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "tokens": {
+    "prompt": 367,
+    "completion": 1579
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "7764ce98-ff07-4f9d-b30b-8d500e01c2a9",
+   "truth": "b8f29ae0-dc21-493f-834d-c2c411c16831",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 352,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "d68d01d9-d224-400c-8174-92a540adc67b",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 453,
+    "completion": 388
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 480,
+    "completion": 693
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "028e9475-0fc3-4841-84fe-409bdbf56998",
+   "truth": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+   "valid": true,
+   "agree": true,
+   "reply": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+   "tokens": {
+    "prompt": 453,
+    "completion": 554
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "c917e5bf-84b0-49ee-88f1-d69ba784cbae",
+   "truth": "028e9475-0fc3-4841-84fe-409bdbf56998",
+   "valid": true,
+   "agree": true,
+   "reply": "028e9475-0fc3-4841-84fe-409bdbf56998",
+   "tokens": {
+    "prompt": 422,
+    "completion": 534
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "ce7789ff-73a0-4348-acdb-351d136d2e7b",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 480,
+    "completion": 549
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+   "truth": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+   "valid": true,
+   "agree": true,
+   "reply": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+   "tokens": {
+    "prompt": 419,
+    "completion": 656
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+   "truth": "cd596370-5591-454d-8938-26b5496f0939",
+   "valid": true,
+   "agree": true,
+   "reply": "cd596370-5591-454d-8938-26b5496f0939",
+   "tokens": {
+    "prompt": 456,
+    "completion": 602
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "c83a9eaa-662a-4649-ad47-3bb7f6072214",
+   "truth": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+   "valid": true,
+   "agree": true,
+   "reply": "17491e9b-a323-4edc-a6f6-02c3bf0303a4",
+   "tokens": {
+    "prompt": 402,
+    "completion": 634
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "cd596370-5591-454d-8938-26b5496f0939",
+   "truth": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+   "valid": true,
+   "agree": true,
+   "reply": "82f24ae4-465b-4e4c-bedd-758c6fed0bb9",
+   "tokens": {
+    "prompt": 451,
+    "completion": 542
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "989879d3-a035-4db7-9c92-718f0807fd1c",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 462,
+    "completion": 707
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "413ecb33-386a-4cc6-99e5-12a5b2a7f7f3",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 462,
+    "completion": 656
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+   "truth": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+   "valid": true,
+   "agree": true,
+   "reply": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+   "tokens": {
+    "prompt": 328,
+    "completion": 1078
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+   "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 393,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e785c640-d9be-46ff-b5e8-7aebe5cfa072",
+   "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+   "valid": true,
+   "agree": false,
+   "reply": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+   "tokens": {
+    "prompt": 372,
+    "completion": 1939
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "f46e0530-7e8d-4256-99e8-1a7e9ba26523",
+   "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 326,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "deefac59-6f14-471c-a87e-106835ce7454",
+   "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 338,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "8828762a-39af-4eea-b128-f916b1176a3d",
+   "truth": "03561ab9-7823-463c-b2b0-e9113b0b033f",
+   "valid": true,
+   "agree": false,
+   "reply": "5e3b9f85-314b-43cd-96c7-b67ba95d1535",
+   "tokens": {
+    "prompt": 359,
+    "completion": 928
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "truth": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+   "valid": true,
+   "agree": false,
+   "reply": "77fb72e0-2517-4200-a8ba-d2629cdfda30",
+   "tokens": {
+    "prompt": 311,
+    "completion": 705
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "9443680f-8b04-44b1-943f-7a3eea5e410f",
+   "truth": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 314,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "4aed19c6-4372-4b06-830a-55eec7a3959b",
+   "truth": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "valid": true,
+   "agree": false,
+   "reply": "none",
+   "tokens": {
+    "prompt": 332,
+    "completion": 1577
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "f5b7deac-984d-47ca-b7af-6c36dbad5d2a",
+   "truth": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "valid": true,
+   "agree": true,
+   "reply": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "tokens": {
+    "prompt": 334,
+    "completion": 763
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "77fb72e0-2517-4200-a8ba-d2629cdfda30",
+   "truth": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "valid": true,
+   "agree": true,
+   "reply": "a081a514-084a-48d9-8d80-d688483e33fa",
+   "tokens": {
+    "prompt": 313,
+    "completion": 770
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "truth": "80c01e7f-7333-4e6c-8fef-903bb3c3ef33",
+   "valid": true,
+   "agree": false,
+   "reply": "none",
+   "tokens": {
+    "prompt": 329,
+    "completion": 1564
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "80c01e7f-7333-4e6c-8fef-903bb3c3ef33",
+   "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 330,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "9c206a27-0dbc-4027-a72e-729261960355",
+   "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "valid": true,
+   "agree": false,
+   "reply": "52ebca40-f989-4600-86cc-860bf4c11990",
+   "tokens": {
+    "prompt": 304,
+    "completion": 1472
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "52ebca40-f989-4600-86cc-860bf4c11990",
+   "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "valid": true,
+   "agree": false,
+   "reply": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+   "tokens": {
+    "prompt": 308,
+    "completion": 579
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+   "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "valid": true,
+   "agree": false,
+   "reply": "52ebca40-f989-4600-86cc-860bf4c11990",
+   "tokens": {
+    "prompt": 309,
+    "completion": 695
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "50e258ab-e9f5-4ac9-ad22-887080a3576b",
+   "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "valid": true,
+   "agree": false,
+   "reply": "0bcb6beb-29c6-46de-9c7b-775126c13311",
+   "tokens": {
+    "prompt": 315,
+    "completion": 663
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e83e4e73-8914-4705-85bb-d48e59a1923e",
+   "truth": "0e0c03aa-5d31-41e0-9057-3f57a672b459",
+   "valid": true,
+   "agree": false,
+   "reply": "52ebca40-f989-4600-86cc-860bf4c11990",
+   "tokens": {
+    "prompt": 324,
+    "completion": 816
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "07df2fbd-1a7e-4d67-bf8f-5ea16c6665b9",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 429,
+    "completion": 430
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+   "truth": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+   "valid": true,
+   "agree": true,
+   "reply": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+   "tokens": {
+    "prompt": 457,
+    "completion": 697
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "06fdb6e3-e3d5-4505-ba80-31b8a93274fc",
+   "truth": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+   "valid": true,
+   "agree": true,
+   "reply": "fcb7993b-9a1f-4afb-b7bd-0d539975dabb",
+   "tokens": {
+    "prompt": 428,
+    "completion": 561
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+   "truth": "b99129b9-3d95-490b-8ede-076724f20a5c",
+   "valid": true,
+   "agree": true,
+   "reply": "b99129b9-3d95-490b-8ede-076724f20a5c",
+   "tokens": {
+    "prompt": 450,
+    "completion": 646
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e5adf4c3-7f8b-4d87-808d-fa8e8aa32b83",
+   "truth": "none",
+   "valid": true,
+   "agree": false,
+   "reply": "b99129b9-3d95-490b-8ede-076724f20a5c",
+   "tokens": {
+    "prompt": 381,
+    "completion": 1042
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "b99129b9-3d95-490b-8ede-076724f20a5c",
+   "truth": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+   "valid": true,
+   "agree": true,
+   "reply": "8fba7a9a-28e0-417a-8f78-ba1687e51637",
+   "tokens": {
+    "prompt": 442,
+    "completion": 624
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "truth": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+   "valid": true,
+   "agree": false,
+   "reply": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "tokens": {
+    "prompt": 316,
+    "completion": 1504
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "tokens": {
+    "prompt": 311,
+    "completion": 524
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e6aeff80-1858-47cc-8316-8421ecc47ceb",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "tokens": {
+    "prompt": 314,
+    "completion": 1484
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "3d5d3ae0-0945-4c45-8052-7df78c815c18",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "tokens": {
+    "prompt": 317,
+    "completion": 1453
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "b71a3998-3311-4421-8dff-19c8229b368e",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "tokens": {
+    "prompt": 308,
+    "completion": 1151
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e1a7ac5e-4513-4a3d-96ec-bba54e9ee59f",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 327,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "ac3432bd-45fb-4335-aa93-bd39d3663bde",
+   "tokens": {
+    "prompt": 314,
+    "completion": 1316
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "3ece26b7-167b-4435-888b-4da0461e8226",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "none",
+   "tokens": {
+    "prompt": 347,
+    "completion": 1609
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "1838c0f5-fffa-465d-b79b-1d67524b813c",
+   "truth": "c0cd16b4-1222-4410-96b4-82d9c19d5cc2",
+   "valid": true,
+   "agree": false,
+   "reply": "f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad",
+   "tokens": {
+    "prompt": 351,
+    "completion": 2029
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+   "truth": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+   "valid": true,
+   "agree": true,
+   "reply": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+   "tokens": {
+    "prompt": 379,
+    "completion": 606
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "55b9f411-46c5-4d72-ace3-0cccc5f22781",
+   "truth": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+   "valid": true,
+   "agree": true,
+   "reply": "2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3",
+   "tokens": {
+    "prompt": 379,
+    "completion": 669
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "13c60f8c-a7c8-4824-8db2-befadb808040",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 358,
+    "completion": 475
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "ee8ba113-1594-45be-b2d4-f627f0483d81",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 338,
+    "completion": 458
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "537f4622-fcdb-4b7f-af67-b73d3e48268b",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 347,
+    "completion": 641
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "db41dd9e-6671-4c91-8e08-8484dee5252f",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 466,
+    "completion": 631
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "43512aee-94b2-4955-a2f4-874270ec5492",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 436,
+    "completion": 564
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "11fad67c-4492-454e-8208-f69e2180180f",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 463,
+    "completion": 382
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "cba7dc6d-26b7-4c20-a520-50c7a862b2d7",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 458,
+    "completion": 686
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+   "truth": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+   "valid": true,
+   "agree": true,
+   "reply": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+   "tokens": {
+    "prompt": 482,
+    "completion": 662
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "047c1957-0daa-4899-bb4e-6639c04a6ba2",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 435,
+    "completion": 633
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "2329ad5d-638a-4fce-ac09-e655eb4579f3",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 433,
+    "completion": 626
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+   "truth": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+   "valid": true,
+   "agree": true,
+   "reply": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+   "tokens": {
+    "prompt": 398,
+    "completion": 1080
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+   "truth": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+   "valid": true,
+   "agree": false,
+   "reply": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+   "tokens": {
+    "prompt": 398,
+    "completion": 699
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "7043288c-1097-4f51-ba28-2bf6b7d49cdb",
+   "truth": "9cf1c8ec-e585-4dcb-a0fa-fa015da4d290",
+   "valid": true,
+   "agree": false,
+   "reply": "cbf5ea59-642f-4369-8c42-a719b6737cbd",
+   "tokens": {
+    "prompt": 395,
+    "completion": 978
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "truth": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+   "valid": true,
+   "agree": false,
+   "reply": "none",
+   "tokens": {
+    "prompt": 426,
+    "completion": 1510
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "50dda5af-4124-4f49-aee0-5fef96ed913c",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": true,
+   "agree": false,
+   "reply": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+   "tokens": {
+    "prompt": 386,
+    "completion": 1739
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "920f43e0-c692-4008-bde4-68325bab5e6e",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 383,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "2684d35f-0675-4375-9b14-be1297c98c0e",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 419,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "ca159ec3-1a85-4dc5-b138-d4eea3d67402",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 424,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "a97de4b1-d35d-4643-9578-84f3f023b879",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": true,
+   "agree": false,
+   "reply": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+   "tokens": {
+    "prompt": 372,
+    "completion": 806
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "09298107-f33a-43a3-8e5d-3a6dff4c46d3",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": true,
+   "agree": false,
+   "reply": "2684d35f-0675-4375-9b14-be1297c98c0e",
+   "tokens": {
+    "prompt": 420,
+    "completion": 1499
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "518d8fb2-07ba-47aa-b1e9-abdeeeb3ee19",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": true,
+   "agree": false,
+   "reply": "2684d35f-0675-4375-9b14-be1297c98c0e",
+   "tokens": {
+    "prompt": 423,
+    "completion": 1746
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "17a88575-1cf9-4806-872e-996c44fe46e0",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 403,
+    "completion": 480
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "183f2545-3b01-42f3-baea-ef2aba5717cb",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": true,
+   "agree": false,
+   "reply": "920f43e0-c692-4008-bde4-68325bab5e6e",
+   "tokens": {
+    "prompt": 407,
+    "completion": 1263
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "fc2ac47b-2750-4098-b797-2f6cacc06950",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": true,
+   "agree": false,
+   "reply": "none",
+   "tokens": {
+    "prompt": 423,
+    "completion": 1325
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e1eba5e6-9b8d-4821-90ab-703825708034",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 413,
+    "completion": 457
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "2127afee-2d72-4917-91b5-70283de06480",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 401,
+    "completion": 414
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "57dfe620-f719-4447-ab6e-c36407534c2f",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 409,
+    "completion": 449
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "5f5691a2-cf9e-4269-bef5-b61c8cde58e2",
+   "truth": "bc1a39d7-2daa-4f4f-af56-92ba27c999e6",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 419,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+   "truth": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+   "valid": false,
+   "agree": false,
+   "reply": null,
+   "tokens": {
+    "prompt": 350,
+    "completion": 2048
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+   "truth": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+   "valid": true,
+   "agree": true,
+   "reply": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+   "tokens": {
+    "prompt": 354,
+    "completion": 910
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c",
+   "truth": "c0bd8099-a0d4-49fc-81ef-f86a48bcdd24",
+   "valid": true,
+   "agree": false,
+   "reply": "none",
+   "tokens": {
+    "prompt": 351,
+    "completion": 2008
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+   "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+   "valid": true,
+   "agree": false,
+   "reply": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+   "tokens": {
+    "prompt": 352,
+    "completion": 1705
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+   "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+   "valid": true,
+   "agree": false,
+   "reply": "0100a88e-94fe-4d94-a333-c0bdca13c48a",
+   "tokens": {
+    "prompt": 370,
+    "completion": 539
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "0100a88e-94fe-4d94-a333-c0bdca13c48a",
+   "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+   "valid": true,
+   "agree": false,
+   "reply": "8f2d6ed2-49b1-4b0c-9cdb-3d58156be874",
+   "tokens": {
+    "prompt": 356,
+    "completion": 524
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "fe842499-cd91-49dd-a174-585a67438179",
+   "truth": "6d687090-5a09-4985-ba03-9f4fd4ac6231",
+   "valid": true,
+   "agree": false,
+   "reply": "7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c",
+   "tokens": {
+    "prompt": 352,
+    "completion": 1277
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "5bb12b0e-773f-4431-9697-53c12cb6f5c8",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 369,
+    "completion": 577
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "92ff4467-5c60-4170-b1ae-1e39c9221f46",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 370,
+    "completion": 570
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e98f774f-9c3b-4124-8715-ccba1a34286e",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 371,
+    "completion": 573
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "e5d098a6-c595-4390-a4cf-474ac2daabd6",
+   "truth": "ed49d832-e2cd-4f93-bccc-ac85d5671817",
+   "valid": true,
+   "agree": true,
+   "reply": "ed49d832-e2cd-4f93-bccc-ac85d5671817",
+   "tokens": {
+    "prompt": 318,
+    "completion": 514
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "ed49d832-e2cd-4f93-bccc-ac85d5671817",
+   "truth": "e5d098a6-c595-4390-a4cf-474ac2daabd6",
+   "valid": true,
+   "agree": true,
+   "reply": "e5d098a6-c595-4390-a4cf-474ac2daabd6",
+   "tokens": {
+    "prompt": 335,
+    "completion": 599
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "172c795e-21b4-46a2-bcf5-2da9baf638fb",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 483,
+    "completion": 597
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "cade0394-5d77-4494-b003-6cf9eecc9a7d",
+   "truth": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+   "valid": true,
+   "agree": true,
+   "reply": "47970847-7f0b-4b83-96d4-d6e6e094e43c",
+   "tokens": {
+    "prompt": 489,
+    "completion": 631
+   },
+   "error": null
+  },
+  {
+   "candidate_id": "b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2",
+   "truth": "none",
+   "valid": true,
+   "agree": true,
+   "reply": "none",
+   "tokens": {
+    "prompt": 413,
+    "completion": 503
+   },
+   "error": null
+  }
+ ]
+}
