@@ -64,5 +64,12 @@ DOCUMENT_NOUN_STEMS: Final = (
     "attest",
     "vollmacht",
     "lebenslauf",
+    "gewerbeanmeldung",
+    "steueranmeldung",
+    "aufenthaltstitel",
+    "fragebogen",
+    "finanzierungsplan",
+    "betriebserklärung",
+    "handelsregisterauszug",
 )
 """Stems of nouns that name a document type. A word that contains one of them is a document noun."""
