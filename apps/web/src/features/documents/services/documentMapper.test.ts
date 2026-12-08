@@ -12,7 +12,6 @@ import {
 } from "./documentMapper";
 import { documentCardFixture } from "../documentCardFixture";
 
-
 describe("mapper", () => {
   it("maps similarity and search_mode", () => {
     const page = toDocumentListResponse({

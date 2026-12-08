@@ -27,13 +27,3 @@ export const documentsSource: DocumentsSource = parseDocumentsSource(
 
 /** Whether the item page can read its document, which only the resolved source serves. */
 export const documentDetailAvailable = documentsSource === "resolved";
-
-/** Whether a card's id is a candidate id, so the candidate translation route can serve it. */
-export const cardIdsAreCandidates = documentsSource === "candidates";
-
-/** The item page that a document card links to for the active source. */
-export function documentDetailPath(id: string): string {
-  return documentsSource === "resolved"
-    ? `/documents/${id}`
-    : `/candidates/${id}`;
-}

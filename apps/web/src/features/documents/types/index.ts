@@ -21,6 +21,8 @@ export type DocumentSummary = {
   similarity: number | null;
   /** Set when a stored translation exists for the reader's locale; the card then offers it in a pop-over. */
   translation: TranslationSummary | null;
+  /** The item page the card links to; a summary without one links to its candidate page. */
+  detailPath?: string;
 };
 
 export type DocumentListResponse = {

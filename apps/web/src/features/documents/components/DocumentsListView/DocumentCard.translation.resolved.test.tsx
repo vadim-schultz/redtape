@@ -1,10 +1,7 @@
 import { screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import {
-  translationSummaryFixture,
-  translationTextFixture,
-} from "../../../../test/candidateFixtures";
+import { translationTextFixture } from "../../../../test/candidateFixtures";
 import {
   json,
   stubTranslationApi,
@@ -33,12 +30,11 @@ const baseDocument: DocumentSummary = {
 
 afterEach(() => vi.unstubAllGlobals());
 
+// The resolved mapper gives a card no translation (documentMapper), so the component gets null here.
 it("card · resolved mode renders no translation trigger and queries no candidate translation route", async () => {
   const fetchMock = stubTranslationApi(() => json(translationTextFixture()));
   renderWithProviders(
-    <DocumentCard
-      document={{ ...baseDocument, translation: translationSummaryFixture() }}
-    />,
+    <DocumentCard document={{ ...baseDocument, translation: null }} />,
   );
 
   await screen.findByRole("link");

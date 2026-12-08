@@ -2,7 +2,6 @@ import { Card } from "@chakra-ui/react";
 
 import AppCard from "../../../../components/data-display/AppCard";
 import type { DocumentSummary } from "../../types";
-import { documentDetailPath } from "../../services/documentSource";
 import DocumentCardHeader from "./DocumentCardHeader";
 import DocumentTagBadges from "./DocumentTagBadges";
 
@@ -14,7 +13,7 @@ export interface DocumentCardProps {
 export default function DocumentCard({ document }: DocumentCardProps) {
   return (
     <AppCard
-      to={documentDetailPath(document.id)}
+      to={document.detailPath ?? `/candidates/${document.id}`}
       state={{ fromList: true }}
       label={document.title}
     >

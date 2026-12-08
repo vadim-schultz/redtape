@@ -41,6 +41,7 @@ export function toDocumentSummary(
     flags: card.flags ?? null,
     similarity: similarityIn(card, mode),
     translation: card.translation ?? null,
+    detailPath: `/candidates/${card.id}`,
   };
 }
 
@@ -57,7 +58,11 @@ export function toDocumentListResponse(
   };
 }
 
-/** A document card as the list shows it; its rating already reflects the discounted confidence. */
+/**
+ * A document card as the list shows it; its rating already reflects the discounted confidence.
+ * A resolved card's id is a document id, which the candidate translation route cannot serve,
+ * so the summary carries no translation until an API field carries the candidate id (D14).
+ */
 function toCardSummary(card: DocumentCard): DocumentSummary {
   return {
     id: card.id,
@@ -68,7 +73,8 @@ function toCardSummary(card: DocumentCard): DocumentSummary {
     rating: card.rating,
     flags: card.flags,
     similarity: null,
-    translation: card.translation ?? null,
+    translation: null,
+    detailPath: `/documents/${card.id}`,
   };
 }
 
