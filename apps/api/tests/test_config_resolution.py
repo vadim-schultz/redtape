@@ -43,7 +43,7 @@ def test_resolution_floor_not_below_accept_is_rejected(floor: float, accept: flo
 
 def test_resolution_floor_below_accept_is_accepted() -> None:
     """Happy partner: a floor below accept loads, and the two values are kept as given."""
-    tuned = _settings(resolution_floor=0.4, resolution_accept=0.7)
+    tuned = _settings(resolution_floor=0.4, resolution_accept=0.7, resolution_group_threshold=0.6)
 
     assert (tuned.resolution_floor, tuned.resolution_accept) == (0.4, 0.7)
 
