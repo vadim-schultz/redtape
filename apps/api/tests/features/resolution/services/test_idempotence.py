@@ -21,9 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from features.resolution.repositories.support import (
-    assign,
     make_alias,
-    make_candidate,
     make_document,
     make_jurisdiction,
     make_run,

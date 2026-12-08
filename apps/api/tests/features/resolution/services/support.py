@@ -16,7 +16,10 @@ from app.features.resolution.services.known_links import KnownLinks
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.resolver import CandidateResolver
 from app.features.search.repositories.vector_scan import apply_vector_scan
+from app.models.discovery.catalogue_service import CatalogueService
+from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
+from app.models.discovery.enums import DiscoveryMentionRole
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
 from app.models.resolution import DocumentAlias, DocumentMember, ResolutionDecision
@@ -102,3 +105,22 @@ def row_counts(session: Session) -> tuple[int, int, int, int]:
     """Return the row counts of documents, aliases, memberships and decisions, to show that nothing was written."""
     models = (Document, DocumentAlias, DocumentMember, ResolutionDecision)
     return tuple(session.scalar(select(func.count()).select_from(model)) or 0 for model in models)
+
+
+def make_mentions(
+    session: Session, candidate: DiscoveryDocumentCandidate, service: CatalogueService, count: int
+) -> None:
+    """Insert ``count`` mentions of ``candidate`` in ``service``, one for each distinct source field."""
+    for index in range(count):
+        session.add(
+            DiscoveryCandidateMention(
+                candidate_id=candidate.id,
+                catalogue_service_id=service.id,
+                role=DiscoveryMentionRole.REQUIRED,
+                excerpt="Reisepass",
+                source_field=f"field-{index}",
+                extractor="llm",
+                extractor_version="1",
+            )
+        )
+    session.flush()

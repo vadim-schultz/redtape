@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.features.resolution.services.known_links import load_seed
 from app.features.resolution.domain.seed import ResolutionSeed
+from app.features.resolution.services.known_links import load_seed
 
 UNRESOLVED_LABELS = frozenset({"multi", "none", "unclear"})
 
