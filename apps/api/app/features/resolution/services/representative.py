@@ -7,9 +7,9 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.features.resolution.services.documents import load_document_for_update
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
-from app.models.document import Document
 from app.models.resolution import DocumentMember
 
 
@@ -18,9 +18,10 @@ def reselect(session: Session, document_id: uuid.UUID) -> None:
 
     The best member has the most mentions, then the smallest candidate id. D-11 ranks rating first, but D4 reads no
     rating, so the mention count stands in for it. A document with no members keeps its representative and title.
-    The stored title changes only when the representative changes.
+    The stored title changes only when the representative changes. The document row is locked first, so two writes
+    that reselect one document cannot both read members before the other's change.
     """
-    document = session.get(Document, document_id)
+    document = load_document_for_update(session, document_id)
     if document is None:
         raise LookupError(f"document {document_id} does not exist")
     best = _best_member(session, document_id)

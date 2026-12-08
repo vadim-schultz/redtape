@@ -31,6 +31,18 @@ def create_singleton(session: Session, candidate: DiscoveryDocumentCandidate, id
     return document
 
 
+def load_document_for_update(session: Session, document_id: uuid.UUID) -> Document | None:
+    """Return the document, locked until the transaction ends, or None when it does not exist.
+
+    The session flushes first, because the read below refreshes rows it already holds and would discard their pending
+    changes. The row is read again even when the session already holds it, so the lock is always taken.
+    """
+    session.flush()
+    return session.scalar(
+        select(Document).where(Document.id == document_id).with_for_update().execution_options(populate_existing=True)
+    )
+
+
 def _document_row(session: Session, candidate: DiscoveryDocumentCandidate, key: str) -> Document:
     """Return an unsaved suggestion-origin document of the candidate, under a slug that is free in its jurisdiction."""
     return Document(

@@ -11,7 +11,6 @@ from app.features.resolution.domain.settings import ResolutionSettings
 from app.features.resolution.repositories.ports import VectorScanSetup
 from app.features.resolution.services.apply import write_outcome
 from app.features.resolution.services.decide import choose
-from app.features.resolution.services.decisions import decision_exists
 from app.features.resolution.services.errors import CandidateRejected, RunVersionMismatch
 from app.features.resolution.services.evidence import DocumentScore, ScoringContext, score_documents
 from app.features.resolution.services.identity import CandidateIdentity, identify
@@ -71,18 +70,16 @@ class CandidateResolver:
         return score_documents(session, context)
 
     def apply(self, session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
-        """Write the outcome of ``plan`` under ``run``, once per candidate and run; return whether a decision was written.
+        """Write the outcome of ``plan`` under ``run``, once per candidate and run; return whether this call wrote it.
 
-        A run of another algorithm version is refused. A second apply of the same run and candidate writes nothing.
-        The write itself is :func:`write_outcome`, which sets the membership and copies the representative's title in
-        the same write.
+        A run of another algorithm version is refused. The write is :func:`write_outcome`: it claims the decision of the
+        run and candidate first, then sets the membership and copies the representative's title in the same transaction.
+        A second apply of the same run and candidate, or an apply that loses the claim, writes nothing.
         """
         if run.algorithm_version != self.policy.algorithm_version:
             raise RunVersionMismatch(
                 f"run {run.id} is {run.algorithm_version!r}, not {self.policy.algorithm_version!r}"
             )
-        if decision_exists(session, run.id, plan.candidate_id):
-            return False
         return write_outcome(session, plan, run)
 
 
