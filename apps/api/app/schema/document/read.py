@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schema.candidate.read import CandidateFlags
 from app.schema.candidate.translation import CandidateTranslationSummary
+from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
 
 
@@ -41,7 +42,7 @@ class RequirementRead(BaseModel):
 
 
 class DocumentDetail(BaseModel):
-    """Full document with direct requirements and canonical category tags."""
+    """Full document with direct requirements, the ingress and egress lifted from its candidates, and category tags."""
 
     model_config = ConfigDict(from_attributes=False)
 
@@ -54,6 +55,8 @@ class DocumentDetail(BaseModel):
     requirements: list[RequirementRead] = Field(default_factory=list)
     jurisdiction_path: list[JurisdictionPathNode] = Field(default_factory=list)
     categories: list[CategoryTagRead] = Field(default_factory=list)
+    ingress: list[DocumentNeighbour] = Field(default_factory=list)
+    egress: list[DocumentNeighbour] = Field(default_factory=list)
 
 
 class JurisdictionPathNode(BaseModel):

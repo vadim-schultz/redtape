@@ -201,6 +201,17 @@
     "title": "ArtifactUploadForm",
     "type": "object"
   },
+  "AssignmentMethod": {
+    "description": "How a candidate came to belong to its document.",
+    "enum": [
+      "alias",
+      "score",
+      "adjudicated",
+      "singleton"
+    ],
+    "title": "AssignmentMethod",
+    "type": "string"
+  },
   "BudgetAdjustRequest": {
     "properties": {
       "delta": {
@@ -2272,9 +2283,21 @@
       "description": {
         "type": "string"
       },
+      "egress": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentNeighbour"
+        },
+        "type": "array"
+      },
       "id": {
         "format": "uuid",
         "type": "string"
+      },
+      "ingress": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentNeighbour"
+        },
+        "type": "array"
       },
       "jurisdiction_id": {
         "format": "uuid",
@@ -2333,6 +2356,97 @@
       "label"
     ],
     "title": "DocumentGroupRead",
+    "type": "object"
+  },
+  "DocumentMemberListResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentMemberRead"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "DocumentMemberListResponse",
+    "type": "object"
+  },
+  "DocumentMemberRead": {
+    "properties": {
+      "confidence": {
+        "type": "number"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "method": {
+        "$ref": "#/components/schemas/AssignmentMethod"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "confidence",
+      "id",
+      "key",
+      "method",
+      "title"
+    ],
+    "title": "DocumentMemberRead",
+    "type": "object"
+  },
+  "DocumentNeighbour": {
+    "properties": {
+      "basis": {
+        "$ref": "#/components/schemas/DiscoveryEdgeBasis"
+      },
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": {
+        "type": "string"
+      },
+      "excerpt": {
+        "type": "string"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "is_optional": {
+        "type": "boolean"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "basis",
+      "description",
+      "excerpt",
+      "id",
+      "is_optional",
+      "slug",
+      "title"
+    ],
+    "title": "DocumentNeighbour",
     "type": "object"
   },
   "DocumentSummary": {

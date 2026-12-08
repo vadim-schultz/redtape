@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 406 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 408 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -182,6 +182,8 @@ Chapter C1 output. One row for each of the 406 Python modules under `apps/api/ap
 | `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
 | `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 124 | yes |
 | `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
+| `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
+| `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |
