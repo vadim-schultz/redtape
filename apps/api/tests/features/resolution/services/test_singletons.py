@@ -130,3 +130,21 @@ def test_missing_edge_evidence_is_neutral_for_a_new_candidate(db_session: Sessio
     plan = make_resolver(weights=EDGE_WEIGHTS).plan(db_session, candidate.id)
 
     assert plan.raw_score == pytest.approx(0.6, abs=1e-2)
+
+
+def test_slug_collision_gets_a_candidate_suffix(db_session: Session) -> None:
+    """Negative path: a singleton whose key is taken in its jurisdiction gets a suffix, so the slug stays unique."""
+    jurisdiction = make_jurisdiction(db_session)
+    run = make_run(db_session)
+    taken = make_slugged_document(db_session, jurisdiction, "pass-u")
+    candidate = make_titled_candidate(db_session, jurisdiction, "Pass ü")
+    resolver = make_resolver()
+
+    resolver.apply(db_session, resolver.plan(db_session, candidate.id), run)
+
+    membership = db_session.get(DocumentMember, candidate.id)
+    assert membership is not None
+    created = db_session.get(Document, membership.document_id)
+    assert created is not None
+    assert created.id != taken.id
+    assert created.slug.startswith("pass-u-")
