@@ -6,10 +6,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.i18n_resolution import pick_i18n
+from app.models.resolution import DocumentGroup
 from app.schema.candidate.read import CandidateFlags
 from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
+from app.shared.locale import ResolvedLocale
 
 
 class DocumentListQuery(BaseModel):
@@ -86,6 +89,11 @@ class DocumentGroupRead(BaseModel):
 
     code: str
     label: str
+
+    @classmethod
+    def from_group(cls, group: DocumentGroup, locale: ResolvedLocale) -> DocumentGroupRead:
+        """Return the read model of ``group``, its label picked in ``locale``."""
+        return cls(code=group.code, label=pick_i18n(group.label_i18n, locale))
 
 
 class DocumentCard(BaseModel):
