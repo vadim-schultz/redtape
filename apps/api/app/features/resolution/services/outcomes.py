@@ -29,7 +29,7 @@ class AdjudicationPacket:
 
 @dataclass(frozen=True, slots=True)
 class Join:
-    """Join ``target_id``. ``merge_ids`` are documents that the same candidate bridges, merged into the target."""
+    """Join ``target_id``. ``moved_from`` is the document the candidate leaves, and ``merge_ids`` are the bridged documents."""
 
     target_id: uuid.UUID
     method: AssignmentMethod
@@ -47,6 +47,15 @@ class Create:
 
 
 @dataclass(frozen=True, slots=True)
+class Hold:
+    """Keep the candidate in its current document, because no new document beats it by the hysteresis margin."""
+
+    document_id: uuid.UUID
+    confidence: float
+    kind: Literal["hold"] = "hold"
+
+
+@dataclass(frozen=True, slots=True)
 class Adjudicate:
     """Hold the candidate for the closed-set adjudicator, with the packet of at most five documents."""
 
@@ -54,7 +63,7 @@ class Adjudicate:
     kind: Literal["adjudicate"] = "adjudicate"
 
 
-Outcome = Join | Create | Adjudicate
+Outcome = Join | Hold | Create | Adjudicate
 
 
 @dataclass(frozen=True, slots=True)

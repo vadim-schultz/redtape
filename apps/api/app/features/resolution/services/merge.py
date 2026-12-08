@@ -8,6 +8,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.features.resolution.services.errors import MergeRefused
+from app.features.resolution.services.representative import reselect
 from app.models.document import Document
 from app.models.resolution import DocumentAlias, DocumentMember
 
@@ -25,6 +26,7 @@ def merge_documents(session: Session, *, survivor_id: uuid.UUID, loser_id: uuid.
     _move_members(session, loser_id=loser.id, survivor_id=survivor.id)
     _move_aliases(session, loser_id=loser.id, survivor_id=survivor.id)
     loser.merged_into_id = survivor.id
+    reselect(session, survivor.id)
     session.flush()
 
 

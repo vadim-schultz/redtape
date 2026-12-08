@@ -11,7 +11,8 @@ from app.features.resolution.domain.settings import ResolutionSettings
 from app.features.resolution.repositories.ports import VectorScanSetup
 from app.features.resolution.services.apply import write_outcome
 from app.features.resolution.services.decide import choose
-from app.features.resolution.services.errors import CandidateRejected
+from app.features.resolution.services.decisions import decision_exists
+from app.features.resolution.services.errors import CandidateRejected, RunVersionMismatch
 from app.features.resolution.services.evidence import DocumentScore, ScoringContext, score_documents
 from app.features.resolution.services.identity import CandidateIdentity, identify
 from app.features.resolution.services.known_links import KnownLinks
@@ -19,7 +20,7 @@ from app.features.resolution.services.outcomes import ResolutionPlan
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.retrieval import Retriever
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
-from app.models.resolution import ResolutionRun
+from app.models.resolution import DocumentMember, ResolutionRun
 
 
 class CandidateResolver:
@@ -46,11 +47,12 @@ class CandidateResolver:
         candidate = _load_candidate(session, candidate_id)
         identity = identify(candidate, self.known)
         scores = self._score(session, candidate, identity)
+        current = session.get(DocumentMember, candidate.id)
         return ResolutionPlan(
             candidate_id=candidate.id,
             identity=identity,
             raw_score=scores[0].raw_score if scores else 0.0,
-            outcome=choose(candidate.id, scores, self.policy),
+            outcome=choose(candidate.id, scores, self.policy, current),
         )
 
     def _score(
@@ -69,7 +71,18 @@ class CandidateResolver:
         return score_documents(session, context)
 
     def apply(self, session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
-        """Write the outcome of ``plan`` under ``run``; return whether a membership was written."""
+        """Write the outcome of ``plan`` under ``run``, once per candidate and run; return whether a decision was written.
+
+        A run of another algorithm version is refused. A second apply of the same run and candidate writes nothing.
+        The write itself is :func:`write_outcome`, which sets the membership and copies the representative's title in
+        the same write.
+        """
+        if run.algorithm_version != self.policy.algorithm_version:
+            raise RunVersionMismatch(
+                f"run {run.id} is {run.algorithm_version!r}, not {self.policy.algorithm_version!r}"
+            )
+        if decision_exists(session, run.id, plan.candidate_id):
+            return False
         return write_outcome(session, plan, run)
 
 

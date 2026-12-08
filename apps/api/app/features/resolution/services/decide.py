@@ -6,37 +6,70 @@ import uuid
 from collections.abc import Sequence
 
 from app.features.resolution.services.evidence import DocumentScore
-from app.features.resolution.services.outcomes import Adjudicate, Create, Join, Outcome
+from app.features.resolution.services.outcomes import Adjudicate, Create, Hold, Join, Outcome
 from app.features.resolution.services.packet import build_packet
 from app.features.resolution.services.policy import ResolutionPolicy
-from app.models.resolution import AssignmentMethod
+from app.models.resolution import AssignmentMethod, DocumentMember
 
 
-def choose(candidate_id: uuid.UUID, scores: Sequence[DocumentScore], policy: ResolutionPolicy) -> Outcome:
-    """Return the outcome for the band of the best score.
+def choose(
+    candidate_id: uuid.UUID,
+    scores: Sequence[DocumentScore],
+    policy: ResolutionPolicy,
+    current: DocumentMember | None,
+) -> Outcome:
+    """Return the outcome for the scored documents of a candidate, given its current membership.
 
-    At or above ``accept``, the candidate joins the best document. Between ``floor`` and ``accept``, it goes to the
-    adjudicator with a packet. Below ``floor``, or with no document at all, it becomes a singleton.
+    A candidate that has a membership moves only when a new document beats it by the hysteresis margin, and it is held
+    otherwise. Without a membership, at or above ``accept`` it joins the best document, between ``floor`` and
+    ``accept`` it goes to the adjudicator, and below ``floor`` it becomes a singleton.
     ``scores`` is ordered by raw score, highest first, as :func:`score_documents` returns it.
     """
-    return _join(scores, policy) or _adjudicate(candidate_id, scores, policy) or Create()
+    join = _join(scores, policy, current)
+    if join is not None:
+        return join
+    if current is not None:
+        return Hold(document_id=current.document_id, confidence=current.confidence)
+    return _adjudicate(candidate_id, scores, policy) or Create()
 
 
-def _join(scores: Sequence[DocumentScore], policy: ResolutionPolicy) -> Join | None:
-    """Return a join to the best accepted document, merging the other accepted documents into it, or None.
+def beats_hysteresis(new_confidence: float, current_confidence: float, margin: float) -> bool:
+    """Return whether ``new_confidence`` exceeds ``current_confidence`` by at least ``margin``."""
+    return new_confidence - current_confidence >= margin
 
-    A candidate that reaches two or more documents bridges them, so the other accepted documents are the losers.
+
+def _join(scores: Sequence[DocumentScore], policy: ResolutionPolicy, current: DocumentMember | None) -> Join | None:
+    """Return a join to the best accepted document, or None when there is none or the candidate should stay put.
+
+    The other accepted documents are bridged, so they are merged into the target.
     """
     accepted = [score for score in scores if score.raw_score >= policy.accept]
     if not accepted:
         return None
     best = accepted[0]
+    if not _may_take(best, current, policy):
+        return None
     return Join(
         target_id=best.document_id,
         method=_method(best),
         confidence=best.confidence,
+        moved_from=_moved_from(current, best.document_id),
         merge_ids=tuple(score.document_id for score in accepted[1:]),
     )
+
+
+def _may_take(best: DocumentScore, current: DocumentMember | None, policy: ResolutionPolicy) -> bool:
+    """Return whether the best accepted document may take the candidate: no move, or a move past the margin."""
+    if current is None or current.document_id == best.document_id:
+        return True
+    return beats_hysteresis(best.confidence, current.confidence, policy.hysteresis_margin)
+
+
+def _moved_from(current: DocumentMember | None, target_id: uuid.UUID) -> uuid.UUID | None:
+    """Return the document that the candidate leaves for ``target_id``, or None when it does not move."""
+    if current is None or current.document_id == target_id:
+        return None
+    return current.document_id
 
 
 def _adjudicate(
