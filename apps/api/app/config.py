@@ -201,6 +201,24 @@ class Settings(BaseSettings):
         le=1,
         description="Weight of the URL overlap in a document-resolution pair score; placeholder until D7.",
     )
+    resolution_accept: float = Field(
+        default=0.80,
+        ge=0,
+        le=1,
+        description="Raw pair score at or above which a candidate joins its best document; placeholder until D7 sets it from the gold set.",
+    )
+    resolution_floor: float = Field(
+        default=0.50,
+        ge=0,
+        le=1,
+        description="Raw pair score below which no merge is proposed and a candidate becomes a singleton; must be below accept; placeholder until D7.",
+    )
+    resolution_hysteresis_margin: float = Field(
+        default=0.10,
+        ge=0,
+        le=1,
+        description="Confidence gain a new document must show before a member moves; placeholder until D7.",
+    )
     query_embed_timeout_s: float = Field(
         default=1.2,
         gt=0,
@@ -356,6 +374,13 @@ class Settings(BaseSettings):
             )
         if len(set(codes)) != len(codes):
             raise ValueError("embedding_locales: a locale is listed twice")
+        return self
+
+    @model_validator(mode="after")
+    def _check_resolution_thresholds(self) -> Settings:
+        """Refuse a floor that is not below accept, so the band between them is never empty or inverted."""
+        if self.resolution_floor >= self.resolution_accept:
+            raise ValueError("resolution_floor must be below resolution_accept")
         return self
 
     @model_validator(mode="after")
