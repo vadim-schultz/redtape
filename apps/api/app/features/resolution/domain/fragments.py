@@ -2,7 +2,7 @@
 
 A title is a fragment when one rule in :data:`FRAGMENT_RULES` flags it. Each rule reads the words of the title and says
 whether they look like a clause. The rules run in tuple order, and each one is a named function, so one rule can be
-tuned at a time without touching the others.
+tuned at a time without touching the others. The word lists the rules read live in ``fragment_words``.
 """
 
 from __future__ import annotations
@@ -11,73 +11,12 @@ import re
 from collections.abc import Callable
 from typing import Final, TypeAlias
 
+from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS, DOCUMENT_NOUN_STEMS, FINITE_VERBS
+
 Words: TypeAlias = tuple[str, ...]
 FragmentRule: TypeAlias = Callable[[Words], bool]
 
 _WORD: Final = re.compile(r"[^\W\d_]+")
-
-CLAUSE_OPENERS: Final = frozenset(
-    {"wenn", "falls", "sofern", "sobald", "soweit", "weil", "obwohl", "sollte", "sollten"}
-)
-"""Conditional and causal words that open a clause, in lowercase."""
-
-FINITE_VERBS: Final = frozenset(
-    {
-        "ist",
-        "sind",
-        "bin",
-        "bist",
-        "seid",
-        "war",
-        "waren",
-        "wäre",
-        "wären",
-        "wird",
-        "werden",
-        "wurde",
-        "wurden",
-        "hat",
-        "haben",
-        "habe",
-        "hatte",
-        "hatten",
-        "kann",
-        "können",
-        "muss",
-        "müssen",
-        "soll",
-        "sollen",
-        "sollte",
-        "sollten",
-        "darf",
-        "dürfen",
-        "gilt",
-        "gelten",
-        "gibt",
-        "liegt",
-        "liegen",
-        "lag",
-    }
-)
-"""Finite forms of auxiliaries, modals and common verbs that a clause carries, in lowercase."""
-
-DOCUMENT_NOUN_STEMS: Final = (
-    "reisepass",
-    "reisepäss",
-    "ausweis",
-    "führerschein",
-    "zeugni",
-    "bescheinigung",
-    "bescheid",
-    "urkund",
-    "antrag",
-    "anträg",
-    "nachweis",
-    "attest",
-    "vollmacht",
-    "lebenslauf",
-)
-"""Stems of nouns that name a document type. A word that contains one of them is a document noun."""
 
 
 def is_document_name(title: str) -> bool:
