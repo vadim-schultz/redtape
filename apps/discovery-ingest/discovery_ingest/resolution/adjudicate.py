@@ -49,7 +49,7 @@ class ModelAdjudicator:
     def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion | None:
         """Return the verdict the model gives for ``packet``, having reserved and then settled its neurons."""
         request = build_request(packet)
-        reservation = reserve_for_call(self._meter, self._model, request.input_chars, request.max_tokens)
+        reservation = reserve_for_call(self._meter, self._model, request)
         tally.llm_calls += 1
         return self._decide(request, reservation, [doc.document_id for doc in packet.documents])
 

@@ -5,9 +5,8 @@ from __future__ import annotations
 import json
 
 import pytest
-from typer.testing import CliRunner
-
 from discovery_ingest.cli.resolve.commands import resolve_app
+from typer.testing import CliRunner
 
 from resolve_fakes import API_BASE, API_KEY, ResolveApi, packet
 

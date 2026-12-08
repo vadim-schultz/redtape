@@ -17,7 +17,7 @@ from discovery_ingest.cli.errors import (
 )
 from discovery_ingest.config import IngestSettings, load_ingest_settings
 from discovery_ingest.resolution.machine import ResolutionMachine
-from discovery_ingest.resolution.run import DEFAULT_NEURON_BUDGET, ResolveOptions, run_resolve
+from discovery_ingest.resolution.run import DEFAULT_NEURON_BUDGET, ResolveEnv, ResolveOptions, run_resolve
 from discovery_ingest.resolution.settings import load_resolve_settings
 from discovery_ingest.schemas import DrainReport
 from discovery_ingest.worker.llm_setup import LlmSetupError
@@ -93,4 +93,4 @@ def _run(options: ResolveOptions) -> DrainReport:
     """Run one drain on the ingest settings and the model the environment names."""
     settings: IngestSettings = load_ingest_settings()
     with ResolutionMachine.from_settings(settings) as machine:
-        return run_resolve(options, machine, settings, model=load_resolve_settings().model)
+        return run_resolve(options, ResolveEnv(machine, settings, load_resolve_settings().model))

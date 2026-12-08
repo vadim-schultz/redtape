@@ -42,19 +42,27 @@ class ResolveOptions:
         )
 
 
-def run_resolve(
-    options: ResolveOptions, machine: ResolutionMachine, llm: LlmSettings, *, model: str | None
-) -> DrainReport:
+@dataclass(frozen=True, slots=True)
+class ResolveEnv:
+    """What one drain runs on: the machine, the Workers AI settings and the model; ``model`` is ``None`` when unset."""
+
+    machine: ResolutionMachine
+    llm: LlmSettings
+    model: str | None
+
+
+def run_resolve(options: ResolveOptions, env: ResolveEnv) -> DrainReport:
     """Run one drain: with no model every packet abstains; with a model the setup checks run before any claim."""
     policy = options.policy()
-    if model is None:
-        return run_resolve_drain(ResolveContext(machine.resolution, AbstainAdjudicator(), policy.max_tasks), policy)
-    _check_model(llm, machine, model)
-    meter = open_neuron_meter(options.neuron_budget, BudgetGuard(machine.budget))
+    if env.model is None:
+        return run_resolve_drain(ResolveContext(env.machine.resolution, AbstainAdjudicator(), policy.max_tasks), policy)
+    _check_model(env.llm, env.machine, env.model)
+    meter = open_neuron_meter(options.neuron_budget, BudgetGuard(env.machine.budget))
     if meter is None:
-        return report_without_claim(machine.resolution, Finish("llm_budget"))
-    adjudicator = ModelAdjudicator(llm=ResolveModelClient(llm, model=model), meter=meter, model=model)
-    return run_resolve_drain(ResolveContext(machine.resolution, adjudicator, policy.max_tasks), policy)
+        return report_without_claim(env.machine.resolution, Finish("llm_budget"))
+    client = ResolveModelClient(env.llm, model=env.model)
+    adjudicator = ModelAdjudicator(llm=client, meter=meter, model=env.model)
+    return run_resolve_drain(ResolveContext(env.machine.resolution, adjudicator, policy.max_tasks), policy)
 
 
 def _check_model(llm: LlmSettings, machine: ResolutionMachine, model: str) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from discovery_ingest.llm_settings import LlmSettings
-from discovery_ingest.resolution.run import ResolveOptions, run_resolve
+from discovery_ingest.resolution.run import ResolveEnv, ResolveOptions, run_resolve
 from discovery_ingest.worker.llm_setup import EXIT_MISSING_SETTINGS, LlmSetupError
 
 from llm_transport import settings
@@ -15,7 +15,9 @@ def test_unset_model_posts_abstain_for_every_packet() -> None:
     """resolve run · with no model set, each leased packet is posted as abstain, and no budget or model call happens."""
     api = ResolveApi([packet(0, [0, 1]), packet(1, [0])])
 
-    report = run_resolve(ResolveOptions(max_tasks=20, max_batches=1), api.machine(), settings(), model=None)
+    env = ResolveEnv(machine=api.machine(), llm=settings(), model=None)
+
+    report = run_resolve(ResolveOptions(max_tasks=20, max_batches=1), env)
 
     verdicts = [item["verdict"] for body in api.bodies["complete"] for item in body["items"]]
     assert verdicts == [{"verdict": "abstain"}, {"verdict": "abstain"}]
@@ -29,7 +31,7 @@ def test_model_without_credentials_stops_before_any_claim() -> None:
     without_credentials = LlmSettings.model_validate({})
 
     with pytest.raises(LlmSetupError, match="CLOUDFLARE_AI_API_TOKEN") as refused:
-        run_resolve(ResolveOptions(), api.machine(), without_credentials, model=MODEL)
+        run_resolve(ResolveOptions(), ResolveEnv(machine=api.machine(), llm=without_credentials, model=MODEL))
 
     assert refused.value.exit_code == EXIT_MISSING_SETTINGS
     assert api.bodies["claim"] == []

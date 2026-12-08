@@ -32,20 +32,13 @@ class VerdictModel(Protocol):
 class ResolveModelClient:
     """Call one Workers AI model for a verdict; the only resolution module that knows the token and the endpoint."""
 
-    def __init__(
-        self,
-        settings: LlmSettings,
-        *,
-        model: str,
-        http: httpx.Client | None = None,
-        pacer: StartPacer | None = None,
-    ) -> None:
-        """Wire the credentials (missing ones raise :class:`ValueError`), the model, the timeout, the HTTP client and the pacer."""
+    def __init__(self, settings: LlmSettings, *, model: str, http: httpx.Client | None = None) -> None:
+        """Wire the credentials (missing ones raise :class:`ValueError`), the model, the timeout and the HTTP client."""
         self._account_id, self._token = settings.ai_credentials()
         self._model = model
         self._timeout = settings.llm_request_timeout_seconds
         self._http = http or httpx.Client(trust_env=True)
-        self._pacer = pacer or StartPacer(PACING_SECONDS)
+        self._pacer = StartPacer(PACING_SECONDS)
 
     def answer(self, request: ResolveRequest) -> LlmResult:
         """Return the model's answer to ``request``, or raise the :class:`LlmError` that the response stands for."""

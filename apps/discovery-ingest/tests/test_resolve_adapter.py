@@ -8,7 +8,6 @@ from typing import Any
 import httpx
 import pytest
 from discovery_ingest.extract.llm.errors import LlmInvalidOutput
-from discovery_ingest.extract.llm.start_pacer import StartPacer
 from discovery_ingest.resolution.adapter import ResolveModelClient
 from discovery_ingest.resolution.models import ClaimedPacket
 from discovery_ingest.resolution.prompt import build_request
@@ -19,7 +18,7 @@ from resolve_fakes import MODEL, packet
 
 def _client(handler: httpx.MockTransport) -> ResolveModelClient:
     http = httpx.Client(transport=handler)
-    return ResolveModelClient(settings(), model=MODEL, http=http, pacer=StartPacer(0.0))
+    return ResolveModelClient(settings(), model=MODEL, http=http)
 
 
 def test_adapter_sends_temperature_zero_with_the_closed_schema() -> None:
