@@ -157,3 +157,43 @@ def test_apply_refuses_a_run_of_another_algorithm_version(db_session: Session) -
 
     assert row_counts(db_session) == before
     assert db_session.scalar(select(func.count()).select_from(DocumentAlias)) == before[1]
+
+
+def test_apply_skips_a_candidate_another_writer_already_claimed(db_session: Session) -> None:
+    """Negative path (DD13, DD14): a decision that another writer claimed first stops this apply before any write."""
+    candidate_id, _document, _jurisdiction_id = _alias_candidate(db_session, "Reisepass")
+    run = make_run(db_session)
+    resolver = make_resolver()
+    plan = resolver.plan(db_session, candidate_id)
+    db_session.add(
+        ResolutionDecision(
+            run_id=run.id,
+            candidate_id=candidate_id,
+            outcome=ResolutionOutcome.JOINED,
+            raw_score=1.0,
+            confidence=1.0,
+            evidence={},
+        )
+    )
+    db_session.flush()
+    before = row_counts(db_session)
+
+    assert resolver.apply(db_session, plan, run) is False
+    assert row_counts(db_session) == before
+    assert db_session.get(DocumentMember, candidate_id) is None
+
+
+def test_claim_writes_the_membership_with_its_decision(db_session: Session) -> None:
+    """Happy path (DD14): one claim writes the membership and the decision of the same run and candidate together."""
+    candidate_id, document, _jurisdiction_id = _alias_candidate(db_session, "Reisepass")
+    run = make_run(db_session)
+    resolver = make_resolver()
+
+    assert resolver.apply(db_session, resolver.plan(db_session, candidate_id), run) is True
+
+    membership = db_session.get(DocumentMember, candidate_id)
+    assert membership is not None
+    assert membership.document_id == document.id
+    assert [decision.outcome for decision in _decisions_for(db_session, run.id, candidate_id)] == [
+        ResolutionOutcome.JOINED
+    ]

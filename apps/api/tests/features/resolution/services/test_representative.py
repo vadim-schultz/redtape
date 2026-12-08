@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import uuid
+
+import pytest
 from app.features.resolution.services.merge import merge_documents
+from app.features.resolution.services.representative import reselect
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
@@ -104,3 +108,9 @@ def test_singleton_title_is_its_candidates_title(db_session: Session) -> None:
     assert document is not None
     assert document.representative_candidate_id == candidate.id
     assert document.title_i18n == candidate.title_i18n
+
+
+def test_reselect_refuses_a_missing_document(db_session: Session) -> None:
+    """Negative path (DD12): reselecting a document that does not exist raises and writes nothing."""
+    with pytest.raises(LookupError):
+        reselect(db_session, uuid.uuid4())
