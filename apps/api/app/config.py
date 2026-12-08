@@ -202,10 +202,10 @@ class Settings(BaseSettings):
         description="Weight of the URL overlap in a document-resolution pair score; placeholder until D7.",
     )
     resolution_accept: float = Field(
-        default=0.80,
+        default=0.996189,
         ge=0,
         le=1,
-        description="Raw pair score at or above which a candidate joins its best document; placeholder until D7 sets it from the gold set.",
+        description="Raw pair score at or above which a candidate joins its best document; the lowest score whose gold-pair precision at or above it is at least 0.97 (calibration_v1.json, D7b).",
     )
     resolution_floor: float = Field(
         default=0.50,

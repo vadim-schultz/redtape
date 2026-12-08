@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import app
 import pytest
 from app.config import Settings
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+CALIBRATION_FILE = Path(app.__file__).resolve().parent / "features" / "resolution" / "data" / "calibration_v1.json"
+
+
+class _CalibratedAccept(BaseModel):
+    """The accept that calibration_v1.json records. The other fields are provenance."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    accept: float
 
 
 def _settings(**overrides: object) -> Settings:
@@ -46,3 +59,16 @@ def test_resolution_hysteresis_margin_outside_the_unit_interval_is_rejected(marg
 def test_resolution_hysteresis_margin_inside_the_unit_interval_is_accepted(margin: float) -> None:
     """Happy partner: a margin in [0, 1], including both ends, loads as given."""
     assert _settings(resolution_hysteresis_margin=margin).resolution_hysteresis_margin == margin
+
+
+def test_accept_default_is_the_calibrated_accept() -> None:
+    """Happy path: the resolution_accept default equals the accept that calibration_v1.json records."""
+    calibrated = _CalibratedAccept.model_validate_json(CALIBRATION_FILE.read_text(encoding="utf-8"))
+
+    assert _settings().resolution_accept == calibrated.accept
+
+
+def test_accept_below_the_floor_is_rejected() -> None:
+    """Negative path: an accept below the floor fails validation, so a calibrated value cannot invert the band."""
+    with pytest.raises(ValidationError, match="resolution_floor must be below resolution_accept"):
+        _settings(resolution_floor=0.5, resolution_accept=0.4)
