@@ -2,27 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import replace
 from uuid import UUID
 
 from app.features.documents.domain.list_options import DocumentListOptions
+from app.features.documents.domain.ranking import best_first
 from app.features.documents.domain.search_port import DocumentSearchPort
-from app.features.documents.repository import DocumentRepository, DocumentSelection, MemberHit
+from app.features.documents.repository import DocumentRepository, DocumentSelection
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.documents import DocumentFilters
 from app.features.search.repositories.retrieval import DocumentRetrieval
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.document.read import DocumentCardListResponse
 from app.shared.locale import ResolvedLocale
-
-
-def _best_first(hits: Sequence[MemberHit]) -> tuple[UUID, ...]:
-    """Return the ids of the documents of ``hits``, each ranked by its best member, best first, then by id."""
-    best: dict[UUID, float] = {}
-    for hit in hits:
-        best[hit.document_id] = max(best.get(hit.document_id, 0.0), hit.relevance)
-    return tuple(sorted(best, key=lambda document_id: (-best[document_id], document_id)))
 
 
 class DocumentListService:
@@ -62,7 +54,7 @@ class DocumentListService:
         ranked_ids = None
         if search is not None:
             options = replace(options, q=None)
-            ranked_ids = _best_first(self._repo.search_hits(search))
+            ranked_ids = best_first(self._repo.search_hits(search))
         selection = DocumentSelection(jurisdiction_id, category_ids, codes, options, ranked_ids)
         total = self._repo.count(selection)
         rows = self._repo.list_page(selection, offset=offset, limit=limit)

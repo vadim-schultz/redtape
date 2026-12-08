@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
-from typing import NamedTuple, TypeVar
+from typing import TypeVar
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select
@@ -21,6 +21,7 @@ from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
+from app.features.documents.domain.ranking import MemberHit
 from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
@@ -238,6 +239,14 @@ def _rank_position(ranked_ids: Sequence[UUID]) -> ColumnElement[int]:
     return case(positions, value=Document.id, else_=len(ranked_ids))
 
 
+def _list_order(selection: DocumentSelection, derived: _Derived) -> tuple[ColumnElement, ...]:
+    """Return the order of a list: the search rank unless the request sorts, else the order of the list itself."""
+    options = selection.options
+    if selection.ranked_ids is not None and options.sort_by is None:
+        return (_rank_position(selection.ranked_ids), Document.slug.asc(), Document.id.asc())
+    return _ordering(selection.category_ids, selection.category_codes, options, derived)
+
+
 def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
     """Return the highest link confidence of the document among ``category_ids``, empty when none is linked."""
     link = document_category
@@ -303,14 +312,6 @@ def _category_link_rows(
     ]
 
 
-class MemberHit(NamedTuple):
-    """One candidate of a document search's pool, with the document it belongs to and its relevance."""
-
-    candidate_id: UUID
-    document_id: UUID
-    relevance: float
-
-
 @dataclass(frozen=True, slots=True)
 class DocumentSelection:
     """The rows a document query reads: the scope, the list options and, for a search, the document ids best first."""
@@ -356,9 +357,7 @@ class DocumentRepository:
         conditions = _option_conditions(options, derived.members)
         if conditions:
             stmt = stmt.where(*conditions)
-        if selection.ranked_ids is not None and options.sort_by is None:
-            return stmt.order_by(_rank_position(selection.ranked_ids), Document.slug.asc(), Document.id.asc())
-        return stmt.order_by(*_ordering(selection.category_ids, selection.category_codes, options, derived))
+        return stmt.order_by(*_list_order(selection, derived))
 
     def count(self, selection: DocumentSelection) -> int:
         """Count documents matching the scope, category, search and completeness filters, ignoring pagination."""
