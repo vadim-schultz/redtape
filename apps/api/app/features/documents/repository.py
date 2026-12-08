@@ -391,11 +391,11 @@ class DocumentRepository:
         return self._session.scalar(stmt)
 
     def ingress_edges(self, document_id: UUID) -> list[LiftedEdge]:
-        """Return the candidate edges that a member of ``document_id`` has as parent, each seen from its required document."""
+        """Return the edges that a member of ``document_id`` has as parent, each seen from its required document."""
         return _lifted_rows(self._session, document_id, Edge.parent_candidate_id, Edge.required_candidate_id)
 
     def egress_edges(self, document_id: UUID) -> list[LiftedEdge]:
-        """Return the candidate edges that a member of ``document_id`` is required by, each seen from its parent document."""
+        """Return the edges that a member of ``document_id`` is required by, each seen from its parent document."""
         return _lifted_rows(self._session, document_id, Edge.required_candidate_id, Edge.parent_candidate_id)
 
     def live_survivor_id(self, document_id: UUID) -> UUID | None:

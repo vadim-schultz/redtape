@@ -76,7 +76,7 @@ class DocumentService:
         )
 
     def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
-        """Return what the detail of ``doc`` reads besides its row: the path, the category confidence and the neighbours."""
+        """Return what the detail of ``doc`` reads besides its row: path, category confidence and neighbours."""
         ingress, egress = self._neighbours(doc.id, locale)
         return DetailFacts(
             path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),

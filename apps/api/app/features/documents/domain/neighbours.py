@@ -1,4 +1,4 @@
-"""Requirement neighbours of a document: candidate edges lifted to the documents at their far ends, merged per document."""
+"""Requirement neighbours of a document: candidate edges lifted to the documents at their far ends."""
 
 from __future__ import annotations
 

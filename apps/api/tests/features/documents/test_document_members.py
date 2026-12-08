@@ -45,7 +45,7 @@ def test_unknown_id_is_404(client: TestClient[Litestar]) -> None:
 def test_members_of_a_tombstoned_id_are_not_served(
     client: TestClient[Litestar], db_session: Session, scene: Scene
 ) -> None:
-    """A tombstone has no members of its own; its members request is a 404, not an empty list (partner added at implementation)."""
+    """A tombstone has no members of its own, so its members request is a 404 (partner added at implementation)."""
     survivor = resolved_document(db_session, scene, "survivor", [scene.candidate("kept-candidate")])
     loser = resolved_document(db_session, scene, "loser", merged_into=survivor)
 

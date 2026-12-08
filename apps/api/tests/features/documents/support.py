@@ -20,7 +20,7 @@ def resolved_document(
     *,
     merged_into: Document | None = None,
 ) -> Document:
-    """Persist a resolved document in the scene's jurisdiction, with each candidate of ``members`` as a singleton member."""
+    """Persist a resolved document in the scene's jurisdiction, each candidate of ``members`` a singleton member."""
     document = Document(
         jurisdiction_id=scene.jurisdiction.id,
         slug=slug,
