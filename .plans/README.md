@@ -580,6 +580,25 @@ Drain the discovery queues on this machine next to Cloudflare and GitHub: local 
 
 Status: planned, on `main` — no chapter started. The loop branch is created from `main` when the loop starts.
 
+### [document-resolution/](document-resolution/) — Resolve candidates into documents, one entry for each document type
+
+The public list shows one entry for each document type instead of one entry for each wording. A
+resolution step groups the candidates of each jurisdiction into documents. It adds a leased queue, a
+worker workflow and a build variable that switches the list between candidates and documents.
+Seventeen chapters, on the loop branch `feat/document-resolution`. The operator runbook is
+[`docs/operations/document-resolution.md`](../docs/operations/document-resolution.md).
+
+| Doc | What it is |
+| --- | --- |
+| [00-architecture.md](document-resolution/00-architecture.md) | Purpose, invariants, data model, pipeline, confidence, API and web contract |
+| [01-rollout.md](document-resolution/01-rollout.md) | Seventeen chapters, scheduling matrix, integration order, per-chapter gate |
+| [gaps-and-decisions.md](document-resolution/gaps-and-decisions.md) | Decisions D-1 to D-14, conversion decisions C-1 to C-11, open questions O-1 to O-7 |
+| [chapters/](document-resolution/chapters/) | One executable plan per chapter |
+
+Status: on the loop branch `feat/document-resolution`. Chapters D0 to D6 and D8 to D12 are merged
+there. D7, D13 and D14 are pending, and so is the docs chapter D15. R1 releases the suite to `main`.
+Not shipped. The public list keeps reading candidates until D14 passes and the owner decides on the flip.
+
 ## Conventions
 
 - **Frontmatter.** Each plan opens with YAML: `name`, `overview`, an optional `todos` list, and `isProject`.
