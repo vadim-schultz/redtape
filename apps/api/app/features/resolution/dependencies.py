@@ -20,8 +20,16 @@ CALIBRATION_VERSION: Final = "uncalibrated"
 
 
 def build_policy(source: Settings) -> ResolutionPolicy:
-    """Return the policy of one resolver, with its thresholds read from ``source``. Placeholder until implemented."""
-    raise NotImplementedError
+    """Return the policy of one resolver, with its thresholds read from ``source`` and its versions from the constants."""
+    return ResolutionPolicy(
+        accept=source.resolution_accept,
+        floor=source.resolution_floor,
+        hysteresis_margin=source.resolution_hysteresis_margin,
+        neighbour_limit=NEIGHBOUR_LIMIT,
+        embedding_model=source.embedding_model,
+        algorithm_version=ALGORITHM_VERSION,
+        calibration_version=CALIBRATION_VERSION,
+    )
 
 
 def provide_resolution_policy() -> ResolutionPolicy:
