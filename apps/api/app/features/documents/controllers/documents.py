@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
 from uuid import UUID
 
 from litestar import Controller, get
@@ -21,9 +22,16 @@ DOCUMENTS_PATH = "/api/v1/documents"
 """The public path of the document catalog; the router mounts the controller here."""
 
 
-def _redirect(moved: DocumentMoved, suffix: str = "") -> Redirect:
-    """Return the 307 redirect to the survivor of a tombstone, ``suffix`` appended below the survivor's path."""
-    return Redirect(path=f"{DOCUMENTS_PATH}/{moved.survivor_id}{suffix}", status_code=HTTP_307_TEMPORARY_REDIRECT)
+_Found = TypeVar("_Found")
+
+
+def _answer(outcome: _Found | DocumentMoved | None, *, suffix: str = "") -> _Found | Redirect:
+    """Return the outcome of a lookup: 404 when absent, a 307 to the survivor of a tombstone, else the value."""
+    if outcome is None:
+        raise NotFoundException("Document not found")
+    if isinstance(outcome, DocumentMoved):
+        return Redirect(path=f"{DOCUMENTS_PATH}/{outcome.survivor_id}{suffix}", status_code=HTTP_307_TEMPORARY_REDIRECT)
+    return outcome
 
 
 class DocumentsController(Controller):
@@ -53,23 +61,15 @@ class DocumentsController(Controller):
         self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
     ) -> DocumentDetail | Redirect:
         """Return one localized document; a tombstone redirects in one hop to its live survivor, else 404."""
-        found = document_service.get_document_detail(
-            document_id=document_id, locale=locale.code, enabled_locales=locale.enabled
+        return _answer(
+            document_service.get_document_detail(
+                document_id=document_id, locale=locale.code, enabled_locales=locale.enabled
+            )
         )
-        if found is None:
-            raise NotFoundException("Document not found")
-        if isinstance(found, DocumentMoved):
-            return _redirect(found)
-        return found
 
     @get("/{document_id:uuid}/members", sync_to_thread=True)
     def list_members(
         self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
     ) -> DocumentMemberListResponse | Redirect:
         """Return the candidates behind a live document; a tombstone redirects to its survivor's members, else 404."""
-        members = document_service.list_members(document_id=document_id, locale=locale)
-        if members is None:
-            raise NotFoundException("Document not found")
-        if isinstance(members, DocumentMoved):
-            return _redirect(members, "/members")
-        return members
+        return _answer(document_service.list_members(document_id=document_id, locale=locale), suffix="/members")
