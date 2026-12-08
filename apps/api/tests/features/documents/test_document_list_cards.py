@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from app.db import engine as db_engine
@@ -138,7 +138,7 @@ def test_list_supports_category_filter_sort_and_paging(
     _document(db_session, scene, "beta", [scene.scored("beta-candidate", categories={IDENTITY: 0.9})])
     _document(db_session, scene, "gamma", [scene.scored("gamma-candidate", categories={HOUSING: 0.4})])
     db_session.flush()
-    query = {"filter[category]": HOUSING, "sort_by": "slug", "sort_order": "desc", "limit": "1"}
+    query = {"filter[category]": HOUSING, "sort_by": "title", "sort_order": "desc", "limit": "1"}
 
     first = client.get(URL, params=query).json()
     second = client.get(URL, params={**query, "offset": "1"}).json()
@@ -255,3 +255,76 @@ def test_member_card_read_with_no_ids_runs_no_query(db_session: Session) -> None
 
     assert rows == []
     assert statements == []
+
+
+def _sortable(session: Session, scene: Scene) -> None:
+    """Persist three resolved documents whose sort keys give three different orders.
+
+    ``bravo`` has the most mentions, ``alpha`` the highest confidence, and ``charlie`` the earliest creation. Their
+    completeness is equal, so the completeness order falls back to mentions.
+    """
+    procedure = scene.procedure()
+    bravo = scene.scored("bravo-candidate", categories={HOUSING: 0.5})
+    for _ in range(2):
+        scene.mention(bravo, procedure, categories=[HOUSING], category_confidence=0.5)
+    _document(session, scene, "bravo", [bravo], created_at=datetime(2026, 1, 2, tzinfo=UTC))
+    _document(
+        session,
+        scene,
+        "alpha",
+        [scene.scored("alpha-candidate", categories={HOUSING: 0.9})],
+        created_at=datetime(2026, 1, 3, tzinfo=UTC),
+    )
+    _document(
+        session,
+        scene,
+        "charlie",
+        [scene.scored("charlie-candidate", categories={HOUSING: 0.7})],
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    session.flush()
+
+
+@pytest.mark.parametrize(
+    ("sort_by", "sort_order", "expected"),
+    [
+        ("title", "asc", ["alpha", "bravo", "charlie"]),
+        ("title", "desc", ["charlie", "bravo", "alpha"]),
+        ("created_at", "asc", ["charlie", "bravo", "alpha"]),
+        ("created_at", "desc", ["alpha", "bravo", "charlie"]),
+        ("mentions", "desc", ["bravo", "charlie", "alpha"]),
+        ("mentions", "asc", ["alpha", "charlie", "bravo"]),
+        ("confidence", "desc", ["alpha", "charlie", "bravo"]),
+        ("confidence", "asc", ["bravo", "charlie", "alpha"]),
+        ("completeness", "desc", ["bravo", "charlie", "alpha"]),
+        ("combined", "desc", ["alpha", "charlie", "bravo"]),
+    ],
+)
+def test_each_candidate_sort_key_orders_the_cards(
+    client: TestClient[Litestar],
+    db_session: Session,
+    scene: Scene,
+    sort_by: str,
+    sort_order: str,
+    expected: list[str],
+) -> None:
+    """Every sort key of the candidate list orders the document cards in the stated direction (partner added at implementation)."""
+    _sortable(db_session, scene)
+
+    body = client.get(URL, params={"sort_by": sort_by, "sort_order": sort_order}).json()
+
+    assert [item["slug"] for item in body["items"]] == expected
+
+
+def test_sort_key_outside_the_candidate_contract_is_rejected(client: TestClient[Litestar]) -> None:
+    """A sort key the candidate list does not accept is a 400 (partner added at implementation)."""
+    response = client.get(URL, params={"sort_by": "slug"})
+
+    assert response.status_code == 400
+
+
+def test_sort_order_without_sort_by_is_rejected(client: TestClient[Litestar]) -> None:
+    """A sort order without a sort key is a 400, as the candidate list rejects it (partner added at implementation)."""
+    response = client.get(URL, params={"sort_order": "asc"})
+
+    assert response.status_code == 400
