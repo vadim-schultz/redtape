@@ -398,6 +398,21 @@ class DocumentRepository:
         """Return the candidate edges that a member of ``document_id`` is required by, each seen from its parent document."""
         return _lifted_rows(self._session, document_id, Edge.required_candidate_id, Edge.parent_candidate_id)
 
+    def is_live(self, document_id: UUID) -> bool:
+        """Return whether ``document_id`` names a document that is not tombstoned."""
+        stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None))
+        return self._session.scalar(stmt) is not None
+
+    def member_rows(self, document_id: UUID) -> list[tuple[DocumentMember, Candidate]]:
+        """Return each member of ``document_id`` with its candidate, the strongest assignment first."""
+        stmt = (
+            select(DocumentMember, Candidate)
+            .join(Candidate, Candidate.id == DocumentMember.candidate_id)
+            .where(DocumentMember.document_id == document_id)
+            .order_by(DocumentMember.confidence.desc(), DocumentMember.candidate_id)
+        )
+        return [(member, candidate) for member, candidate in self._session.execute(stmt).tuples()]
+
     def live_documents(self, document_ids: Set[UUID]) -> dict[UUID, Document]:
         """Return the documents with ``document_ids`` that are not tombstoned, in one query; the others are absent."""
         if not document_ids:

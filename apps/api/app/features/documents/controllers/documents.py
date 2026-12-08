@@ -11,6 +11,7 @@ from app.features.documents.controllers.query import DocumentListQuery
 from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.documents import DocumentService
 from app.features.taxonomy.service import TaxonomyCodeError
+from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.read import DocumentCardListResponse, DocumentDetail
 from app.shared.locale import ResolvedLocale
 
@@ -48,3 +49,13 @@ class DocumentsController(Controller):
         if detail is None:
             raise NotFoundException("Document not found")
         return detail
+
+    @get("/{document_id:uuid}/members", sync_to_thread=True)
+    def list_members(
+        self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
+    ) -> DocumentMemberListResponse:
+        """Return the candidates behind a live document, each with its confidence and method; 404 otherwise."""
+        members = document_service.list_members(document_id=document_id, locale=locale)
+        if members is None:
+            raise NotFoundException("Document not found")
+        return members

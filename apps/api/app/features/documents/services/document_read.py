@@ -9,9 +9,12 @@ from uuid import UUID
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.taxonomy.service import TaxonomyService
 from app.i18n_resolution import pick_i18n
+from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.models.resolution import DocumentMember
 from app.models.taxonomy import Category
+from app.schema.document.members import DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import (
     CategoryTagRead,
@@ -77,6 +80,18 @@ class DocumentReadMapper:
             categories=self._category_tags(doc.categories, facts.confidence, locale),
             ingress=facts.ingress,
             egress=facts.egress,
+        )
+
+    def member(
+        self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, locale: ResolvedLocale
+    ) -> DocumentMemberRead:
+        """Map one member and its candidate to the member read model, with the candidate's localized title."""
+        return DocumentMemberRead(
+            id=candidate.id,
+            key=candidate.key,
+            title=pick_i18n(candidate.title_i18n, locale),
+            confidence=member.confidence,
+            method=member.method,
         )
 
     def neighbours(

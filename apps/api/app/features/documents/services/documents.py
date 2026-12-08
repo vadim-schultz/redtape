@@ -11,6 +11,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
+from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
 from app.shared.locale import ResolvedLocale
@@ -46,6 +47,17 @@ class DocumentService:
             return None
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         return self._reader.detail(doc, resolved, self._facts(doc, resolved))
+
+    def list_members(self, *, document_id: UUID, locale: ResolvedLocale) -> DocumentMemberListResponse | None:
+        """Return the candidates behind a live document; ``None`` when no live document has this id."""
+        if not self._repo.is_live(document_id):
+            return None
+        return DocumentMemberListResponse(
+            items=[
+                self._reader.member(member, candidate, locale)
+                for member, candidate in self._repo.member_rows(document_id)
+            ]
+        )
 
     def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
         """Return what the detail of ``doc`` reads besides its row: the path, the category confidence and the neighbours."""
