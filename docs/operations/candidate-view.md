@@ -3,7 +3,8 @@
 The public candidate view lists the staged document candidates of the extraction suite and opens
 each one with its dependencies, a flow diagram and a screenshot of the source page. Since the
 [document-browse-confidence](../../.plans/document-browse-confidence/00-architecture.md) suite, the
-candidate API is the one document list: it backs `/documents`. This guide covers the routes, the
+candidate API backs `/documents` by default. A build variable can switch the list to resolved
+documents (see [document list source](#document-list-source)). This guide covers the routes, the
 browse contract, the deploy order, the screenshot cadence, the hand-completed showcase candidates,
 the exposure risk and the release smoke checks. Plans and decisions:
 [`.plans/candidate-view/`](../../.plans/candidate-view/00-architecture.md) and
@@ -41,12 +42,14 @@ The full rule, including the manual override of the tag consensus, is section 3 
 
 | Surface | Route | Behavior |
 | --- | --- | --- |
-| Web | `/documents` | The one document list, served by `GET /api/v1/candidates`: search, sort, category chips, a confidence circle per card, paging. |
+| Web | `/documents` | The document list: search, sort, category chips, a confidence circle per card, paging. By default it is served by `GET /api/v1/candidates`. With `VITE_DOCUMENTS_SOURCE=resolved` it is served by `GET /api/v1/documents`. See [document list source](#document-list-source). |
 | Web | `/candidates` | Redirects to `/documents`. The old filter params are dropped, not translated. |
 | Web | `/candidates/:id` | One candidate: canonical category tags and five accordion sections for ingress, egress, flow, evidence and sources. Ingress, egress and flow open by default; evidence and sources start collapsed. Cards on `/documents` link here. |
 | API | `GET /api/v1/candidates` | `{items, total, offset, limit, search_mode}`. Search, sorts and filters are in the browse contract below. |
 | API | `GET /api/v1/candidates/{id}` | The detail with `ingress`, `egress`, `sources` and the `screenshot` reference. |
 | API | `GET /api/v1/candidates/{id}/screenshot` | The newest screenshot of the candidate's procedures, streamed from the object store. |
+| API | `GET /api/v1/documents` | Document cards. The list reads them only when `VITE_DOCUMENTS_SOURCE=resolved`. Not released. |
+| API | `GET /api/v1/documents/{id}` | The document detail. `/documents/:id` reads it only when `VITE_DOCUMENTS_SOURCE=resolved`. Not released. |
 
 None of these routes has a guard. The screenshot route answers:
 
@@ -59,6 +62,19 @@ The machine route `GET /api/v1/discovery/machine/candidates/sources` feeds `capt
 needs the machine key. All machine and admin routes are in the single table in
 [discovery-layer.md](discovery-layer.md#machine-and-admin-routes-added-by-the-crawl-layer). The
 list query contract is in [list-query-contract.md](list-query-contract.md).
+
+## Document list source
+
+The web build selects the list source with `VITE_DOCUMENTS_SOURCE`:
+
+- `candidates` (the default, also when the variable is unset): `/documents` reads
+  `GET /api/v1/candidates`, as this guide describes.
+- `resolved`: `/documents` reads `GET /api/v1/documents`, which returns one card for each
+  resolved document. `/documents/:id` reads the document detail. This mode is not released.
+
+Vite reads the variable at build time. A change needs a new web build. To roll back, set the
+variable to `candidates` and build again. The runbook lists the affected pages:
+[document-resolution.md](document-resolution.md#rollback).
 
 ## Browse contract of `GET /api/v1/candidates`
 
@@ -139,7 +155,8 @@ may prefer an exact scan, which is just as fast) cut off below `SEARCH_MIN_SIMIL
 1. Deploy the API first. The candidate view itself had no migration. The document-browse-confidence
    release carries one data migration that deletes the four seeded sample documents by id (see
    [deployment-checklist.md](deployment-checklist.md)).
-2. Deploy the web second.
+2. Deploy the web second. The web build reads `VITE_DOCUMENTS_SOURCE` at build time. See
+   [document list source](#document-list-source).
 
 The public pages need both. The web alone shows a failed list. The API alone has no page. After
 the API deploy, `GET /api/v1/candidates?limit=1` answers 200 without a key, and the machine
