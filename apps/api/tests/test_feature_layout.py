@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -119,6 +120,35 @@ def test_inventory_rejects_unmapped_module(tmp_path: Path) -> None:
     problems = inventory_problems(inventory.read_text(encoding="utf8"), modules)
 
     assert problems == [f"unmapped: {omitted}"]
+
+
+def _inventory_text(owner_of: Callable[[str], str]) -> str:
+    """Return an inventory with one row per feature module, owned by ``owner_of(module)``."""
+    rows = "\n".join(
+        f"| `{module}` | {'init' if module.endswith('__init__.py') else 'service'} | `{module}` | "
+        f"{owner_of(module)} | 1 | no |"
+        for module in feature_modules(FEATURES_ROOT)
+    )
+    return f"## Modules\n\n| Module | Layer | Target | Owner | Lines | Over 100 |\n| --- | --- | --- | --- | --- | --- |\n{rows}\n"
+
+
+def test_inventory_row_with_a_document_resolution_owner_is_mapped() -> None:
+    """A module of the document-resolution work package has a row owned by D2, and the check accepts it (C-14)."""
+    text = _inventory_text(lambda module: "D2" if module.startswith("resolution/") else "F01")
+
+    problems = inventory_problems(text, feature_modules(FEATURES_ROOT))
+
+    assert problems == []
+
+
+def test_inventory_row_with_an_unknown_owner_code_is_unmapped() -> None:
+    """A row whose owner is neither an F-code nor a D-code leaves its module unmapped."""
+    module = "resolution/domain/names.py"
+    text = _inventory_text(lambda current: "X9" if current == module else "F01")
+
+    problems = inventory_problems(text, feature_modules(FEATURES_ROOT))
+
+    assert problems == [f"unmapped: {module}"]
 
 
 def test_feature_layout_allow_lists_are_retired() -> None:

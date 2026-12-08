@@ -201,6 +201,17 @@
     "title": "ArtifactUploadForm",
     "type": "object"
   },
+  "AssignmentMethod": {
+    "description": "How a candidate came to belong to its document.",
+    "enum": [
+      "alias",
+      "score",
+      "adjudicated",
+      "singleton"
+    ],
+    "title": "AssignmentMethod",
+    "type": "string"
+  },
   "BudgetAdjustRequest": {
     "properties": {
       "delta": {
@@ -1735,6 +1746,40 @@
     "title": "ClaimedEmbeddingTask",
     "type": "object"
   },
+  "ClaimedResolutionTask": {
+    "properties": {
+      "candidate_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "documents": {
+        "items": {
+          "$ref": "#/components/schemas/PacketDocument"
+        },
+        "type": "array"
+      },
+      "lease_expires_at": {
+        "format": "date-time",
+        "type": "string"
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "candidate_id",
+      "documents",
+      "lease_expires_at",
+      "task_id",
+      "title"
+    ],
+    "title": "ClaimedResolutionTask",
+    "type": "object"
+  },
   "ClaimedSnapshotTask": {
     "properties": {
       "artifact_id": {
@@ -2116,6 +2161,117 @@
     "title": "DiscoveryTaskStatus",
     "type": "string"
   },
+  "DocumentCard": {
+    "properties": {
+      "categories": {
+        "items": {
+          "$ref": "#/components/schemas/CategoryTagRead"
+        },
+        "type": "array"
+      },
+      "confidence": {
+        "type": "number"
+      },
+      "description": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description_source": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
+      "group": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DocumentGroupRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "mention_count": {
+        "type": "integer"
+      },
+      "rating": {
+        "type": "number"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "translation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CandidateTranslationSummary"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "categories",
+      "confidence",
+      "flags",
+      "id",
+      "mention_count",
+      "rating",
+      "slug",
+      "title"
+    ],
+    "title": "DocumentCard",
+    "type": "object"
+  },
+  "DocumentCardListResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentCard"
+        },
+        "type": "array"
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "offset": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "items",
+      "limit",
+      "offset",
+      "total"
+    ],
+    "title": "DocumentCardListResponse",
+    "type": "object"
+  },
   "DocumentDetail": {
     "properties": {
       "categories": {
@@ -2127,9 +2283,21 @@
       "description": {
         "type": "string"
       },
+      "egress": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentNeighbour"
+        },
+        "type": "array"
+      },
       "id": {
         "format": "uuid",
         "type": "string"
+      },
+      "ingress": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentNeighbour"
+        },
+        "type": "array"
       },
       "jurisdiction_id": {
         "format": "uuid",
@@ -2174,31 +2342,111 @@
     "title": "DocumentDetail",
     "type": "object"
   },
-  "DocumentListResponse": {
+  "DocumentGroupRead": {
     "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/DocumentSummary"
-        },
-        "type": "array"
+      "code": {
+        "type": "string"
       },
-      "limit": {
-        "type": "integer"
-      },
-      "offset": {
-        "type": "integer"
-      },
-      "total": {
-        "type": "integer"
+      "label": {
+        "type": "string"
       }
     },
     "required": [
-      "items",
-      "limit",
-      "offset",
-      "total"
+      "code",
+      "label"
     ],
-    "title": "DocumentListResponse",
+    "title": "DocumentGroupRead",
+    "type": "object"
+  },
+  "DocumentMemberListResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentMemberRead"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "DocumentMemberListResponse",
+    "type": "object"
+  },
+  "DocumentMemberRead": {
+    "properties": {
+      "confidence": {
+        "type": "number"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "method": {
+        "$ref": "#/components/schemas/AssignmentMethod"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "confidence",
+      "id",
+      "key",
+      "method",
+      "title"
+    ],
+    "title": "DocumentMemberRead",
+    "type": "object"
+  },
+  "DocumentNeighbour": {
+    "properties": {
+      "basis": {
+        "$ref": "#/components/schemas/DiscoveryEdgeBasis"
+      },
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": {
+        "type": "string"
+      },
+      "excerpt": {
+        "type": "string"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "is_optional": {
+        "type": "boolean"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "basis",
+      "description",
+      "excerpt",
+      "id",
+      "is_optional",
+      "slug",
+      "title"
+    ],
+    "title": "DocumentNeighbour",
     "type": "object"
   },
   "DocumentSummary": {
@@ -3425,6 +3673,34 @@
     "title": "NewRequirementPayload",
     "type": "object"
   },
+  "PacketDocument": {
+    "properties": {
+      "confidence": {
+        "type": "number"
+      },
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "raw_score": {
+        "type": "number"
+      },
+      "title_i18n": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "confidence",
+      "document_id",
+      "raw_score",
+      "title_i18n"
+    ],
+    "title": "PacketDocument",
+    "type": "object"
+  },
   "PreviewedDocumentPayload": {
     "properties": {
       "category_codes": {
@@ -3682,6 +3958,172 @@
     ],
     "title": "RequirementRead",
     "type": "object"
+  },
+  "ResolutionClaimRequest": {
+    "properties": {
+      "limit": {
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "limit"
+    ],
+    "title": "ResolutionClaimRequest",
+    "type": "object"
+  },
+  "ResolutionClaimResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ClaimedResolutionTask"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionClaimResponse",
+    "type": "object"
+  },
+  "ResolutionCompleteItem": {
+    "properties": {
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "verdict": {
+        "oneOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "task_id",
+      "verdict"
+    ],
+    "title": "ResolutionCompleteItem",
+    "type": "object"
+  },
+  "ResolutionCompleteRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ResolutionCompleteItem"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionCompleteRequest",
+    "type": "object"
+  },
+  "ResolutionCompleteResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ResolutionItemResult"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionCompleteResponse",
+    "type": "object"
+  },
+  "ResolutionItemResult": {
+    "properties": {
+      "outcome": {
+        "$ref": "#/components/schemas/ResolutionVerdictOutcome"
+      },
+      "reason": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "task_id"
+    ],
+    "title": "ResolutionItemResult",
+    "type": "object"
+  },
+  "ResolutionSummaryResponse": {
+    "properties": {
+      "claimed": {
+        "type": "integer"
+      },
+      "completed": {
+        "type": "integer"
+      },
+      "failed": {
+        "type": "integer"
+      },
+      "pending": {
+        "type": "integer"
+      },
+      "ready": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "claimed",
+      "completed",
+      "failed",
+      "pending",
+      "ready"
+    ],
+    "title": "ResolutionSummaryResponse",
+    "type": "object"
+  },
+  "ResolutionVerdictOutcome": {
+    "description": "Whether a posted verdict changed state.",
+    "enum": [
+      "applied",
+      "rejected"
+    ],
+    "title": "ResolutionVerdictOutcome",
+    "type": "string"
   },
   "RetentionPruneResponse": {
     "properties": {

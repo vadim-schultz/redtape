@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 288 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 417 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -26,7 +26,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `auth/router.py` | router | `auth/router.py` | F04 | 15 | no |
 | `auth/services/users.py` | service | `auth/services/users.py`, `auth/services/api_keys.py` | F04 | 59 | no |
 | `candidates/__init__.py` | init | `candidates/__init__.py` | F08 | 1 | no |
-| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 68 | no |
+| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 78 | no |
 | `candidates/controller.py` | controller | `candidates/controller.py` | F08 | 125 | yes |
 | `candidates/dependencies.py` | dependencies | `candidates/dependencies.py` | F08 | 86 | no |
 | `candidates/domain/detail.py` | domain | `candidates/domain/detail.py` | F08 | 60 | no |
@@ -35,7 +35,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `candidates/domain/links.py` | domain | `candidates/domain/links.py` | F08 | 88 | no |
 | `candidates/domain/list_query.py` | domain | `candidates/domain/list_query.py` | F08 | 64 | no |
 | `candidates/domain/localize.py` | domain | `candidates/domain/localize.py` | F08 | 11 | no |
-| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 62 | no |
+| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 7 | no |
 | `candidates/repositories/__init__.py` | init | `candidates/repositories/__init__.py` | F08 | 21 | no |
 | `candidates/repositories/card_repository.py` | repository | `candidates/repositories/card_repository.py` | F08 | 38 | no |
 | `candidates/repositories/card_search.py` | repository | `candidates/repositories/card_search.py` | F08 | 96 | no |
@@ -52,7 +52,8 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `candidates/router.py` | router | `candidates/router.py` | F08 | 26 | no |
 | `candidates/services/screenshot.py` | service | `candidates/services/screenshot.py` | F08 | 72 | no |
 | `candidates/domain/search_plan.py` | domain | `candidates/domain/search_plan.py` | F08 | 79 | no |
-| `candidates/services/candidates.py` | service | `candidates/services/candidates.py` | F08 | 119 | yes |
+| `candidates/services/candidates.py` | service | `candidates/services/candidates.py` | F08 | 111 | yes |
+| `candidates/services/card_context.py` | service | `candidates/services/card_context.py` | D8 | 34 | no |
 | `candidates/domain/translation_summary.py` | domain | `candidates/domain/translation_summary.py` | F08 | 14 | no |
 | `discovery/__init__.py` | init | `discovery/__init__.py` | F14 | 1 | no |
 | `discovery/controllers/admin.py` | controller | `discovery/controllers/admin.py` | F12 | 21 | no |
@@ -168,14 +169,24 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `discovery/controllers/taxonomy_machine.py` | controller | `discovery/controllers/taxonomy_machine.py` | F12 | 21 | no |
 | `discovery/domain/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
-| `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 48 | no |
-| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 43 | no |
+| `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
+| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 69 | no |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
-| `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 151 | yes |
-| `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 52 | no |
-| `documents/repository.py` | repository | `documents/repository.py` | F06 | 210 | yes |
+| `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
+| `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
+| `documents/repository.py` | repository | `documents/repository.py` | F06 | 486 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
-| `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 82 | no |
+| `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 46 | no |
+| `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 121 | yes |
+| `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
+| `documents/services/document_search.py` | service | `documents/services/document_search.py` | D10 | 34 | no |
+| `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
+| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 124 | yes |
+| `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
+| `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
+| `documents/domain/ranking.py` | domain | `documents/domain/ranking.py` | D10 | 23 | no |
+| `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
+| `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |
@@ -204,6 +215,47 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `metrics/__init__.py` | init | `metrics/__init__.py` | F03 | 19 | no |
 | `metrics/adapters/fair_selection_metrics.py` | adapter | `metrics/adapters/fair_selection_metrics.py` | F03 | 60 | no |
 | `metrics/repository.py` | repository | `metrics/repository.py` | F03 | 86 | no |
+| `resolution/__init__.py` | init | `resolution/__init__.py` | D2 | 1 | no |
+| `resolution/controllers/__init__.py` | init | `resolution/controllers/__init__.py` | D5 | 1 | no |
+| `resolution/controllers/machine.py` | controller | `resolution/controllers/machine.py` | D5 | 49 | no |
+| `resolution/dependencies.py` | dependencies | `resolution/dependencies.py` | D4 | 48 | no |
+| `resolution/domain/__init__.py` | init | `resolution/domain/__init__.py` | D2 | 1 | no |
+| `resolution/domain/calibration.py` | domain | `resolution/domain/calibration.py` | D2 | 56 | no |
+| `resolution/domain/confidence.py` | domain | `resolution/domain/confidence.py` | D2 | 32 | no |
+| `resolution/domain/evidence.py` | domain | `resolution/domain/evidence.py` | D2 | 73 | no |
+| `resolution/domain/fragment_words.py` | domain | `resolution/domain/fragment_words.py` | D16 | 68 | no |
+| `resolution/domain/fragments.py` | domain | `resolution/domain/fragments.py` | D16 | 61 | no |
+| `resolution/domain/groups.py` | domain | `resolution/domain/groups.py` | D12 | 89 | no |
+| `resolution/domain/names.py` | domain | `resolution/domain/names.py` | D2 | 94 | no |
+| `resolution/domain/seed.py` | domain | `resolution/domain/seed.py` | D2 | 52 | no |
+| `resolution/domain/settings.py` | domain | `resolution/domain/settings.py` | D2 | 33 | no |
+| `resolution/repositories/__init__.py` | init | `resolution/repositories/__init__.py` | D3 | 1 | no |
+| `resolution/repositories/aliases.py` | repository | `resolution/repositories/aliases.py` | D3 | 44 | no |
+| `resolution/repositories/edges.py` | repository | `resolution/repositories/edges.py` | D3 | 53 | no |
+| `resolution/repositories/groups.py` | repository | `resolution/repositories/groups.py` | D12 | 93 | no |
+| `resolution/repositories/neighbours.py` | repository | `resolution/repositories/neighbours.py` | D3 | 75 | no |
+| `resolution/repositories/ports.py` | repository | `resolution/repositories/ports.py` | D3 | 14 | no |
+| `resolution/repositories/scope.py` | repository | `resolution/repositories/scope.py` | D3 | 73 | no |
+| `resolution/router.py` | router | `resolution/router.py` | D5 | 67 | no |
+| `resolution/services/__init__.py` | init | `resolution/services/__init__.py` | D4 | 1 | no |
+| `resolution/services/apply.py` | service | `resolution/services/apply.py` | D4 | 108 | yes |
+| `resolution/services/decide.py` | domain | `resolution/services/decide.py` | D4 | 86 | no |
+| `resolution/services/decisions.py` | repository | `resolution/services/decisions.py` | D4 | 80 | no |
+| `resolution/services/documents.py` | repository | `resolution/services/documents.py` | D4 | 77 | no |
+| `resolution/services/edge_overlap.py` | repository | `resolution/services/edge_overlap.py` | D4 | 65 | no |
+| `resolution/services/errors.py` | domain | `resolution/services/errors.py` | D4 | 15 | no |
+| `resolution/services/evidence.py` | service | `resolution/services/evidence.py` | D4 | 97 | no |
+| `resolution/services/groups.py` | service | `resolution/services/groups.py` | D12 | 42 | no |
+| `resolution/services/identity.py` | domain | `resolution/services/identity.py` | D4 | 47 | no |
+| `resolution/services/known_links.py` | service | `resolution/services/known_links.py` | D4 | 83 | no |
+| `resolution/services/merge.py` | repository | `resolution/services/merge.py` | D4 | 71 | no |
+| `resolution/services/outcomes.py` | domain | `resolution/services/outcomes.py` | D4 | 76 | no |
+| `resolution/services/packet.py` | domain | `resolution/services/packet.py` | D4 | 32 | no |
+| `resolution/services/policy.py` | domain | `resolution/services/policy.py` | D4 | 22 | no |
+| `resolution/services/queue.py` | service | `resolution/services/queue.py` | D5 | 355 | yes |
+| `resolution/services/representative.py` | repository | `resolution/services/representative.py` | D4 | 47 | no |
+| `resolution/services/resolver.py` | service | `resolution/services/resolver.py` | D4 | 91 | no |
+| `resolution/services/retrieval.py` | service | `resolution/services/retrieval.py` | D4 | 46 | no |
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/domain/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/adapters/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
@@ -213,6 +265,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `search/services/embedder_budget.py` | service | `search/services/embedder_budget.py` | F09 | 68 | no |
 | `search/adapters/embedder_cache.py` | adapter | `search/adapters/embedder_cache.py` | F09 | 47 | no |
 | `search/adapters/embedder_factory.py` | adapter | `search/adapters/embedder_factory.py` | F09 | 32 | no |
+| `search/repositories/alias.py` | repository | `search/repositories/alias.py` | D10 | 39 | no |
 | `search/repositories/embedding.py` | repository | `search/repositories/embedding.py` | F09 | 103 | yes |
 | `search/services/enqueue.py` | service | `search/services/enqueue.py` | F09 | 99 | no |
 | `search/domain/errors.py` | domain | `search/domain/errors.py` | F09 | 25 | no |
@@ -228,6 +281,7 @@ Chapter C1 output. One row for each of the 288 Python modules under `apps/api/ap
 | `search/domain/query.py` | domain | `search/domain/query.py` | F09 | 34 | no |
 | `search/domain/query_embedder.py` | domain | `search/domain/query_embedder.py` | F09 | 34 | no |
 | `search/services/queue.py` | service | `search/services/queue.py` | F09 | 94 | no |
+| `search/services/resolution_subscriber.py` | service | `search/services/resolution_subscriber.py` | D5 | 27 | no |
 | `search/controllers/rate_limit.py` | controller | `search/controllers/rate_limit.py` | F09 | 53 | no |
 | `search/repositories/search.py` | repository | `search/repositories/search.py` | F09 | 85 | no |
 | `search/domain/results.py` | domain | `search/domain/results.py` | F09 | 62 | no |
@@ -414,6 +468,7 @@ The split units named below are the seams. The owning chapter keeps each seam an
 | `fair_selection/state_machine.py` | 379 | domain | split: `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` |
 | `locations/openplz/client.py` | 197 | adapter | split: `locations/adapters/openplz/client.py`, `locations/adapters/openplz/rate_limit.py`, `locations/adapters/openplz/errors.py` |
 | `locations/service.py` | 115 | service | keep: one service class, 115 lines |
+| `resolution/services/queue.py` | 355 | service | keep: one queue class with its verdict rules; a split needs service files outside the D5 touches |
 | `search/embedding_repository.py` | 103 | repository | keep: one repository class |
 | `search/leased_queue.py` | 148 | repository | keep: one queue class, claim and reclaim with row locks |
 | `search/phase.py` | 149 | repository | split: `search/domain/phase_rules.py`, `search/repositories/phase.py` |

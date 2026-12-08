@@ -1,0 +1,379 @@
+{
+  "run_date": "2026-12-07",
+  "queries": {
+    "candidate_count": "select count(*) from discovery_document_candidate",
+    "candidate_by_status": "select status::text, count(*) from discovery_document_candidate group by 1 order by 1",
+    "jurisdiction_count": "select count(distinct jurisdiction_id) from discovery_document_candidate",
+    "mention_category_coverage": "select count(distinct m.candidate_id) from discovery_candidate_mention m where cardinality(m.category_codes) > 0",
+    "title_locale_keys": "select k, count(*) from discovery_document_candidate c, jsonb_object_keys(c.title_i18n) k group by k order by 2 desc",
+    "titles_de": "select id, jurisdiction_id, title_i18n->>'de' from discovery_document_candidate",
+    "mention_per_candidate": "select m.candidate_id, count(*) from discovery_candidate_mention m group by 1",
+    "edge_degree": "select c.id, (select count(*) from discovery_candidate_edge e where e.parent_candidate_id = c.id) + (select count(*) from discovery_candidate_edge e where e.required_candidate_id = c.id) from discovery_document_candidate c",
+    "embedding_coverage": "select model, locale, count(*), count(distinct candidate_id) from candidate_embedding group by 1, 2 order by 1, 2",
+    "db_size_bytes": "select pg_database_size(current_database())",
+    "budget_ledger": "select period, resource, used, exhausted from discovery_budget_ledger order by period desc, resource limit 40",
+    "knn10_de": "select a.candidate_id, b.candidate_id, 1 - (a.embedding <=> b.embedding) from candidate_embedding a cross join lateral (select candidate_id, embedding from candidate_embedding b where b.model = a.model and b.locale = a.locale and b.candidate_id <> a.candidate_id order by b.embedding <=> a.embedding limit 10) b where a.model = %(model)s and a.locale = 'de'"
+  },
+  "metrics": {
+    "candidate_count": 4918,
+    "candidate_by_status": [
+      [
+        "staged",
+        4918
+      ]
+    ],
+    "jurisdiction_count": 1,
+    "title_locale_keys": [
+      [
+        "de",
+        4902
+      ],
+      [
+        "en",
+        18
+      ]
+    ],
+    "titles": {
+      "titles_with_de": 4902,
+      "distinct_normalised_titles": 4902,
+      "coverage": {
+        "top_10": 0.002,
+        "top_50": 0.0102,
+        "top_100": 0.0204,
+        "top_500": 0.102
+      }
+    },
+    "fragment_like_titles": {
+      "heuristic": "lowercase first letter, or length over 80, or a finite verb or pronoun",
+      "titles": 4902,
+      "lowercase_initial": 1343,
+      "longer_than_80": 1601,
+      "verb_or_pronoun": 478,
+      "union": 2479,
+      "union_share": 0.5057
+    },
+    "candidates_with_category_codes": 266,
+    "mentions_per_candidate": {
+      "n": 4918,
+      "min": 1,
+      "median": 1.0,
+      "p90": 2,
+      "max": 42,
+      "mean": 1.333
+    },
+    "edge_degree_per_candidate": {
+      "n": 4918,
+      "min": 0,
+      "median": 0.0,
+      "p90": 0,
+      "max": 24,
+      "mean": 0.065
+    },
+    "embedding_coverage": [
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "de",
+        4918,
+        4918
+      ],
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "en",
+        1556,
+        1556
+      ],
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "pl",
+        1560,
+        1560
+      ],
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "ro",
+        1552,
+        1552
+      ],
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "ru",
+        1554,
+        1554
+      ],
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "tr",
+        4822,
+        4822
+      ],
+      [
+        "@cf/qwen/qwen3-embedding-0.6b",
+        "uk",
+        4842,
+        4842
+      ]
+    ],
+    "db_size_bytes": 264686739,
+    "db_soft_limit_bytes": 475000000,
+    "db_headroom_bytes": 210313261,
+    "neuron_cap_config_default": 9500,
+    "budget_ledger_recent": [
+      [
+        "2026-12-07",
+        "browser_seconds",
+        "311.74",
+        false
+      ],
+      [
+        "2026-12-07",
+        "neurons",
+        "5952.51",
+        false
+      ],
+      [
+        "2026-12-06",
+        "browser_seconds",
+        "428.66",
+        false
+      ],
+      [
+        "2026-12-06",
+        "neurons",
+        "7154.58",
+        false
+      ],
+      [
+        "2026-12-05",
+        "neurons",
+        "0.10",
+        false
+      ],
+      [
+        "2026-12-04",
+        "browser_seconds",
+        "4.84",
+        false
+      ],
+      [
+        "2026-12-04",
+        "neurons",
+        "125684.34",
+        false
+      ],
+      [
+        "2026-12-03",
+        "neurons",
+        "168864.27",
+        false
+      ],
+      [
+        "2026-12-02",
+        "neurons",
+        "114798.04",
+        false
+      ],
+      [
+        "2026-12-01",
+        "browser_seconds",
+        "60.06",
+        false
+      ],
+      [
+        "2026-12-01",
+        "neurons",
+        "39458.67",
+        false
+      ],
+      [
+        "2026-12",
+        "actions_minutes",
+        "1942.00",
+        false
+      ],
+      [
+        "2026-12",
+        "azure_translator_chars",
+        "1898775.00",
+        false
+      ],
+      [
+        "2026-12",
+        "r2_class_a",
+        "12257.00",
+        false
+      ],
+      [
+        "2026-12",
+        "r2_class_b",
+        "3420.00",
+        false
+      ],
+      [
+        "2026-11-30",
+        "browser_seconds",
+        "2167.00",
+        false
+      ],
+      [
+        "2026-11-30",
+        "neurons",
+        "28724.18",
+        false
+      ],
+      [
+        "2026-11-29",
+        "browser_seconds",
+        "549.19",
+        false
+      ],
+      [
+        "2026-11-29",
+        "neurons",
+        "5.06",
+        false
+      ],
+      [
+        "2026-11-28",
+        "browser_seconds",
+        "543.28",
+        false
+      ],
+      [
+        "2026-11-28",
+        "neurons",
+        "1476.00",
+        false
+      ],
+      [
+        "2026-11-27",
+        "browser_seconds",
+        "540.72",
+        false
+      ],
+      [
+        "2026-11-27",
+        "neurons",
+        "3106.00",
+        false
+      ],
+      [
+        "2026-11-26",
+        "browser_seconds",
+        "544.02",
+        false
+      ],
+      [
+        "2026-11-26",
+        "neurons",
+        "4974.49",
+        false
+      ],
+      [
+        "2026-11-25",
+        "browser_seconds",
+        "544.66",
+        false
+      ],
+      [
+        "2026-11-25",
+        "neurons",
+        "9500.00",
+        false
+      ],
+      [
+        "2026-11-24",
+        "browser_seconds",
+        "540.86",
+        false
+      ],
+      [
+        "2026-11-24",
+        "neurons",
+        "2958.14",
+        false
+      ],
+      [
+        "2026-11-13",
+        "browser_seconds",
+        "333.77",
+        false
+      ],
+      [
+        "2026-11-12",
+        "browser_seconds",
+        "243.56",
+        false
+      ],
+      [
+        "2026-11-11",
+        "browser_seconds",
+        "258.49",
+        false
+      ],
+      [
+        "2026-11-11",
+        "neurons",
+        "7302.57",
+        true
+      ],
+      [
+        "2026-11-10",
+        "browser_seconds",
+        "225.41",
+        false
+      ],
+      [
+        "2026-11-09",
+        "browser_seconds",
+        "287.40",
+        false
+      ],
+      [
+        "2026-11-08",
+        "browser_seconds",
+        "319.76",
+        false
+      ],
+      [
+        "2026-11-07",
+        "browser_seconds",
+        "246.38",
+        false
+      ],
+      [
+        "2026-11-06",
+        "browser_seconds",
+        "281.19",
+        false
+      ],
+      [
+        "2026-11-06",
+        "neurons",
+        "930.04",
+        false
+      ],
+      [
+        "2026-11-05",
+        "browser_seconds",
+        "324.07",
+        false
+      ]
+    ],
+    "knn10_de_pairs": 48857,
+    "knn10_de_band_histogram": {
+      "0.35-0.40": 24,
+      "0.40-0.45": 166,
+      "0.45-0.50": 710,
+      "0.50-0.55": 2154,
+      "0.55-0.60": 4207,
+      "0.60-0.65": 6687,
+      "0.65-0.70": 7519,
+      "0.70-0.75": 7065,
+      "0.75-0.80": 5756,
+      "0.80-0.85": 4765,
+      "0.85-0.90": 4648,
+      "0.90-0.95": 4048,
+      "0.95-1.00": 1108
+    }
+  }
+}

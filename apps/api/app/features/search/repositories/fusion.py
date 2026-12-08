@@ -22,13 +22,26 @@ def _contribution(leg: Select, rrf_k: int) -> Select:
 def fuse(legs: Sequence[Select], params: RetrievalParams, mode: SearchMode) -> Subquery:
     """Return ``(candidate_id, rrf, cos, relevance)`` for the best ``fused_top_k`` candidates of ``legs``.
 
-    ``rrf`` sums ``1 / (k + rank)`` over the legs that returned the candidate; ``relevance`` divides it by the best
-    possible score of ``mode`` (every leg ranking the candidate first), so it lies in 0..1.
+    ``relevance`` is normalised against the legs of ``mode``; see :func:`fuse_legs`.
     """
+    return _fused(legs, params, mode.legs)
+
+
+def fuse_legs(legs: Sequence[Select], params: RetrievalParams) -> Subquery:
+    """Return ``(candidate_id, rrf, cos, relevance)`` like :func:`fuse`, normalised against the ``legs`` given.
+
+    ``rrf`` sums ``1 / (k + rank)`` over the legs that returned the candidate; ``relevance`` divides it by the best
+    possible score of those legs (every leg ranking the candidate first), so it lies in 0..1.
+    """
+    return _fused(legs, params, len(legs))
+
+
+def _fused(legs: Sequence[Select], params: RetrievalParams, leg_count: int) -> Subquery:
+    """Return the fused pool of ``legs``, its relevance divided by the best score of ``leg_count`` perfect ranks."""
     shares = union_all(*(_contribution(leg, params.rrf_k) for leg in legs)).subquery()
     rrf = func.sum(shares.c.share).label("rrf")
     cos = func.max(shares.c[COSINE]).label(COSINE)
-    relevance = cast(rrf / (mode.legs / (params.rrf_k + 1)), Float).label("relevance")
+    relevance = cast(rrf / (leg_count / (params.rrf_k + 1)), Float).label("relevance")
     pool = select(shares.c[CANDIDATE_ID], rrf, cos, relevance).group_by(shares.c[CANDIDATE_ID])
     return _best_pool(pool, params.fused_top_k)
 

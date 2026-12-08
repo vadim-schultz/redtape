@@ -1,0 +1,401 @@
+index	candidate_id	jurisdiction_id	stratum	categories	label	label_status	title
+0	79667a15-f13a-421b-97de-f5d1860dddcf	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	eine amtlich beglaubigte Kopie von der Vorderseite und Rückseite Ihres gültigen Personalausweises oder Reisepasses
+1	28b0cc7a-5cfe-4920-8841-844901e45801	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	bei persönlicher Antragstellung in einer Dienststelle des Stasi-Unterlagen-Archivs: gültiger Personalausweis oder Reisepass
+2	4fab6aed-266c-4e87-81d9-798d62e53767	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		personalausweis	unverified	deutscher Personalausweis
+3	38061a2d-20f1-44a5-ba11-cc9d68817a7e	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	Reisepässe, Personalausweise und andere Ausweispapiere (auch alte)
+4	21f2b5dc-ce66-44c3-ad62-14d7a6cb5cd2	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	Kopie Ihres Personalausweises oder der Meldebestätigung
+5	8dad3b02-979c-4862-8e6e-4d0fc161bc2b	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	Kopie Ihres Personalausweises oder der aktuellen Meldebescheinigung
+6	bf821d4d-7366-4aa1-8c29-ffea95604c73	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		personalausweis	unverified	Kopie Ihres Personalausweises
+7	2f4b8ddc-cac4-4647-b4af-ed582f47311e	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		personalausweis	unverified	bei Namensänderung des Lufttüchtigkeitsprüfpersonals: Nachweis der Namensänderung, zum Beispiel eine Kopie des neuen Personalausweises
+8	7add5e65-db1e-4723-b413-3638e54d9a01	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		unclear	unverified	ausländischer Personalausweis
+9	9cb4a2dd-a6d0-4d19-9b24-558731d247cb	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	Ausweisdokument zur Identifikation, zum Beispiel Personalausweis oder Reisepass
+10	a7f9cead-8eb4-4b90-b0bd-fb449c4a2829	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	Personalausweis, Reisepass
+11	5d2c7030-c02a-4ffd-b9c2-80b0f6729673	538a282e-d715-5066-a55f-d8c56a913712	group:Personalausweis		multi	unverified	Kopie des privaten Reisepasses oder Personalausweises
+12	fa654c5a-e63f-46f6-bd42-16075c4bd7f9	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	gültiges Ausweisdokument (Personalausweis oder Reisepass) von jedem Elternteil
+13	9c599235-72d3-4421-8195-5064c39080e6	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	Personalausweis oder Reisepass, wenn noch nicht für Prüfungsanmeldung eingereicht
+14	3865ad16-af18-494e-831c-9d80495faae6	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	deutsche Ausweisdokumente (beispielsweise deutscher Reisepass, Personalausweis, Kinderausweis)
+15	8969aef8-01ed-46d8-a60e-e0227f230ab1	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	Kopie vom Personalausweis oder Reisepass
+16	f1db5056-a3b7-4482-849f-c84784d2ce52	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		reisepass	unverified	Reisepasses
+17	bdee77e0-6a3d-4e2f-a57e-076c9c5592fa	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	Personalausweis oder Reisepass (Original oder Kopie)
+18	df61e3ea-8162-4b66-93db-1784ddbb970e	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	Für die Einreise: gültiger Reisepass oder Personalausweis
+19	9953c265-8b71-4315-bccb-672f73ef0723	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		reisepass	unverified	abgelaufenen Reisepass oder abgelaufenen vorläufigen Reisepass
+20	948cefb7-04c9-4511-9d19-8e16790b881b	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		reisepass	unverified	eine Kopie Ihres Reisepasses
+21	34cb01a4-96df-4082-9e75-bcb10e516d59	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	Kopie des Personalausweises oder des Reisepasses mit amtlich beglaubigten Personendaten und amtlich beglaubigter Unterschrift
+22	a339554c-b485-4281-9ea7-370fd3404b6b	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		reisepass	unverified	Kopie des Reisepasses der Bewerberin beziehungsweise des Bewerbers
+23	d5fa21ec-9256-44e5-b09a-917dc1118ff9	538a282e-d715-5066-a55f-d8c56a913712	group:Reisepass		multi	unverified	beidseitige Kopie des Personalausweises oder Reisepasses mit Meldebestätigung (nicht älter als 3 Monate)
+24	3db41a7e-33fb-42a1-b937-ed3edeae4603	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		multi	unverified	gegebenenfalls: Vollmacht, Betreuerausweis
+25	df52fed5-e092-4094-b802-b0d136cbf621	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	wenn Sie oder Ihre Vertretungsperson Dritte beauftragt haben: Vollmacht für von Ihnen beauftragte Dritte
+26	5d45e8df-ebdd-4cce-ac75-c37002e30d88	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	falls Sie jemanden vertreten oder sich vertreten lassen: eine schriftliche Vollmacht für die bevollmächtigte Person
+27	43c9b9db-bb4d-446b-8501-f176c4eb61c7	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	gegebenenfalls Vollmacht einer bevollmächtigten Person zur Antragstellung
+28	08c76c71-7337-4637-9279-cfeabc1a0d1a	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	wenn eine andere Person Sie vertritt: gültige Vollmacht
+29	9a66f2d3-20c7-4f7f-bc6a-c19dcdb304d9	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht	education-and-training,work-and-employment	vollmacht	unverified	Vollmacht des Praktikumsbetriebes
+30	32aef092-d393-4646-bb83-0c8e89b73982	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	Vollmacht für die Antragstellung, sofern diese nicht von einer durch Gesetz, Satzung oder Gesellschaftsvertrag (zum Beispiel Geschäftsführer, Prokurist) vertretungsberechtigten Person erfolgt
+31	4e032d6e-4bd3-4c96-b7ac-c583d3b6099f	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht	residence-and-migration,social-benefits,work-and-employment	vollmacht	unverified	Vollmacht des Unternehmens
+32	95bbf04f-70f8-42df-817a-bd5eaad1bc6d	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	Vollmachtserklärung
+33	114de82a-a516-4953-9bd0-d0aa90b38ffb	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	Nachweis der Vertretungsberechtigung (Vollmacht)
+34	adefd398-811e-411b-9e94-79dd7b6b9eff	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	wenn Sie das Bauvorhaben im Auftrag ausführen, müssen Sie eine Vollmacht vorweisen
+35	71c79b24-bf4d-45ee-ae6f-006fea778bed	538a282e-d715-5066-a55f-d8c56a913712	group:Vollmacht		vollmacht	unverified	Nachweis der Vertretungsberechtigung (Vollmacht) für jeden Trainee
+36	48fae8a4-5c44-4379-a77b-b526a63e2225	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		multi	unverified	einen Handelsregisterauszug, Gewerbeanmeldung oder Selbständigkeitsnachweis
+37	b8f29ae0-dc21-493f-834d-c2c411c16831	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		handelsregisterauszug	unverified	Handelsregisterauszug
+38	479e6918-7f25-4b7d-898f-a11ce4871aa3	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		handelsregisterauszug	unverified	bei juristischen Personen: in der Regel ein aktueller Handelsregisterauszug sowie die Benennung der Verantwortlichen
+39	1086cb85-3891-4b8d-99cf-1f1909675bfd	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		multi	unverified	Nachweis der Rechtsform und des Vertretungsverhältnisses (zum Beispiel Vereinsregisterauszug, Handelsregisterauszug, Satzung, Geschäftsordnung)
+40	6e631277-b988-4990-9fa0-6bea279c6cef	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		handelsregisterauszug	unverified	Handelsregisterauszug und gegebenenfalls beglaubigte Übersetzung des Handelsregisterauszugs in die englische oder deutsche Sprache
+41	8f634356-c95a-4b73-a764-e422b05727fe	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		multi	unverified	Kopie eines Handelsregisterauszuges, einer Handwerksrolle oder einer Gewerbeanmeldung
+42	18c4396d-e297-431c-acc9-08d1f5ab6807	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		multi	unverified	Handelsregisterauszug, Gesellschafterliste, Gesellschaftsvertrag, Gewerbemeldung oder Pachtverträge
+43	6bcf53d5-daed-4271-91dc-0b84bbea082c	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		handelsregisterauszug	unverified	zum Beispiel Handelsregisterauszug des Emittenten, der Anbieterin oder des Anbieters, der Zulassungsantragstellerin oder des Zulassungsantragstellers
+44	ceb2da50-f8ec-4def-9ea6-bb9d0400f9cf	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		handelsregisterauszug	unverified	Handelsregisterauszug oder vergleichbarer Nachweis der Eintragung im Herkunftsstaat
+45	7764ce98-ff07-4f9d-b30b-8d500e01c2a9	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		handelsregisterauszug	unverified	falls Ihr Unternehmen im Handelsregister registriert ist: aktueller Handelsregisterauszug
+46	461edb8c-3d76-49bd-9c60-ad28e7035f6c	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		multi	unverified	Nachweis zur Überprüfung des Einzelunternehmens oder der Organisation, zum Beispiel Handelsregisterauszug, Vereinsregisterauszug, Gewerberegisterauszug
+47	f1a2fd98-4a58-435c-aae5-ea4d0108f43b	538a282e-d715-5066-a55f-d8c56a913712	group:Handelsregisterauszug		multi	unverified	Handelsregisterauszug/Gewerbeanmeldung
+48	d68d01d9-d224-400c-8174-92a540adc67b	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2075	unverified	Steueranmeldung für Bier im Einzelfall (Formular 2075)
+49	3a3521f8-ad7f-4dbe-ab8c-aec3ee2d08b8	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2781	unverified	"Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkopops" (Formular 2781)
+50	028e9475-0fc3-4841-84fe-409bdbf56998	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2453	unverified	Steueranmeldung für Zwischenerzeugnisse im Einzelfall (Formular 2453)
+51	c917e5bf-84b0-49ee-88f1-d69ba784cbae	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2453	unverified	Zwischenerzeugnisse: Steueranmeldung (Vordruck: 2453)
+52	ce7789ff-73a0-4348-acdb-351d136d2e7b	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2780	unverified	"Monatliche Steueranmeldung/Entlastungsanmeldung für Alkopops" (Formular 2780)
+53	17491e9b-a323-4edc-a6f6-02c3bf0303a4	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-1276	unverified	Steueranmeldung für Alkoholerzeugnisse (Alkohol und alkoholhaltige Waren) im Einzelfall (Formular 1276)
+54	82f24ae4-465b-4e4c-bedd-758c6fed0bb9	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2404	unverified	Steueranmeldung Schaumweinsteuer im Einzelfall (Formular 2404)
+55	c83a9eaa-662a-4649-ad47-3bb7f6072214	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-1276	unverified	Alkohol und alkoholhaltige Waren: Steueranmeldung (Vordruck: 1276)
+56	cd596370-5591-454d-8938-26b5496f0939	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2404	unverified	Schaumwein: Steueranmeldung (Vordruck: 2404)
+57	646f1629-d998-4737-be10-26b6cefafb62	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		unclear	unverified	"Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Alkoholerzeugnisse (Alkohol und/oder alkoholhaltige Waren)" (Formular 1278)
+58	989879d3-a035-4db7-9c92-718f0807fd1c	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2401	unverified	Monatliche Steueranmeldung/Entlastungsanmeldung Schaumwein (Formular 2401) mit verbundenem Formular 2402 (Anlage zur monatlichen Steueranmeldung/ Entlastungsanmeldung für Schaumwein)
+59	413ecb33-386a-4cc6-99e5-12a5b2a7f7f3	538a282e-d715-5066-a55f-d8c56a913712	group:Steueranmeldung		steuer-2451	unverified	Monatliche Steueranmeldung/Entlastungsanmeldung Zwischenerzeugnisse (Formular 2451) mit verbundenem Formular 2452 (Anlage zur monatlichen Steueranmeldung/Entlastungsanmeldung für Zwischenerzeugnisse)
+60	58572006-8f65-4580-926f-8210c564c3f8	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		multi	unverified	bei Änderung der Adresse des Hauptgeschäftssitz: Nachweis zur Überprüfung der neuen Adresse, zum Beispiel Gewerbeanmeldung oder Auszug aus dem Vereins- oder Handelsregister
+61	03561ab9-7823-463c-b2b0-e9113b0b033f	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		gewerbeanmeldung	unverified	Kopie der aktuellen Gewerbeanmeldung oder ummeldung
+62	5e3b9f85-314b-43cd-96c7-b67ba95d1535	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		gewerbeanmeldung	unverified	aktuelle Kopie der Gewerbeanmeldung
+63	e785c640-d9be-46ff-b5e8-7aebe5cfa072	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		gewerbeanmeldung	unverified	Gewerbeanmeldung aller Gesellschafter (für GbR mit kleingewerblicher Tätigkeit)
+64	d82406ac-eea0-4430-a092-3cee37b12970	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		multi	unverified	Nachweis, dass Sie selbstständig sind, zum Beispiel durch Ihre Gewerbeanmeldung, der Anzeige beim Finanzamt oder der Bestätigung über den Wechsel eines Nebengewerbes in ein Hauptgewerbe
+65	f46e0530-7e8d-4256-99e8-1a7e9ba26523	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		gewerbeanmeldung	unverified	Gewerbeanmeldung
+66	57ac057d-ae77-492d-89b1-fe00cd158731	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		multi	unverified	aktueller Auszug aus dem Handelsregister oder eine Gewerbeanmeldung
+67	deefac59-6f14-471c-a87e-106835ce7454	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		gewerbeanmeldung	unverified	beglaubigte Kopie der Gewerbeanmeldung
+68	32a7475a-9aa5-4760-bc7d-9d0b029b56b3	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		multi	unverified	Gewerbeanmeldungen oder -abmeldungen
+69	da5b5a95-438f-4bb2-93ba-6de5a00089e5	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		multi	unverified	für Einzelunternehmen: Nachweis zur Überprüfung des Einzelunternehmens, zum Beispiel Gewerbeanmeldung oder Auszug aus dem Handelsregister
+70	8828762a-39af-4eea-b128-f916b1176a3d	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		gewerbeanmeldung	unverified	bei nicht eingetragenen Unternehmen eine aktuelle Kopie der Gewerbeanmeldung
+71	581d6373-8271-4496-b20b-5934c54a2901	538a282e-d715-5066-a55f-d8c56a913712	group:Gewerbeanmeldung		unclear	unverified	Kopie der aktuellen Empfangsbescheinigung der Gewerbeanmeldung
+72	a081a514-084a-48d9-8d80-d688483e33fa	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		meldebescheinigung	unverified	aktuelle Meldebescheinigung
+73	0d06c4c4-fcd2-486d-a5b5-8d81e2238b43	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		multi	unverified	gültiger Reisepass mit aktueller Meldebescheinigung
+74	fa7e13c3-6372-46db-ab55-42f9bfc5ae8e	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		multi	unverified	Kopie Ihres Personalausweises oder der Meldebescheinigung
+75	0bcb9fcd-2adb-4c34-be8c-5d1428dd32d7	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		multi	unverified	Personalausweis (ersatzweise Reisepass mit aktueller Meldebescheinigung)
+76	02299861-42e6-4057-8158-1449c95d8125	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		multi	unverified	Kopie des Personalausweises (Vor- und Rückseite) oder Reisepass und Meldebescheinigung
+77	9443680f-8b04-44b1-943f-7a3eea5e410f	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		meldebescheinigung	unverified	Meldebescheinigung Ihres Gastlandes
+78	b7ccebe8-93be-4db8-937b-e9b5c7d1d9ad	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		multi	unverified	Beachten Sie, dass Sie bei Vorlage des Reisepasses zusätzlich eine aktuelle Meldebescheinigung vorlegen müssen
+79	ef58a58f-16bf-4c56-969f-d9a5f653879e	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		multi	unverified	Ausweisdokument (Personalausweis beziehungsweise Pass und Meldebescheinigung) bei der persönlichen Arbeitsuchendmeldung in der Agentur für Arbeit
+80	4aed19c6-4372-4b06-830a-55eec7a3959b	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		meldebescheinigung	unverified	zusätzliche Nachweise, zum Beispiel Meldebescheinigung oder äquivalente Dokumente, die eine Meldeadresse nachweisen
+81	899e8a06-d711-4979-a076-54af395bdaf9	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		unclear	unverified	frühere Meldebescheinigungen der Bundesnetzagentur
+82	f5b7deac-984d-47ca-b7af-6c36dbad5d2a	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		meldebescheinigung	unverified	Meldebescheinigung mit neuer Adresse
+83	77fb72e0-2517-4200-a8ba-d2629cdfda30	538a282e-d715-5066-a55f-d8c56a913712	group:Meldebescheinigung		meldebescheinigung	unverified	Meldebescheinigung vom Einwohnermeldeamt
+84	0e0c03aa-5d31-41e0-9057-3f57a672b459	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	gegebenenfalls Aufenthaltstitel der Familienangehörigen
+85	80c01e7f-7333-4e6c-8fef-903bb3c3ef33	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	Aufenthaltstitel eines anderen Schengenstaats im Checkkartenformat
+86	b588040c-862f-40d8-aa8f-f006068c693e	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		multi	unverified	Kopie der Vorder- und Rückseite Ihres gültigen Personalausweises, Reisepasses oder Aufenthaltstitels
+87	b3a8c0ee-1521-4c3a-ba29-0e139ccff9e6	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		multi	unverified	Personalausweis oder Aufenthaltstitel
+88	1f40f15e-7e56-49c1-8ce6-3503656f701d	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		multi	unverified	Personalausweis, eID-Karte oder elektronischer Aufenthaltstitel, jeweils mit freigeschalteter Online-Ausweisfunktion
+89	9c206a27-0dbc-4027-a72e-729261960355	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	Aufenthaltstitels
+90	2ecda5a7-511c-4902-93e6-343270e4e6a9	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel	residence-and-migration,work-and-employment	unclear	unverified	Antrag auf Zustimmung zur Erteilung eines Aufenthaltstitels für Werkvertragsarbeitnehmer
+91	52ebca40-f989-4600-86cc-860bf4c11990	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	Aufenthaltstitel (Kopie)
+92	0bcb6beb-29c6-46de-9c7b-775126c13311	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	Aufenthaltstitel, jeweils in Kopie
+93	50e258ab-e9f5-4ac9-ad22-887080a3576b	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	Nachweis über den Aufenthaltstitel
+94	e83e4e73-8914-4705-85bb-d48e59a1923e	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel		aufenthaltstitel	unverified	des elektronischen Aufenthaltstitels
+95	4d4ed3e1-fda5-4212-b1e0-dd6609beef46	538a282e-d715-5066-a55f-d8c56a913712	group:Aufenthaltstitel	residence-and-migration,work-and-employment	unclear	unverified	Rückgabe der Zustimmung zum Aufenthaltstitel
+96	07df2fbd-1a7e-4d67-bf8f-5ea16c6665b9	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		betriebserklaerung-1651	unverified	Betriebserklärung für ein Steuerlager für Tabakwaren (Formular 1651)
+97	b43866f5-fbc4-4f7f-87e0-33710109a1ef	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		unclear	unverified	Nachweise über Erfahrungen mit gewünschten LUC-Rechten, zum Beispiel erfolgreich eingereichte Betriebserklärungen oder ausgestellte Betriebsgenehmigungen
+98	fcb7993b-9a1f-4afb-b7bd-0d539975dabb	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		betriebserklaerung-1241	unverified	Formular 1241 "Betriebserklärung – Steuerlager für Alkoholerzeugnisse (Alkohol/alkoholhaltige Waren) oder Alkopops"
+99	06fdb6e3-e3d5-4505-ba80-31b8a93274fc	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		betriebserklaerung-1241	unverified	Betriebserklärung für ein Steuerlager für Alkoholerzeugnisse (Formular 1241)
+100	c1d7a39d-9df0-43b1-a078-913dcc484987	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		unclear	unverified	Formular 2001: Betriebserklärung für ein Steuerlager
+101	39bfa8c9-1833-4a8e-ac0b-f5d72e029453	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		multi	unverified	"Antrag auf Erteilung einer Erlaubnis zum Betrieb einer Abfindungsbrennerei mit Betriebserklärung" (Formular 1248)
+102	8fba7a9a-28e0-417a-8f78-ba1687e51637	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		betriebserklaerung-2741	unverified	eine Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung der Alkopops (Formular 2741 "Betriebserklärung – Anlage zum Formular 2740")
+103	a86b93d4-a94e-4fa0-97c2-f081836fc103	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		unclear	unverified	eine Betriebserklärung, in der die Verwendung des Erdgases genau beschrieben ist
+104	0dde9aca-c820-4d17-b38a-f0243dedd989	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		multi	unverified	Eingangs- und Vollständigkeitsbestätigung, die Sie von Ihrer nationalen Luftfahrtbehörde bei der Abgabe Ihrer Betriebserklärung erhalten haben
+105	e5adf4c3-7f8b-4d87-808d-fa8e8aa32b83	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		betriebserklaerung	unverified	Betriebserklärung
+106	b99129b9-3d95-490b-8ede-076724f20a5c	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		betriebserklaerung-2741	unverified	Betriebserklärung über den genauen Zweck und die Art und Weise der Verwendung (Formular 2741 "Betriebserklärung – Anlage zum Formular 2740")
+107	543b56ca-1437-42c1-9548-f72f48775d68	538a282e-d715-5066-a55f-d8c56a913712	group:Betriebserklärung		unclear	unverified	eine Betriebserklärung, in der die Verwendung der Kohle genau beschrieben ist
+108	c0cd16b4-1222-4410-96b4-82d9c19d5cc2	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	Ihren Lebenslauf, einschließlich Befähigungsnachweise
+109	ac3432bd-45fb-4335-aa93-bd39d3663bde	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	ein Lebenslauf
+110	e6aeff80-1858-47cc-8316-8421ecc47ceb	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	Lebenslauf: eigenhändig unterschrieben und mit Datum versehen
+111	3d5d3ae0-0945-4c45-8052-7df78c815c18	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	tabellarischer Lebenslauf mit genauen Angaben über die Vorbildung und den beruflichen Werdegang
+112	cdebe09d-9902-4cc2-9a95-67b6ddf28441	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		unclear	unverified	Fliegerischer Lebenslauf
+113	84eea2c4-42f6-4370-8abf-f312b8a0a763	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		multi	unverified	Sie benötigen Ihr letztes Schulzeugnis und Ihren Lebenslauf
+114	b71a3998-3311-4421-8dff-19c8229b368e	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	Lebenslauf der Person
+115	e1a7ac5e-4513-4a3d-96ec-bba54e9ee59f	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	detaillierter, lückenloser, unterzeichneter Lebenslauf jedes Inhabers beziehungsweise Geschäftsleiters
+116	f0e52768-94b4-4ab0-9ad7-aaa2b6dd2cad	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf	education-and-training,health-and-care,home-and-housing,identity-and-documents,illness-and-care,residence-and-migration,self-employment,social-benefits,social-support,work-and-employment	lebenslauf	unverified	Lebenslauf
+117	2650af4b-35af-44c0-98d7-6c45c7ca7cfd	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		multi	unverified	Nachweise zur Überprüfung des Leitungspersonals, zum Beispiel Lebenslauf, Qualifikationsnachweise, Arbeitsvertrag
+118	3ece26b7-167b-4435-888b-4da0461e8226	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf		lebenslauf	unverified	unterschriebener tabellarischer Lebenslauf mit Lichtbild
+119	1838c0f5-fffa-465d-b79b-1d67524b813c	538a282e-d715-5066-a55f-d8c56a913712	group:Lebenslauf	work-and-employment	lebenslauf	unverified	Übersicht über den Werdegang/Lebenslauf der vertretungsberechtigten Personen
+120	68f624ac-5ce3-4874-9aac-3424c14e985f	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		unclear	unverified	aus dem Zeugnis oder der Bestätigung muss Art und Umfang Ihrer durchgeführten Tätigkeiten hervorgehen (zum Beispiel durch eine kurze Tätigkeitsbeschreibung)
+121	cd884622-529f-48cb-ae20-8be600af8089	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		unclear	unverified	Zeugnis der Approved Training Organisation/Ausbildungsorganisation (ATO), bei der die Ausbildung durchgeführt wurde
+122	a139623e-e328-4ff2-8e04-adec8bbd796a	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		unclear	unverified	ergänzt zumindest um die Zeugnisse der in den letzten 3 Jahren beendeten Beschäftigungsverhältnisse
+123	7497185c-a43c-4fda-9f64-313be0196168	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		unclear	unverified	Zeugnis beziehungsweise unterschriebene Bestätigung eines Dritten (zum Beispiel Ihres Arbeitgebers) über Ihre Berufs- und Auditerfahrung
+124	2b7cc0d3-fbc4-4dd1-819a-2cdec718c6c3	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		zeugnis-aerzt	unverified	Ihr Zeugnis über die Ärztliche Prüfung
+125	81beb255-db0f-4ccc-af4f-378322ba79f4	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		multi	unverified	Zeugnis Ihres Ausbildungsabschlusses und Teilnahmebescheinigungen von Fortbildungen
+126	8db8e162-5b80-43ab-a536-536325f0f776	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		unclear	unverified	Zeugnis des letzten Bildungsabschlusses
+127	55b9f411-46c5-4d72-ace3-0cccc5f22781	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		zeugnis-aerzt	unverified	Ihr Zeugnis über die Ärztliche Staatsprüfung
+128	13c60f8c-a7c8-4824-8db2-befadb808040	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		zeugnis-ato	unverified	aktuelle Version des ATO-Zeugnisses der bisherigen ATO und der dazugehörigen Anlage bei ATO, die nicht im Zuständigkeitsbereich des LBAs agieren
+129	ee8ba113-1594-45be-b2d4-f627f0483d81	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		zeugnis-pharm	unverified	Zeugnis über die Pharmazeutische Prüfung
+130	b91561a1-0ec0-499a-ac1b-adb2f384397c	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		unclear	unverified	Zeugnis Ihres Ausbildungsabschlusses aus dem Bereich IT oder Informationssicherheit
+131	a39327af-4c52-47a5-b5c7-f9986cc6b3fc	538a282e-d715-5066-a55f-d8c56a913712	group:Zeugnis		multi	unverified	Kompetenznachweis A1/A3 oder Fernpiloten-Zeugnis A2
+132	b2824181-7691-4557-b3e3-7663a17c5771	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Anlagebedingungen, die Satzung oder den Gesellschaftsvertrag des angezeigten AIF
+133	eb3775dd-264a-4ad0-a3fc-edc856109e56	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Satzung, Stiftungsgesetz oder sonstige Verfassung
+134	0db832b8-0595-45a0-ad2d-828e9f89da9a	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Gründungsunterlagen, Gesellschaftsvertrag oder Satzung (beglaubigte Kopien)
+135	a30cf0d1-f753-42b8-bb83-377b652c32bc	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Kopie des Gesellschaftsvertrags beziehungsweise der Satzung
+136	97783657-56a8-4a3b-afc4-5d285fd73334	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	aktuelle Fassung der Satzung oder des Gesellschaftsvertrages der gemeinnützigen Organisation
+137	537f4622-fcdb-4b7f-af67-b73d3e48268b	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		satzung	unverified	Satzung des Vereins oder der (g)GmbH, beziehungsweise Geschäftsordnung
+138	1fdfd670-9c8d-4a95-b6ab-b65b2e0506d4	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		none	unverified	eine nach Gesetz, Satzung oder Gesellschaftsvertrag zur Vertretung oder Geschäftsführung berechtigte Person
+139	82edd7e1-b953-4f3a-abc6-0014ddca1089	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	amtlich beglaubigte Kopie der aktuellen Satzung, des aktuellen Gesellschaftsvertrages oder einer gleichwertigen Vereinbarung
+140	890ddf99-7af6-4158-9ac5-57d8af4f288c	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	aktuelle Fassung der Satzung / des Gesellschaftsvertrages der gemeinnützigen Organisation
+141	8c06a47f-d8bc-4e37-a031-94eaef0354a8	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Kopie des notariell beurkundeten neuen Gesellschaftsvertrages/der notariell beurkundeten neuen Satzung
+142	9c981a26-64e9-49ca-b13b-9df42a6ebb88	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Satzung / Geschäftsordnung
+143	b8728090-75df-4df2-8e81-d8a38a84d31f	538a282e-d715-5066-a55f-d8c56a913712	group:Satzung		multi	unverified	Anlagebedingungen oder einen Verweis auf die Anlagebedingungen und gegebenenfalls die Satzung oder den Gesellschaftsvertrag des AIF
+144	cdd8eca0-eaa0-4e9e-9e1d-e20c7317ce2e	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		none	unverified	Nachweis über Einhaltung der Sicherheitsstandards (soweit erforderlich) in Form von Unterlagen, Erklärungen oder Zertifikaten zu den getroffenen Maßnahmen
+145	dfd973d5-1328-449e-b5c3-aa8c267deabe	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Kopie eines gültigen Zertifikats für das zu schulende Modul
+146	cfa7fd23-1291-445b-8057-003c0edb7368	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Zertifikat über die Umsetzung eines Informationssicherheitsmanagementsystem (ISMS) gemäß ISO 27001 oder gemäß ISO 27001 auf der Basis von IT-Grundschutz (BSI-Standard 200-2: IT-Grundschutz-Methodik)
+147	785290d9-a33d-47fc-bc18-5e26a500a395	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	gültige Instandhaltungsstellenbescheinigung (ECM-Zertifikat) für den betroffenen Fahrzeugtyp (Ausnahmen von der ECM-Zertifizierungspflicht sind gesondert zu begründen und nachzuweisen)
+148	073bb2c4-0abf-48a6-bd8e-1b4839bb844b	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Vorlage aktueller Zertifikate der Ausbildenden und Nachweis mit Datumsangabe von 2 durchgeführten Schulungen in den letzten 2 Jahren
+149	3b5bfb6b-cb52-4e7b-9dc2-3c3583af2d03	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Kopie des Zertifikats für Qualitätssicherungssysteme zur Staubminderung
+150	0b3d1aee-fd12-4577-ae92-b1276f03f1e8	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		multi	unverified	Teilnahmebescheinigungen, Prüfungszeugnisse oder erlangte Zertifikate IT-Grundschutzschulung und Auditor-Ausbildung für ISO 27001
+151	2c175a19-6d2b-4e45-beee-efb2eb39a1c1	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Zertifikat Integrationskurs (als Kopie)
+152	df3aa7cd-627b-4dbc-bc61-9e2fdaced6c6	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Zertifikate Grundlagenwissen einer Teil-147 genehmigten Schule
+153	a91c8b4b-1d9e-4e48-9223-9a4f04401585	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	Zertifikat des Bundesamtes für Informationssicherheit (BSI) (nur Identifizierungsdiensteanbieter)
+154	9ddc8698-e43e-48af-8637-434836992400	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	BSI-Zertifikat des IT-Sicherheitsdienstleisters (in Kopie)
+155	cf25b1cd-faac-4a0f-8b98-cf36db4ea13f	538a282e-d715-5066-a55f-d8c56a913712	group:Zertifikat		unclear	unverified	wenn vorhanden: gültiges Auditteamleitungs-Zertifikat
+156	5a4bdce3-8a3c-46c8-9926-a53e1377d296	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Fragebogen zum Antrag auf Zulassung als Berufsausübungsgesellschaft
+157	496660ef-91da-44b7-b88f-e1e35040cbba	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Zulassung der Gesellschafterin, wenn eine juristische Person eine Gesellschafterfunktion übernimmt
+158	00bfb6a0-ab76-4094-bfc6-092c8709e0cc	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Antrag auf Zulassung als Berufsausübungsgesellschaft
+159	4980570f-a208-43c5-bde5-a83b8d1ae940	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Nachweis Ihrer Zulassung als Auditorin oder Auditor
+160	d9747060-5f9b-4ef9-9a53-ecef7622eb98	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Bescheinigungen über die Zulassung des Pflanzenschutzmittels in dieser Anwendung im Zielland
+161	48f1bcdf-1a99-4e48-84c9-afc5afd0cb27	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Antrag auf Verlängerung oder Löschung der Zulassung als Klassifizierungsunternehmen für Schlachtkörper von Rindern, Schw
+162	c4130801-7844-47bf-9f52-0cb0ab3593d5	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Zulassung der aufnehmenden Hochschule
+163	dcc50ea5-caf3-40df-9631-d98473b46f33	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung	self-employment,work-and-employment	unclear	unverified	Antrag auf Zulassung einer Amateursorte
+164	49cef210-4c1c-4f59-81f7-a818e9f146cc	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	bei schwierigen Umgebungsbedingungen: Nachweis für die Zulassung von Einbau und Betrieb der Notwasserungsausrüstung im (Supplemental) Type Certificate ((S)TC) pro Luftfahrzeug
+165	c0f87600-964f-4b23-87c3-4e99f08eb3b9	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Antrag auf Zulassung zu einer Prüfung für den Erwerbs eines Rheinpatents oder Befähigungszeugnisses der Binnenschifffahrt
+166	d96a8056-dfaf-4ae2-863c-3ea4062a0c27	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	Zulassungsurkunde (Certificate of Registration, CofR) für jedes Luftfahrzeug
+167	84cf216d-232e-455e-b5b8-04e92c378209	538a282e-d715-5066-a55f-d8c56a913712	group:Zulassung		unclear	unverified	ins Deutsche übersetzte Zulassungsbescheinigung aus dem jeweiligen EU-Herkunftsland
+168	3edebe3f-441b-4b0b-bb32-6cf52c15f918	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		unclear	unverified	in den Merkblättern zur Erteilung einer wasserrechtlichen Erlaubnis für das Einleiten von Abwasser in Gewässer beziehungsweise für bauzeitliche Gewässerbenutzungen
+169	db41dd9e-6671-4c91-8e08-8484dee5252f	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-2753	unverified	Formular 2753 "Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis" mit Warenverzeichnis (Formular 2754)
+170	7ecc06b1-c65e-449e-9a6b-1365cbf7879d	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		unclear	unverified	Formular 1845 „Sortimentsliste – Anlage zum Antrag auf Erteilung einer Erlaubnis zum steuerfreien Bezug von Kaffee zur Herstellung kaffeehaltiger Waren“
+171	43512aee-94b2-4955-a2f4-874270ec5492	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-2745	unverified	Formular 2745: Antrag auf Erteilung einer Erlaubnis als registrierter Empfänger (Dauererlaubnis) für Bier
+172	11fad67c-4492-454e-8208-f69e2180180f	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-2742	unverified	Formular 2742: “Antrag auf Erteilung einer Erlaubnis oder Anzeige eines Steuerlagerinhabers/ „registrierten Versenders“
+173	cba7dc6d-26b7-4c20-a520-50c7a862b2d7	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-1840	unverified	Formular 1840 "Antrag auf Erteilung einer Erlaubnis als Steuerlagerinhaber für Kaffee oder Anzeige zur Änderung einer Erlaubnis"
+174	2481968d-badd-4430-b9c5-f23d6da624cd	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		unclear	unverified	Erlaubnis zum Umgang mit Betäubungsmitteln
+175	47970847-7f0b-4b83-96d4-d6e6e094e43c	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-2761	unverified	Formular 2761 "Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnisformular-Fußzeile“
+176	07b0b82f-2b9c-4923-b979-98ca6e884653	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		unclear	unverified	Für die erstmalige Beantragung einer Erlaubnis reichen Sie bitte eine Übersicht über den Werdegang / Lebenslauf der vertretungsberechtigte/n Personen ein
+177	047c1957-0daa-4899-bb4e-6639c04a6ba2	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-2000	unverified	Formular 2000: Antrag auf Erteilung einer neuen Erlaubnis als Steuerlagerinhaber für Bier oder Anzeige der Änderung einer Erlaubnis
+178	2dac05f4-b2c8-45b8-b9ef-655ac5533918	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		unclear	unverified	Formular 1832 " Anlage zum Antrag auf Erteilung einer Erlaubnis als Bezieher zu gewerblichen Zwecken für Kaffee und/oder Kaffeehaltige Waren - Warenverzeichnis -"
+179	2329ad5d-638a-4fce-ac09-e655eb4579f3	538a282e-d715-5066-a55f-d8c56a913712	group:Erlaubnis		erlaubnis-2728	unverified	"Antrag/Erlaubnis – registrierter Empfänger im Einzelfall" (Formular 2728)
+180	fcb6c684-efd8-4aaf-816b-da9f4e741406	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Genehmigungen der jeweiligen Landesbehörden zum Erbringen von Verkehrsleistungen
+181	41f99b47-16e2-4fc4-94dc-04a0cc6e7678	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Genehmigung der zuständigen Behörde des Herkunftslandes
+182	fe490391-21ac-4487-a012-5bbef714278c	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Genehmigung der Bestandsübertragung der Bundesanstalt für Finanzdienstleistungsaufsicht (BaFin)
+183	1c133833-e919-4e42-8e5e-924035894634	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Genehmigung für das Inverkehrbringen
+184	2b0574c7-1fe5-4b4b-8774-8e884d26ea3f	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Genehmigung von Online-Prüfungsverfahren
+185	1565f7ca-a7bd-450d-8309-1f208a85db86	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		multi	unverified	Vollmachtserklärung zur Beantragung einer Genehmigung für Pflanzrechte Wein
+186	a4e68538-2273-4bb8-be2b-ed31f597e96e	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	vereinfachtes Betreiberzeugnis (LUC) mit Genehmigungsumfang
+187	b266c92c-f716-46e2-9547-785d3d3f978a	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Antrag auf Genehmigung eines Zusatzstoffes gemäß § 42 PflSchG (PDF)
+188	51711834-b0fe-4d73-902d-decc9bddbbb4	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Genehmigung des Luftfahrt-Bundesamts, der zuständigen Europäischen Agentur für Flugsicherheit oder des Bundesamts für Wehrtechnik und Beschaffung
+189	5edaec1a-38c0-4dcf-be35-6f7c53be7db9	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		none	unverified	gegebenenfalls Dokumente zu Vereinbarungen mit Inhaberinnen oder Inhabern von Genehmigungen
+190	44987d16-8a60-4300-b10d-7d1f7c21a112	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		unclear	unverified	Nachweis der Genehmigungsbehörde, dass Ihr Unternehmen aus den Bereichen Eisenbahnverkehr oder Eisenbahninfrastruktur stammt (Kopie)
+191	32bbe413-3bab-43f0-81a1-a9fb3f44bd69	538a282e-d715-5066-a55f-d8c56a913712	group:Genehmigung		multi	unverified	Genehmigungsurkunde ("EASA Form 14" oder "EASA Form 3-CAO")
+192	3ce4151a-a70b-4e4c-a920-d24392c36505	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	vorhandene ICAO-Drittstaaten-Lizenz
+193	13a546d4-25f9-4c2b-99b0-1c946dc5c154	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	Antrag auf Anrechnung von Dienstzeiten bei der Bundeswehr als praktische Tätigkeit zum Erwerb einer Lizenz nach Teil-66
+194	e9e2a3d5-7f5f-4277-9719-593d4ffb22e0	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		none	unverified	Verwertungsperspektiven der Ergebnisse unter Open-Source-Lizenz, zu erwartender Praxiseinsatz sowie Anschlussmöglichkeiten
+195	062745e4-7718-40b6-9aa6-82c3635b8c8d	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	ausschließliche Lizenz
+196	892d3d85-e48f-4ac8-b1f3-f3e2a8a1f1c7	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	bei Ausbildungen, die den Besitz einer Ausgangslizenz voraussetzen: Lizenz in Kopie
+197	7374bc61-295a-4ade-8bc2-1269bce1bb45	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		multi	unverified	Eidesstaatliche Erklärung oder polizeiliche Anzeige über Verlust der Lizenz
+198	8b3430f6-5064-4d82-aa81-30392ef80f20	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	Lizenzkopie mit Handeintrag
+199	8321f7e1-a24d-49b6-97a2-0ec4bf4faab2	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		none	unverified	bei Anforderung von Stichproben: entsprechende Verträge, Rechnungen und Zahlungsbelege wie zum Beispiel Options-, Lizenz- beziehungsweise Verfilmungsverträge
+200	e3a92c96-bd5e-41ac-8230-d57e4e2c9eb1	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		multi	unverified	Teil-66-Lizenz oder PvL-Lizenz der sachverständigenden Person
+201	361adb92-f7bb-428e-9b2b-e36ed84b26a6	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	Kopie der aktuellen Lizenz (Vorder- und Rückseite)
+202	79812186-babc-4854-a930-9e9122a231ad	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	Lizenzvertrag und Nachweis über Höhe, Art und Zahlung gewährter Garantien
+203	fe522bb5-4ccd-4812-a01e-b4c0494714b8	538a282e-d715-5066-a55f-d8c56a913712	group:Lizenz		unclear	unverified	Kopie aller aktuellen ausländischen Lizenzen (Vorder- und Rückseite), die übertragen werden sollen
+204	9cf1c8ec-e585-4dcb-a0fa-fa015da4d290	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		bescheid-pflegegrad	unverified	Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)
+205	2a131d05-fd3a-4856-81b7-511e7010f9a7	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		unclear	unverified	gegebenenfalls Bescheid des Versorgungsamtes über Anerkennung als Schwerbehinderter (Kopie)
+206	0a376899-f7e0-43b4-8b14-8cdfd5bdf007	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		unclear	unverified	Nachweise über den Bezug von Sozialleistungen, zum Beispiel Bürgergeld-Bescheid
+207	cbf5ea59-642f-4369-8c42-a719b6737cbd	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		bescheid-pflegegrad	unverified	Wenn Sie bereits einen Pflegegrad haben: Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)
+208	c4903453-a415-44dc-993a-4f85f9bb96a4	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		multi	unverified	gegebenenfalls Bescheid über den Grad der Behinderung oder Gleichstellungsbescheid
+209	e2ba83f1-3033-478c-8e44-8f4d4d7109e9	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		unclear	unverified	gültiger Bescheid über die Zuverlässigkeitsüberprüfung oder Bescheinigung der zuständigen Behörde über die Antragstellung
+210	2bea6edf-0e21-407b-87d9-8db3c2dcaa76	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid	education-and-training,health-and-care,identity-and-documents,illness-and-care,residence-and-migration,social-benefits,social-support,work-and-employment	unclear	unverified	Bescheide eines anderen Rehabilitations- oder Sozialversicherungs-Trägers
+211	e0847717-eaba-4978-b8e4-84aee54ad584	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		multi	unverified	gegebenenfalls Bescheid über den Grad der Behinderung und/oder Gleichstellungsbescheid
+212	4d5846f3-5429-47aa-807d-a099fe5f43e6	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid	job-loss,social-benefits	unclear	unverified	Bescheid zur Anzeige
+213	7043288c-1097-4f51-ba28-2bf6b7d49cdb	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		bescheid-pflegegrad	unverified	Wenn Sie bereits einen Pflegegrad haben: gegebenenfalls Bescheid der Pflegekasse über Pflegegradfeststellung (Gutachten des Medizinischen Dienstes der Pflegeversicherung)
+214	aec86455-949f-44ae-bf80-0360a77c3290	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid		unclear	unverified	Bescheid über Vorsteuerabzugsberechtigung (bei entsprechender Berechtigung
+215	0b450866-da8c-4ca6-a3eb-0a737c0e4b3c	538a282e-d715-5066-a55f-d8c56a913712	group:Bescheid	health-and-care,home-and-housing,illness-and-care,job-loss,new-job,retirement,retirement-and-old-age,social-benefits,work-and-employment	none	unverified	Bescheid
+216	19ba22dc-ed13-4b53-9021-19d6b2e65fd9	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		unclear	unverified	Ausgefüllter Fragebogen zur Prüfung der Fördervoraussetzungen
+217	bc1a39d7-2daa-4f4f-af56-92ba27c999e6	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	zusätzlich „Fragebogen zollrechtliche Bewilligungen Teil V“
+218	f283c6bf-e8f6-42a0-b5ca-a4bcb1140ee0	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		unclear	unverified	Wenn Sie kein Zugelassener Wirtschaftsbeteiligter (AEO) sind, geben Sie bitte zusätzlich zum Hauptantrag den ausgefüllten Fragebogen zollrechtliche Bewilligungen Teil I bis III und V ab
+219	50dda5af-4124-4f49-aee0-5fef96ed913c	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	Fragebogen zollrechtliche Bewilligung Teil I bis V auf der Internetseite der Zollverwaltung
+220	920f43e0-c692-4008-bde4-68325bab5e6e	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	Teile I bis III und V des ausgefüllten Fragebogens zollrechtliche Bewilligungen
+221	2684d35f-0675-4375-9b14-be1297c98c0e	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	die Teile I bis III und V des Fragebogens zollrechtliche Bewilligungen. Zugelassene Wirtschaftsbeteiligte (AEO) müssen den Fragebogen nicht erneut ausfüllen
+222	7b5e7da7-7903-43ec-b974-f1f400144be4	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		unclear	unverified	ausgefüllter Fragebogen zum Antrag auf Zulassung
+223	ca159ec3-1a85-4dc5-b138-d4eea3d67402	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	zugelassene Wirtschaftsbeteiligte (AEO) benötigen den Fragebogen nicht
+224	a97de4b1-d35d-4643-9578-84f3f023b879	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	Teil I bis III des Fragebogens zollrechtliche Bewilligungen
+225	09298107-f33a-43a3-8e5d-3a6dff4c46d3	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	Ausnahme: Wenn Sie eine AEO–Bewilligung als „Zugelassener Wirtschaftsbeteiligter“ haben, müssen Sie den Fragebogen nicht ausfüllen
+226	83ab3660-9e91-418a-bab3-f883960ed16b	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		multi	unverified	ausgefüllter Online-Antrag oder ausgefüllter Fragebogen
+227	518d8fb2-07ba-47aa-b1e9-abdeeeb3ee19	538a282e-d715-5066-a55f-d8c56a913712	group:Fragebogen		fragebogen-zoll	unverified	Teile I bis III und V des Fragebogens zollrechtliche Bewilligung
+228	17a88575-1cf9-4806-872e-996c44fe46e0	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		bewilligung-0358	unverified	Antrag auf Bewilligung des Status eines zugelassenen Empfängers für den Unionsversand (Formular 0358)
+229	9b73299f-6d46-4706-b09a-99f01c130295	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		unclear	unverified	bestandskräftiger Bewilligungsbescheid
+230	183f2545-3b01-42f3-baea-ef2aba5717cb	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		fragebogen-zoll	unverified	Fragebogen zollrechtliche Bewilligung Teile I bis III und V auf der Internetseite des Zolls
+231	3a6e37a5-f45b-4b34-9c09-ed87237d14e8	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		unclear	unverified	Antrag auf Bewilligung zur Abgabe von vereinfachten Zollanmeldungen gemäß Artikel 166 Unionszollkodex bei der Ausfuhr von Waren (0850)
+232	fc2ac47b-2750-4098-b797-2f6cacc06950	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		fragebogen-zoll	unverified	dem Antrag ist ein ausgefüllter „Fragebogen zollrechtliche Bewilligungen Teil I bis III“ beizufügen
+233	ebb78377-260b-47e7-a285-694c16ae4af2	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		unclear	unverified	eine Kopie des Bewilligungsbescheides
+234	3899d243-3e3d-4e21-ac35-097448f64870	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		unclear	unverified	Zusatzblatt zum Antrag auf Bewilligung zur Verwendung besonderer Verschlüsse“ (Formular 035301)
+235	672b1dc8-19d2-47f4-9ce9-2a062a20066b	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		unclear	unverified	Nachweis über die Beauftragung eines AEOC (AEO-Bewilligung "Zollrechtliche Vereinfachungen") für die Zollangelegenheiten
+236	e1eba5e6-9b8d-4821-90ab-703825708034	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		bewilligung-0288	unverified	Antrag auf Bewilligung einer vorübergehenden Verwendung (Formular 0288)
+237	2127afee-2d72-4917-91b5-70283de06480	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		bewilligung-0281	unverified	Antrag auf Erteilung der Bewilligung für die Inanspruchnahme der aktiven Veredelung (0281)
+238	57dfe620-f719-4447-ab6e-c36407534c2f	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		bewilligung-0071	unverified	Antrag auf Bewilligung des Status eines zugelassenen Ausstellers (Formular 0071)
+239	5f5691a2-cf9e-4269-bef5-b61c8cde58e2	538a282e-d715-5066-a55f-d8c56a913712	group:Bewilligung		fragebogen-zoll	unverified	der ausgefüllte „Fragebogen zollrechtliche Bewilligungen Teil I bis III und Teil V“
+240	6d687090-5a09-4985-ba03-9f4fd4ac6231	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		finanzierungsplan	unverified	grober Finanzierungsplan (einzeln nach Verbundpartnerinnen und -partnern)
+241	c0bd8099-a0d4-49fc-81ef-f86a48bcdd24	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		ausgaben-finanzierungsplan	unverified	Ausgefüllter Ausgaben - und Finanzierungsplan (Vordruck 2)
+242	9fd2a3e1-6ebf-4346-a6df-4aa2a046d78c	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan	education-and-training	ausgaben-finanzierungsplan	unverified	Ausgaben- und Finanzierungsplan
+243	74080eb8-a38a-42d5-aa41-9cac34cafe0d	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		unclear	unverified	Verwendungsnachweis Finanzierungsplan (Anlage 5, Muster 1)
+244	3ecb955f-aa11-40d4-942d-0ec60cbc6fc1	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		unclear	unverified	Kosten- und Finanzierungsplan
+245	7d0bdd77-2eca-4567-a2cc-2d5c0a0e763c	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		finanzierungsplan	unverified	Finanzierungsplan
+246	8f2d6ed2-49b1-4b0c-9cdb-3d58156be874	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		finanzierungsplan	unverified	Finanzierungsplan (Anlage 2, Muster 3)
+247	0100a88e-94fe-4d94-a333-c0bdca13c48a	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		finanzierungsplan	unverified	bei Änderungen der Projektfinanzierung: Finanzierungsplan (Anlage 2, Muster 3)
+248	fe842499-cd91-49dd-a174-585a67438179	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		finanzierungsplan	unverified	Finanzierungsplan, inklusive Status der Finanzierung, Sitzungstermine der Förderungen und Berechnung des Eigenanteils, sowie Finanzierungsnachweise
+249	ed3c4078-673a-427c-b9ca-c1d2818a8068	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan	home-and-housing,self-employment,work-and-employment	unclear	unverified	Kapitalbedarfs- und Finanzierungsplan
+250	7639c0d3-8c3e-496f-b482-fa29d5756df3	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		unclear	unverified	Erläuterung des Finanzierungsplans (Notwendigkeit von wesentlichen Ausgabepositionen dem Grunde und der Höhe nach sowie möglichst Plausibilisierung von deren Kalkulation)
+251	423ff395-f695-44f2-bbfa-24accebed703	538a282e-d715-5066-a55f-d8c56a913712	group:Finanzierungsplan		multi	unverified	Kostenregelung: Finanzierungsplan beziehungsweise Kostenkalkulation beziehungsweise Gesamtpreis
+252	2ebe8cf0-ec35-451c-9ecf-a27365c4cdfd	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	"Steuerentlastung nach § 9b StromStG" (Vordruck 1453)
+253	05b141e8-ee3a-46c9-8e51-d9dc13208d68	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	Vordruck „Meldung bei fehlender Selbstauskunft“
+254	db6798f4-a625-4d32-8ea4-1be64b2ee0d5	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	Tabakwaren: Steuererklärung (Vordruck: 1625)
+255	d3d6a02f-bae5-425c-b97f-1f70804f7d23	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	Vordruck "Antrag Ausnahme von TSI"
+256	043dbe5a-cca4-4ff0-918f-442b3b02698b	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	vom zuständigen Ausländeramt ausgefüllten Vordruck zum Aufenthaltsstatus
+257	f1658756-4d74-480e-bb6f-a7d25ef2307f	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	Stammdatenerfassung für die Gewährung einer Ausfuhrerstattung (Vordruck 0923)
+258	5bb12b0e-773f-4431-9697-53c12cb6f5c8	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		steuer-1100	unverified	Energiesteueranmeldung ohne Heizstoffe, Erdgas und Kohle (Vordruck 1100)
+259	c177f454-8c23-4bed-b4ed-36e0e41299fc	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	Vordruck Selbstauskunft über die betrieblichen Angaben des Bestellers (nur bei Bauleistungen)
+260	7ca954cf-3c94-4c68-adad-28c9ccc37d24	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	PDF-Formular "Vordruck zur Angabe des tatsächlichen Arbeitseinkommens der Vorjahre"
+261	92ff4467-5c60-4170-b1ae-1e39c9221f46	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		steuer-1104	unverified	Energiesteueranmeldung Kohle (Vordruck 1104)
+262	e98f774f-9c3b-4124-8715-ccba1a34286e	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		steuer-1101	unverified	Energiesteueranmeldung Heizstoffe ohne Erdgas und Kohle (Vordruck 1101)
+263	322de81e-e765-4435-9c2c-4686d0fa3479	538a282e-d715-5066-a55f-d8c56a913712	group:Vordruck		unclear	unverified	Vordruck des Bundesverwaltungsamtes zum Aufenthaltsstatus
+264	2d972e99-3d82-4192-9a8a-23063286908f	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	wenn Teile des Verfahrens oder das gesamte Verfahren in einem Vertrag beschrieben werden: Mustervertrag
+265	3584c8c6-5039-43c4-a957-42d1ade3f10d	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		none	unverified	ein Mustergerät, dieses soll vollständig und funktionsfähig und zur Serienfertigung geeignet sein
+266	2e2edf43-a8d1-49b2-ba0d-c5e0f36413b4	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Einnahmen und Ausgaben (Anlage 4, Muster 2)
+267	8048895b-c3c4-4f6c-aaa9-3836230df1d4	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	ausgefüllte Mustervorlage des LBA zur Kostenübernahme
+268	f780cd45-786e-47d1-a59d-f19efc94d125	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Muster eines Arbeitsvertrages für Leiharbeitnehmerinnen/Leiharbeitnehmer
+269	ef1d857f-22ec-46e8-9067-fa928c568134	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Muster des Schulungsnachweises
+270	083dea7f-2ffe-4bb8-8f77-0624626c41c4	538a282e-d715-5066-a55f-d8c56a913712	group:Muster	self-employment,work-and-employment	unclear	unverified	Gründungszuschuss (GZ) – Musteranschreiben an Fachkundige Stelle
+271	621e0571-573d-4df2-adf8-1635201b55f2	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Muster des Produktetiketts in deutscher Sprache
+272	f1dbdd74-a448-4838-af6c-8a5ef2a58d3a	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Im Falle einer Fehlgeburt: Bescheinigung der Ärztin oder des Arztes über die Fehlgeburt (Übergangsbescheinigung bis 31.12.2025 oder das sogenannte Muster 9 ab 01.01.2026)
+273	d1de52c8-f17b-476e-b467-c9b74d3dd652	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	ausgefülltes Musterformular des LBA für den Antrag auf Genehmigung einer Abweichung für ein genehmigtes AMP für Annex-I-Luftfahrzeuge
+274	314ed5f4-f735-4e32-b44d-f19eed234bfa	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Prüfvermerk gemäß Förderrichtlinie Abschnitt II Nummer 6.11 (Anlage 4, Muster 4)
+275	9b09e67b-a4b7-4fda-b44a-dc1663cebfb8	538a282e-d715-5066-a55f-d8c56a913712	group:Muster		unclear	unverified	Verwendungsnachweis Länder beziehungsweise Teilprojektaufteilung nach Förderjahren (Anlage 5, Muster 3)
+276	ac39c081-f2fc-417d-905b-e577a15d3b97	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		unclear	unverified	Auszug aus einem anderen öffentlichen Register
+277	26744fa6-f171-4ca2-8fc9-5fdd8e8af04a	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		unclear	unverified	Auszug aus dem deutschen Melderegister
+278	f77cd9bd-b709-49bc-a712-fb4885ccb639	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		unclear	unverified	Auszug aus dem Familienbuch (bei Verheirateten, Verwitweten, Geschiedenen)
+279	4d16eda9-9381-41f9-a1e9-ba4d9eea4f30	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug	education-and-training,work-and-employment	unclear	unverified	Auszug aus dem Informationsportal
+280	f2c8d089-99a6-4937-95fc-686b270a70f5	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		multi	unverified	amtlich beglaubigter, aktueller Auszug aus dem Handels-, Vereins-, Genossenschafts-, Partnerschafts- oder Stiftungsregister oder einem vergleichbaren öffentlichen Register oder Verzeichnis
+281	e5d098a6-c595-4390-a4cf-474ac2daabd6	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		gewerbezentralregister	unverified	Maximal 3 Monate alter Auszug aus dem Gewerbezentralregister
+282	ed49d832-e2cd-4f93-bccc-ac85d5671817	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		gewerbezentralregister	unverified	Auszug aus dem Gewerbezentralregister im Original
+283	1e5a3b11-9856-42c1-8489-b9ee60a717ac	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		multi	unverified	Upload: Auszug aus dem Gewerbezentralregister und gegebenenfalls ausländische Führungszeugnisse
+284	11e3aaf5-1ca5-450e-950c-1b6249bc1e9c	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		unclear	unverified	Auszug aus dem Personenstandsregister
+285	37242a2d-c8ea-4a1a-a2ce-8a1516192073	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		multi	unverified	Bestätigung der Namensänderung zum Beispiel Auszug aus dem Standesamtsregister oder neuer Personalausweis
+286	9cf2e2a0-e3c4-475b-a123-290e311011bd	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		unclear	unverified	Auszug aus dem Informationsportal anabin, aus dem der Status der ausländischen Hochschule (H+, H+/- oder H-) hervorgeht
+287	369a8ee7-6247-41a5-9bcc-14f2143feec2	538a282e-d715-5066-a55f-d8c56a913712	group:Auszug		unclear	unverified	oder Auszug aus dem deutschen Familienbuch mit Vermerk über die Namensführung bei Heirat im Ausland oder Namensbescheinigung von einem deutschen Standesamt
+288	8851a271-7c14-4b8a-980f-4c8716e073a5	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Anzeige Umlagerung
+289	2d8969c1-4a7f-4685-8ebd-ea1a17769a7c	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Anzeige des Arbeits-, Wege- oder Schulunfalls durch den Arbeitgeber beziehungsweise Schulträger
+290	172c795e-21b4-46a2-bcf5-2da9baf638fb	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		erlaubnis-1831	unverified	Formular 1831 "Antrag auf Erteilung einer Erlaubnis als Bezieher (Dauererlaubnis) oder Anzeige zur Änderung einer Erlaubnis"
+291	d04f7ec8-611c-4353-96a3-302f85f87169	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Hauptantrag "Antrag auf Erteilung einer Erlaubnis als Steuervertreter eines Versandhändlers oder Anzeige zur Änderung einer Erlaubnis"
+292	fa7c20dd-007a-4fb6-9c95-945f97a4a5b9	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		none	unverified	Anzeige
+293	0d08324b-3513-4204-9ca9-bf872f69dbc7	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Formular zur Anzeige der Überlassung eines Arbeitnehmers nach § 1a Arbeitnehmerüberlassungsgesetz - AÜG
+294	c1a7d2ee-7ddf-4fae-b31e-7cf1cf89fe62	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige	job-loss,social-benefits	unclear	unverified	Formular Anzeige über Arbeitsausfall
+295	5104c17a-2872-4698-8bb9-3571dc9adaed	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		none	unverified	Anzeigeformular
+296	172f34d9-b951-4f91-8b06-b8992dd2d325	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Anzeige geänderter Daten
+297	b041d691-0b14-4896-8c2f-7a0e2599a60b	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Ärztinnen und Ärzte: Formular "Ärztliche Anzeige bei Verdacht auf eine Berufskrankheit"
+298	0bc7766a-b7d1-4534-9f24-14f3c1a149d9	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		unclear	unverified	Anzeige für die Inanspruchnahme einer Steuerentlastung bei der Beförderung von verbrauchsteuerpflichtigen Waren des steuerrechtlich freien Verkehrs in andere Mitgliedstaaten (Formular 2756)
+299	cade0394-5d77-4494-b003-6cf9eecc9a7d	538a282e-d715-5066-a55f-d8c56a913712	group:Anzeige		erlaubnis-2761	unverified	Formular 2761: “Antrag auf Erteilung einer Erlaubnis als Versandhändler oder Anzeige zur Änderung einer Erlaubnis“
+300	acd791e3-cae7-454c-b5b4-db3aeb529928	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Ersatzausfertigung Sportbootführerschein
+301	29906294-ff1e-4f7e-9d6f-211028a405f4	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Erfassung/ Änderung der Steuernummer/Steuer-Identifikationsnummer für die Internet-EMCS-Anwendung (IEA) (Formular 033087)
+302	cb7975d7-9fd4-4fa5-9c6b-bc4231e778dd	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf (Re-)Zertifizierung als De-Mail Auditorin oder Auditor auf der Internetseite des Bundesamts für Sicherheit in der Informationstechnik
+303	eef156b0-6d29-4cb8-b716-08710886a968	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf (Re-)Zertifizierung als Auditorin oder Auditor Sicherer E-Mail-Transport auf der Internetseite des Bundesamts für Sicherheit in der Informationstechnik
+304	d5391c11-5ca5-47b5-9fb4-924c1b9de932	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Rente für Bergleute
+305	712ae122-3656-4021-81c3-64b9384c4171	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	education-and-training	unclear	unverified	Antrag auf Abschlagszahlung
+306	9c5b757b-4f53-45be-bfe3-704ffad4e55a	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Erstattung der Beitragsaufwendungen
+307	35640cb6-b35c-4cc6-9e03-e8c7aed378b6	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Erlass oder Erstattung von Steuerzeichenschuld und von durch Steuerzeichenverwendung entrichteter Tabaksteuer (Formular 1623) beim Hauptzollamt Bielefeld
+308	5eee11a1-d374-48cb-8989-dd42a9040b5b	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	social-benefits,work-and-employment	unclear	unverified	Antrag auf Probebeschäftigung
+309	62da1727-20bc-434a-afdf-bb87cb13dd5c	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf (Teil-)Freistellung in Verbindung mit dem Doppelbesteuerungsabkommen zwischen Deutschland und Taipeh auf der Internetseite des Bundeszentralsamtes für Steuern
+310	19562db0-c898-4f0c-a145-36cd5d06342d	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Versicherungspflichtverhältnis bei beruflicher Weiterbildung
+311	19ecc2e9-8427-4e43-be1a-636ceca46549	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	taxes-and-finance	unclear	unverified	Antrag auf Entlastung (Erstattung/Freistellung)
+312	34905269-383e-4f2e-af99-3b834e8edb7e	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	education-and-training,job-loss,new-job,self-employment,social-benefits,work-and-employment	unclear	unverified	Antrag auf Grundsicherungsgeld
+313	876beb8e-693a-4a9a-af9d-3f53d43f38fa	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Zulassung eines Luftsportgerätes zum Verkehr beim DULV
+314	44bd2eec-9833-4cca-b8b2-3944f33596d8	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Genehmigung des Inverkehrbringens eines nicht zugelassenen Pflanzenschutzmittels zur Anwendung an Befallsgegenständen, die für die Ausfuhr bestimmt sind
+315	331b64bd-0995-4c22-bcae-c5b4cb282b09	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Leistungen zur Teilhabe für Versicherte – Rehabilitationsantrag
+316	9f8d5ae0-97fa-4e0e-92a5-44015b179709	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf eine Handelsbezeichnung für Fischereiprodukte
+317	a797e096-9c93-42ee-99c4-3790a4e0763f	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	law-and-justice	unclear	unverified	Antrag auf Selbstauskunft
+318	30b2a80d-fa59-4f31-9819-232c8eda1af4	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Zertifizierung durch Vertretungsberechtigten
+319	a0d1565d-cdee-48ca-9b6a-17b430f83a6d	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	law-and-justice	unclear	unverified	Antrag auf Selbstauskunft - Ausland
+320	cbe20714-836b-4b9d-a674-83f48bce9596	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Knappschaftsausgleichsleistung
+321	fc5da857-8796-42f7-b57c-62033da9fc03	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Förderung aus dem Denkmalpflegeprogramm
+322	d9699773-a8e3-43de-956d-102c80b544cb	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	taxes-and-finance	unclear	unverified	Antrag auf Auskunft zum Vorliegen einer Plattform oder einer relevanten Tätigkeit nach § 10 Plattformen-Steuertransparen
+323	337b461a-fcbc-4c21-b88a-d4589f2f76d0	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Erteilung einer Erlaubnis zur steuerfreien Verwendung von Energieerzeugnissen für die Luftfahrt (Formular 1160)
+324	1810f6f7-c458-4dcc-ad2a-b166a2f669ef	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Auskunft über personenbezogene Daten nach § 16a Abs. 5 des Gentechnikgesetzes (GenTG) über den Anbau von gentechnisch veränderten Organismen
+325	51f01a38-51d7-494f-b9b5-4151eb6216b9	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Einrichtung eines EU-Nutzerkontos (Formular 05700)
+326	92fefa96-36b3-4558-80c9-bec0c2146d2e	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Versicherungspflichtverhältnis für Auslandsbeschäftigte
+327	c3489b9a-2249-4429-9ba0-cbb98380d636	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Erfassung bzw. Änderung von IT-Dienstleister-Stammdaten (Formular 033083)
+328	b29948ac-6ee0-48bf-a474-63e08a0d8564	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	self-employment,work-and-employment	unclear	unverified	Antrag auf Sortenzulassung
+329	461d8c1c-9833-4be3-aea7-cc54d46219f4	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Chargenfreigabe
+330	c62e93c3-3141-4bc4-a1d2-1b46ed406faa	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Versicherungspflichtverhältnis für Selbständige
+331	3fa84fde-f763-41d5-b68d-c5ea86abed9c	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	work-and-employment	unclear	unverified	Antrag auf Qualifizierungsgeld
+332	6a47f7fc-a039-42da-95ed-be44ad75fcfe	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Bewilligung eines laufenden Zahlungsaufschubs (Formular 0580)
+333	8c2bc950-14ba-4bcb-ba71-2cbefa4fd045	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Gewährung einer Zuwendung der Bundeszentrale für politische Bildung
+334	93cde428-b6b4-414f-b177-4ef9698ba28a	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Bewilligung einer Gesamtsicherheit gemäß Artikel 89 Absatz 5 in Verbindung mit Artikel 95 Unionszollkodex einschließlich einer möglichen Verringerung oder Befreiung (Formular 0597)
+335	5cac57bd-ad26-4a9c-9b98-6f59623bd495	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Gewährung eines Tilgungszuschusses - Tiefengeothermie - im KfW-Programm Erneuerbare Energien
+336	7406889a-222f-4fb8-a8f7-53654347a4df	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	new-job,social-benefits,starting-school	unclear	unverified	Antrag auf Beitragszuschuss
+337	237a443f-8eaa-4d66-b471-7c06f938d7c3	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf		unclear	unverified	Antrag auf Hinterbliebenenrente
+338	f41274b3-b7cf-4ead-aff2-a0eca520a1bc	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	taxes-and-finance	unclear	unverified	Antrag auf Feststellung der Einlagenrückgewähr
+339	d0170b8a-21fa-45a1-b946-e2aa18a893ba	538a282e-d715-5066-a55f-d8c56a913712	antrag-auf	taxes-and-finance	unclear	unverified	Antrag auf Feststellung eines freigestellten Plattformbetreibers nach § 11 Plattformen-Steuertransparenzgesetz
+340	f6515efc-54f6-4add-9072-95247e5d1310	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Kaffee unrechtmäßig aus dem Steuerlager entfernt oder verbraucht haben
+341	07c3eb8a-b3bd-4d35-8399-51ab1e95e020	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Nachweis über die umfassenden Kenntnisse auf dem Gebiet der Gefahrgutbeförderung im Luftverkehr
+342	bbbe1be2-8641-4126-8719-b2d4fffeb0f2	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Antrag auf (Re-)Zertifizierung als IS-Revisorin oder Revisor auf der Internetseite des Bundesamts für Sicherheit in der Informationstechnik
+343	8acc7646-b79b-4320-99a5-115f4ad6aa1b	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Warenspezifische Bestimmungen - Getreide
+344	5144059f-cc3c-4b66-a646-85a91ba463df	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Aktenzeichen
+345	b377f3e5-b073-4f61-9461-18459a68c058	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Meldeformular A
+346	5479a155-806d-4e4f-b42e-6855554fbe8f	538a282e-d715-5066-a55f-d8c56a913712	random		multi	unverified	Schul- beziehungsweise Studienbescheinigung, Kopie Ausbildungsvertrag (bei Pässen für Familienbesuchsreisen)
+347	ed630174-5d34-4c9f-b090-eefe17385a56	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	CAMO: "EASA Form 14"
+348	75123681-eb3f-4ff0-a085-96fa0cd6b3d7	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	von Ihrer Versicherung oder von Ihrem Versicherungsbroker an das Luftfahrt-Bundesamt weitergeleitete Versicherungsbestätigung (bei Halterwechsel)
+349	397ce66c-de8f-4f03-b1d2-291752d3b64d	538a282e-d715-5066-a55f-d8c56a913712	random		multi	unverified	gegebenenfalls Nachweis über das Bestehen der familiären Bindung (Eheurkunde oder Geburtsurkunde)
+350	d072376a-d1b8-4998-a9a1-ff92db40fb90	538a282e-d715-5066-a55f-d8c56a913712	random		multi	unverified	gegebenenfalls weitere schriftliche Nachweise wie zum Beispiel Arbeits- oder Ausbildungsverträge oder Statusfeststellungsbescheide der Gesetzlichen Rentenversicherung
+351	38bc8d3f-6f40-4aa2-8aa4-696da2c1c1ea	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Kosten für Rechteerwerb und Rechtsberatung
+352	02ee799e-8fa5-4fc1-b6e9-6390ab903eae	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	SAS Vitals Information
+353	8e007379-b508-4160-afb8-febd96681147	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Zertifizierungsantrag AES 2.4 (Formular 0875ex)
+354	2e7488f5-d22a-4470-a87f-24451095224b	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Jahresbilanz Vorderviertel
+355	10cc9a36-77f1-4135-8973-380768213f99	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Ziel und Zweck des Projekts
+356	ca109ceb-4968-4c58-8a36-dc6d86fd9bb5	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Konformitätserklärung EASA-Formblatt 52
+357	d0a3e502-c370-444f-a967-ba16722affc9	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Straße
+358	341899e4-8a03-40e1-aa64-e456393616d4	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Nachweis über die Vertretungsberechtigung der zeichnungsbefugten Person
+359	c8dffcde-9b6a-4738-a5f0-bb08ba8fdb55	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Welche Unterlagen darüber hinaus einzureichen sind, hängt von der Art der Änderung ab
+360	ab3be75d-61c8-44b4-a97a-cc40a155038b	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Eigentümer von Wohngebäuden ab drei Wohneinheiten
+361	ca9f04af-ff7c-4e5f-bcd4-0c935702ebec	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	die wirtschaftliche Herkunft und den Verwendungszweck der Barmittel und/oder anderen Mittel
+362	0decb82d-c80e-4824-8288-f0a41b5d96da	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	gegebenenfalls Proben für Untersuchungszwecke
+363	4e1eb1fa-0508-41de-9cac-d8dfb1537693	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Erklärung, von welcher Person oder welchem Unternehmen die Kapital- oder Stimmrechtsanteile übernommen werden
+364	fb09a143-6234-41a8-9060-b421f3fead54	538a282e-d715-5066-a55f-d8c56a913712	random		multi	unverified	Kostenaufstellung und Finanzierungsplan
+365	1f42e33b-2f52-423b-82e5-f0cb6fa8e402	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	ein Plan des Betriebs, in dem die beantragten Lager- und Verwendungsorte der Alkopops eingezeichnet sind, mit Angabe der Anschriften
+366	de666c4e-c8ff-4bfd-afaa-8f837c251b77	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Auszug aus dem Vereinsregister (bei Vereinen)
+367	8f9a249a-b1e0-4409-8d68-89a267c77c19	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	ausgefüllter Online-Antrag oder formloser Antrag gegebenenfalls mit PDF-Fragebögen
+368	f018f9ec-7b87-412d-b4e8-2c1553bbc8fd	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Faxnummer
+369	df2c7826-c645-42e9-9028-0885f92c92a9	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	im Falle einer Ausschüttung: ein verbindlicher Beschluss der Verwaltungsgesellschaft über die Verwendung der Erträge
+370	481745d6-fcc8-4be4-9f38-20ae25e49419	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	gegebenenfalls Stellungnahme des Betriebsrates
+371	d8c55946-af70-41e8-971c-0a19444f0c5e	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	ergänzende Unterlagen und Gutachten
+372	78a80394-f615-41c0-a2f9-7544346b03e2	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	ausgefüllte Online-Mitteilung oder formlose Mitteilung
+373	0f81822f-6989-4f15-acf5-323223bc65b2	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	die Bezeichnung der örtlich zuständigen Finanzbehörde sowie Ihre Steuernummer
+374	b391b1fe-c5c5-4194-ab7a-ae350e2354a0	538a282e-d715-5066-a55f-d8c56a913712	random		multi	unverified	deutsches Sprechfunkzeugnis oder Anerkennungsbescheinigung der Bundesnetzagentur des ausländischen Sprechfunkzeugnisses
+375	3c98aee9-045b-4b34-8a48-75846a89f371	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Mindestens 1 Modellprüfungssatz
+376	f4d45647-7852-404b-9533-ff2b1d92ba33	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	ARS-Berechtigung des Lufttüchtigkeitsprüfpersonals
+377	3fe5c0c3-7e9b-4323-bf6c-6777fb57f847	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	gegebenenfalls Referenzprojekte und ähnliche Nachweise über bisherige Tiefbautätigkeiten Ihres Unternehmens
+378	92285cd4-4ace-4ca0-afe1-542284ad8279	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Vertrag
+379	c3507407-86c4-4d5f-9dd7-d7e11eb306e7	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Ersatzausfertigung Ihrer Fahrerlaubnis
+380	dde449aa-9938-4208-8db0-16001e956058	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Übersichtskarten und -pläne
+381	a075edfc-da9d-45a5-af01-00857a435ea4	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Formular "Als Internationale Organisation oder deren Mitglied eine Erstattung der Umsatzsteuer beantragen"
+382	27485c9f-ba5d-4fdb-8c8c-24cd5dcc619a	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Nachweis der Erfahrung, Anlage 1 zur LBA-Form 19.K beziehungsweise zutreffende Anlagen 1-4 zur LBA-Form 19. Zum Erwerb einer Kategorie in Form eines Logbooks
+383	6bece418-e2a0-49f3-9893-05cc1a29f705	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Ordnungsnummer (soweit bereits vergeben)
+384	7ecb839f-2d5b-4a47-b6d3-662d47db9c79	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	der Rechnung der Energieberaterin oder des Energieberaters
+385	81b92d15-e1e6-49cc-9eac-e5ec01ba5d52	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Anzeigeverfahren "Sunset Clause" auf dem Onlineportal PharmNet.Bund
+386	af35174b-d344-4cc8-a0a0-e8d3733d2b79	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	die das Unternehmen oder die anderen Beteiligten an den betreffenden Geschäftsvorfällen eingeleitet haben
+387	da947958-e06f-4443-a164-a8af95b68601	538a282e-d715-5066-a55f-d8c56a913712	random		multi	unverified	Mietvertrag, Mietzahlungsnachweise oder Hausbelastungen
+388	330053ee-24ae-495c-ae76-4fa69b99da70	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	gegebenenfalls eidesstattliche Versicherung
+389	0cc5ba99-8cfc-42d0-b1c6-7c442e802cbf	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Beschreibung der Bauart der Vorrichtung und deren Anwendung
+390	016a293a-3962-4a42-be25-cae8677d6e8f	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Gesellschaftervertrag Ihres Unternehmens
+391	c2e6b947-cec7-42bf-bfd6-1569de39829b	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Kurzbeschreibung der Maßnahme (maximal 1 Seite)
+392	a376c3d4-56eb-4ab2-8abe-b1224454b5ce	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Bürgschaftsformular, falls keine Überweisung der Kaution getätigt wird
+393	75035bd9-1dc7-4d99-93f4-2efe2dbddd97	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	zahlenmäßiger Nachweis: Auflistung der Einnahmen und Ausgaben ohne tabellarische Belegübersicht
+394	f9d381af-4cec-438b-a6f9-881aca6d175d	538a282e-d715-5066-a55f-d8c56a913712	random		unclear	unverified	Nachweis über Bezahlung und Höhe der Überführungskosten (zum Beispiel die Rechnung)
+395	b50d4c9d-51c2-4e2a-b7a2-d727ef146dd2	538a282e-d715-5066-a55f-d8c56a913712	random		betriebserklaerung-2481	unverified	Formular 2481: Betriebserklärung für ein Steuerlager
+396	b0fdcca8-5047-4d4e-89f9-6de3e92c46bd	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Umwandlungen ab dem Zeitraum, ab dem Einlagen erbracht wurden, deren Rückzahlung geltend gemacht wird, frühestens seit dem 1.1.1977
+397	9d85f9ce-f818-44b1-9bee-deb1ae7bd93a	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	eine nähere Beschreibung der beabsichtigten Geschäftsabwicklung
+398	3ce48978-e968-438e-bfc2-921c9a1fee9a	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Welche Unterlagen in Ihrem Fall erforderlich sind, können Sie zudem den Ausfüllhinweisen zu dem entsprechenden Formularen entnehmen
+399	6b7189ea-8177-479e-85a8-f1e00c8f645c	538a282e-d715-5066-a55f-d8c56a913712	random		none	unverified	Hinweise auf Erhalt von Entschädigungsleistungen nach dem Bundesentschädigungsgesetz

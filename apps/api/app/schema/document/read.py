@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.i18n_resolution import pick_i18n
+from app.schema.candidate.read import CandidateFlags
+from app.schema.candidate.translation import CandidateTranslationSummary
+from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
+from app.shared.locale import ResolvedLocale
 
 
 class DocumentListQuery(BaseModel):
@@ -39,7 +46,7 @@ class RequirementRead(BaseModel):
 
 
 class DocumentDetail(BaseModel):
-    """Full document with direct requirements and canonical category tags."""
+    """Full document with direct requirements, the ingress and egress lifted from its candidates, and category tags."""
 
     model_config = ConfigDict(from_attributes=False)
 
@@ -52,6 +59,8 @@ class DocumentDetail(BaseModel):
     requirements: list[RequirementRead] = Field(default_factory=list)
     jurisdiction_path: list[JurisdictionPathNode] = Field(default_factory=list)
     categories: list[CategoryTagRead] = Field(default_factory=list)
+    ingress: list[DocumentNeighbour] = Field(default_factory=list)
+    egress: list[DocumentNeighbour] = Field(default_factory=list)
 
 
 class JurisdictionPathNode(BaseModel):
@@ -69,6 +78,69 @@ class DocumentListResponse(BaseModel):
     """Paginated list response."""
 
     items: list[DocumentSummary]
+    total: int
+    offset: int
+    limit: int
+
+
+class GroupLabelSource(Protocol):
+    """The two fields of a document group that its read model shows; the ORM row satisfies it without an import."""
+
+    @property
+    def code(self) -> str:
+        """Return the kebab-case code of the group."""
+        ...
+
+    @property
+    def label_i18n(self) -> Mapping[str, object]:
+        """Return the localized label of the group, keyed by locale."""
+        ...
+
+
+class DocumentGroupRead(BaseModel):
+    """The group of sibling documents that a document belongs to, with its localized label."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    code: str
+    label: str
+
+    @classmethod
+    def from_group(cls, group: GroupLabelSource, locale: ResolvedLocale) -> DocumentGroupRead:
+        """Return the read model of ``group``, its label picked in ``locale``."""
+        return cls(code=group.code, label=pick_i18n(group.label_i18n, locale))
+
+
+class DocumentCard(BaseModel):
+    """One document in the list, read from its representative member.
+
+    ``confidence`` is the best member confidence times the document's resolution confidence, so it never exceeds
+    the best member. ``categories`` is the union of the member categories, each at its highest member score.
+    ``mention_count`` sums the members. The other fields are those of the representative's candidate card.
+    """
+
+    model_config = ConfigDict(from_attributes=False)
+
+    id: UUID
+    slug: str
+    title: str
+    description: str | None
+    description_source: str | None
+    categories: list[CategoryTagRead]
+    mention_count: int
+    confidence: float
+    flags: CandidateFlags
+    rating: float
+    translation: CandidateTranslationSummary | None = None
+    group: DocumentGroupRead | None = None
+
+
+class DocumentCardListResponse(BaseModel):
+    """One page of document cards, in the same shape as the candidate list."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    items: list[DocumentCard]
     total: int
     offset: int
     limit: int

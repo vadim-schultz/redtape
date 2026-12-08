@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from scripts import export_machine_contract as exporter
 
 MACHINE_PATH_PREFIX = "/api/v1/discovery/machine"

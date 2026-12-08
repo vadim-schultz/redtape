@@ -2,16 +2,36 @@
 
 from __future__ import annotations
 
+from typing import TypeVar
 from uuid import UUID
 
 from litestar import Controller, get
 from litestar.exceptions import HTTPException, NotFoundException
+from litestar.response import Redirect
+from litestar.status_codes import HTTP_307_TEMPORARY_REDIRECT
 
 from app.features.documents.controllers.query import DocumentListQuery
-from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.document_lists import DocumentListService
+from app.features.documents.services.documents import DocumentMoved, DocumentService
 from app.features.taxonomy.service import TaxonomyCodeError
-from app.schema.document.read import DocumentDetail, DocumentListResponse
+from app.schema.document.members import DocumentMemberListResponse
+from app.schema.document.read import DocumentCardListResponse, DocumentDetail
 from app.shared.locale import ResolvedLocale
+
+DOCUMENTS_PATH = "/api/v1/documents"
+"""The public path of the document catalog; the router mounts the controller here."""
+
+
+_Found = TypeVar("_Found")
+
+
+def _answer(outcome: _Found | DocumentMoved | None, *, suffix: str = "") -> _Found | Redirect:
+    """Return the outcome of a lookup: 404 when absent, a 307 to the survivor of a tombstone, else the value."""
+    if outcome is None:
+        raise NotFoundException("Document not found")
+    if isinstance(outcome, DocumentMoved):
+        return Redirect(path=f"{DOCUMENTS_PATH}/{outcome.survivor_id}{suffix}", status_code=HTTP_307_TEMPORARY_REDIRECT)
+    return outcome
 
 
 class DocumentsController(Controller):
@@ -21,14 +41,15 @@ class DocumentsController(Controller):
 
     @get("/", sync_to_thread=True)
     def list_documents(
-        self, document_service: DocumentService, locale: ResolvedLocale, document_query: DocumentListQuery
-    ) -> DocumentListResponse:
-        """Return one page of localized documents; an unknown taxonomy code is a 422, not an empty page."""
+        self, document_list_service: DocumentListService, locale: ResolvedLocale, document_query: DocumentListQuery
+    ) -> DocumentCardListResponse:
+        """Return one page of document cards; an unknown taxonomy code is a 422, not an empty page."""
         try:
-            return document_service.list_documents(
+            return document_list_service.list_documents(
                 locale=locale.code,
                 enabled_locales=locale.enabled,
                 filters=document_query.filters,
+                options=document_query.options,
                 offset=document_query.page.offset,
                 limit=document_query.page.limit,
             )
@@ -38,11 +59,17 @@ class DocumentsController(Controller):
     @get("/{document_id:uuid}", sync_to_thread=True)
     def get_document(
         self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
-    ) -> DocumentDetail:
-        """Return one localized document, or 404 when no document has this id."""
-        detail = document_service.get_document_detail(
-            document_id=document_id, locale=locale.code, enabled_locales=locale.enabled
+    ) -> DocumentDetail | Redirect:
+        """Return one localized document; a tombstone redirects in one hop to its live survivor, else 404."""
+        return _answer(
+            document_service.get_document_detail(
+                document_id=document_id, locale=locale.code, enabled_locales=locale.enabled
+            )
         )
-        if detail is None:
-            raise NotFoundException("Document not found")
-        return detail
+
+    @get("/{document_id:uuid}/members", sync_to_thread=True)
+    def list_members(
+        self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
+    ) -> DocumentMemberListResponse | Redirect:
+        """Return the candidates behind a live document; a tombstone redirects to its survivor's members, else 404."""
+        return _answer(document_service.list_members(document_id=document_id, locale=locale), suffix="/members")

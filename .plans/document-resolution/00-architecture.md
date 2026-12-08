@@ -23,7 +23,7 @@ The design relies on these facts. They were checked in the code at `main` commit
 
 | ID | Invariant and its check |
 | --- | --- |
-| I1 | Every public candidate is in exactly one live document. Check: `document_member.candidate_id` is the primary key. D13 counts orphans and expects 0. |
+| I1 | Every document-like candidate is in exactly one live document. A sentence fragment (a clause that names no document type) is in none and stays a candidate (D-15). Check: `document_member.candidate_id` is the primary key. D13 counts orphans among document-like candidates and expects 0. |
 | I2 | A one-member document shows the same card as its candidate. Check: `test_singleton_document_card_equals_candidate_card` in D8. D13 samples 200 cards. |
 | I3 | A document id never changes meaning. A merge tombstones the loser and redirects. Check: D4 and D9 tests. A merge target must be live, so no cycles form. |
 | I4 | Aliases never enter candidate search text or embeddings. Check: the D10 test shows that `search/domain/text.build` is unchanged and that an alias leaves `content_hash` equal. |

@@ -1,4 +1,4 @@
-"""Document read use cases: paged lists, scope resolution and localized details."""
+"""Document read use cases: the filters of the list and the localized detail of one document."""
 
 from __future__ import annotations
 
@@ -6,13 +6,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.services.document_read import DocumentReadMapper
+from app.features.documents.services.document_links import DocumentLinkMapper
+from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.features.taxonomy.service import TaxonomyService
-from app.schema.document.read import (
-    DocumentDetail,
-    DocumentListResponse,
-)
+from app.models.document import Document
+from app.schema.document.members import DocumentMemberListResponse
+from app.schema.document.neighbours import DocumentNeighbour
+from app.schema.document.read import DocumentDetail
 from app.shared.locale import ResolvedLocale
 
 
@@ -25,46 +27,21 @@ class DocumentFilters:
     category_codes: Sequence[str] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentMoved:
+    """A tombstoned document id whose survivor is live: the one hop that a client follows."""
+
+    survivor_id: UUID
+
+
 class DocumentService:
-    """Read-only document logic for lists, scopes and localized details."""
+    """Read-only document logic for localized details."""
 
     def __init__(self, repository: DocumentRepository, taxonomy: TaxonomyService) -> None:
         """Bind the service to its repository and taxonomy lookups."""
         self._repo = repository
-        self._taxonomy = taxonomy
         self._reader = DocumentReadMapper(taxonomy)
-
-    def list_documents(
-        self,
-        *,
-        locale: str,
-        enabled_locales: set[str],
-        filters: DocumentFilters,
-        offset: int,
-        limit: int,
-    ) -> DocumentListResponse:
-        """Return one localized page of documents matching ``filters``."""
-        jurisdiction_id = self._effective_jurisdiction_id(filters)
-        if filters.municipality_code is not None and jurisdiction_id is None:
-            return DocumentListResponse(items=[], total=0, offset=offset, limit=limit)
-
-        category_ids = self._taxonomy.resolve_category_ids(self._expanded_codes(filters))
-        total = self._repo.count(jurisdiction_id=jurisdiction_id, category_ids=category_ids)
-        rows = self._repo.list_page(
-            offset=offset, limit=limit, jurisdiction_id=jurisdiction_id, category_ids=category_ids
-        )
-        locales = ResolvedLocale(code=locale, enabled=enabled_locales)
-        items = [self._reader.summary(row, locales) for row in rows]
-        return DocumentListResponse(items=items, total=total, offset=offset, limit=limit)
-
-    def _effective_jurisdiction_id(self, filters: DocumentFilters) -> UUID | None:
-        if filters.municipality_code is None:
-            return filters.jurisdiction_id
-        return self._repo.get_municipality_jurisdiction_id(municipality_code=filters.municipality_code)
-
-    def _expanded_codes(self, filters: DocumentFilters) -> tuple[str, ...]:
-        """Expand the selected categories to their descendants; an unknown code is a validation error."""
-        return self._taxonomy.expand_category_codes(filters.category_codes) if filters.category_codes else ()
+        self._links = DocumentLinkMapper()
 
     def get_document_detail(
         self,
@@ -72,11 +49,49 @@ class DocumentService:
         document_id: UUID,
         locale: str,
         enabled_locales: set[str],
-    ) -> DocumentDetail | None:
-        """Return the localized detail for one document, or ``None`` when it does not exist."""
+    ) -> DocumentDetail | DocumentMoved | None:
+        """Return the localized detail of a live document, its redirect when it is a tombstone, or ``None``."""
         doc = self._repo.get_by_id(document_id)
         if doc is None:
             return None
-        path = self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id)
-        confidence = self._repo.get_category_confidence(document_id)
-        return self._reader.detail(doc, path, ResolvedLocale(code=locale, enabled=enabled_locales), confidence)
+        if doc.merged_into_id is not None:
+            return self._moved(document_id)
+        resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
+        return self._reader.detail(doc, resolved, self._facts(doc, resolved))
+
+    def _moved(self, document_id: UUID) -> DocumentMoved | None:
+        """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""
+        survivor_id = self._repo.live_survivor_id(document_id)
+        return None if survivor_id is None else DocumentMoved(survivor_id)
+
+    def list_members(
+        self, *, document_id: UUID, locale: ResolvedLocale
+    ) -> DocumentMemberListResponse | DocumentMoved | None:
+        """Return the candidates behind a live document, its survivor's redirect for a tombstone, or ``None``."""
+        if not self._repo.is_live(document_id):
+            return self._moved(document_id)
+        return DocumentMemberListResponse(
+            items=[
+                self._links.member(member, candidate, locale)
+                for member, candidate in self._repo.member_rows(document_id)
+            ]
+        )
+
+    def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
+        """Return what the detail of ``doc`` reads besides its row: path, category confidence and neighbours."""
+        ingress, egress = self._neighbours(doc.id, locale)
+        return DetailFacts(
+            path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),
+            confidence=self._repo.get_category_confidence(doc.id),
+            ingress=ingress,
+            egress=egress,
+        )
+
+    def _neighbours(
+        self, document_id: UUID, locale: ResolvedLocale
+    ) -> tuple[list[DocumentNeighbour], list[DocumentNeighbour]]:
+        """Return the ingress and egress of ``document_id``: its candidate edges lifted to live documents and merged."""
+        ingress = merge_neighbours(self._repo.ingress_edges(document_id))
+        egress = merge_neighbours(self._repo.egress_edges(document_id))
+        documents = self._repo.live_documents({fact.document_id for fact in (*ingress, *egress)})
+        return self._links.neighbours(ingress, documents, locale), self._links.neighbours(egress, documents, locale)

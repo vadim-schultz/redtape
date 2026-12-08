@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
 from app.features.taxonomy.service import TaxonomyService
@@ -10,6 +11,7 @@ from app.i18n_resolution import pick_i18n
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.taxonomy import Category
+from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import (
     CategoryTagRead,
     DocumentDetail,
@@ -33,6 +35,16 @@ def jurisdiction_kind_label(jurisdiction: Jurisdiction) -> str:
     return "DISTRICT" if "DISTRICT" in (jurisdiction.administrative_roles or []) else "REGION"
 
 
+@dataclass(frozen=True, slots=True)
+class DetailFacts:
+    """What a document detail reads besides its row: the path, the category confidence and both neighbour sides."""
+
+    path: Sequence[Jurisdiction]
+    confidence: dict[UUID, float]
+    ingress: list[DocumentNeighbour]
+    egress: list[DocumentNeighbour]
+
+
 class DocumentReadMapper:
     """Build localized read models from document rows."""
 
@@ -49,10 +61,8 @@ class DocumentReadMapper:
             description=pick_i18n(doc.description_i18n, locale),
         )
 
-    def detail(
-        self, doc: Document, path: Sequence[Jurisdiction], locale: ResolvedLocale, confidence: dict[UUID, float]
-    ) -> DocumentDetail:
-        """Map a document, its jurisdiction path, categories and persisted category confidence to the detail view."""
+    def detail(self, doc: Document, locale: ResolvedLocale, facts: DetailFacts) -> DocumentDetail:
+        """Map a document and the facts its detail reads to the detail view."""
         summary = self.summary(doc, locale)
         return DocumentDetail(
             id=doc.id,
@@ -61,9 +71,11 @@ class DocumentReadMapper:
             description=summary.description,
             official_url=doc.official_url,
             jurisdiction_id=doc.jurisdiction_id,
-            jurisdiction_path=[self.path_node(j, locale) for j in path],
+            jurisdiction_path=[self.path_node(j, locale) for j in facts.path],
             requirements=[self.requirement(edge, locale) for edge in doc.outgoing_requirements],
-            categories=self._category_tags(doc.categories, confidence, locale),
+            categories=self._category_tags(doc.categories, facts.confidence, locale),
+            ingress=facts.ingress,
+            egress=facts.egress,
         )
 
     def requirement(self, edge: DocumentRequirement, locale: ResolvedLocale) -> RequirementRead:

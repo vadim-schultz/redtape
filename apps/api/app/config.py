@@ -165,6 +165,60 @@ class Settings(BaseSettings):
             "0 ignores the match, 1 rates by the match alone. Without a similarity the rating is the evidence."
         ),
     )
+    resolution_weight_title: float = Field(
+        default=0.30,
+        ge=0,
+        le=1,
+        description="Weight of the title cosine in a document-resolution pair score; placeholder until the gold set (D7) sets it.",
+    )
+    resolution_weight_member: float = Field(
+        default=0.25,
+        ge=0,
+        le=1,
+        description="Weight of the best-member cosine in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_category: float = Field(
+        default=0.15,
+        ge=0,
+        le=1,
+        description="Weight of the category agreement in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_edge: float = Field(
+        default=0.15,
+        ge=0,
+        le=1,
+        description="Weight of the edge-neighbourhood Jaccard in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_jurisdiction: float = Field(
+        default=0.05,
+        ge=0,
+        le=1,
+        description="Weight of the jurisdiction overlap in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_weight_url: float = Field(
+        default=0.10,
+        ge=0,
+        le=1,
+        description="Weight of the URL overlap in a document-resolution pair score; placeholder until D7.",
+    )
+    resolution_accept: float = Field(
+        default=0.996189,
+        ge=0,
+        le=1,
+        description="Raw pair score at or above which a candidate joins its best document; the lowest score whose gold-pair precision at or above it is at least 0.97 (calibration_v1.json, D7b).",
+    )
+    resolution_floor: float = Field(
+        default=0.50,
+        ge=0,
+        le=1,
+        description="Raw pair score below which no merge is proposed and a candidate becomes a singleton; must be below accept; placeholder until D7.",
+    )
+    resolution_hysteresis_margin: float = Field(
+        default=0.10,
+        ge=0,
+        le=1,
+        description="Confidence gain a new document must show before a member moves; placeholder until D7.",
+    )
     query_embed_timeout_s: float = Field(
         default=1.2,
         gt=0,
@@ -320,6 +374,13 @@ class Settings(BaseSettings):
             )
         if len(set(codes)) != len(codes):
             raise ValueError("embedding_locales: a locale is listed twice")
+        return self
+
+    @model_validator(mode="after")
+    def _check_resolution_thresholds(self) -> Settings:
+        """Refuse a floor that is not below accept, so the band between them is never empty or inverted."""
+        if self.resolution_floor >= self.resolution_accept:
+            raise ValueError("resolution_floor must be below resolution_accept")
         return self
 
     @model_validator(mode="after")

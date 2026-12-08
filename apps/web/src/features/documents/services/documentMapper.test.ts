@@ -5,7 +5,12 @@ import {
   candidatePage,
   translationSummaryFixture,
 } from "../../../test/candidateFixtures";
-import { toDocumentListResponse, toDocumentSummary } from "./documentMapper";
+import {
+  toDocumentCardListResponse,
+  toDocumentListResponse,
+  toDocumentSummary,
+} from "./documentMapper";
+import { documentCardFixture } from "../documentCardFixture";
 
 describe("mapper", () => {
   it("maps similarity and search_mode", () => {
@@ -92,5 +97,55 @@ describe("mapper", () => {
     expect(withScore.rating).toBe(0.61);
     expect(withConfidence.rating).toBe(0.8);
     expect(withScore.flags).toBeNull();
+  });
+});
+
+describe("document cards", () => {
+  it("keeps the API rating and discounted confidence of a card", () => {
+    const page = toDocumentCardListResponse({
+      items: [documentCardFixture({ confidence: 0.5, rating: 0.42 })],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(page.search_mode).toBe("browse");
+    expect(page.items[0]).toMatchObject({
+      id: "d-1",
+      confidence: 0.5,
+      rating: 0.42,
+      similarity: null,
+      translation: null,
+    });
+  });
+
+  it("a resolved card links to its document page", () => {
+    const page = toDocumentCardListResponse({
+      items: [documentCardFixture({ id: "d-7" })],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(page.items[0].detailPath).toBe("/documents/d-7");
+  });
+
+  it("a resolved card drops a translation, since its id is not a candidate id", () => {
+    const page = toDocumentCardListResponse({
+      items: [
+        documentCardFixture({ translation: translationSummaryFixture() }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(page.items[0].translation).toBeNull();
+  });
+
+  it("a candidate card links to its candidate page", () => {
+    expect(toDocumentSummary(candidateFixture({ id: "c9" })).detailPath).toBe(
+      "/candidates/c9",
+    );
   });
 });

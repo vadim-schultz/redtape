@@ -12,7 +12,8 @@ from sqlalchemy.sql.expression import Subquery
 from app.features.search.domain.params import RetrievalParams
 from app.features.search.domain.query import NormalisedQuery
 from app.features.search.domain.query_embedder import QueryVector
-from app.features.search.repositories.fusion import fuse
+from app.features.search.repositories.alias import alias_leg
+from app.features.search.repositories.fusion import fuse, fuse_legs
 from app.features.search.repositories.keyword import keyword_leg
 from app.features.search.repositories.vector import vector_leg
 from app.features.search.repositories.vector_scan import apply_vector_scan
@@ -76,3 +77,51 @@ class HybridRetrieval:
 def fused_relation(retrieval: Retrieval, scope: Select | None) -> Subquery:
     """Return the fused pool ``(candidate_id, rrf, cos, relevance)`` of ``retrieval``."""
     return fuse(retrieval.legs(scope), retrieval.params, retrieval.mode)
+
+
+@dataclass(frozen=True)
+class DocumentKeywordRetrieval:
+    """Document search without a vector: full text over candidates and the alias leg over documents."""
+
+    query: NormalisedQuery
+    params: RetrievalParams
+    mode: ClassVar[SearchMode] = SearchMode.KEYWORD
+
+    def legs(self) -> list[Select]:
+        """Return the keyword leg and the alias leg, both over every candidate."""
+        return [keyword_leg(self.query, self.params, None), alias_leg(self.query, self.params)]
+
+    def prepare(self, session: Session) -> None:
+        """Nothing to set: both lexical legs read with the default planner settings."""
+
+
+@dataclass(frozen=True)
+class DocumentHybridRetrieval:
+    """Document search with a vector: the keyword leg, the alias leg and the vector leg, fused."""
+
+    query: NormalisedQuery
+    vector: QueryVector
+    params: RetrievalParams
+    mode: ClassVar[SearchMode] = SearchMode.HYBRID
+
+    def legs(self) -> list[Select]:
+        """Return the keyword leg, the alias leg and the vector leg, each over every candidate."""
+        keyword = keyword_leg(self.query, self.params, None)
+        return [
+            keyword,
+            alias_leg(self.query, self.params),
+            vector_leg(self.vector, self.query.locale, self.params, None),
+        ]
+
+    def prepare(self, session: Session) -> None:
+        """Choose the vector scan: iterative HNSW, or an exact scan when the index is off or unsupported."""
+        apply_vector_scan(session, index_enabled=self.params.vector_index_enabled)
+
+
+DocumentRetrieval = DocumentKeywordRetrieval | DocumentHybridRetrieval
+"""A document search: the keyword retrieval, or the hybrid one when the query was embedded."""
+
+
+def document_relation(retrieval: DocumentRetrieval) -> Subquery:
+    """Return the fused pool ``(candidate_id, rrf, cos, relevance)`` of a document search."""
+    return fuse_legs(retrieval.legs(), retrieval.params)

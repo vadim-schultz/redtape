@@ -13,7 +13,7 @@ export interface DocumentCardProps {
 export default function DocumentCard({ document }: DocumentCardProps) {
   return (
     <AppCard
-      to={`/candidates/${document.id}`}
+      to={document.detailPath ?? `/candidates/${document.id}`}
       state={{ fromList: true }}
       label={document.title}
     >

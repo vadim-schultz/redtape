@@ -5,14 +5,37 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, String, UniqueConstraint, Uuid, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.models.base import Base
 from app.models.jurisdiction import Jurisdiction
+from app.models.resolution import DocumentOrigin, native_enum
 from app.models.taxonomy import Category, DocumentExternalClassification
 from app.url_normalization import normalize_url
+
+
+def _resolution_check_constraints() -> tuple[CheckConstraint, ...]:
+    """Return the checks that keep the resolution columns of ``document`` in range and free of self-merges."""
+    return (
+        CheckConstraint(
+            "resolution_confidence BETWEEN 0 AND 1", name="ck_document_resolution_confidence_unit_interval"
+        ),
+        CheckConstraint("merged_into_id IS NULL OR merged_into_id <> id", name="ck_document_not_merged_into_self"),
+    )
 
 
 class Document(Base):
@@ -29,6 +52,7 @@ class Document(Base):
     __table_args__ = (
         UniqueConstraint("jurisdiction_id", "slug", name="uq_document_jurisdiction_slug"),
         Index("ix_document_jurisdiction_normalized_url", "jurisdiction_id", "normalized_url"),
+        *_resolution_check_constraints(),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -45,6 +69,27 @@ class Document(Base):
     # Wider than official_url: re-encoding in normalize_url can lengthen a 500-character URL.
     normalized_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    group_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("document_group.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    merged_into_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("document.id", ondelete="RESTRICT"), nullable=True
+    )
+    resolution_confidence: Mapped[float] = mapped_column(Float, nullable=False, default=1.0, server_default=text("1"))
+    origin: Mapped[DocumentOrigin] = mapped_column(
+        native_enum(DocumentOrigin, "document_origin"),
+        nullable=False,
+        default=DocumentOrigin.SUGGESTION,
+        server_default=text("'suggestion'"),
+    )
+    representative_candidate_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("discovery_document_candidate.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     jurisdiction: Mapped[Jurisdiction] = relationship("Jurisdiction")
     outgoing_requirements: Mapped[list[DocumentRequirement]] = relationship(

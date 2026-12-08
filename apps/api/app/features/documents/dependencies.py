@@ -2,15 +2,31 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from litestar.di import Provide
+from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
+from app.config import settings
+from app.features.candidates.repositories import PublicCandidateRepository
+from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
+from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.document_cards import DocumentCardAssembler
+from app.features.documents.services.document_lists import DocumentListService
+from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
+from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
+from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
+from app.shared.card.rating import RatingWeights
+
+InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
+"""The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
 
 
 def provide_document_repository(session: Session) -> DocumentRepository:
@@ -18,12 +34,37 @@ def provide_document_repository(session: Session) -> DocumentRepository:
     return DocumentRepository(session)
 
 
+def provide_member_candidate_repository(session: Session) -> PublicCandidateRepository:
+    """Build the public candidate read model on the request's session, for the member cards of documents."""
+    return PublicCandidateRepository(session)
+
+
 def provide_document_service(
+    document_repository: DocumentRepository, taxonomy_service: TaxonomyService
+) -> DocumentService:
+    """Build the document detail service on the repository and the taxonomy lookups."""
+    return DocumentService(document_repository, taxonomy_service)
+
+
+def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:
+    """Build the document search planner over the shared query embedder and the current search settings."""
+    return DocumentSearchPlanner(
+        query_embedder, RetrievalParams.from_settings(settings), settings.search_hybrid_enabled
+    )
+
+
+def provide_document_list_service(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
-) -> DocumentService:
-    """Build the document service on the repository and the taxonomy lookups."""
-    return DocumentService(document_repository, taxonomy_service)
+    member_candidate_repository: PublicCandidateRepository,
+    document_search: InjectedDocumentSearch,
+) -> DocumentListService:
+    """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
+    contexts = CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
+    cards = DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
+    return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
 def provide_document_promotion(
@@ -37,7 +78,11 @@ def provide_document_promotion(
 router_dependencies = {
     **taxonomy_dependencies,
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
+    "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
+    "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),
     "document_promotion": Provide(provide_document_promotion, sync_to_thread=False),
     "document_query": Provide(provide_document_list_query, sync_to_thread=False),
+    "query_embedder": Provide(provide_query_embedder, sync_to_thread=False),
+    "document_search": Provide(provide_document_search, sync_to_thread=False),
 }
