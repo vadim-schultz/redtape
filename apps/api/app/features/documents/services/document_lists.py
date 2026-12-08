@@ -8,7 +8,7 @@ from uuid import UUID
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.ranking import best_first
 from app.features.documents.domain.search_port import DocumentSearchPort
-from app.features.documents.repository import DocumentRepository, DocumentSelection
+from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.documents import DocumentFilters
 from app.features.search.repositories.retrieval import DocumentRetrieval
@@ -55,9 +55,22 @@ class DocumentListService:
         if search is not None:
             options = replace(options, q=None)
             ranked_ids = best_first(self._repo.search_hits(search))
-        selection = DocumentSelection(jurisdiction_id, category_ids, codes, options, ranked_ids)
-        total = self._repo.count(selection)
-        rows = self._repo.list_page(selection, offset=offset, limit=limit)
+        total = self._repo.count(
+            jurisdiction_id=jurisdiction_id,
+            category_ids=category_ids,
+            category_codes=codes,
+            options=options,
+            ranked_ids=ranked_ids,
+        )
+        rows = self._repo.list_page(
+            offset=offset,
+            limit=limit,
+            jurisdiction_id=jurisdiction_id,
+            category_ids=category_ids,
+            category_codes=codes,
+            options=options,
+            ranked_ids=ranked_ids,
+        )
         locales = ResolvedLocale(code=locale, enabled=enabled_locales)
         items = self._cards.cards(rows, locale=locales, category_codes=codes)
         return DocumentCardListResponse(items=items, total=total, offset=offset, limit=limit)

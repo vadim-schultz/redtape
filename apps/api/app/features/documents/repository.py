@@ -359,13 +359,37 @@ class DocumentRepository:
             stmt = stmt.where(*conditions)
         return stmt.order_by(*_list_order(selection, derived))
 
-    def count(self, selection: DocumentSelection) -> int:
+    def count(
+        self,
+        *,
+        jurisdiction_id: UUID | None,
+        category_ids: Sequence[UUID] = (),
+        category_codes: Sequence[str] = (),
+        options: DocumentListOptions | None = None,
+        ranked_ids: tuple[UUID, ...] | None = None,
+    ) -> int:
         """Count documents matching the scope, category, search and completeness filters, ignoring pagination."""
+        selection = DocumentSelection(
+            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), ranked_ids
+        )
         filtered = self._base_select(selection).order_by(None).subquery()
         return int(self._session.scalar(select(func.count()).select_from(filtered)) or 0)
 
-    def list_page(self, selection: DocumentSelection, *, offset: int, limit: int) -> list[Document]:
+    def list_page(
+        self,
+        *,
+        jurisdiction_id: UUID | None,
+        offset: int,
+        limit: int,
+        category_ids: Sequence[UUID] = (),
+        category_codes: Sequence[str] = (),
+        options: DocumentListOptions | None = None,
+        ranked_ids: tuple[UUID, ...] | None = None,
+    ) -> list[Document]:
         """Return one page of matching documents in the requested order."""
+        selection = DocumentSelection(
+            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), ranked_ids
+        )
         stmt = self._base_select(selection).offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
 
