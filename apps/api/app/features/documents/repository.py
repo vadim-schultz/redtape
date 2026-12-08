@@ -21,6 +21,8 @@ from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
+from app.features.documents.domain.ranking import MemberHit
+from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
@@ -229,6 +231,22 @@ def _default_order(
     return (score.desc(), Document.slug.asc(), Document.id.asc())
 
 
+def _rank_position(ranked_ids: Sequence[UUID]) -> ColumnElement[int]:
+    """Return the position of each document in ``ranked_ids``, best first; a document outside them sorts last."""
+    if not ranked_ids:
+        return literal(0)
+    positions = {document_id: position for position, document_id in enumerate(ranked_ids)}
+    return case(positions, value=Document.id, else_=len(ranked_ids))
+
+
+def _list_order(selection: DocumentSelection, derived: _Derived) -> tuple[ColumnElement, ...]:
+    """Return the order of a list: the search rank unless the request sorts, else the order of the list itself."""
+    options = selection.options
+    if selection.ranked_ids is not None and options.sort_by is None:
+        return (_rank_position(selection.ranked_ids), Document.slug.asc(), Document.id.asc())
+    return _ordering(selection.category_ids, selection.category_codes, options, derived)
+
+
 def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
     """Return the highest link confidence of the document among ``category_ids``, empty when none is linked."""
     link = document_category
@@ -294,6 +312,17 @@ def _category_link_rows(
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentSelection:
+    """The rows a document query reads: the scope, the list options and, for a search, the document ids best first."""
+
+    jurisdiction_id: UUID | None
+    category_ids: Sequence[UUID] = ()
+    category_codes: Sequence[str] = ()
+    options: DocumentListOptions = DocumentListOptions()
+    ranked_ids: tuple[UUID, ...] | None = None
+
+
 class DocumentRepository:
     """Persistence for documents and direct requirements."""
 
@@ -301,26 +330,34 @@ class DocumentRepository:
         """Bind the repository to the request's database session."""
         self._session = session
 
-    def _base_select(
-        self,
-        jurisdiction_id: UUID | None,
-        category_ids: Sequence[UUID],
-        category_codes: Sequence[str],
-        options: DocumentListOptions,
-    ) -> Select:
-        derived = _derived(category_codes, options)
+    def search_hits(self, search: DocumentRetrieval) -> list[MemberHit]:
+        """Return the member hits of the fused pool of ``search``, one row for each candidate of a live document."""
+        search.prepare(self._session)
+        pool = document_relation(search)
+        stmt = (
+            select(pool.c.candidate_id, DocumentMember.document_id, pool.c.relevance)
+            .select_from(pool)
+            .join(DocumentMember, DocumentMember.candidate_id == pool.c.candidate_id)
+        )
+        return [MemberHit(*row) for row in self._session.execute(stmt).tuples()]
+
+    def _base_select(self, selection: DocumentSelection) -> Select:
+        options = selection.options
+        derived = _derived(selection.category_codes, options)
         stmt = select(Document).where(*_visible())
         if derived.members is not None:
             stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
         if derived.links is not None:
             stmt = stmt.outerjoin(derived.links, derived.links.c.document_id == Document.id)
-        if jurisdiction_id is not None:
-            stmt = stmt.where(Document.jurisdiction_id == jurisdiction_id)
-        stmt = _narrow(stmt, category_ids, category_codes, derived.members)
+        if selection.ranked_ids is not None:
+            stmt = stmt.where(Document.id.in_(selection.ranked_ids))
+        if selection.jurisdiction_id is not None:
+            stmt = stmt.where(Document.jurisdiction_id == selection.jurisdiction_id)
+        stmt = _narrow(stmt, selection.category_ids, selection.category_codes, derived.members)
         conditions = _option_conditions(options, derived.members)
         if conditions:
             stmt = stmt.where(*conditions)
-        return stmt.order_by(*_ordering(category_ids, category_codes, options, derived))
+        return stmt.order_by(*_list_order(selection, derived))
 
     def count(
         self,
@@ -329,10 +366,13 @@ class DocumentRepository:
         category_ids: Sequence[UUID] = (),
         category_codes: Sequence[str] = (),
         options: DocumentListOptions | None = None,
+        ranked_ids: tuple[UUID, ...] | None = None,
     ) -> int:
         """Count documents matching the scope, category, search and completeness filters, ignoring pagination."""
-        base = self._base_select(jurisdiction_id, category_ids, category_codes, options or DocumentListOptions())
-        filtered = base.order_by(None).subquery()
+        selection = DocumentSelection(
+            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), ranked_ids
+        )
+        filtered = self._base_select(selection).order_by(None).subquery()
         return int(self._session.scalar(select(func.count()).select_from(filtered)) or 0)
 
     def list_page(
@@ -344,10 +384,13 @@ class DocumentRepository:
         category_ids: Sequence[UUID] = (),
         category_codes: Sequence[str] = (),
         options: DocumentListOptions | None = None,
+        ranked_ids: tuple[UUID, ...] | None = None,
     ) -> list[Document]:
         """Return one page of matching documents in the requested order."""
-        base = self._base_select(jurisdiction_id, category_ids, category_codes, options or DocumentListOptions())
-        stmt = base.offset(offset).limit(limit)
+        selection = DocumentSelection(
+            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), ranked_ids
+        )
+        stmt = self._base_select(selection).offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
 
     def add(
