@@ -160,7 +160,10 @@ def _title_matches(text: str) -> ColumnElement[bool]:
 
 
 def _title_expression() -> ColumnElement[str]:
-    """Return the lower-cased German, else English, else slug title that orders the documents."""
+    """Return the lower-cased German, else English, else slug title that orders the documents.
+
+    The sort reads the document's stored title. D4 keeps that title equal to the representative candidate's title.
+    """
     german, english = Document.title_i18n["de"].as_string(), Document.title_i18n["en"].as_string()
     return func.lower(func.coalesce(german, english, Document.slug))
 

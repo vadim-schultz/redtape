@@ -14,9 +14,9 @@ from app.shared.retired_taxonomy import RETIRED_TAXONOMY_AXES
 class DocumentListOptions:
     """What a document list reads besides its scope and category filter.
 
-    ``q`` matches the title in any locale, as on the candidate list. ``complete`` keeps the documents with a complete
-    member (or the ones without, when false). ``sort_by`` is a candidate sort key; without it the list keeps its
-    default order.
+    ``q`` matches the title in any locale, as on the candidate list. ``complete`` is true for a document when any of
+    its members is complete; false keeps the documents where no member is complete. ``sort_by`` is a candidate sort key;
+    without it the list keeps its default order.
     """
 
     q: str | None = None
