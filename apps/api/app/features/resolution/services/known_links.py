@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Final
+from typing import Final, Literal
+
+from pydantic import BaseModel, ConfigDict
 
 from app.features.resolution.domain.names import NameKey, UnresolvableName, name_key
 from app.features.resolution.domain.seed import MustLink, ResolutionSeed
@@ -55,6 +57,27 @@ def _must_link_index(links: Iterable[MustLink]) -> dict[str, str]:
     return index
 
 
+class SeedMetadata(BaseModel):
+    """Where the seed came from, and how far its labels are verified. The owner has not verified version 1 (O-1)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source: str
+    label_status: Literal["unverified", "verified"]
+    labelled_rows: int
+    excluded_labels: dict[str, int]
+    cannot_link_rule: str
+
+
+class SeedFile(BaseModel):
+    """The seed file: its metadata beside the seed, which the seed model validates on its own."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    metadata: SeedMetadata
+    seed: ResolutionSeed
+
+
 def load_seed(path: Path = SEED_PATH) -> ResolutionSeed:
-    """Return the seed stored at ``path``. Placeholder until the implementation lands."""
-    raise NotImplementedError
+    """Return the seed stored at ``path``, validated against :class:`ResolutionSeed`."""
+    return SeedFile.model_validate_json(path.read_text(encoding="utf8")).seed
