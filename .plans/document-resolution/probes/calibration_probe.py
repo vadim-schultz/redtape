@@ -27,13 +27,13 @@ import json
 import math
 import pathlib
 from collections.abc import Mapping, Sequence
-from typing import Final
+from typing import Final, TypeAlias
 
 from app.config import Settings
 from app.features.resolution.domain.evidence import PairEvidence, score_pair
 from app.features.resolution.domain.settings import ResolutionSettings
 
-type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
+JsonValue: TypeAlias = "str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]"
 
 HERE: Final = pathlib.Path(__file__).resolve().parent
 ROOT: Final = HERE.parents[2]
@@ -155,7 +155,7 @@ def isotonic_precisions(tallies: Sequence[Tally]) -> dict[int, float]:
     """Return the non-decreasing precision of each non-empty bin, from the pool-adjacent-violators fit."""
     blocks: list[_Block] = []
     indexed = [(index, tally) for index, tally in enumerate(tallies) if tally.pairs]
-    for index, tally in indexed:
+    for _, tally in indexed:
         _pool(blocks, _Block(same_document=tally.same_document, pairs=tally.pairs, bins=1))
     fitted: dict[int, float] = {}
     position = 0
@@ -170,19 +170,27 @@ def accept_scan(pairs: Sequence[GoldPair], scores: Sequence[float]) -> AcceptSca
     """Apply the accept rule over every distinct raw score and return the lowest score that reaches the target."""
     ordered = sorted(zip(scores, pairs, strict=True), key=lambda item: item[0], reverse=True)
     distinct = len({score for score, _ in ordered})
-    qualifying = 0
-    lowest: tuple[float, Tally] | None = None
+    qualifying = _qualifying_steps(ordered)
+    if not qualifying:
+        return AcceptScan(distinct_scores=distinct, qualifying_scores=0, lowest_score=None, lowest_tally=None)
+    lowest_score, lowest_tally = qualifying[-1]
+    return AcceptScan(
+        distinct_scores=distinct,
+        qualifying_scores=len(qualifying),
+        lowest_score=lowest_score,
+        lowest_tally=lowest_tally,
+    )
+
+
+def _qualifying_steps(ordered: Sequence[tuple[float, GoldPair]]) -> list[tuple[float, Tally]]:
+    """Return each distinct score, from the highest down, whose at-or-above precision reaches the target."""
+    steps: list[tuple[float, Tally]] = []
     seen = Tally(pairs=0, same_document=0)
     for score, group in _groups(ordered):
         seen = Tally(pairs=seen.pairs + len(group), same_document=seen.same_document + sum(group))
         if seen.same_document / seen.pairs >= TARGET_PRECISION:
-            qualifying += 1
-            lowest = (score, seen)
-    if lowest is None:
-        return AcceptScan(distinct_scores=distinct, qualifying_scores=0, lowest_score=None, lowest_tally=None)
-    return AcceptScan(
-        distinct_scores=distinct, qualifying_scores=qualifying, lowest_score=lowest[0], lowest_tally=lowest[1]
-    )
+            steps.append((score, seen))
+    return steps
 
 
 def _groups(ordered: Sequence[tuple[float, GoldPair]]) -> list[tuple[float, list[bool]]]:
@@ -213,41 +221,31 @@ def _share(tally: Tally) -> JsonValue:
     return None if precision is None else _rounded(precision)
 
 
+def _tally_fields(tally: Tally) -> dict[str, JsonValue]:
+    """Return the pair count, the same-document count and the precision of a tally, as JSON fields."""
+    return {"pairs": tally.pairs, "same_document": tally.same_document, "precision": _share(tally)}
+
+
 def _bin_rows(tallies: Sequence[Tally]) -> list[JsonValue]:
     """Return one JSON row for each bin, with its bounds, counts and measured precision."""
-    rows: list[JsonValue] = []
-    for index, tally in enumerate(tallies):
-        rows.append(
-            {
-                "lower": _rounded(index * BIN_WIDTH),
-                "upper": _rounded((index + 1) * BIN_WIDTH),
-                "pairs": tally.pairs,
-                "same_document": tally.same_document,
-                "precision": _share(tally),
-            }
-        )
-    return rows
+    return [
+        {"lower": _rounded(index * BIN_WIDTH), "upper": _rounded((index + 1) * BIN_WIDTH), **_tally_fields(tally)}
+        for index, tally in enumerate(tallies)
+    ]
 
 
 def _point_rows(tallies: Sequence[Tally]) -> list[JsonValue]:
     """Return the monotone table: one point at the centre of each non-empty bin."""
     fitted = isotonic_precisions(tallies)
     return [
-        {"score": _rounded((index + 0.5) * BIN_WIDTH), "precision": _rounded(fitted[index])}
-        for index in sorted(fitted)
+        {"score": _rounded((index + 0.5) * BIN_WIDTH), "precision": _rounded(fitted[index])} for index in sorted(fitted)
     ]
 
 
 def _edge_rows(pairs: Sequence[GoldPair], scores: Sequence[float]) -> list[JsonValue]:
     """Return the at-or-above rows at each bin lower edge from 0.00 to 0.95."""
-    rows: list[JsonValue] = []
-    for index in range(BIN_COUNT):
-        edge = _rounded(index * BIN_WIDTH)
-        tally = at_or_above(pairs, scores, edge)
-        rows.append(
-            {"score": edge, "pairs": tally.pairs, "same_document": tally.same_document, "precision": _share(tally)}
-        )
-    return rows
+    edges = [_rounded(index * BIN_WIDTH) for index in range(BIN_COUNT)]
+    return [{"score": edge, **_tally_fields(at_or_above(pairs, scores, edge))} for edge in edges]
 
 
 def _accept_fields(scan: AcceptScan) -> dict[str, JsonValue]:
@@ -263,12 +261,9 @@ def _accept_fields(scan: AcceptScan) -> dict[str, JsonValue]:
     return {"accept": scan.lowest_score, "accept_case": "reached", "accept_support": support}
 
 
-def build_payload(pairs: Sequence[GoldPair], scores: Sequence[float]) -> dict[str, JsonValue]:
-    """Return the calibration document for the gold pairs and their raw scores."""
-    tallies = bin_tallies(pairs, scores)
-    scan = accept_scan(pairs, scores)
-    total = Tally(pairs=len(pairs), same_document=sum(pair.same_document for pair in pairs))
-    payload: dict[str, JsonValue] = {
+def _header(total: Tally) -> dict[str, JsonValue]:
+    """Return the provenance fields: the version, the run date, the gold file, the label status and the counts."""
+    return {
         "version": "calibration_v1",
         "built_on": RUN_DATE,
         "gold_file": ".plans/document-resolution/probes/gold_pairs_v1.tsv",
@@ -277,6 +272,16 @@ def build_payload(pairs: Sequence[GoldPair], scores: Sequence[float]) -> dict[st
         "same_document": total.same_document,
         "raw_score": "best-member cosine, clamped to [0, 1] by the D2 score_pair; no other signal",
         "bin_width": BIN_WIDTH,
+    }
+
+
+def build_payload(pairs: Sequence[GoldPair], scores: Sequence[float]) -> dict[str, JsonValue]:
+    """Return the calibration document for the gold pairs and their raw scores."""
+    tallies = bin_tallies(pairs, scores)
+    scan = accept_scan(pairs, scores)
+    total = Tally(pairs=len(pairs), same_document=sum(pair.same_document for pair in pairs))
+    return {
+        **_header(total),
         "bins": _bin_rows(tallies),
         "points": _point_rows(tallies),
         "at_or_above": _edge_rows(pairs, scores),
@@ -285,9 +290,8 @@ def build_payload(pairs: Sequence[GoldPair], scores: Sequence[float]) -> dict[st
             "1.0 when no score reaches it"
         ),
         "accept_scan": {"distinct_scores": scan.distinct_scores, "qualifying_scores": scan.qualifying_scores},
+        **_accept_fields(scan),
     }
-    payload.update(_accept_fields(scan))
-    return payload
 
 
 def _print_tables(tallies: Sequence[Tally], payload: Mapping[str, JsonValue]) -> None:
