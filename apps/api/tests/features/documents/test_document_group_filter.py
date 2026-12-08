@@ -40,7 +40,7 @@ def _group_code(session: Session, document: Document) -> str | None:
 
 
 def test_cards_and_filter_expose_the_group(client: TestClient[Litestar], db_session: Session, scene: Scene) -> None:
-    """Valid input: each card carries its group, and ``filter[group]`` keeps only the documents of that group."""
+    """Valid input: each card carries its group, and ``filter[document_group]`` keeps only the documents of that group."""
     group = DocumentGroup(code="ausweise", label_i18n={"de": "Ausweise"})
     db_session.add(group)
     db_session.flush()
@@ -51,7 +51,7 @@ def test_cards_and_filter_expose_the_group(client: TestClient[Litestar], db_sess
     resolved_document(db_session, scene, "plain", [scene.scored("plain-candidate", categories={IDENTITY: 0.7})])
     db_session.flush()
 
-    response = client.get(URL, params={"filter[group]": "ausweise"})
+    response = client.get(URL, params={"filter[document_group]": "ausweise"})
 
     assert response.status_code == 200
     cards = response.json()["items"]
@@ -80,6 +80,6 @@ def test_grouping_never_changes_membership(client: TestClient[Litestar], db_sess
     assert client.get(URL).json()["total"] == total_before == 3
     code = _group_code(db_session, twin_a_doc)
     assert code is not None
-    filtered = client.get(URL, params={"filter[group]": code})
+    filtered = client.get(URL, params={"filter[document_group]": code})
     assert filtered.status_code == 200
     assert sorted(card["slug"] for card in filtered.json()["items"]) == ["twin-a", "twin-b"]
