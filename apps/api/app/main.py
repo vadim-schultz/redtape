@@ -15,6 +15,7 @@ from app.features.discovery.router import discovery_admin_router, discovery_mach
 from app.features.documents.router import documents_router
 from app.features.locales.router import locales_router
 from app.features.locations.router import locations_router
+from app.features.resolution.router import resolution_machine_router
 from app.features.suggestions.router import suggestions_router
 from app.features.taxonomy.router import taxonomy_router
 from app.features.voting.router import voting_router
@@ -37,6 +38,7 @@ def create_app() -> Litestar:
             candidates_router,
             discovery_admin_router,
             discovery_machine_router,
+            resolution_machine_router,
             locations_router,
             suggestions_router,
             taxonomy_router,
