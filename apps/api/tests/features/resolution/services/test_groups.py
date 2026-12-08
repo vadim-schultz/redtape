@@ -1,7 +1,7 @@
 """Document groups: documents with close centroids share one group, and a group never changes membership.
 
 The identity vectors share one axis, so any two of them have cosine ``SHARED * SHARED``, which clears the group
-threshold (the merge floor of the test policy). A stranger vector sits on an axis that no identity vector uses, so its
+threshold ``GROUP_THRESHOLD``. A stranger vector sits on an axis that no identity vector uses, so its
 cosine with every identity vector is zero.
 """
 
@@ -11,6 +11,8 @@ import math
 import uuid
 from typing import Final
 
+import pytest
+from app.config import Settings
 from app.features.resolution.domain.groups import GroupPlan, group_code
 from app.features.resolution.repositories.groups import write_groups
 from app.features.resolution.services.groups import GroupPass
@@ -22,6 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from features.resolution.repositories.support import (
+    EMBEDDING_MODEL,
     assign,
     embed,
     make_candidate,
@@ -33,6 +36,8 @@ from features.resolution.services.support import POLICY
 
 SHARED: Final = 0.95
 """The first component of every identity vector; two identity vectors have cosine ``SHARED * SHARED``."""
+GROUP_THRESHOLD: Final = 0.5
+"""The group threshold of the test passes: below the test policy's accept, and cleared by every identity pair."""
 
 
 def identity_vector(own_axis: int) -> list[float]:
@@ -48,6 +53,16 @@ def stranger_vector() -> list[float]:
     vector = [0.0] * EMBEDDING_DIM
     vector[EMBEDDING_DIM - 1] = 1.0
     return vector
+
+
+def pair_vectors(cosine: float, axis: int) -> tuple[list[float], list[float]]:
+    """Return two unit vectors on axes ``axis`` and ``axis + 1`` whose cosine is ``cosine``."""
+    first = [0.0] * EMBEDDING_DIM
+    first[axis] = 1.0
+    second = [0.0] * EMBEDDING_DIM
+    second[axis] = cosine
+    second[axis + 1] = math.sqrt(1.0 - cosine * cosine)
+    return first, second
 
 
 def document_with_vector(session: Session, jurisdiction: Jurisdiction, vector: list[float]) -> Document:
@@ -70,7 +85,7 @@ def test_three_identity_documents_land_in_one_group(db_session: Session) -> None
     jurisdiction = make_jurisdiction(db_session)
     documents = [document_with_vector(db_session, jurisdiction, identity_vector(axis)) for axis in (1, 2, 3)]
 
-    GroupPass(POLICY).run(db_session)
+    GroupPass(POLICY, threshold=GROUP_THRESHOLD).run(db_session)
 
     groups = {group_of(db_session, document) for document in documents}
     assert len(groups) == 1
@@ -83,7 +98,7 @@ def test_dissimilar_document_stays_ungrouped(db_session: Session) -> None:
     pair = [document_with_vector(db_session, jurisdiction, identity_vector(axis)) for axis in (1, 2)]
     stranger = document_with_vector(db_session, jurisdiction, stranger_vector())
 
-    GroupPass(POLICY).run(db_session)
+    GroupPass(POLICY, threshold=GROUP_THRESHOLD).run(db_session)
 
     assert group_of(db_session, pair[0]) is not None
     assert group_of(db_session, pair[0]) == group_of(db_session, pair[1])
@@ -98,9 +113,9 @@ def test_group_of_two_documents_is_kept(db_session: Session) -> None:
     jurisdiction = make_jurisdiction(db_session)
     pair = [document_with_vector(db_session, jurisdiction, identity_vector(axis)) for axis in (1, 2)]
 
-    GroupPass(POLICY).run(db_session)
+    GroupPass(POLICY, threshold=GROUP_THRESHOLD).run(db_session)
     first = group_of(db_session, pair[0])
-    GroupPass(POLICY).run(db_session)
+    GroupPass(POLICY, threshold=GROUP_THRESHOLD).run(db_session)
 
     assert first is not None
     assert group_of(db_session, pair[0]) == group_of(db_session, pair[1]) == first
@@ -117,7 +132,7 @@ def test_single_document_group_is_dissolved(db_session: Session) -> None:
     lone.group_id = group.id
     db_session.flush()
 
-    GroupPass(POLICY).run(db_session)
+    GroupPass(POLICY, threshold=GROUP_THRESHOLD).run(db_session)
 
     assert group_of(db_session, lone) is None
     assert db_session.scalar(select(func.count()).select_from(DocumentGroup).where(DocumentGroup.id == group.id)) == 0
@@ -149,3 +164,26 @@ def test_write_never_links_a_merged_document(db_session: Session) -> None:
 
     assert group_of(db_session, live) is not None
     assert group_of(db_session, merged) is None
+
+
+def test_group_pass_uses_the_configured_threshold(db_session: Session) -> None:
+    """Happy path: the pass built from the settings links a pair at 0.85 and leaves a pair at 0.78 ungrouped."""
+    from app.features.resolution.dependencies import build_group_pass
+
+    source = Settings(_env_file=None, embedding_model=EMBEDDING_MODEL)
+    jurisdiction = make_jurisdiction(db_session)
+    linked = [document_with_vector(db_session, jurisdiction, vector) for vector in pair_vectors(0.85, 1)]
+    unlinked = [document_with_vector(db_session, jurisdiction, vector) for vector in pair_vectors(0.78, 3)]
+
+    build_group_pass(source).run(db_session)
+
+    assert group_of(db_session, linked[0]) is not None
+    assert group_of(db_session, linked[0]) == group_of(db_session, linked[1])
+    assert group_of(db_session, unlinked[0]) is None
+    assert group_of(db_session, unlinked[1]) is None
+
+
+def test_group_pass_with_no_threshold_does_not_fall_back_to_the_merge_floor() -> None:
+    """Invalid input: a pass built without a threshold fails at construction, so it never runs at the merge floor."""
+    with pytest.raises(TypeError, match="threshold"):
+        GroupPass(POLICY)

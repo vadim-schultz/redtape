@@ -21,6 +21,7 @@ def test_policy_takes_its_thresholds_from_settings() -> None:
         resolution_accept=0.7,
         resolution_floor=0.3,
         resolution_hysteresis_margin=0.2,
+        resolution_group_threshold=0.5,
     )
 
     policy = build_policy(source)

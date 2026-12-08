@@ -14,8 +14,8 @@ import sys
 from dataclasses import dataclass
 
 from app.config import Settings, settings
-from app.features.resolution.dependencies import build_policy
-from app.features.resolution.services.groups import GroupPass, GroupPassResult
+from app.features.resolution.dependencies import build_group_pass
+from app.features.resolution.services.groups import GroupPassResult
 from app.models.resolution import DocumentGroup
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -45,7 +45,7 @@ def run_group_pass(session: Session, source: Settings = settings) -> GroupCounts
     if embedded_count(session, source.embedding_model) == 0:
         raise NoVectorsError("refused: the configured embedding model has no canonical vectors; no group was changed")
     before = frozenset(session.scalars(select(DocumentGroup.code)).all())
-    result = GroupPass(build_policy(source)).run(session)
+    result = build_group_pass(source).run(session)
     return group_counts(before, result)
 
 
