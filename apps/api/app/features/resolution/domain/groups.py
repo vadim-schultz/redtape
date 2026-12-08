@@ -76,10 +76,9 @@ def _reach(start: UUID, neighbours: Mapping[UUID, frozenset[UUID]]) -> set[UUID]
     reached = {start}
     frontier = [start]
     while frontier:
-        for other in neighbours[frontier.pop()]:
-            if other not in reached:
-                reached.add(other)
-                frontier.append(other)
+        fresh = neighbours[frontier.pop()] - reached
+        reached |= fresh
+        frontier.extend(fresh)
     return reached
 
 
