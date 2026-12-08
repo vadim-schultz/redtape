@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from discovery_ingest.budget import BudgetGuard
+from discovery_ingest.extract.llm.errors import LlmInvalidOutput
 from discovery_ingest.extract.llm.meter import open_neuron_meter
 from discovery_ingest.resolution.adjudicate import ModelAdjudicator
 from discovery_ingest.worker.resolve_batch import BatchResult, ResolveContext, run_resolve_batch
@@ -76,6 +77,18 @@ def test_unknown_document_id_in_reply_posts_abstain() -> None:
     _result, tally = _run(_context(api, llm))
 
     assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}]
+    assert (tally.completed, tally.failed) == (1, 0)
+
+
+def test_model_invalid_output_posts_abstain_and_keeps_the_reservation() -> None:
+    """resolve batch · an answer the adapter cannot read posts abstain; the reservation stays, since the call was billed."""
+    api = ResolveApi([packet(0, [0, 1])])
+    llm = ScriptedModel(LlmInvalidOutput("the model answer is not valid JSON"))
+
+    _result, tally = _run(_context(api, llm))
+
+    assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}]
+    assert api.ledger.writes_to("neurons") == ["reserve"]
     assert (tally.completed, tally.failed) == (1, 0)
 
 
