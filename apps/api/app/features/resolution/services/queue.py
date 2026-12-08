@@ -8,7 +8,7 @@ from typing import Final, Protocol
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import ColumnElement, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -60,6 +60,11 @@ DEFAULT_PRIORITY: Final = 100
 _CANDIDATE_SCOPE: Final = (ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,)
 
 
+def _candidate_task(candidate_id: UUID) -> tuple[ColumnElement[bool], ...]:
+    """Return the predicates that select the candidate task of ``candidate_id``, in any status."""
+    return (ResolutionTask.candidate_id == candidate_id, *_CANDIDATE_SCOPE)
+
+
 class CandidatePlanner(Protocol):
     """The resolver as the queue uses it: plan one candidate without writing, and apply a plan under a run."""
 
@@ -88,6 +93,11 @@ class ResolutionPass:
         self._now = now
         self._run: ResolutionRun | None = None
         self._applied = 0
+
+    @property
+    def now(self) -> datetime:
+        """Return the time this pass runs at: the lease checks and the run's end read it."""
+        return self._now
 
     def apply(self, plan: ResolutionPlan) -> None:
         """Write ``plan`` under the run of this pass, opening that run on the first write."""
@@ -152,15 +162,14 @@ class ResolutionQueue:
         now = self._clock()
         tasks = self._leased.claim(api_key_id, now, limit, scope=_CANDIDATE_SCOPE)
         resolver_pass = ResolutionPass(self._session, self._planner, now)
-        items = [item for task in tasks if (item := self._serve(task, resolver_pass, now)) is not None]
+        items = [item for task in tasks if (item := self._serve(task, resolver_pass)) is not None]
         resolver_pass.close()
         return ResolutionClaimResponse(items=items)
 
     def complete(self, api_key_id: UUID, items: Sequence[ResolutionCompleteItem]) -> ResolutionCompleteResponse:
         """Settle the verdicts ``api_key_id`` posts; each item is applied or rejected, and a rejection changes nothing."""
-        now = self._clock()
-        resolver_pass = ResolutionPass(self._session, self._planner, now)
-        results = [self._settle(api_key_id, item, resolver_pass, now) for item in items]
+        resolver_pass = ResolutionPass(self._session, self._planner, self._clock())
+        results = [self._settle(api_key_id, item, resolver_pass) for item in items]
         resolver_pass.close()
         self._session.flush()
         return ResolutionCompleteResponse(items=results)
@@ -182,14 +191,12 @@ class ResolutionQueue:
             pending=pending, claimed=claimed, completed=completed, failed=failed, ready=ready
         )
 
-    def _serve(
-        self, task: ResolutionTask, resolver_pass: ResolutionPass, now: datetime
-    ) -> ClaimedResolutionTask | None:
+    def _serve(self, task: ResolutionTask, resolver_pass: ResolutionPass) -> ClaimedResolutionTask | None:
         """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict."""
         try:
             plan = self._planner.plan(self._session, task.candidate_id)
         except CandidateRejected as error:
-            fail_task(task, str(error), FailureKind.PERMANENT, now)
+            fail_task(task, str(error), FailureKind.PERMANENT, resolver_pass.now)
             return None
         if isinstance(plan.outcome, Adjudicate):
             return self._packet_item(task, plan.identity.source_title, plan.outcome.packet)
@@ -223,7 +230,7 @@ class ResolutionQueue:
         return {} if document is None else dict(document.title_i18n)
 
     def _settle(
-        self, api_key_id: UUID, item: ResolutionCompleteItem, resolver_pass: ResolutionPass, now: datetime
+        self, api_key_id: UUID, item: ResolutionCompleteItem, resolver_pass: ResolutionPass
     ) -> ResolutionItemResult:
         """Validate, check the lease and the packet, then write the verdict. A rejection leaves every row as it was."""
         try:
@@ -233,27 +240,33 @@ class ResolutionQueue:
         task = self._leased.owned(item.task_id, api_key_id)
         if task is None:
             return _rejected(item.task_id, NOT_OWNED)
-        if not _lease_is_live(task, now):
+        if not _lease_is_live(task, resolver_pass.now):
             return _rejected(item.task_id, LEASE_EXPIRED)
         try:
-            plan = self._planner.plan(self._session, task.candidate_id)
-            outcome = _outcome_of(verdict, plan)
+            plan = self._verdict_plan(task, verdict)
         except (VerdictRefused, CandidateRejected) as error:
             return _rejected(item.task_id, str(error))
-        resolver_pass.apply(
-            ResolutionPlan(
-                candidate_id=plan.candidate_id, identity=plan.identity, raw_score=plan.raw_score, outcome=outcome
-            )
-        )
+        resolver_pass.apply(plan)
         complete_task(task)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
+
+    def _verdict_plan(
+        self, task: ResolutionTask, verdict: AcceptVerdict | NewVerdict | AbstainVerdict
+    ) -> ResolutionPlan:
+        """Return the plan that writes ``verdict`` for the candidate of ``task``; refuse what the packet does not support."""
+        plan = self._planner.plan(self._session, task.candidate_id)
+        return ResolutionPlan(
+            candidate_id=plan.candidate_id,
+            identity=plan.identity,
+            raw_score=plan.raw_score,
+            outcome=_outcome_of(verdict, plan),
+        )
 
     def _resolved_at(self, candidate_id: UUID, text_hash: str) -> bool:
         """Return whether a completed task already resolved ``candidate_id`` at ``text_hash``."""
         stmt = select(
             exists().where(
-                ResolutionTask.candidate_id == candidate_id,
-                ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,
+                *_candidate_task(candidate_id),
                 ResolutionTask.status == WorkTaskStatus.COMPLETED,
                 ResolutionTask.text_hash == text_hash,
             )
@@ -264,9 +277,7 @@ class ResolutionQueue:
         """Delete the pending task of ``candidate_id``, which a resolution at the current hash makes unnecessary."""
         self._session.execute(
             delete(ResolutionTask).where(
-                ResolutionTask.candidate_id == candidate_id,
-                ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,
-                ResolutionTask.status == WorkTaskStatus.PENDING,
+                *_candidate_task(candidate_id), ResolutionTask.status == WorkTaskStatus.PENDING
             )
         )
 
