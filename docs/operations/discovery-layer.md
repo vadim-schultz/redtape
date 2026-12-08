@@ -10,7 +10,7 @@ Manual operator steps that unlock the live gates: [crawlers-operator-checklist.m
 
 Since the [document-browse-confidence](../../.plans/document-browse-confidence/00-architecture.md) suite,
 emit -> vote -> promote is **dormant**. Tag confidence replaced the accept/reject gate, so publishing a
-document through it is moot: the public `/documents` list reads the staged candidates directly
+document through it is moot: the public `/documents` list reads the staged candidates directly by default
 ([candidate-view.md](candidate-view.md)), whether or not they were emitted. Nothing in the browse flow
 emits, votes or promotes a candidate.
 
@@ -19,12 +19,27 @@ emits, votes or promotes a candidate.
 | Machine emit routes, `candidates emit` and the machine emit preview | Kept and working. They create `pending` suggestions; no schedule calls them. |
 | Suggestion API, voting (`PUT`/`DELETE /api/v1/suggestions/{id}/vote`) and promotion at +3 votes | Kept and unchanged. Nobody is directed to them. |
 | Web `/suggest` (submit form) and its menu link | Removed. `/suggestions` and `/suggestions/:id` remain. |
-| `document` table, `GET /api/v1/documents`, web `/documents/:id` | Kept, but empty: the sample documents are gone and the list no longer reads them. Category filtering is the only taxonomy browse contract. |
 
 Decisions D1, D3 and the open seam S5 are in
 [gaps-and-decisions.md](../../.plans/document-browse-confidence/gaps-and-decisions.md). The sections below
 still describe the machine routes and commands accurately; read them as maintenance procedures, not as the
 publishing path.
+
+## Document resolution (not released)
+
+The resolution pipeline groups the staged candidates into documents. The public list then shows one
+card for each document. The pipeline is in the code on the loop branch and is not released. R1 releases
+it. The operator runbook is [document-resolution.md](document-resolution.md).
+
+| Piece | State |
+| --- | --- |
+| Resolution machine routes (`/machine/resolution/*`) | In the code. Released with R1. |
+| Embedding hook | Queues each stored `de` candidate for resolution. Released with R1. |
+| `discovery-resolve.yml` | Runs by hand only. Its schedule is off until the repository variable `DISCOVERY_RESOLVE_SCHEDULE` is `enabled`. |
+| Model (`RESOLVE_LLM_MODEL`) | Not set. Ambiguous candidates get an abstain verdict and become singleton documents. |
+| Calibration (`calibration_v1.json`) | Not written. The thresholds are placeholders until D7 writes it. |
+| Public list | Reads candidates by default. It reads resolved documents only when `VITE_DOCUMENTS_SOURCE` is `resolved`. |
+| Cutover (D14) | Not set. |
 
 ## Production — scheduled ingest (primary)
 
@@ -72,6 +87,8 @@ Set these in `apps/api/.env` (API + admin) and export the same `DISCOVERY_API_*`
 | `FEDERAL_JURISDICTION_ID` | Ingest CLIs (optional) | Germany country UUID for federal rows; default seed `11111111-1111-1111-1111-111111111101` |
 | `DISCOVERY_MACHINE_OPT_IN` | API (optional) | When `1`, enables machine routes even if `DISCOVERY_ADMIN_EMAILS` is empty (dev only) |
 
+The variables that document resolution reads are in [document-resolution.md](document-resolution.md#variables).
+
 ### Issue a discovery machine API key
 
 There is no HTTP endpoint for key issuance. From `apps/api`:
@@ -112,7 +129,7 @@ The staged candidates also have a **public** read-only view, outside this admin 
 
 | Web route | Behavior |
 | --- | --- |
-| `/documents` | Lists every staged candidate as a document card with a confidence circle (search, sort, category chips, paging). `/candidates` redirects here. |
+| `/documents` | Lists every staged candidate as a document card with a confidence circle (search, sort, category chips, paging). `/candidates` redirects here. With `VITE_DOCUMENTS_SOURCE=resolved`, the list shows resolved documents instead. See [document-resolution.md](document-resolution.md). |
 | `/candidates/<candidate-id>` | Shows one candidate: tags, ingress and egress cards, the flow diagram, the screenshot and the sources. |
 
 The public API routes, the deploy order, the screenshot cadence, the showcase candidates and the
@@ -155,7 +172,7 @@ Four kinds of state exist. Do not mix them up.
 | Catalogue state | `catalogue_service`, keyed by `(source, external_id)` | Current imported row. It is not a canonical document. |
 | Task history | `discovery_task` and `discovery_fetch_log` | Durable queue work (pending, claimed, completed, failed) and append-only fetch attempts. |
 | Claims | `discovery_entity` and `discovery_claim` | Staged assertions that can become suggestions. |
-| Canonical documents | the document tables | Dormant: reached only through vote and promotion, which the browse flow no longer uses. |
+| Canonical documents | the document tables | Written by the document resolution pipeline once it is released. Empty at the 2026-12-07 baseline. See [document-resolution.md](document-resolution.md). |
 
 Each catalogue row has one pipeline stage. The flow page counts the rows per stage:
 
@@ -333,6 +350,9 @@ an allowlisted email and live under `/api/v1/discovery/admin`.
 | `GET /machine/taxonomy` | The closed vocabulary of canonical category codes the prompt uses |
 | `GET /machine/candidates`, `GET …/{id}/emit-preview`, `POST /machine/candidates/emit` | Select, preview and emit candidates (50 per call) |
 | `GET /machine/budgets`, `POST …/budgets/{resource}/{reserve,adjust,exhaust}` | The budget ledger; a denied reserve answers 409 |
+| `POST /machine/resolution/claim` | Leases up to 50 candidates for document resolution. Ambiguous candidates return as packets. Answers 507 above the database soft limit. Not released. |
+| `POST /machine/resolution/complete` | Posts resolution verdicts. Each item answers `applied` or `rejected`. Answers 507 above the database soft limit. Not released. |
+| `GET /machine/resolution/summary` | Resolution queue counts by status, and `ready`. Not released. |
 | `GET /admin/flow` | The flow page's one read: stages, edges, budget allotments and headroom, and the figures that the removed admin views showed. It writes nothing. |
 
 ## Corporate network (ingest only)
