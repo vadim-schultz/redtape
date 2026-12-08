@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.document_links import DocumentLinkMapper
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
@@ -33,6 +34,7 @@ class DocumentService:
         """Bind the service to its repository and taxonomy lookups."""
         self._repo = repository
         self._reader = DocumentReadMapper(taxonomy)
+        self._links = DocumentLinkMapper()
 
     def get_document_detail(
         self,
@@ -54,7 +56,7 @@ class DocumentService:
             return None
         return DocumentMemberListResponse(
             items=[
-                self._reader.member(member, candidate, locale)
+                self._links.member(member, candidate, locale)
                 for member, candidate in self._repo.member_rows(document_id)
             ]
         )
@@ -76,4 +78,4 @@ class DocumentService:
         ingress = merge_neighbours(self._repo.ingress_edges(document_id))
         egress = merge_neighbours(self._repo.egress_edges(document_id))
         documents = self._repo.live_documents({fact.document_id for fact in (*ingress, *egress)})
-        return self._reader.neighbours(ingress, documents, locale), self._reader.neighbours(egress, documents, locale)
+        return self._links.neighbours(ingress, documents, locale), self._links.neighbours(egress, documents, locale)

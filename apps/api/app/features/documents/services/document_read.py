@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.documents.domain.neighbours import Neighbour
 from app.features.taxonomy.service import TaxonomyService
 from app.i18n_resolution import pick_i18n
-from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.resolution import DocumentMember
 from app.models.taxonomy import Category
-from app.schema.document.members import DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import (
     CategoryTagRead,
@@ -41,7 +37,7 @@ def jurisdiction_kind_label(jurisdiction: Jurisdiction) -> str:
 
 @dataclass(frozen=True, slots=True)
 class DetailFacts:
-    """What a document detail reads besides its row: the jurisdiction path, the persisted category confidence and both neighbour sides."""
+    """What a document detail reads besides its row: the path, the category confidence and both neighbour sides."""
 
     path: Sequence[Jurisdiction]
     confidence: dict[UUID, float]
@@ -80,41 +76,6 @@ class DocumentReadMapper:
             categories=self._category_tags(doc.categories, facts.confidence, locale),
             ingress=facts.ingress,
             egress=facts.egress,
-        )
-
-    def member(
-        self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, locale: ResolvedLocale
-    ) -> DocumentMemberRead:
-        """Map one member and its candidate to the member read model, with the candidate's localized title."""
-        return DocumentMemberRead(
-            id=candidate.id,
-            key=candidate.key,
-            title=pick_i18n(candidate.title_i18n, locale),
-            confidence=member.confidence,
-            method=member.method,
-        )
-
-    def neighbours(
-        self, facts: Sequence[Neighbour], documents: Mapping[UUID, Document], locale: ResolvedLocale
-    ) -> list[DocumentNeighbour]:
-        """Map the neighbours whose document is in ``documents``, ordered by title then id; the others are dropped."""
-        mapped = [
-            self.neighbour(fact, documents[fact.document_id], locale) for fact in facts if fact.document_id in documents
-        ]
-        return sorted(mapped, key=lambda item: (item.title.casefold(), item.id))
-
-    def neighbour(self, fact: Neighbour, document: Document, locale: ResolvedLocale) -> DocumentNeighbour:
-        """Map one neighbour and the document it names to its read model."""
-        summary = self.summary(document, locale)
-        return DocumentNeighbour(
-            id=document.id,
-            slug=document.slug,
-            title=summary.title,
-            description=summary.description,
-            condition=fact.condition,
-            is_optional=fact.is_optional,
-            excerpt=fact.excerpt,
-            basis=fact.basis,
         )
 
     def requirement(self, edge: DocumentRequirement, locale: ResolvedLocale) -> RequirementRead:
