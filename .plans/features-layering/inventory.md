@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 403 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 407 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -179,10 +179,13 @@ Chapter C1 output. One row for each of the 403 Python modules under `apps/api/ap
 | `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 46 | no |
 | `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 121 | yes |
 | `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
+| `documents/services/document_search.py` | service | `documents/services/document_search.py` | D10 | 34 | no |
 | `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
 | `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 124 | yes |
 | `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
 | `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
+| `documents/domain/ranking.py` | domain | `documents/domain/ranking.py` | D10 | 23 | no |
+| `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
 | `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
@@ -253,6 +256,7 @@ Chapter C1 output. One row for each of the 403 Python modules under `apps/api/ap
 | `search/services/embedder_budget.py` | service | `search/services/embedder_budget.py` | F09 | 68 | no |
 | `search/adapters/embedder_cache.py` | adapter | `search/adapters/embedder_cache.py` | F09 | 47 | no |
 | `search/adapters/embedder_factory.py` | adapter | `search/adapters/embedder_factory.py` | F09 | 32 | no |
+| `search/repositories/alias.py` | repository | `search/repositories/alias.py` | D10 | 39 | no |
 | `search/repositories/embedding.py` | repository | `search/repositories/embedding.py` | F09 | 103 | yes |
 | `search/services/enqueue.py` | service | `search/services/enqueue.py` | F09 | 99 | no |
 | `search/domain/errors.py` | domain | `search/domain/errors.py` | F09 | 25 | no |
