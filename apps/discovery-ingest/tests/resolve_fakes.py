@@ -10,11 +10,10 @@ from typing import Any
 
 import httpx
 import pytest
-from pydantic import SecretStr
-
 from discovery_ingest.extract.llm.client import LlmResult
 from discovery_ingest.resolution.machine import ResolutionMachine
 from discovery_ingest.resolution.prompt import ResolveRequest
+from pydantic import SecretStr
 
 from ledger_fakes import FakeLedger
 
@@ -118,9 +117,7 @@ class ResolveApi:
 
     def _summary(self, _body: dict[str, Any]) -> httpx.Response:
         count = len(self.queue)
-        return httpx.Response(
-            200, json={"pending": count, "claimed": 0, "completed": 0, "failed": 0, "ready": count}
-        )
+        return httpx.Response(200, json={"pending": count, "claimed": 0, "completed": 0, "failed": 0, "ready": count})
 
 
 class ScriptedModel:

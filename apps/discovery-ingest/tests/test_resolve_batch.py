@@ -60,9 +60,7 @@ def test_invalid_json_posts_abstain_and_changes_nothing() -> None:
 
     _result, tally = _run(_context(api, llm))
 
-    assert api.bodies["complete"] == [
-        {"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}
-    ]
+    assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}]
     assert api.bodies["fail"] == [] and api.bodies["release"] == []
     assert (tally.completed, tally.failed) == (1, 0)
     assert api.ledger.writes_to("neurons") == ["reserve", "adjust"]

@@ -1,0 +1,23 @@
+"""Neuron reservations for one model call, shared by the embedding and the resolution workers."""
+
+from __future__ import annotations
+
+from discovery_ingest.extract.llm.meter import Denied, LedgerUnavailable, NeuronMeter, Reservation
+from discovery_ingest.worker.llm_answer import denial_reason
+from discovery_ingest.worker.stop import StopDrain
+
+
+def grant_or_stop(answer: Reservation | Denied | LedgerUnavailable) -> Reservation:
+    """Return the granted reservation, or raise :class:`StopDrain` with ``llm_budget`` saying why neurons ran out."""
+    if isinstance(answer, Reservation):
+        return answer
+    raise StopDrain("llm_budget", denial_reason(answer))
+
+
+def reserve_for_call(meter: NeuronMeter, model: str, input_chars: int, max_tokens: int) -> Reservation:
+    """Reserve the estimate of one call; a ledger that stopped answering is dropped once and the run budget carries on."""
+    answer = meter.reserve(model, input_chars, max_tokens)
+    if isinstance(answer, LedgerUnavailable):
+        meter.stop_using_ledger()
+        answer = meter.reserve(model, input_chars, max_tokens)
+    return grant_or_stop(answer)
