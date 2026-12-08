@@ -1,4 +1,4 @@
-"""Query-string DTO for the document list endpoint."""
+"""Query-string DTO for the document list endpoint, with the candidate list's sort, search and filter contract."""
 
 from __future__ import annotations
 
@@ -9,17 +9,20 @@ from litestar import Request
 from litestar.exceptions import HTTPException
 from litestar.params import Parameter
 
+from app.features.documents.domain.list_options import DOCUMENT_LIST_SPEC, DocumentListOptions, document_list_options
 from app.features.documents.services.documents import DocumentFilters
+from app.shared.list_query import parse_list_query
 from app.shared.paging import PageParams
 from app.shared.retired_taxonomy import retired_axis_keys, retired_taxonomy_message
 
 
 @dataclass(frozen=True, slots=True)
 class DocumentListQuery:
-    """Filters plus paging for `GET /documents`."""
+    """Filters, paging and list options of `GET /documents`."""
 
     filters: DocumentFilters
     page: PageParams
+    options: DocumentListOptions
 
 
 def _codes(values: list[str] | None) -> tuple[str, ...]:
@@ -40,7 +43,7 @@ def provide_document_list_query(
     category: list[str] | None = Parameter(query="category", default=None),
     category_filter: list[str] | None = Parameter(query="filter[category]", default=None),
 ) -> DocumentListQuery:
-    """Collect the document list query parameters into one object; retired legacy axes fail with 422."""
+    """Collect the document list query parameters; retired legacy axes fail with 422, other contract errors with 400."""
     retired = retired_axis_keys(request.query_params.keys())
     if retired:
         raise HTTPException(status_code=422, detail=retired_taxonomy_message(retired))
@@ -49,4 +52,5 @@ def provide_document_list_query(
         municipality_code=municipality_code,
         category_codes=_codes(_combine(category, category_filter)),
     )
-    return DocumentListQuery(filters=filters, page=page)
+    query = parse_list_query(request.query_params, DOCUMENT_LIST_SPEC)
+    return DocumentListQuery(filters=filters, page=page, options=document_list_options(query))

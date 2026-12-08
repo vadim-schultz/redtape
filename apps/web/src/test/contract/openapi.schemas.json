@@ -2116,6 +2116,117 @@
     "title": "DiscoveryTaskStatus",
     "type": "string"
   },
+  "DocumentCard": {
+    "properties": {
+      "categories": {
+        "items": {
+          "$ref": "#/components/schemas/CategoryTagRead"
+        },
+        "type": "array"
+      },
+      "confidence": {
+        "type": "number"
+      },
+      "description": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description_source": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
+      "group": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DocumentGroupRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "mention_count": {
+        "type": "integer"
+      },
+      "rating": {
+        "type": "number"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "translation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CandidateTranslationSummary"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "categories",
+      "confidence",
+      "flags",
+      "id",
+      "mention_count",
+      "rating",
+      "slug",
+      "title"
+    ],
+    "title": "DocumentCard",
+    "type": "object"
+  },
+  "DocumentCardListResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentCard"
+        },
+        "type": "array"
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "offset": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "items",
+      "limit",
+      "offset",
+      "total"
+    ],
+    "title": "DocumentCardListResponse",
+    "type": "object"
+  },
   "DocumentDetail": {
     "properties": {
       "categories": {
@@ -2174,31 +2285,20 @@
     "title": "DocumentDetail",
     "type": "object"
   },
-  "DocumentListResponse": {
+  "DocumentGroupRead": {
     "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/DocumentSummary"
-        },
-        "type": "array"
+      "code": {
+        "type": "string"
       },
-      "limit": {
-        "type": "integer"
-      },
-      "offset": {
-        "type": "integer"
-      },
-      "total": {
-        "type": "integer"
+      "label": {
+        "type": "string"
       }
     },
     "required": [
-      "items",
-      "limit",
-      "offset",
-      "total"
+      "code",
+      "label"
     ],
-    "title": "DocumentListResponse",
+    "title": "DocumentGroupRead",
     "type": "object"
   },
   "DocumentSummary": {

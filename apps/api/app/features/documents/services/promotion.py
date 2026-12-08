@@ -1,4 +1,9 @@
-"""Writes that promote approved suggestions into documents and requirement edges."""
+"""Writes that promote approved suggestions into documents and requirement edges.
+
+This module is the only document write path. The list and detail reads (``document_lists`` and ``documents``)
+never write, and they serve resolved documents from their members as well as promoted documents from their
+own rows.
+"""
 
 from __future__ import annotations
 
@@ -55,7 +60,10 @@ class PromotionPort(Protocol):
 
 
 class DocumentPromotion:
-    """Creates documents and requirement edges from approved suggestions; the only document write path."""
+    """Creates documents and requirement edges from approved suggestions; the only document write path.
+
+    The card reads never call this class: they depend on the repository's read methods only.
+    """
 
     def __init__(self, repository: DocumentRepository) -> None:
         """Bind the promotion writes to the document repository."""
