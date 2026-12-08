@@ -63,7 +63,12 @@ def _score(document: Document, context: ScoringContext, edge_jaccard: float | No
 
 
 def _evidence(document: Document, context: ScoringContext, edge_jaccard: float | None) -> PairEvidence:
-    """Return the signals that compare the candidate with ``document``. A signal that cannot be read is missing."""
+    """Return the signals that compare the candidate with ``document``. A signal that cannot be read is missing.
+
+    Category agreement and title cosine are not read here, because D3 provides no reader for mention categories or
+    title vectors, and D4 may not add one. Both stay absent, which is neutral: they take no part in the blend. The
+    owner decides later whether to add them.
+    """
     return PairEvidence(
         exact_alias=document.id in context.retrieved.exact_ids,
         cannot_link=context.known.cannot_link(context.identity.key, document.slug),
