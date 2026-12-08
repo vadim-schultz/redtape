@@ -14,11 +14,10 @@ from app.config import Settings, settings
 from app.features.resolution.dependencies import build_policy
 from app.features.resolution.services.groups import GroupPass, GroupPassResult
 from app.models.resolution import DocumentGroup
-from app.models.search import CANONICAL_LOCALE, CandidateEmbedding
-from sqlalchemy import Select, func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from scripts.resolve_enqueue_all import operator_session
+from scripts.resolve_enqueue_all import embedded_count, operator_session
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +39,7 @@ def run_group_pass(session: Session, source: Settings = settings) -> GroupCounts
     It refuses, before any write, a model that has no canonical vectors: such a pass plans no group and would dissolve
     every group that exists.
     """
-    if int(session.scalar(_vector_count_stmt(source.embedding_model)) or 0) == 0:
+    if embedded_count(session, source.embedding_model) == 0:
         raise NoVectorsError("refused: the configured embedding model has no canonical vectors; no group was changed")
     before = frozenset(session.scalars(select(DocumentGroup.code)).all())
     result = GroupPass(build_policy(source)).run(session)
@@ -60,11 +59,6 @@ def group_counts(before: frozenset[str], result: GroupPassResult) -> GroupCounts
 def format_counts(counts: GroupCounts) -> str:
     """Return the counts as the one line the operator reads."""
     return f"created={counts.created} linked={counts.linked} dissolved={counts.dissolved}"
-
-
-def _vector_count_stmt(model: str) -> Select[tuple[int]]:
-    """Return the statement that counts the canonical-locale vectors of ``model``."""
-    return select(func.count()).where(CandidateEmbedding.model == model, CandidateEmbedding.locale == CANONICAL_LOCALE)
 
 
 def main() -> int:

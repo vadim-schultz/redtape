@@ -33,10 +33,10 @@ def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCou
     model = source.embedding_model
     queue = ResolutionQueue(session, provide_candidate_resolver(build_policy(source)))
     enqueued = queue.enqueue_all(model)
-    return EnqueueCounts(enqueued=enqueued, already_open=_embedded_count(session, model) - enqueued)
+    return EnqueueCounts(enqueued=enqueued, already_open=embedded_count(session, model) - enqueued)
 
 
-def _embedded_count(session: Session, model: str) -> int:
+def embedded_count(session: Session, model: str) -> int:
     """Return how many candidates hold a canonical-locale vector of ``model``."""
     stmt = (
         select(func.count())
