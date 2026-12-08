@@ -10,9 +10,13 @@ from typing import Any
 
 import httpx
 import pytest
+from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.extract.llm.client import LlmResult
+from discovery_ingest.extract.llm.meter import open_neuron_meter
+from discovery_ingest.resolution.adjudicate import ModelAdjudicator
 from discovery_ingest.resolution.machine import ResolutionMachine
 from discovery_ingest.resolution.prompt import ResolveRequest
+from discovery_ingest.worker.resolve_batch import ResolveContext
 from pydantic import SecretStr
 
 from ledger_fakes import FakeLedger
@@ -135,3 +139,17 @@ class ScriptedModel:
         if isinstance(reply_text, Exception):
             raise reply_text
         return LlmResult(reply_text, 100, 20, MODEL, self.neurons)
+
+
+def batch_context(
+    api: ResolveApi, llm: ScriptedModel, *, max_tasks: int = 20, neuron_budget: float = 1000.0
+) -> ResolveContext:
+    """A batch context whose verdicts come from ``llm`` under a neuron run budget of ``neuron_budget``."""
+    machine = api.machine()
+    meter = open_neuron_meter(neuron_budget, BudgetGuard(machine.budget))
+    assert meter is not None
+    return ResolveContext(
+        api=machine.resolution,
+        adjudicator=ModelAdjudicator(llm=llm, meter=meter, model=MODEL),
+        max_tasks=max_tasks,
+    )

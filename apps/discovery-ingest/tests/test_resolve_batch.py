@@ -4,26 +4,16 @@ from __future__ import annotations
 
 import json
 
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.extract.llm.errors import LlmInvalidOutput
-from discovery_ingest.extract.llm.meter import open_neuron_meter
-from discovery_ingest.resolution.adjudicate import ModelAdjudicator
 from discovery_ingest.worker.resolve_batch import BatchResult, ResolveContext, run_resolve_batch
 from discovery_ingest.worker.tally import Tally
 
-from resolve_fakes import MODEL, ResolveApi, ScriptedModel, document_id, packet, reply, task_uuid
+from resolve_fakes import ResolveApi, ScriptedModel, batch_context, document_id, packet, reply, task_uuid
 
 
-def _context(api: ResolveApi, llm: ScriptedModel, *, max_tasks: int = 20) -> ResolveContext:
-    """A batch context whose verdicts come from ``llm`` under a generous neuron run budget."""
-    machine = api.machine()
-    meter = open_neuron_meter(1000.0, BudgetGuard(machine.budget))
-    assert meter is not None
-    return ResolveContext(
-        api=machine.resolution,
-        adjudicator=ModelAdjudicator(llm=llm, meter=meter, model=MODEL),
-        max_tasks=max_tasks,
-    )
+def _context(api: ResolveApi, llm: ScriptedModel) -> ResolveContext:
+    """A batch context with the default claim size and a generous neuron run budget."""
+    return batch_context(api, llm)
 
 
 def _run(ctx: ResolveContext) -> tuple[BatchResult, Tally]:
