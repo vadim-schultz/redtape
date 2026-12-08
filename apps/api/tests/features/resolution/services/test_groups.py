@@ -14,8 +14,9 @@ from typing import Final
 from app.features.resolution.services.groups import GroupPass
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
+from app.models.resolution import DocumentGroup
 from app.models.search import EMBEDDING_DIM
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from features.resolution.repositories.support import (
@@ -85,3 +86,36 @@ def test_dissimilar_document_stays_ungrouped(db_session: Session) -> None:
     assert group_of(db_session, pair[0]) is not None
     assert group_of(db_session, pair[0]) == group_of(db_session, pair[1])
     assert group_of(db_session, stranger) is None
+
+
+def test_group_of_two_documents_is_kept(db_session: Session) -> None:
+    """A group of two documents is kept: both hold it, and a second pass over the same documents keeps its id.
+
+    Partner added at conversion (C-10): the happy path of the dissolve loop.
+    """
+    jurisdiction = make_jurisdiction(db_session)
+    pair = [document_with_vector(db_session, jurisdiction, identity_vector(axis)) for axis in (1, 2)]
+
+    GroupPass(POLICY).run(db_session)
+    first = group_of(db_session, pair[0])
+    GroupPass(POLICY).run(db_session)
+
+    assert first is not None
+    assert group_of(db_session, pair[0]) == group_of(db_session, pair[1]) == first
+    assert db_session.scalar(select(func.count()).select_from(DocumentGroup)) == 1
+
+
+def test_single_document_group_is_dissolved(db_session: Session) -> None:
+    """A group that holds one document is dissolved: the document loses it, and the empty group row is deleted."""
+    jurisdiction = make_jurisdiction(db_session)
+    lone = document_with_vector(db_session, jurisdiction, identity_vector(1))
+    group = DocumentGroup(code="group-left-alone", label_i18n={})
+    db_session.add(group)
+    db_session.flush()
+    lone.group_id = group.id
+    db_session.flush()
+
+    GroupPass(POLICY).run(db_session)
+
+    assert group_of(db_session, lone) is None
+    assert db_session.scalar(select(func.count()).select_from(DocumentGroup).where(DocumentGroup.id == group.id)) == 0
