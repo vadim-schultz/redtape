@@ -74,7 +74,7 @@ def test_grouping_never_changes_membership(client: TestClient[Litestar], db_sess
     membership_before = _membership(db_session)
     total_before = client.get(URL).json()["total"]
 
-    GroupPass(POLICY).run(db_session)
+    GroupPass(POLICY, threshold=0.5).run(db_session)
 
     assert _membership(db_session) == membership_before
     assert client.get(URL).json()["total"] == total_before == 3

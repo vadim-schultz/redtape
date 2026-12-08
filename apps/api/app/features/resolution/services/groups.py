@@ -21,14 +21,14 @@ class GroupPassResult:
 class GroupPass:
     """Link documents whose centroids are at least ``threshold`` similar.
 
-    The threshold sits below the merge accept of ``policy``: a group is looser than a merge. It defaults to the merge
-    floor. A threshold outside the open interval from zero to the accept is refused.
+    The threshold is required, so a pass never runs at the merge floor. It sits below the merge accept of ``policy``,
+    because a group is looser than a merge. A threshold outside the open interval from zero to the accept is refused.
     """
 
-    def __init__(self, policy: ResolutionPolicy, threshold: float | None = None) -> None:
-        """Bind the pass to the embedding model of ``policy`` and to its group threshold."""
+    def __init__(self, policy: ResolutionPolicy, threshold: float) -> None:
+        """Bind the pass to the embedding model of ``policy`` and to its group ``threshold``."""
         self._model = policy.embedding_model
-        self._threshold = policy.floor if threshold is None else threshold
+        self._threshold = threshold
         if not 0.0 < self._threshold < policy.accept:
             raise ValueError(
                 f"group threshold {self._threshold} must lie between 0 and the merge accept {policy.accept}"

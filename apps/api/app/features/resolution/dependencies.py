@@ -8,6 +8,7 @@ from litestar.di import Provide
 
 from app.config import Settings, settings
 from app.features.resolution.repositories.ports import VectorScanSetup
+from app.features.resolution.services.groups import GroupPass
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.search.repositories.vector_scan import apply_vector_scan
 
@@ -30,6 +31,11 @@ def build_policy(source: Settings) -> ResolutionPolicy:
         algorithm_version=ALGORITHM_VERSION,
         calibration_version=CALIBRATION_VERSION,
     )
+
+
+def build_group_pass(source: Settings) -> GroupPass:
+    """Return the group pass whose threshold is the ``resolution_group_threshold`` of ``source``."""
+    return GroupPass(build_policy(source), threshold=source.resolution_group_threshold)
 
 
 def provide_resolution_policy() -> ResolutionPolicy:
