@@ -44,6 +44,7 @@ def test_clause_opener_without_a_document_noun_is_a_fragment(title: str) -> None
         "eine Betriebserklärung über den Zweck der Verwendung",
         "zusätzlich 'Fragebogen zollrechtliche Bewilligungen'",
         "grober Finanzierungsplan",
+        "monatliche Steueranmeldung",
         "Handelsregisterauszug",
     ],
 )
