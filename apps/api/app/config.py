@@ -10,6 +10,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.shared.locale import DEFAULT_LOCALE, SUPPORTED_LOCALE_CODES
 
 
+def _require_below_accept(name: str, value: float, accept: float) -> None:
+    """Raise a ValueError naming ``name`` when ``value`` is not below ``accept``."""
+    if value >= accept:
+        raise ValueError(f"{name} must be below resolution_accept")
+
+
 class Settings(BaseSettings):
     """Application settings loaded from environment / `.env`."""
 
@@ -387,16 +393,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_resolution_thresholds(self) -> Settings:
-        """Refuse a floor that is not below accept, so the band between them is never empty or inverted."""
-        if self.resolution_floor >= self.resolution_accept:
-            raise ValueError("resolution_floor must be below resolution_accept")
-        return self
-
-    @model_validator(mode="after")
-    def _check_group_threshold(self) -> Settings:
-        """Refuse a group threshold at or above accept, because a group is looser than a merge and must sit below it."""
-        if self.resolution_group_threshold >= self.resolution_accept:
-            raise ValueError("resolution_group_threshold must be below resolution_accept")
+        """Refuse a floor or a group threshold that is not below accept, so no band is empty or inverted."""
+        _require_below_accept("resolution_floor", self.resolution_floor, self.resolution_accept)
+        _require_below_accept("resolution_group_threshold", self.resolution_group_threshold, self.resolution_accept)
         return self
 
     @model_validator(mode="after")
