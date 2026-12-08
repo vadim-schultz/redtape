@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.extract.llm.meter import open_neuron_meter
 from discovery_ingest.resolution.adjudicate import ModelAdjudicator
@@ -64,3 +66,25 @@ def test_invalid_json_posts_abstain_and_changes_nothing() -> None:
     assert api.bodies["fail"] == [] and api.bodies["release"] == []
     assert (tally.completed, tally.failed) == (1, 0)
     assert api.ledger.writes_to("neurons") == ["reserve", "adjust"]
+
+
+def test_unknown_document_id_in_reply_posts_abstain() -> None:
+    """resolve batch · a reply that names a document outside the packet posts abstain, never an accept."""
+    api = ResolveApi([packet(0, [0, 1])])
+    llm = ScriptedModel(reply(9))
+
+    _result, tally = _run(_context(api, llm))
+
+    assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}]
+    assert (tally.completed, tally.failed) == (1, 0)
+
+
+def test_none_reply_posts_new_verdict() -> None:
+    """resolve batch · a reply of none posts new, so the candidate starts a document of its own."""
+    api = ResolveApi([packet(0, [0, 1])])
+    llm = ScriptedModel(json.dumps({"document_id": "none"}))
+
+    _result, tally = _run(_context(api, llm))
+
+    assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "new"}}]}]
+    assert tally.completed == 1
