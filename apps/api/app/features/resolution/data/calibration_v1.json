@@ -1,0 +1,365 @@
+{
+  "version": "calibration_v1",
+  "built_on": "2026-12-08",
+  "gold_file": ".plans/document-resolution/probes/gold_pairs_v1.tsv",
+  "label_status": "unverified",
+  "pairs": 6328,
+  "same_document": 238,
+  "raw_score": "best-member cosine, clamped to [0, 1] by the D2 score_pair; no other signal",
+  "bin_width": 0.05,
+  "bins": [
+    {
+      "lower": 0.0,
+      "upper": 0.05,
+      "pairs": 0,
+      "same_document": 0,
+      "precision": null
+    },
+    {
+      "lower": 0.05,
+      "upper": 0.1,
+      "pairs": 7,
+      "same_document": 0,
+      "precision": 0.0
+    },
+    {
+      "lower": 0.1,
+      "upper": 0.15,
+      "pairs": 38,
+      "same_document": 0,
+      "precision": 0.0
+    },
+    {
+      "lower": 0.15,
+      "upper": 0.2,
+      "pairs": 55,
+      "same_document": 0,
+      "precision": 0.0
+    },
+    {
+      "lower": 0.2,
+      "upper": 0.25,
+      "pairs": 229,
+      "same_document": 0,
+      "precision": 0.0
+    },
+    {
+      "lower": 0.25,
+      "upper": 0.3,
+      "pairs": 663,
+      "same_document": 2,
+      "precision": 0.003017
+    },
+    {
+      "lower": 0.3,
+      "upper": 0.35,
+      "pairs": 1083,
+      "same_document": 2,
+      "precision": 0.001847
+    },
+    {
+      "lower": 0.35,
+      "upper": 0.4,
+      "pairs": 1291,
+      "same_document": 9,
+      "precision": 0.006971
+    },
+    {
+      "lower": 0.4,
+      "upper": 0.45,
+      "pairs": 1156,
+      "same_document": 15,
+      "precision": 0.012976
+    },
+    {
+      "lower": 0.45,
+      "upper": 0.5,
+      "pairs": 788,
+      "same_document": 13,
+      "precision": 0.016497
+    },
+    {
+      "lower": 0.5,
+      "upper": 0.55,
+      "pairs": 437,
+      "same_document": 26,
+      "precision": 0.059497
+    },
+    {
+      "lower": 0.55,
+      "upper": 0.6,
+      "pairs": 231,
+      "same_document": 34,
+      "precision": 0.147186
+    },
+    {
+      "lower": 0.6,
+      "upper": 0.65,
+      "pairs": 143,
+      "same_document": 42,
+      "precision": 0.293706
+    },
+    {
+      "lower": 0.65,
+      "upper": 0.7,
+      "pairs": 89,
+      "same_document": 36,
+      "precision": 0.404494
+    },
+    {
+      "lower": 0.7,
+      "upper": 0.75,
+      "pairs": 53,
+      "same_document": 23,
+      "precision": 0.433962
+    },
+    {
+      "lower": 0.75,
+      "upper": 0.8,
+      "pairs": 24,
+      "same_document": 9,
+      "precision": 0.375
+    },
+    {
+      "lower": 0.8,
+      "upper": 0.85,
+      "pairs": 11,
+      "same_document": 6,
+      "precision": 0.545455
+    },
+    {
+      "lower": 0.85,
+      "upper": 0.9,
+      "pairs": 10,
+      "same_document": 7,
+      "precision": 0.7
+    },
+    {
+      "lower": 0.9,
+      "upper": 0.95,
+      "pairs": 10,
+      "same_document": 8,
+      "precision": 0.8
+    },
+    {
+      "lower": 0.95,
+      "upper": 1.0,
+      "pairs": 10,
+      "same_document": 6,
+      "precision": 0.6
+    }
+  ],
+  "points": [
+    {
+      "score": 0.075,
+      "precision": 0.0
+    },
+    {
+      "score": 0.125,
+      "precision": 0.0
+    },
+    {
+      "score": 0.175,
+      "precision": 0.0
+    },
+    {
+      "score": 0.225,
+      "precision": 0.0
+    },
+    {
+      "score": 0.275,
+      "precision": 0.002291
+    },
+    {
+      "score": 0.325,
+      "precision": 0.002291
+    },
+    {
+      "score": 0.375,
+      "precision": 0.006971
+    },
+    {
+      "score": 0.425,
+      "precision": 0.012976
+    },
+    {
+      "score": 0.475,
+      "precision": 0.016497
+    },
+    {
+      "score": 0.525,
+      "precision": 0.059497
+    },
+    {
+      "score": 0.575,
+      "precision": 0.147186
+    },
+    {
+      "score": 0.625,
+      "precision": 0.293706
+    },
+    {
+      "score": 0.675,
+      "precision": 0.404494
+    },
+    {
+      "score": 0.725,
+      "precision": 0.415584
+    },
+    {
+      "score": 0.775,
+      "precision": 0.415584
+    },
+    {
+      "score": 0.825,
+      "precision": 0.545455
+    },
+    {
+      "score": 0.875,
+      "precision": 0.7
+    },
+    {
+      "score": 0.925,
+      "precision": 0.7
+    },
+    {
+      "score": 0.975,
+      "precision": 0.7
+    }
+  ],
+  "at_or_above": [
+    {
+      "score": 0.0,
+      "pairs": 6328,
+      "same_document": 238,
+      "precision": 0.037611
+    },
+    {
+      "score": 0.05,
+      "pairs": 6328,
+      "same_document": 238,
+      "precision": 0.037611
+    },
+    {
+      "score": 0.1,
+      "pairs": 6321,
+      "same_document": 238,
+      "precision": 0.037652
+    },
+    {
+      "score": 0.15,
+      "pairs": 6283,
+      "same_document": 238,
+      "precision": 0.03788
+    },
+    {
+      "score": 0.2,
+      "pairs": 6228,
+      "same_document": 238,
+      "precision": 0.038215
+    },
+    {
+      "score": 0.25,
+      "pairs": 5999,
+      "same_document": 238,
+      "precision": 0.039673
+    },
+    {
+      "score": 0.3,
+      "pairs": 5336,
+      "same_document": 236,
+      "precision": 0.044228
+    },
+    {
+      "score": 0.35,
+      "pairs": 4253,
+      "same_document": 234,
+      "precision": 0.05502
+    },
+    {
+      "score": 0.4,
+      "pairs": 2962,
+      "same_document": 225,
+      "precision": 0.075962
+    },
+    {
+      "score": 0.45,
+      "pairs": 1806,
+      "same_document": 210,
+      "precision": 0.116279
+    },
+    {
+      "score": 0.5,
+      "pairs": 1018,
+      "same_document": 197,
+      "precision": 0.193517
+    },
+    {
+      "score": 0.55,
+      "pairs": 581,
+      "same_document": 171,
+      "precision": 0.29432
+    },
+    {
+      "score": 0.6,
+      "pairs": 350,
+      "same_document": 137,
+      "precision": 0.391429
+    },
+    {
+      "score": 0.65,
+      "pairs": 207,
+      "same_document": 95,
+      "precision": 0.458937
+    },
+    {
+      "score": 0.7,
+      "pairs": 118,
+      "same_document": 59,
+      "precision": 0.5
+    },
+    {
+      "score": 0.75,
+      "pairs": 65,
+      "same_document": 36,
+      "precision": 0.553846
+    },
+    {
+      "score": 0.8,
+      "pairs": 41,
+      "same_document": 27,
+      "precision": 0.658537
+    },
+    {
+      "score": 0.85,
+      "pairs": 30,
+      "same_document": 21,
+      "precision": 0.7
+    },
+    {
+      "score": 0.9,
+      "pairs": 20,
+      "same_document": 14,
+      "precision": 0.7
+    },
+    {
+      "score": 0.95,
+      "pairs": 10,
+      "same_document": 6,
+      "precision": 0.6
+    }
+  ],
+  "accept_rule": "lowest distinct raw score whose precision over all gold pairs at or above it is at least 0.97; 1.0 when no score reaches it",
+  "accept_scan": {
+    "distinct_scores": 6282,
+    "qualifying_scores": 1
+  },
+  "accept": 0.996189,
+  "accept_case": "reached",
+  "accept_support": {
+    "score": 0.996189,
+    "pairs": 1,
+    "same_document": 1,
+    "precision": 1.0
+  }
+}
