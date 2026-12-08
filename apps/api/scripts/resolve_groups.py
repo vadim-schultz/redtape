@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from app.config import Settings, settings
 from app.features.resolution.dependencies import build_policy
-from app.features.resolution.services.groups import GroupPass
+from app.features.resolution.services.groups import GroupPass, GroupPassResult
 from app.models.resolution import DocumentGroup
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,6 +32,11 @@ def run_group_pass(session: Session, source: Settings = settings) -> GroupCounts
     """Run the group pass once under the policy of ``source`` and return the counts of the run."""
     before = frozenset(session.scalars(select(DocumentGroup.code)).all())
     result = GroupPass(build_policy(source)).run(session)
+    return group_counts(before, result)
+
+
+def group_counts(before: frozenset[str], result: GroupPassResult) -> GroupCounts:
+    """Return the counts of a pass that started from the group codes ``before`` and ended with ``result``."""
     planned = {plan.code for plan in result.groups}
     return GroupCounts(
         created=len(planned - before),
