@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from app.models.document import Document
-from app.models.resolution import AssignmentMethod, DocumentAlias, DocumentMember, ResolutionDecision
+from app.models.resolution import AssignmentMethod, DocumentMember
 from app.models.search import CANONICAL_LOCALE
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from features.resolution.repositories.support import (
@@ -19,7 +18,7 @@ from features.resolution.repositories.support import (
     make_run,
     unit_vector,
 )
-from features.resolution.services.support import CALIBRATION, make_resolver, make_titled_candidate
+from features.resolution.services.support import CALIBRATION, make_resolver, make_titled_candidate, row_counts
 
 
 def test_close_alias_candidate_joins_existing_document_with_calibrated_confidence(db_session: Session) -> None:
@@ -69,14 +68,9 @@ def test_plan_writes_no_rows(db_session: Session) -> None:
     document = make_document(db_session, jurisdiction)
     make_alias(db_session, document, locale=CANONICAL_LOCALE, normalized_text="reisepass")
     candidate = make_titled_candidate(db_session, jurisdiction, "Reisepass")
-    before = _row_counts(db_session)
+    before = row_counts(db_session)
 
     make_resolver().plan(db_session, candidate.id)
 
-    assert _row_counts(db_session) == before
+    assert row_counts(db_session) == before
 
-
-def _row_counts(session: Session) -> tuple[int, int, int, int]:
-    """Return the row counts of documents, aliases, memberships and decisions."""
-    models = (Document, DocumentAlias, DocumentMember, ResolutionDecision)
-    return tuple(session.scalar(select(func.count()).select_from(model)) or 0 for model in models)

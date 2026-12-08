@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from app.features.resolution.domain.names import NameKey
+from app.features.resolution.domain.seed import ResolutionSeed
 
 
 class KnownLinks:
     """The seed links, indexed for the resolver. Placeholder until the implementation lands."""
+
+    @classmethod
+    def from_seed(cls, seed: ResolutionSeed) -> KnownLinks:
+        """Index the must-link aliases and the cannot-link pairs of ``seed``."""
+        raise NotImplementedError
 
     @classmethod
     def empty(cls) -> KnownLinks:
