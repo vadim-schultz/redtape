@@ -24,11 +24,11 @@ def edge_overlaps(
     near_ids = {candidate_id, *(member for group in members.values() for member in group)}
     far_ends = _far_documents(session, near_ids)
     own = far_ends.get(candidate_id, set())
-    overlaps = {
-        document_id: overlap
-        for document_id in document_ids
-        if (overlap := _jaccard(own, _union(far_ends, members.get(document_id, set())))) is not None
-    }
+    overlaps: dict[uuid.UUID, float] = {}
+    for document_id in document_ids:
+        overlap = _jaccard(own, _union(far_ends, members.get(document_id, set())))
+        if overlap is not None:
+            overlaps[document_id] = overlap
     return overlaps
 
 
