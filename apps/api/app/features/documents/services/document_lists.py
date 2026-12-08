@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from uuid import UUID
 
 from app.features.documents.domain.list_options import DocumentListOptions
+from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.documents import DocumentFilters
+from app.features.search.repositories.retrieval import DocumentRetrieval
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.document.read import DocumentCardListResponse
 from app.shared.locale import ResolvedLocale
@@ -16,11 +19,18 @@ from app.shared.locale import ResolvedLocale
 class DocumentListService:
     """Serve the document list as cards: the scope and category filters, then the page of cards."""
 
-    def __init__(self, repository: DocumentRepository, taxonomy: TaxonomyService, cards: DocumentCardAssembler) -> None:
-        """Bind the service to its repository, the taxonomy lookups and the assembler of the cards."""
+    def __init__(
+        self,
+        repository: DocumentRepository,
+        taxonomy: TaxonomyService,
+        cards: DocumentCardAssembler,
+        search: DocumentSearchPort,
+    ) -> None:
+        """Bind the service to its repository, the taxonomy lookups, the assembler of the cards and the search port."""
         self._repo = repository
         self._taxonomy = taxonomy
         self._cards = cards
+        self._search = search
 
     def list_documents(
         self,
@@ -39,8 +49,15 @@ class DocumentListService:
 
         codes = self._expanded_codes(filters)
         category_ids = self._taxonomy.resolve_category_ids(codes)
+        search = self._search_for(options.q, locale)
+        if search is not None:
+            options = replace(options, q=None)
         total = self._repo.count(
-            jurisdiction_id=jurisdiction_id, category_ids=category_ids, category_codes=codes, options=options
+            jurisdiction_id=jurisdiction_id,
+            category_ids=category_ids,
+            category_codes=codes,
+            options=options,
+            search=search,
         )
         rows = self._repo.list_page(
             offset=offset,
@@ -49,10 +66,17 @@ class DocumentListService:
             category_ids=category_ids,
             category_codes=codes,
             options=options,
+            search=search,
         )
         locales = ResolvedLocale(code=locale, enabled=enabled_locales)
         items = self._cards.cards(rows, locale=locales, category_codes=codes)
         return DocumentCardListResponse(items=items, total=total, offset=offset, limit=limit)
+
+    def _search_for(self, text: str | None, locale: str) -> DocumentRetrieval | None:
+        """Return the fused search of ``text``, or ``None`` when the legacy title match answers the query."""
+        if text is None:
+            return None
+        return self._search.retrieval_for(text, locale)
 
     def _effective_jurisdiction_id(self, filters: DocumentFilters) -> UUID | None:
         if filters.municipality_code is None:

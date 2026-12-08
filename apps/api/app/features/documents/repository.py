@@ -21,6 +21,7 @@ from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
+from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
@@ -301,12 +302,24 @@ class DocumentRepository:
         """Bind the repository to the request's database session."""
         self._session = session
 
+    def _search_hits(self, search: DocumentRetrieval) -> Subquery:
+        """Return ``(candidate_id, document_id, relevance)`` of every member that the document search ranks."""
+        search.prepare(self._session)
+        pool = document_relation(search)
+        return (
+            select(pool.c.candidate_id, DocumentMember.document_id, pool.c.relevance)
+            .select_from(pool)
+            .join(DocumentMember, DocumentMember.candidate_id == pool.c.candidate_id)
+            .subquery("search_hits")
+        )
+
     def _base_select(
         self,
         jurisdiction_id: UUID | None,
         category_ids: Sequence[UUID],
         category_codes: Sequence[str],
         options: DocumentListOptions,
+        search: DocumentRetrieval | None,
     ) -> Select:
         derived = _derived(category_codes, options)
         stmt = select(Document).where(*_visible())
@@ -314,6 +327,9 @@ class DocumentRepository:
             stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
         if derived.links is not None:
             stmt = stmt.outerjoin(derived.links, derived.links.c.document_id == Document.id)
+        if search is not None:
+            hits = self._search_hits(search)
+            stmt = stmt.join(hits, hits.c.document_id == Document.id)
         if jurisdiction_id is not None:
             stmt = stmt.where(Document.jurisdiction_id == jurisdiction_id)
         stmt = _narrow(stmt, category_ids, category_codes, derived.members)
@@ -329,9 +345,12 @@ class DocumentRepository:
         category_ids: Sequence[UUID] = (),
         category_codes: Sequence[str] = (),
         options: DocumentListOptions | None = None,
+        search: DocumentRetrieval | None = None,
     ) -> int:
         """Count documents matching the scope, category, search and completeness filters, ignoring pagination."""
-        base = self._base_select(jurisdiction_id, category_ids, category_codes, options or DocumentListOptions())
+        base = self._base_select(
+            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), search
+        )
         filtered = base.order_by(None).subquery()
         return int(self._session.scalar(select(func.count()).select_from(filtered)) or 0)
 
@@ -344,9 +363,12 @@ class DocumentRepository:
         category_ids: Sequence[UUID] = (),
         category_codes: Sequence[str] = (),
         options: DocumentListOptions | None = None,
+        search: DocumentRetrieval | None = None,
     ) -> list[Document]:
         """Return one page of matching documents in the requested order."""
-        base = self._base_select(jurisdiction_id, category_ids, category_codes, options or DocumentListOptions())
+        base = self._base_select(
+            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), search
+        )
         stmt = base.offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
 
