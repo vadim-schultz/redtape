@@ -398,6 +398,21 @@ class DocumentRepository:
         """Return the candidate edges that a member of ``document_id`` is required by, each seen from its parent document."""
         return _lifted_rows(self._session, document_id, Edge.required_candidate_id, Edge.parent_candidate_id)
 
+    def live_survivor_id(self, document_id: UUID) -> UUID | None:
+        """Return the document that ``document_id`` was merged into, when that document is live; otherwise ``None``.
+
+        One query follows the single merge link. A survivor that is itself tombstoned yields ``None``, so no redirect
+        ever names a tombstone.
+        """
+        survivor = aliased(Document)
+        stmt = (
+            select(survivor.id)
+            .select_from(Document)
+            .join(survivor, survivor.id == Document.merged_into_id)
+            .where(Document.id == document_id, survivor.merged_into_id.is_(None))
+        )
+        return self._session.scalar(stmt)
+
     def is_live(self, document_id: UUID) -> bool:
         """Return whether ``document_id`` names a document that is not tombstoned."""
         stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None))

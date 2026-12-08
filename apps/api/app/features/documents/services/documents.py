@@ -27,6 +27,13 @@ class DocumentFilters:
     category_codes: Sequence[str] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentMoved:
+    """A tombstoned document id whose survivor is live: the one hop that a client follows."""
+
+    survivor_id: UUID
+
+
 class DocumentService:
     """Read-only document logic for localized details."""
 
@@ -42,13 +49,20 @@ class DocumentService:
         document_id: UUID,
         locale: str,
         enabled_locales: set[str],
-    ) -> DocumentDetail | None:
-        """Return the localized detail for one document, or ``None`` when it does not exist."""
+    ) -> DocumentDetail | DocumentMoved | None:
+        """Return the localized detail of a live document, its redirect when it is a tombstone, or ``None``."""
         doc = self._repo.get_by_id(document_id)
         if doc is None:
             return None
+        if doc.merged_into_id is not None:
+            return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         return self._reader.detail(doc, resolved, self._facts(doc, resolved))
+
+    def _moved(self, document_id: UUID) -> DocumentMoved | None:
+        """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""
+        survivor_id = self._repo.live_survivor_id(document_id)
+        return None if survivor_id is None else DocumentMoved(survivor_id)
 
     def list_members(self, *, document_id: UUID, locale: ResolvedLocale) -> DocumentMemberListResponse | None:
         """Return the candidates behind a live document; ``None`` when no live document has this id."""

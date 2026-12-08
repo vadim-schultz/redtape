@@ -6,14 +6,19 @@ from uuid import UUID
 
 from litestar import Controller, get
 from litestar.exceptions import HTTPException, NotFoundException
+from litestar.response import Redirect
+from litestar.status_codes import HTTP_307_TEMPORARY_REDIRECT
 
 from app.features.documents.controllers.query import DocumentListQuery
 from app.features.documents.services.document_lists import DocumentListService
-from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.documents import DocumentMoved, DocumentService
 from app.features.taxonomy.service import TaxonomyCodeError
 from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.read import DocumentCardListResponse, DocumentDetail
 from app.shared.locale import ResolvedLocale
+
+DOCUMENTS_PATH = "/api/v1/documents"
+"""The public path of the document catalog; the router mounts the controller here."""
 
 
 class DocumentsController(Controller):
@@ -41,14 +46,16 @@ class DocumentsController(Controller):
     @get("/{document_id:uuid}", sync_to_thread=True)
     def get_document(
         self, document_service: DocumentService, locale: ResolvedLocale, document_id: UUID
-    ) -> DocumentDetail:
-        """Return one localized document, or 404 when no document has this id."""
-        detail = document_service.get_document_detail(
+    ) -> DocumentDetail | Redirect:
+        """Return one localized document; a tombstone redirects in one hop to its live survivor, else 404."""
+        found = document_service.get_document_detail(
             document_id=document_id, locale=locale.code, enabled_locales=locale.enabled
         )
-        if detail is None:
+        if found is None:
             raise NotFoundException("Document not found")
-        return detail
+        if isinstance(found, DocumentMoved):
+            return Redirect(path=f"{DOCUMENTS_PATH}/{found.survivor_id}", status_code=HTTP_307_TEMPORARY_REDIRECT)
+        return found
 
     @get("/{document_id:uuid}/members", sync_to_thread=True)
     def list_members(
