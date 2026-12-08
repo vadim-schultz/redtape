@@ -22,10 +22,14 @@ from sqlalchemy.orm import Session
 
 @dataclass(frozen=True, slots=True)
 class EnqueueCounts:
-    """What one run did: the candidates it queued, and the candidates it left alone."""
+    """What one run did: the candidates it queued, and the candidates it skipped because nothing changed for them.
+
+    ``skipped`` counts every embedded candidate that the run did not queue. That includes candidates with an open task
+    at their current hash and candidates already resolved at that hash.
+    """
 
     enqueued: int
-    already_open: int
+    skipped: int
 
 
 def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCounts:
@@ -33,7 +37,7 @@ def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCou
     model = source.embedding_model
     queue = ResolutionQueue(session, provide_candidate_resolver(build_policy(source)))
     enqueued = queue.enqueue_all(model)
-    return EnqueueCounts(enqueued=enqueued, already_open=embedded_count(session, model) - enqueued)
+    return EnqueueCounts(enqueued=enqueued, skipped=embedded_count(session, model) - enqueued)
 
 
 def embedded_count(session: Session, model: str) -> int:
@@ -48,7 +52,7 @@ def embedded_count(session: Session, model: str) -> int:
 
 def format_counts(counts: EnqueueCounts) -> str:
     """Return the counts as the one line the operator reads."""
-    return f"enqueued={counts.enqueued} already_open={counts.already_open}"
+    return f"enqueued={counts.enqueued} skipped={counts.skipped}"
 
 
 @contextmanager

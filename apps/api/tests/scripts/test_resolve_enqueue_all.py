@@ -35,18 +35,18 @@ def test_enqueue_all_script_creates_one_task_per_embedded_candidate(db_session: 
 
     counts = run_enqueue_all(db_session, _test_settings())
 
-    assert counts == EnqueueCounts(enqueued=2, already_open=0)
+    assert counts == EnqueueCounts(enqueued=2, skipped=0)
     assert [open_task_count(db_session, candidate.id) for candidate in embedded] == [1, 1]
 
 
 def test_enqueue_all_script_run_twice_creates_no_duplicates(db_session: Session) -> None:
-    """Negative path: a second run queues nothing, reports both candidates as already open, and keeps one task each."""
+    """Negative path: a second run queues nothing, skips both candidates, and keeps one task each."""
     embedded = _embedded_candidates(db_session)
     run_enqueue_all(db_session, _test_settings())
 
     second = run_enqueue_all(db_session, _test_settings())
 
-    assert second == EnqueueCounts(enqueued=0, already_open=2)
+    assert second == EnqueueCounts(enqueued=0, skipped=2)
     task_rows = db_session.scalar(
         select(func.count())
         .select_from(ResolutionTask)
