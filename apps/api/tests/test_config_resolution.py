@@ -72,3 +72,31 @@ def test_accept_below_the_floor_is_rejected() -> None:
     """Negative path: an accept below the floor fails validation, so a calibrated value cannot invert the band."""
     with pytest.raises(ValidationError, match="resolution_floor must be below resolution_accept"):
         _settings(resolution_floor=0.5, resolution_accept=0.4)
+
+
+def test_group_threshold_defaults_to_eighty_hundredths() -> None:
+    """Happy path: the group threshold defaults to 0.80, which sits below the calibrated accept."""
+    defaults = _settings()
+
+    assert defaults.resolution_group_threshold == 0.80
+    assert defaults.resolution_group_threshold < defaults.resolution_accept
+
+
+@pytest.mark.parametrize(("group", "accept"), [(0.7, 0.7), (0.8, 0.7)], ids=["equals-accept", "above-accept"])
+def test_group_threshold_at_or_above_the_accept_is_rejected(group: float, accept: float) -> None:
+    """Negative path: a group threshold at or above accept fails validation at load, because a group is looser than a merge."""
+    with pytest.raises(ValidationError, match="resolution_group_threshold must be below resolution_accept"):
+        _settings(resolution_group_threshold=group, resolution_accept=accept)
+
+
+@pytest.mark.parametrize("threshold", [-0.01, 0.0, 1.0], ids=["below-zero", "zero", "one"])
+def test_group_threshold_outside_the_open_unit_interval_is_rejected(threshold: float) -> None:
+    """Negative path: a group threshold at or outside the ends of [0, 1] fails validation, so no pass runs on a degenerate cut."""
+    with pytest.raises(ValidationError, match="resolution_group_threshold"):
+        _settings(resolution_group_threshold=threshold)
+
+
+@pytest.mark.parametrize("threshold", [0.01, 0.80, 0.99], ids=["near-zero", "default", "near-one"])
+def test_group_threshold_inside_the_open_unit_interval_is_accepted(threshold: float) -> None:
+    """Happy partner: a threshold inside (0, 1) and below the default accept loads as given."""
+    assert _settings(resolution_group_threshold=threshold).resolution_group_threshold == threshold
