@@ -25,6 +25,9 @@ export const documentsSource: DocumentsSource = parseDocumentsSource(
   import.meta.env.VITE_DOCUMENTS_SOURCE,
 );
 
+/** Whether a card's id is a candidate id, so the candidate translation route can serve it. */
+export const cardIdsAreCandidates = documentsSource === "candidates";
+
 /** The item page that a document card links to for the active source. */
 export function documentDetailPath(id: string): string {
   return documentsSource === "resolved"
