@@ -8,7 +8,14 @@ from app.models.resolution import DocumentMember
 from app.models.search import WorkTaskStatus
 from sqlalchemy.orm import Session
 
-from features.resolution.controllers.support import NOW, ambiguous_candidate, make_queue, new_key_id, task_for, verdict_item
+from features.resolution.controllers.support import (
+    NOW,
+    ambiguous_candidate,
+    make_queue,
+    new_key_id,
+    task_for,
+    verdict_item,
+)
 from features.resolution.repositories.support import EMBEDDING_MODEL, TEXT_HASH
 from features.resolution.services.support import row_counts
 

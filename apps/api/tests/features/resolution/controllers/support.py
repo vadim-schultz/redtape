@@ -18,8 +18,6 @@ from sqlalchemy.orm import Session
 
 from embedding_support import make_key
 from features.resolution.repositories.support import (
-    EMBEDDING_MODEL,
-    TEXT_HASH,
     assign,
     embed,
     make_candidate,
@@ -78,6 +76,16 @@ def task_for(session: Session, candidate_id: UUID) -> ResolutionTask:
     )
     task = session.scalars(stmt).first()
     assert task is not None, f"candidate {candidate_id} has no resolution task"
+    return task
+
+
+def open_task_for(session: Session, candidate_id: UUID) -> ResolutionTask:
+    """Return the one open (pending or claimed) resolution task of ``candidate_id``."""
+    stmt = select(ResolutionTask).where(
+        ResolutionTask.candidate_id == candidate_id,
+        ResolutionTask.status.in_((WorkTaskStatus.PENDING, WorkTaskStatus.CLAIMED)),
+    )
+    task = session.scalars(stmt).one()
     return task
 
 

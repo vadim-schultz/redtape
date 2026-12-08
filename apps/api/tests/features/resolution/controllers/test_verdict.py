@@ -61,31 +61,38 @@ def test_verdict_naming_a_document_outside_the_packet_is_rejected_with_no_state_
     assert task.status == WorkTaskStatus.CLAIMED
 
 
-def test_new_and_abstain_verdicts_create_a_singleton(db_session: Session) -> None:
-    """Happy path: a new verdict and an abstain verdict each make the candidate its own new document."""
-    first, _ = ambiguous_candidate(db_session, "Heiratsurkunde")
-    second, _ = ambiguous_candidate(db_session, "Geburtsurkunde")
+def test_new_verdict_creates_a_singleton(db_session: Session) -> None:
+    """Happy path: a new verdict makes the candidate its own document, with the singleton method and no merge."""
+    candidate, _ = ambiguous_candidate(db_session)
     queue = make_queue(db_session)
-    queue.enqueue(first.id, EMBEDDING_MODEL, TEXT_HASH)
-    queue.enqueue(second.id, EMBEDDING_MODEL, TEXT_HASH)
+    queue.enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
     key_id = new_key_id(db_session)
-    queue.claim(key_id, limit=10)
+    queue.claim(key_id, limit=5)
     existing = set(db_session.scalars(select(Document.id)).all())
 
-    response = queue.complete(
-        key_id,
-        [
-            verdict_item(task_for(db_session, first.id), {"verdict": "new"}),
-            verdict_item(task_for(db_session, second.id), {"verdict": "abstain"}),
-        ],
-    )
+    response = queue.complete(key_id, [verdict_item(task_for(db_session, candidate.id), {"verdict": "new"})])
 
-    assert [item.outcome for item in response.items] == ["applied", "applied"]
-    for candidate in (first, second):
-        membership = db_session.get(DocumentMember, candidate.id)
-        assert membership is not None
-        assert membership.method == AssignmentMethod.SINGLETON
-        assert membership.document_id not in existing
+    assert [item.outcome for item in response.items] == ["applied"]
+    membership = db_session.get(DocumentMember, candidate.id)
+    assert membership is not None
+    assert (membership.method, membership.document_id not in existing) == (AssignmentMethod.SINGLETON, True)
+
+
+def test_abstain_verdict_creates_a_singleton(db_session: Session) -> None:
+    """Happy path: an abstain verdict also makes the candidate its own document, so no merge is proposed."""
+    candidate, _ = ambiguous_candidate(db_session)
+    queue = make_queue(db_session)
+    queue.enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
+    key_id = new_key_id(db_session)
+    queue.claim(key_id, limit=5)
+    existing = set(db_session.scalars(select(Document.id)).all())
+
+    response = queue.complete(key_id, [verdict_item(task_for(db_session, candidate.id), {"verdict": "abstain"})])
+
+    assert [item.outcome for item in response.items] == ["applied"]
+    membership = db_session.get(DocumentMember, candidate.id)
+    assert membership is not None
+    assert (membership.method, membership.document_id not in existing) == (AssignmentMethod.SINGLETON, True)
 
 
 def test_invalid_verdict_is_refused_before_any_state_change(db_session: Session) -> None:

@@ -6,7 +6,7 @@ from app.models.resolution import ResolutionTask
 from app.models.search import WorkTaskStatus
 from sqlalchemy.orm import Session
 
-from features.resolution.controllers.support import make_queue, open_task_count, task_for
+from features.resolution.controllers.support import make_queue, open_task_count, open_task_for, task_for
 from features.resolution.repositories.support import EMBEDDING_MODEL, TEXT_HASH, embed, make_jurisdiction, unit_vector
 from features.resolution.services.support import make_titled_candidate
 
@@ -43,7 +43,7 @@ def test_title_change_after_resolution_enqueues_the_candidate_again(db_session: 
 
     assert queued is True
     assert open_task_count(db_session, candidate.id) == 1
-    assert task_for(db_session, candidate.id).text_hash == OTHER_HASH
+    assert open_task_for(db_session, candidate.id).text_hash == OTHER_HASH
 
 
 def test_unchanged_text_after_resolution_does_not_enqueue_again(db_session: Session) -> None:
