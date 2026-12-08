@@ -12,7 +12,8 @@ from app.features.documents.repository import DocumentRepository
 from app.main import create_app
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document
-from app.models.resolution import AssignmentMethod, DocumentMember, DocumentOrigin, ResolutionRun
+from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.models.resolution import AssignmentMethod, DocumentGroup, DocumentMember, DocumentOrigin, ResolutionRun
 from app.models.taxonomy import Category
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -67,15 +68,18 @@ def _document(
     merged_into: Document | None = None,
     origin: DocumentOrigin = DocumentOrigin.RESOLVED,
     created_at: datetime | None = None,
+    title: dict[str, str] | None = None,
+    group: DocumentGroup | None = None,
 ) -> Document:
     """Persist a document whose members are ``members``, one resolution run and one assignment per member."""
     document = Document(
         jurisdiction_id=scene.jurisdiction.id,
         slug=slug,
-        title_i18n={"de": slug},
+        title_i18n=title or {"de": slug},
         description_i18n={"de": ""},
         merged_into_id=None if merged_into is None else merged_into.id,
         origin=origin,
+        group_id=None if group is None else group.id,
     )
     if created_at is not None:
         document.created_at = created_at
@@ -260,13 +264,16 @@ def test_member_card_read_with_no_ids_runs_no_query(db_session: Session) -> None
 def _sortable(session: Session, scene: Scene) -> None:
     """Persist three resolved documents whose sort keys give three different orders.
 
-    ``bravo`` has the most mentions, ``alpha`` the highest confidence, and ``charlie`` the earliest creation. Their
-    completeness is equal, so the completeness order falls back to mentions.
+    ``bravo`` has the most mentions, ``alpha`` the highest confidence, and ``charlie`` the earliest creation. The extra
+    mentions carry no category, so they count as mentions without changing any category score. The three have equal
+    completeness, so the completeness order falls back to mentions.
     """
     procedure = scene.procedure()
     bravo = scene.scored("bravo-candidate", categories={HOUSING: 0.5})
     for _ in range(2):
-        scene.mention(bravo, procedure, categories=[HOUSING], category_confidence=0.5)
+        scene.mention(bravo, procedure)
+    charlie = scene.scored("charlie-candidate", categories={HOUSING: 0.7})
+    scene.mention(charlie, procedure)
     _document(session, scene, "bravo", [bravo], created_at=datetime(2026, 1, 2, tzinfo=UTC))
     _document(
         session,
@@ -275,13 +282,7 @@ def _sortable(session: Session, scene: Scene) -> None:
         [scene.scored("alpha-candidate", categories={HOUSING: 0.9})],
         created_at=datetime(2026, 1, 3, tzinfo=UTC),
     )
-    _document(
-        session,
-        scene,
-        "charlie",
-        [scene.scored("charlie-candidate", categories={HOUSING: 0.7})],
-        created_at=datetime(2026, 1, 1, tzinfo=UTC),
-    )
+    _document(session, scene, "charlie", [charlie], created_at=datetime(2026, 1, 1, tzinfo=UTC))
     session.flush()
 
 
@@ -328,3 +329,151 @@ def test_sort_order_without_sort_by_is_rejected(client: TestClient[Litestar]) ->
     response = client.get(URL, params={"sort_order": "asc"})
 
     assert response.status_code == 400
+
+
+def test_q_matches_a_document_title_in_any_locale(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """The title search matches the title in every locale, as the candidate list does (partner added at implementation)."""
+    _document(
+        db_session,
+        scene,
+        "ausweis",
+        [scene.scored("ausweis-candidate", categories={IDENTITY: 0.8})],
+        title={"de": "Personalausweis", "en": "Identity card"},
+    )
+    _document(db_session, scene, "meldung", [scene.scored("meldung-candidate", categories={IDENTITY: 0.8})])
+
+    body = client.get(URL, params={"q": "identity"}).json()
+
+    assert [item["slug"] for item in body["items"]] == ["ausweis"]
+    assert body["total"] == 1
+
+
+def test_q_longer_than_the_search_limit_is_rejected(client: TestClient[Litestar]) -> None:
+    """A search text over 200 characters is a 400, as on the candidate list (partner added at implementation)."""
+    response = client.get(URL, params={"q": "x" * 201})
+
+    assert response.status_code == 400
+
+
+def test_complete_filter_lists_documents_with_a_complete_member(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A document is complete when one of its members is; the filter keeps the complete ones or the rest (partner)."""
+    _document(db_session, scene, "complete", [scene.complete_candidate("complete-candidate")])
+    _document(db_session, scene, "partial", [scene.scored("partial-candidate", categories={IDENTITY: 0.8})])
+
+    complete = client.get(URL, params={"filter[complete]": "yes"}).json()
+    partial = client.get(URL, params={"filter[complete]": "no"}).json()
+
+    assert [item["slug"] for item in complete["items"]] == ["complete"]
+    assert [item["slug"] for item in partial["items"]] == ["partial"]
+
+
+def test_complete_filter_rejects_an_unknown_value(client: TestClient[Litestar]) -> None:
+    """A completeness value other than yes or no is a 400 (partner added at implementation)."""
+    response = client.get(URL, params={"filter[complete]": "maybe"})
+
+    assert response.status_code == 400
+
+
+def test_pages_over_equal_slugs_return_each_document_once(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """Documents that share a slug across jurisdictions are paged without repeats or gaps (DD24, partner added at implementation).
+
+    Guard test: the slug is not unique across jurisdictions, and the id is the final sort key, so the pages cover
+    every document once.
+    """
+    other = Jurisdiction(
+        kind=JurisdictionKind.COUNTRY,
+        code="YY",
+        administrative_roles=["COUNTRY"],
+        name_i18n={"de": "Anderland"},
+        multiple_postal_codes=False,
+        last_updated=datetime.now(UTC),
+    )
+    db_session.add(other)
+    db_session.flush()
+    _document(db_session, scene, "same", [scene.scored("same-a", categories={IDENTITY: 0.5})])
+    second = Document(
+        jurisdiction_id=other.id,
+        slug="same",
+        title_i18n={"de": "same"},
+        description_i18n={"de": ""},
+        origin=DocumentOrigin.SUGGESTION,
+    )
+    db_session.add(second)
+    db_session.flush()
+    _document(db_session, scene, "other", [scene.scored("other-a", categories={IDENTITY: 0.5})])
+
+    seen = [
+        client.get(URL, params={"limit": "1", "offset": str(offset)}).json()["items"][0]["id"] for offset in range(3)
+    ]
+
+    assert len(set(seen)) == 3
+
+
+def test_offset_past_the_end_returns_no_items_and_the_total(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A page past the last document is empty, and the total still counts every document (partner added at implementation)."""
+    _document(db_session, scene, "only", [scene.scored("only-candidate", categories={IDENTITY: 0.5})])
+
+    body = client.get(URL, params={"offset": "10"}).json()
+
+    assert body["items"] == []
+    assert body["total"] == 1
+
+
+def test_suggestion_card_shows_its_own_text_and_links(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A memberless suggestion shows its own title and its category link; no candidate stands behind it (partner)."""
+    category = db_session.scalars(select(Category).where(Category.code == IDENTITY)).one()
+    db_session.add(
+        Document(
+            jurisdiction_id=scene.jurisdiction.id,
+            slug="suchtitel",
+            title_i18n={"de": "Suchtitel"},
+            description_i18n={"de": "Kurzbeschreibung"},
+            categories=[category],
+            origin=DocumentOrigin.SUGGESTION,
+        )
+    )
+    db_session.flush()
+
+    card = client.get(URL).json()["items"][0]
+
+    assert (card["title"], card["description"], card["mention_count"]) == ("Suchtitel", "Kurzbeschreibung", 0)
+    assert [(tag["code"], tag["confidence"]) for tag in card["categories"]] == [(IDENTITY, 1.0)]
+    assert card["flags"]["has_category"] is True
+    assert card["group"] is None
+
+
+def test_resolved_card_carries_its_group_label_in_the_locale(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A document in a group shows the group code and its label in the request locale (partner added at implementation)."""
+    group = DocumentGroup(code="ausweise", label_i18n={"de": "Ausweise", "en": "Identity documents"})
+    db_session.add(group)
+    db_session.flush()
+    _document(
+        db_session, scene, "grouped", [scene.scored("grouped-candidate", categories={IDENTITY: 0.8})], group=group
+    )
+
+    card = client.get(URL, headers={"Accept-Language": "en"}).json()["items"][0]
+
+    assert card["group"] == {"code": "ausweise", "label": "Identity documents"}
+
+
+def test_resolved_card_without_a_group_has_no_group(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A document with no group shows no group (partner added at implementation)."""
+    _document(db_session, scene, "ungrouped", [scene.scored("ungrouped-candidate", categories={IDENTITY: 0.8})])
+
+    card = client.get(URL).json()["items"][0]
+
+    assert card["group"] is None
