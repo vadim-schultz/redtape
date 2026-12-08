@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 377 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 383 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
