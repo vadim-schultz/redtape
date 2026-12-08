@@ -21,3 +21,10 @@ def reserve_for_call(meter: NeuronMeter, model: str, input_chars: int, max_token
         meter.stop_using_ledger()
         answer = meter.reserve(model, input_chars, max_tokens)
     return grant_or_stop(answer)
+
+
+def ensure_run_budget(meter: NeuronMeter) -> None:
+    """Raise :class:`StopDrain` with ``llm_budget`` when the run's neurons are spent, before a claim leases packets."""
+    if meter.remaining_neurons > 0:
+        return
+    raise StopDrain("llm_budget", denial_reason(Denied(reason="run_budget")))

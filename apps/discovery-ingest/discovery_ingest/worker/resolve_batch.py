@@ -24,8 +24,9 @@ class ResolveContext:
 
 
 def run_resolve_batch(ctx: ResolveContext, tally: Tally) -> BatchResult:
-    """Claim one batch and settle every packet in it; a stop signal ends the batch and the drain."""
+    """Check the budget, claim one batch and settle every packet in it; a stop signal ends the batch and the drain."""
     try:
+        ctx.adjudicator.before_claim()
         packets = _claim(ctx)
     except StopDrain as stop:
         return BatchResult(0, stop)
@@ -50,6 +51,9 @@ def _settle(ctx: ResolveContext, packets: list[ClaimedPacket], tally: Tally) -> 
 
 def _settle_one(ctx: ResolveContext, packet: ClaimedPacket, tally: Tally) -> None:
     verdict = ctx.adjudicator.verdict(packet, tally)
+    if verdict is None:
+        tally.record(FAILED)
+        return
     item = CompleteItem(task_id=packet.task_id, verdict=verdict_payload(verdict))
     with refusals_as_stops():
         answer = ctx.api.complete([item])

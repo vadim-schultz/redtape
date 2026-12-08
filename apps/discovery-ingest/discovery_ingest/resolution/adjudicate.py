@@ -4,22 +4,27 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from discovery_ingest.extract.llm.errors import LlmInvalidOutput
-from discovery_ingest.extract.llm.meter import NeuronMeter, Reservation
+from discovery_ingest.extract.llm.errors import LlmError, LlmInvalidOutput
+from discovery_ingest.extract.llm.meter import NeuronMeter
 from discovery_ingest.resolution.adapter import VerdictModel
-from discovery_ingest.resolution.budget import reserve_for_call
+from discovery_ingest.resolution.budget import ensure_run_budget, reserve_for_call
 from discovery_ingest.resolution.models import ClaimedPacket
-from discovery_ingest.resolution.prompt import ResolveRequest, build_request
-from discovery_ingest.resolution.reply import Reply, parse_reply
+from discovery_ingest.resolution.prompt import build_request
+from discovery_ingest.resolution.refusal import refuse
+from discovery_ingest.resolution.reply import parse_reply
 from discovery_ingest.resolution.verdict import VerdictUnion, verdict_for
 from discovery_ingest.worker.tally import Tally
 
 
 class Adjudicator(Protocol):
-    """Decide the verdict of one packet and write what the drain spent into the tally."""
+    """Decide the verdicts of the packets of one drain and write what the drain spent into the tally."""
 
-    def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion:
-        """Return the verdict of ``packet``; raise :class:`StopDrain` when a limit ends the drain."""
+    def before_claim(self) -> None:
+        """Raise :class:`StopDrain` when the drain may claim no more packets."""
+        ...
+
+    def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion | None:
+        """Return the verdict of ``packet``, or ``None`` when its call failed and the packet keeps its lease."""
         ...
 
     def settle_tally(self, tally: Tally) -> None:
@@ -36,22 +41,25 @@ class ModelAdjudicator:
         self._meter = meter
         self._model = model
 
-    def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion:
+    def before_claim(self) -> None:
+        """Raise :class:`StopDrain` when the run's neurons are spent, so no packet is leased without a call."""
+        ensure_run_budget(self._meter)
+
+    def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion | None:
         """Return the verdict the model gives for ``packet``, having reserved and then settled its neurons."""
         request = build_request(packet)
+        offered = [doc.document_id for doc in packet.documents]
         reservation = reserve_for_call(self._meter, self._model, request.input_chars, request.max_tokens)
         tally.llm_calls += 1
-        reply = self._reply(request, reservation)
-        return verdict_for(reply, [doc.document_id for doc in packet.documents])
-
-    def _reply(self, request: ResolveRequest, reservation: Reservation) -> Reply | None:
-        """Return the parsed reply of one call; ``None`` when the answer is unreadable, and then nothing settles."""
         try:
             result = self._llm.answer(request)
         except LlmInvalidOutput:
+            return verdict_for(None, offered)
+        except LlmError as err:
+            refuse(self._meter, reservation, err)
             return None
         self._meter.settle(reservation, result)
-        return parse_reply(result.parsed_json)
+        return verdict_for(parse_reply(result.parsed_json), offered)
 
     def settle_tally(self, tally: Tally) -> None:
         """Write the neurons this run spent and whether the ledger went silent into ``tally``."""
