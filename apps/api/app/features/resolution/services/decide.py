@@ -19,13 +19,23 @@ def choose(candidate_id: uuid.UUID, scores: Sequence[DocumentScore], policy: Res
     adjudicator with a packet. Below ``floor``, or with no document at all, it becomes a singleton.
     ``scores`` is ordered by raw score, highest first, as :func:`score_documents` returns it.
     """
-    if scores and scores[0].raw_score >= policy.accept:
-        best = scores[0]
-        return Join(target_id=best.document_id, method=_method(best), confidence=best.confidence)
+    return _join(scores, policy) or _adjudicate(candidate_id, scores, policy) or Create()
+
+
+def _join(scores: Sequence[DocumentScore], policy: ResolutionPolicy) -> Join | None:
+    """Return a join to the best document when its raw score reaches ``accept``, and None otherwise."""
+    if not scores or scores[0].raw_score < policy.accept:
+        return None
+    best = scores[0]
+    return Join(target_id=best.document_id, method=_method(best), confidence=best.confidence)
+
+
+def _adjudicate(
+    candidate_id: uuid.UUID, scores: Sequence[DocumentScore], policy: ResolutionPolicy
+) -> Adjudicate | None:
+    """Return the adjudication of the candidate when a document reaches ``floor``, and None otherwise."""
     packet = build_packet(candidate_id, scores, floor=policy.floor)
-    if packet is None:
-        return Create()
-    return Adjudicate(packet=packet)
+    return None if packet is None else Adjudicate(packet=packet)
 
 
 def _method(score: DocumentScore) -> AssignmentMethod:
