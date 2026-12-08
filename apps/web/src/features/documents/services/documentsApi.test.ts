@@ -132,3 +132,11 @@ it("documentsApi · a card without categories maps to no tags", async () => {
 
   expect(page.items[0].tags).toEqual([]);
 });
+
+it("still calls /api/v1/candidates when the flag is unset", async () => {
+  expect(import.meta.env.VITE_DOCUMENTS_SOURCE).toBeUndefined();
+
+  await fetchWith({});
+
+  expect(requestedUrl().pathname).toBe("/api/v1/candidates");
+});

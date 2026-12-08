@@ -5,7 +5,12 @@ import {
   candidatePage,
   translationSummaryFixture,
 } from "../../../test/candidateFixtures";
-import { toDocumentListResponse, toDocumentSummary } from "./documentMapper";
+import {
+  toDocumentCardListResponse,
+  toDocumentListResponse,
+  toDocumentSummary,
+} from "./documentMapper";
+import { documentCardFixture } from "../documentCardFixture";
 
 describe("mapper", () => {
   it("maps similarity and search_mode", () => {
@@ -92,5 +97,25 @@ describe("mapper", () => {
     expect(withScore.rating).toBe(0.61);
     expect(withConfidence.rating).toBe(0.8);
     expect(withScore.flags).toBeNull();
+  });
+});
+
+describe("document cards", () => {
+  it("keeps the API rating and discounted confidence of a card", () => {
+    const page = toDocumentCardListResponse({
+      items: [documentCardFixture({ confidence: 0.5, rating: 0.42 })],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(page.search_mode).toBe("browse");
+    expect(page.items[0]).toMatchObject({
+      id: "d-1",
+      confidence: 0.5,
+      rating: 0.42,
+      similarity: null,
+      translation: null,
+    });
   });
 });
