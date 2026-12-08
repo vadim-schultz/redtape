@@ -6,6 +6,9 @@ from collections.abc import Iterator, Sequence
 
 import pytest
 from app.config import settings
+from app.features.candidates.dependencies import provide_search_planner
+from app.features.documents.dependencies import provide_document_search
+from app.features.search.domain.query import normalise_query
 from app.main import create_app
 from app.models.document import Document
 from app.models.resolution import DocumentAlias
@@ -17,6 +20,7 @@ from sqlalchemy.orm import Session
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
 from query_embedder_support import FakeQueryEmbedder
+from search_query_world import query_vector
 from search_support import search_service
 
 URL = "/api/v1/documents"
@@ -66,3 +70,30 @@ def test_query_passport_finds_the_reisepass_document_through_the_alias_leg(
 
     assert [item["slug"] for item in body["items"]] == ["reisepass"]
     assert body["total"] == 1
+
+
+def test_two_matching_members_return_their_document_once(
+    search_client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """Two members of one document that both match the query list the document once; an unrelated one stays out."""
+    _resolved_with_text(db_session, scene, "reisepass", ["Reisepass beantragen", "Reisepass verlängern"])
+    _resolved_with_text(db_session, scene, "personalausweis", ["Personalausweis beantragen"])
+
+    body = search_client.get(URL, params={"q": "reisepass"}).json()
+
+    assert [item["slug"] for item in body["items"]] == ["reisepass"]
+    assert body["total"] == 1
+
+
+def test_search_mode_and_cutoffs_match_the_candidate_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """For each query the document planner picks the candidate planner's mode and its exact retrieval parameters."""
+    monkeypatch.setattr(settings, "search_hybrid_enabled", True)
+    embedder = FakeQueryEmbedder(vectors={"reisepass": query_vector()})
+    candidates, documents = provide_search_planner(embedder), provide_document_search(embedder)
+
+    for text in ("reisepass", "passport"):
+        candidate = candidates.retrieval_for(normalise_query(text, "de"))
+        document = documents.retrieval_for(text, "de")
+
+        assert document is not None
+        assert (document.mode, document.params) == (candidate.mode, candidate.params)
