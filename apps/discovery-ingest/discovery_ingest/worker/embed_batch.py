@@ -10,11 +10,11 @@ from discovery_ingest.extract.embedding.client import Embedder, EmbeddingResult
 from discovery_ingest.extract.embedding.meter import EmbeddingMeter
 from discovery_ingest.extract.llm.errors import LlmError
 from discovery_ingest.extract.llm.meter import Reservation
+from discovery_ingest.resolution.budget import grant_or_stop
 from discovery_ingest.worker.batch import BatchResult
 from discovery_ingest.worker.embed_refusal import refusal
 from discovery_ingest.worker.embed_settle import record_results
 from discovery_ingest.worker.lease_settle import Failure, fail_batch, refusals_as_stops, release_batch
-from discovery_ingest.worker.llm_answer import denial_reason
 from discovery_ingest.worker.policy import DrainPolicy
 from discovery_ingest.worker.stop import StopDrain
 from discovery_ingest.worker.tally import Tally
@@ -70,10 +70,7 @@ def _embed_and_complete(ctx: EmbedContext, tasks: Tasks, tally: Tally) -> None:
 
 
 def _reserve(ctx: EmbedContext, tasks: Tasks) -> Reservation:
-    answer = ctx.meter.reserve([task.text for task in tasks])
-    if isinstance(answer, Reservation):
-        return answer
-    raise StopDrain("llm_budget", denial_reason(answer))
+    return grant_or_stop(ctx.meter.reserve([task.text for task in tasks]))
 
 
 def _embed(ctx: EmbedContext, tasks: Tasks, reservation: Reservation, tally: Tally) -> EmbeddingResult | None:
