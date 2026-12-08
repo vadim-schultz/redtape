@@ -201,7 +201,7 @@ class ResolutionQueue:
         if isinstance(plan.outcome, Adjudicate):
             return self._packet_item(task, plan.identity.source_title, plan.outcome.packet)
         resolver_pass.apply(plan)
-        complete_task(task)
+        self._complete(task)
         return None
 
     def _packet_item(self, task: ResolutionTask, title: str, packet: AdjudicationPacket) -> ClaimedResolutionTask:
@@ -247,8 +247,30 @@ class ResolutionQueue:
         except (VerdictRefused, CandidateRejected) as error:
             return _rejected(item.task_id, str(error))
         resolver_pass.apply(plan)
-        complete_task(task)
+        self._complete(task)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
+
+    def _complete(self, task: ResolutionTask) -> None:
+        """Complete ``task`` and queue its candidate again when the text moved during the lease."""
+        complete_task(task)
+        self._requeue_if_text_moved(task)
+
+    def _requeue_if_text_moved(self, task: ResolutionTask) -> None:
+        """Queue the candidate again when its stored vector moved past the hash that the settled task resolved.
+
+        A text change during the lease leaves the claimed task alone, so the settle step compares the stored hash with
+        the one the task resolved, and queues the candidate at the stored hash when they differ.
+        """
+        self._session.flush()
+        current = self._session.scalar(
+            select(CandidateEmbedding.text_hash).where(
+                CandidateEmbedding.candidate_id == task.candidate_id,
+                CandidateEmbedding.model == task.model,
+                CandidateEmbedding.locale == CANONICAL_LOCALE,
+            )
+        )
+        if current is not None and current != task.text_hash:
+            self.enqueue(task.candidate_id, task.model, current)
 
     def _verdict_plan(
         self, task: ResolutionTask, verdict: AcceptVerdict | NewVerdict | AbstainVerdict
