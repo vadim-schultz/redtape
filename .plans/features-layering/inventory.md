@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 377 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 395 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -205,6 +205,7 @@ Chapter C1 output. One row for each of the 377 Python modules under `apps/api/ap
 | `metrics/adapters/fair_selection_metrics.py` | adapter | `metrics/adapters/fair_selection_metrics.py` | F03 | 60 | no |
 | `metrics/repository.py` | repository | `metrics/repository.py` | F03 | 86 | no |
 | `resolution/__init__.py` | init | `resolution/__init__.py` | D2 | 1 | no |
+| `resolution/dependencies.py` | dependencies | `resolution/dependencies.py` | D4 | 16 | no |
 | `resolution/domain/__init__.py` | init | `resolution/domain/__init__.py` | D2 | 1 | no |
 | `resolution/domain/calibration.py` | domain | `resolution/domain/calibration.py` | D2 | 56 | no |
 | `resolution/domain/confidence.py` | domain | `resolution/domain/confidence.py` | D2 | 32 | no |
@@ -218,6 +219,23 @@ Chapter C1 output. One row for each of the 377 Python modules under `apps/api/ap
 | `resolution/repositories/neighbours.py` | repository | `resolution/repositories/neighbours.py` | D3 | 75 | no |
 | `resolution/repositories/ports.py` | repository | `resolution/repositories/ports.py` | D3 | 14 | no |
 | `resolution/repositories/scope.py` | repository | `resolution/repositories/scope.py` | D3 | 73 | no |
+| `resolution/services/__init__.py` | init | `resolution/services/__init__.py` | D4 | 1 | no |
+| `resolution/services/apply.py` | service | `resolution/services/apply.py` | D4 | 108 | yes |
+| `resolution/services/decide.py` | domain | `resolution/services/decide.py` | D4 | 86 | no |
+| `resolution/services/decisions.py` | repository | `resolution/services/decisions.py` | D4 | 80 | no |
+| `resolution/services/documents.py` | repository | `resolution/services/documents.py` | D4 | 77 | no |
+| `resolution/services/edge_overlap.py` | repository | `resolution/services/edge_overlap.py` | D4 | 65 | no |
+| `resolution/services/errors.py` | domain | `resolution/services/errors.py` | D4 | 15 | no |
+| `resolution/services/evidence.py` | service | `resolution/services/evidence.py` | D4 | 92 | no |
+| `resolution/services/identity.py` | domain | `resolution/services/identity.py` | D4 | 47 | no |
+| `resolution/services/known_links.py` | service | `resolution/services/known_links.py` | D4 | 83 | no |
+| `resolution/services/merge.py` | repository | `resolution/services/merge.py` | D4 | 71 | no |
+| `resolution/services/outcomes.py` | domain | `resolution/services/outcomes.py` | D4 | 76 | no |
+| `resolution/services/packet.py` | domain | `resolution/services/packet.py` | D4 | 32 | no |
+| `resolution/services/policy.py` | domain | `resolution/services/policy.py` | D4 | 22 | no |
+| `resolution/services/representative.py` | repository | `resolution/services/representative.py` | D4 | 47 | no |
+| `resolution/services/resolver.py` | service | `resolution/services/resolver.py` | D4 | 91 | no |
+| `resolution/services/retrieval.py` | service | `resolution/services/retrieval.py` | D4 | 46 | no |
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/domain/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/adapters/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
