@@ -6,6 +6,7 @@ import math
 import uuid
 from typing import Final
 
+import pytest
 from app.config import Settings, settings
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
@@ -57,9 +58,9 @@ def _group_rows(session: Session) -> int:
     return int(session.scalar(select(func.count()).select_from(DocumentGroup)) or 0)
 
 
-def _test_settings() -> Settings:
-    """Return the application settings with the test embedding model, so the pass reads the vectors the test wrote."""
-    return settings.model_copy(update={"embedding_model": EMBEDDING_MODEL})
+def _test_settings(model: str = EMBEDDING_MODEL) -> Settings:
+    """Return the application settings with the embedding ``model``, by default the one the test vectors were written for."""
+    return settings.model_copy(update={"embedding_model": model})
 
 
 def test_group_script_links_two_sibling_documents_once(db_session: Session) -> None:
@@ -87,3 +88,39 @@ def test_group_script_with_one_document_creates_no_group(db_session: Session) ->
     assert counts == GroupCounts(created=0, linked=0, dissolved=0)
     assert _group_of(db_session, lone) is None
     assert _group_rows(db_session) == 0
+
+
+def test_group_script_keeps_the_group_when_the_model_has_vectors(db_session: Session) -> None:
+    """Happy path: with vectors for the configured model, a second run keeps the group that the first run made.
+
+    Partner of the refusal below: the guard lets a run with vectors through. This test passes at red, because the guard
+    it protects does not exist yet, and it stays green once the guard is in place.
+    """
+    jurisdiction = make_jurisdiction(db_session)
+    pair = [_document_with_vector(db_session, jurisdiction, _identity_vector(axis)) for axis in (1, 2)]
+    run_group_pass(db_session, _test_settings())
+    group = _group_of(db_session, pair[0])
+
+    counts = run_group_pass(db_session, _test_settings())
+
+    assert counts == GroupCounts(created=0, linked=2, dissolved=0)
+    assert group is not None
+    assert _group_of(db_session, pair[0]) == _group_of(db_session, pair[1]) == group
+
+
+def test_group_script_refuses_a_model_without_vectors_and_keeps_the_groups(db_session: Session) -> None:
+    """Negative path: a configured model with no vectors is refused before any write, so the existing group survives.
+
+    Without the guard, the pass plans no group and dissolves every group that exists, because an empty plan keeps none.
+    """
+    jurisdiction = make_jurisdiction(db_session)
+    pair = [_document_with_vector(db_session, jurisdiction, _identity_vector(axis)) for axis in (1, 2)]
+    run_group_pass(db_session, _test_settings())
+    group = _group_of(db_session, pair[0])
+
+    with pytest.raises(ValueError, match="no canonical vectors"):
+        run_group_pass(db_session, _test_settings("model-without-vectors"))
+
+    assert group is not None
+    assert _group_of(db_session, pair[0]) == _group_of(db_session, pair[1]) == group
+    assert _group_rows(db_session) == 1
