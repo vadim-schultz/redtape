@@ -75,7 +75,9 @@ def test_cannot_link_siblings_end_in_two_documents(db_session: Session) -> None:
     membership = db_session.get(DocumentMember, candidate.id)
     assert membership is not None
     assert membership.document_id != birth.id
-    assert db_session.get(Document, membership.document_id).slug == "heiratsurkunde"  # type: ignore[union-attr]
+    document = db_session.get(Document, membership.document_id)
+    assert document is not None
+    assert document.slug == "heiratsurkunde"
 
 
 def test_unresolvable_title_is_rejected_without_writes(db_session: Session) -> None:

@@ -124,3 +124,10 @@ def make_mentions(
             )
         )
     session.flush()
+
+
+def membership_of(session: Session, candidate_id: uuid.UUID) -> DocumentMember:
+    """Return the membership of ``candidate_id``, failing the test when the candidate has none."""
+    membership = session.get(DocumentMember, candidate_id)
+    assert membership is not None, f"candidate {candidate_id} has no membership"
+    return membership

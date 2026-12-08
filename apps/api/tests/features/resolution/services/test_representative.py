@@ -10,7 +10,6 @@ from app.features.resolution.services.representative import reselect
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
-from app.models.resolution import DocumentMember
 from app.models.search import CANONICAL_LOCALE
 from sqlalchemy.orm import Session
 
@@ -22,7 +21,7 @@ from features.resolution.repositories.support import (
     make_run,
     make_service,
 )
-from features.resolution.services.support import make_mentions, make_resolver, make_titled_candidate
+from features.resolution.services.support import make_mentions, make_resolver, make_titled_candidate, membership_of
 
 
 def _member(session: Session, jurisdiction: Jurisdiction, title: str, mentions: int) -> DiscoveryDocumentCandidate:
@@ -103,7 +102,7 @@ def test_singleton_title_is_its_candidates_title(db_session: Session) -> None:
 
     resolver.apply(db_session, resolver.plan(db_session, candidate.id), run)
 
-    membership_document_id = db_session.get(DocumentMember, candidate.id).document_id  # type: ignore[union-attr]
+    membership_document_id = membership_of(db_session, candidate.id).document_id
     document = db_session.get(Document, membership_document_id)
     assert document is not None
     assert document.representative_candidate_id == candidate.id

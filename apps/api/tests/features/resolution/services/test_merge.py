@@ -21,7 +21,7 @@ from features.resolution.repositories.support import (
     make_run,
     unit_vector,
 )
-from features.resolution.services.support import make_resolver, make_titled_candidate, row_counts
+from features.resolution.services.support import make_resolver, make_titled_candidate, membership_of, row_counts
 
 
 def test_bridging_candidate_merges_two_documents_and_tombstones_the_loser(db_session: Session) -> None:
@@ -46,7 +46,7 @@ def test_bridging_candidate_merges_two_documents_and_tombstones_the_loser(db_ses
     assert membership is not None
     assert membership.document_id == survivor.id
     assert loser.merged_into_id == survivor.id
-    assert db_session.get(DocumentMember, loser_member.id).document_id == survivor.id  # type: ignore[union-attr]
+    assert membership_of(db_session, loser_member.id).document_id == survivor.id
     moved_alias = db_session.get(DocumentAlias, loser_alias.id)
     assert moved_alias is not None
     assert moved_alias.document_id == survivor.id
@@ -71,7 +71,7 @@ def test_merge_into_a_tombstoned_document_is_refused(db_session: Session) -> Non
 
     db_session.refresh(loser)
     assert loser.merged_into_id is None
-    assert db_session.get(DocumentMember, member.id).document_id == loser.id  # type: ignore[union-attr]
+    assert membership_of(db_session, member.id).document_id == loser.id
     assert db_session.scalars(select(Document).where(Document.merged_into_id == tombstone.id)).all() == []
     assert row_counts(db_session) == before
 
@@ -93,5 +93,5 @@ def test_merge_of_a_tombstoned_loser_is_refused(db_session: Session) -> None:
     with pytest.raises(MergeRefused, match="tombstoned"):
         merge_documents(db_session, survivor_id=survivor.id, loser_id=loser.id)
 
-    assert db_session.get(DocumentMember, member.id).document_id == loser.id  # type: ignore[union-attr]
+    assert membership_of(db_session, member.id).document_id == loser.id
     assert row_counts(db_session) == before
