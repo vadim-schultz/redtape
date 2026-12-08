@@ -8,7 +8,7 @@ from typing import TypeVar
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
 
 from app.features.candidates.repositories.cards import CardRelations, CardRow
@@ -20,6 +20,8 @@ from app.features.discovery.repositories.candidate_relations import mention_coun
 from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.documents.domain.list_options import DocumentListOptions
+from app.features.documents.domain.neighbours import LiftedEdge
+from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -237,6 +239,34 @@ def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
     )
 
 
+def _lifted_rows(
+    session: Session, document_id: UUID, near: InstrumentedAttribute[UUID], far: InstrumentedAttribute[UUID]
+) -> list[LiftedEdge]:
+    """Return the edges whose ``near`` end is a member of ``document_id`` and whose ``far`` end is another document's.
+
+    The selected columns follow the field order of :class:`LiftedEdge`. An edge between two members of the same
+    document is left out: it is not a requirement between documents.
+    """
+    near_member, far_member = aliased(DocumentMember), aliased(DocumentMember)
+    stmt = (
+        select(
+            far_member.document_id,
+            Edge.id,
+            Edge.created_at,
+            Edge.excerpt,
+            Edge.condition,
+            Edge.is_optional,
+            Edge.basis,
+        )
+        .select_from(Edge)
+        .join(near_member, near_member.candidate_id == near)
+        .join(far_member, far_member.candidate_id == far)
+        .where(near_member.document_id == document_id, far_member.document_id != document_id)
+        .order_by(Edge.created_at, Edge.id)
+    )
+    return [LiftedEdge(*row) for row in session.execute(stmt).tuples()]
+
+
 def _provenance(code: str, leaf_codes: dict[str, str]) -> dict[str, str]:
     """Return a category link's provenance: the promotion source, and the PVOG leaf it came from when one was given."""
     provenance = {"source": "category_code_promotion"}
@@ -359,6 +389,51 @@ class DocumentRepository:
             .where(Document.id == document_id)
         )
         return self._session.scalar(stmt)
+
+    def ingress_edges(self, document_id: UUID) -> list[LiftedEdge]:
+        """Return the edges that a member of ``document_id`` has as parent, each seen from its required document."""
+        return _lifted_rows(self._session, document_id, Edge.parent_candidate_id, Edge.required_candidate_id)
+
+    def egress_edges(self, document_id: UUID) -> list[LiftedEdge]:
+        """Return the edges that a member of ``document_id`` is required by, each seen from its parent document."""
+        return _lifted_rows(self._session, document_id, Edge.required_candidate_id, Edge.parent_candidate_id)
+
+    def live_survivor_id(self, document_id: UUID) -> UUID | None:
+        """Return the document that ``document_id`` was merged into, when that document is live; otherwise ``None``.
+
+        One query follows the single merge link. A survivor that is itself tombstoned yields ``None``, so no redirect
+        ever names a tombstone.
+        """
+        survivor = aliased(Document)
+        stmt = (
+            select(survivor.id)
+            .select_from(Document)
+            .join(survivor, survivor.id == Document.merged_into_id)
+            .where(Document.id == document_id, survivor.merged_into_id.is_(None))
+        )
+        return self._session.scalar(stmt)
+
+    def is_live(self, document_id: UUID) -> bool:
+        """Return whether ``document_id`` names a document that is not tombstoned."""
+        stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None))
+        return self._session.scalar(stmt) is not None
+
+    def member_rows(self, document_id: UUID) -> list[tuple[DocumentMember, Candidate]]:
+        """Return each member of ``document_id`` with its candidate, the strongest assignment first."""
+        stmt = (
+            select(DocumentMember, Candidate)
+            .join(Candidate, Candidate.id == DocumentMember.candidate_id)
+            .where(DocumentMember.document_id == document_id)
+            .order_by(DocumentMember.confidence.desc(), DocumentMember.candidate_id)
+        )
+        return [(member, candidate) for member, candidate in self._session.execute(stmt).tuples()]
+
+    def live_documents(self, document_ids: Set[UUID]) -> dict[UUID, Document]:
+        """Return the documents with ``document_ids`` that are not tombstoned, in one query; the others are absent."""
+        if not document_ids:
+            return {}
+        stmt = select(Document).where(Document.id.in_(list(document_ids)), Document.merged_into_id.is_(None))
+        return {document.id: document for document in self._session.scalars(stmt)}
 
     def get_category_confidence(self, document_id: UUID) -> dict[UUID, float]:
         """Return the persisted confidence of every category link of ``document_id``, keyed by category id."""
