@@ -44,7 +44,11 @@ def write_groups(session: Session, plans: Sequence[GroupPlan]) -> None:
 def _link(session: Session, plan: GroupPlan) -> uuid.UUID:
     """Create the group row of ``plan`` when it is missing, set the group of its members, and return the group id."""
     group_id = _group_id(session, plan.code)
-    session.execute(update(Document).where(Document.id.in_(plan.members)).values(group_id=group_id))
+    session.execute(
+        update(Document)
+        .where(Document.id.in_(plan.members), Document.merged_into_id.is_(None))
+        .values(group_id=group_id)
+    )
     return group_id
 
 
