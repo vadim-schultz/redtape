@@ -46,3 +46,18 @@ it("renders cards from /api/v1/documents and links to /documents/:id when the so
   expect(paths).toContain("/api/v1/documents");
   expect(paths).not.toContain("/api/v1/candidates");
 });
+
+it("resolved mode with a keyword query shows no keyword-mode hint", async () => {
+  stubDocumentsApi();
+
+  renderWithProviders(<DocumentsListPage />, {
+    initialEntries: ["/documents?q=ausweis"],
+  });
+
+  await screen.findByRole("link", { name: /Passport/ });
+  expect(
+    screen.queryByText(
+      "Semantic matching is unavailable, so results match words only.",
+    ),
+  ).toBeNull();
+});
