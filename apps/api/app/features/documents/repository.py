@@ -295,6 +295,17 @@ def _category_link_rows(
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentSelection:
+    """The rows a document query reads: the jurisdiction and category scope, the list options and the search, if any."""
+
+    jurisdiction_id: UUID | None
+    category_ids: Sequence[UUID] = ()
+    category_codes: Sequence[str] = ()
+    options: DocumentListOptions = DocumentListOptions()
+    search: DocumentRetrieval | None = None
+
+
 class DocumentRepository:
     """Persistence for documents and direct requirements."""
 
@@ -313,63 +324,33 @@ class DocumentRepository:
             .subquery("search_hits")
         )
 
-    def _base_select(
-        self,
-        jurisdiction_id: UUID | None,
-        category_ids: Sequence[UUID],
-        category_codes: Sequence[str],
-        options: DocumentListOptions,
-        search: DocumentRetrieval | None,
-    ) -> Select:
-        derived = _derived(category_codes, options)
+    def _base_select(self, selection: DocumentSelection) -> Select:
+        options = selection.options
+        derived = _derived(selection.category_codes, options)
         stmt = select(Document).where(*_visible())
         if derived.members is not None:
             stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
         if derived.links is not None:
             stmt = stmt.outerjoin(derived.links, derived.links.c.document_id == Document.id)
-        if search is not None:
-            hits = self._search_hits(search)
+        if selection.search is not None:
+            hits = self._search_hits(selection.search)
             stmt = stmt.join(hits, hits.c.document_id == Document.id)
-        if jurisdiction_id is not None:
-            stmt = stmt.where(Document.jurisdiction_id == jurisdiction_id)
-        stmt = _narrow(stmt, category_ids, category_codes, derived.members)
+        if selection.jurisdiction_id is not None:
+            stmt = stmt.where(Document.jurisdiction_id == selection.jurisdiction_id)
+        stmt = _narrow(stmt, selection.category_ids, selection.category_codes, derived.members)
         conditions = _option_conditions(options, derived.members)
         if conditions:
             stmt = stmt.where(*conditions)
-        return stmt.order_by(*_ordering(category_ids, category_codes, options, derived))
+        return stmt.order_by(*_ordering(selection.category_ids, selection.category_codes, options, derived))
 
-    def count(
-        self,
-        *,
-        jurisdiction_id: UUID | None,
-        category_ids: Sequence[UUID] = (),
-        category_codes: Sequence[str] = (),
-        options: DocumentListOptions | None = None,
-        search: DocumentRetrieval | None = None,
-    ) -> int:
+    def count(self, selection: DocumentSelection) -> int:
         """Count documents matching the scope, category, search and completeness filters, ignoring pagination."""
-        base = self._base_select(
-            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), search
-        )
-        filtered = base.order_by(None).subquery()
+        filtered = self._base_select(selection).order_by(None).subquery()
         return int(self._session.scalar(select(func.count()).select_from(filtered)) or 0)
 
-    def list_page(
-        self,
-        *,
-        jurisdiction_id: UUID | None,
-        offset: int,
-        limit: int,
-        category_ids: Sequence[UUID] = (),
-        category_codes: Sequence[str] = (),
-        options: DocumentListOptions | None = None,
-        search: DocumentRetrieval | None = None,
-    ) -> list[Document]:
+    def list_page(self, selection: DocumentSelection, *, offset: int, limit: int) -> list[Document]:
         """Return one page of matching documents in the requested order."""
-        base = self._base_select(
-            jurisdiction_id, category_ids, category_codes, options or DocumentListOptions(), search
-        )
-        stmt = base.offset(offset).limit(limit)
+        stmt = self._base_select(selection).offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
 
     def add(
