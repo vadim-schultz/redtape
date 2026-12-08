@@ -50,7 +50,7 @@ class CandidateResolver:
             candidate_id=candidate.id,
             identity=identity,
             raw_score=scores[0].raw_score if scores else 0.0,
-            outcome=choose(scores, self.policy),
+            outcome=choose(candidate.id, scores, self.policy),
         )
 
     def _score(
