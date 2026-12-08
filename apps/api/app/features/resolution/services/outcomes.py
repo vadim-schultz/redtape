@@ -63,7 +63,14 @@ class Adjudicate:
     kind: Literal["adjudicate"] = "adjudicate"
 
 
-Outcome = Join | Hold | Create | Adjudicate
+@dataclass(frozen=True, slots=True)
+class Fragment:
+    """A sentence fragment that names no document type. It has no document, no membership and no decision."""
+
+    kind: Literal["fragment"] = "fragment"
+
+
+Outcome = Join | Hold | Create | Adjudicate | Fragment
 
 
 @dataclass(frozen=True, slots=True)

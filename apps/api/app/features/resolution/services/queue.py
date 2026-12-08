@@ -18,6 +18,7 @@ from app.features.resolution.services.outcomes import (
     Adjudicate,
     AdjudicationPacket,
     Create,
+    Fragment,
     Join,
     Outcome,
     ResolutionPlan,
@@ -192,7 +193,10 @@ class ResolutionQueue:
         )
 
     def _serve(self, task: ResolutionTask, resolver_pass: ResolutionPass) -> ClaimedResolutionTask | None:
-        """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict."""
+        """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict.
+
+        A fragment settles with no write, and its pass opens no run, because its plan proposes no outcome.
+        """
         try:
             plan = self._planner.plan(self._session, task.candidate_id)
         except CandidateRejected as error:
@@ -200,7 +204,8 @@ class ResolutionQueue:
             return None
         if isinstance(plan.outcome, Adjudicate):
             return self._packet_item(task, plan.identity.source_title, plan.outcome.packet)
-        resolver_pass.apply(plan)
+        if not isinstance(plan.outcome, Fragment):
+            resolver_pass.apply(plan)
         self._complete(task)
         return None
 

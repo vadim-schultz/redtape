@@ -9,7 +9,7 @@ from pydantic import JsonValue
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.features.resolution.services.outcomes import Adjudicate, Create, Hold, Join, ResolutionPlan
+from app.features.resolution.services.outcomes import Adjudicate, Create, Fragment, Hold, Join, ResolutionPlan
 from app.models.resolution import AssignmentMethod, ResolutionDecision, ResolutionOutcome
 
 
@@ -35,7 +35,7 @@ class Recorded:
 
 
 def describe(plan: ResolutionPlan) -> Recorded | None:
-    """Return what ``plan`` records, without touching the database. An adjudication records nothing."""
+    """Return what ``plan`` records, without touching the database. An adjudication or a fragment records nothing."""
     match plan.outcome:
         case Join() as join:
             return Recorded(ResolutionOutcome.JOINED, join.confidence, _join_evidence(join))
@@ -43,7 +43,7 @@ def describe(plan: ResolutionPlan) -> Recorded | None:
             return Recorded(ResolutionOutcome.JOINED, confidence, {"held": True, "document": str(document_id)})
         case Create():
             return Recorded(ResolutionOutcome.CREATED, 1.0, {"method": AssignmentMethod.SINGLETON.value})
-        case Adjudicate():
+        case Adjudicate() | Fragment():
             return None
 
 
