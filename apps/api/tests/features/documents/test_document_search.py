@@ -97,3 +97,21 @@ def test_search_mode_and_cutoffs_match_the_candidate_search(monkeypatch: pytest.
 
         assert document is not None
         assert (document.mode, document.params) == (candidate.mode, candidate.params)
+
+
+def test_the_document_whose_best_member_matches_best_ranks_first(
+    search_client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A document ranks by its best member: a title match beats a text-only match listed earlier by slug.
+
+    Added at implementation (partner of the grouping loop): the rank order had no test of its own.
+    """
+    weak = scene.candidate("alpha-member", title={"de": "Ausweisantrag"})
+    scene.mention(weak, scene.procedure(), excerpt="Reisepass")
+    search_service(db_session).refresh(weak.id)
+    resolved_document(db_session, scene, "alpha", [weak])
+    _resolved_with_text(db_session, scene, "zeta", ["Reisepass beantragen"])
+
+    body = search_client.get(URL, params={"q": "reisepass"}).json()
+
+    assert [item["slug"] for item in body["items"]] == ["zeta", "alpha"]

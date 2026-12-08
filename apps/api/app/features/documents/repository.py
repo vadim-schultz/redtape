@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import NamedTuple, TypeVar
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select
@@ -230,6 +230,14 @@ def _default_order(
     return (score.desc(), Document.slug.asc(), Document.id.asc())
 
 
+def _rank_position(ranked_ids: Sequence[UUID]) -> ColumnElement[int]:
+    """Return the position of each document in ``ranked_ids``, best first; a document outside them sorts last."""
+    if not ranked_ids:
+        return literal(0)
+    positions = {document_id: position for position, document_id in enumerate(ranked_ids)}
+    return case(positions, value=Document.id, else_=len(ranked_ids))
+
+
 def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
     """Return the highest link confidence of the document among ``category_ids``, empty when none is linked."""
     link = document_category
@@ -295,15 +303,23 @@ def _category_link_rows(
     ]
 
 
+class MemberHit(NamedTuple):
+    """One candidate of a document search's pool, with the document it belongs to and its relevance."""
+
+    candidate_id: UUID
+    document_id: UUID
+    relevance: float
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentSelection:
-    """The rows a document query reads: the jurisdiction and category scope, the list options and the search, if any."""
+    """The rows a document query reads: the scope, the list options and, for a search, the document ids best first."""
 
     jurisdiction_id: UUID | None
     category_ids: Sequence[UUID] = ()
     category_codes: Sequence[str] = ()
     options: DocumentListOptions = DocumentListOptions()
-    search: DocumentRetrieval | None = None
+    ranked_ids: tuple[UUID, ...] | None = None
 
 
 class DocumentRepository:
@@ -313,16 +329,16 @@ class DocumentRepository:
         """Bind the repository to the request's database session."""
         self._session = session
 
-    def _search_hits(self, search: DocumentRetrieval) -> Subquery:
-        """Return ``(candidate_id, document_id, relevance)`` of every member that the document search ranks."""
+    def search_hits(self, search: DocumentRetrieval) -> list[MemberHit]:
+        """Return the member hits of the fused pool of ``search``, one row for each candidate of a live document."""
         search.prepare(self._session)
         pool = document_relation(search)
-        return (
+        stmt = (
             select(pool.c.candidate_id, DocumentMember.document_id, pool.c.relevance)
             .select_from(pool)
             .join(DocumentMember, DocumentMember.candidate_id == pool.c.candidate_id)
-            .subquery("search_hits")
         )
+        return [MemberHit(*row) for row in self._session.execute(stmt).tuples()]
 
     def _base_select(self, selection: DocumentSelection) -> Select:
         options = selection.options
@@ -332,15 +348,16 @@ class DocumentRepository:
             stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
         if derived.links is not None:
             stmt = stmt.outerjoin(derived.links, derived.links.c.document_id == Document.id)
-        if selection.search is not None:
-            hits = self._search_hits(selection.search)
-            stmt = stmt.join(hits, hits.c.document_id == Document.id)
+        if selection.ranked_ids is not None:
+            stmt = stmt.where(Document.id.in_(selection.ranked_ids))
         if selection.jurisdiction_id is not None:
             stmt = stmt.where(Document.jurisdiction_id == selection.jurisdiction_id)
         stmt = _narrow(stmt, selection.category_ids, selection.category_codes, derived.members)
         conditions = _option_conditions(options, derived.members)
         if conditions:
             stmt = stmt.where(*conditions)
+        if selection.ranked_ids is not None and options.sort_by is None:
+            return stmt.order_by(_rank_position(selection.ranked_ids), Document.slug.asc(), Document.id.asc())
         return stmt.order_by(*_ordering(selection.category_ids, selection.category_codes, options, derived))
 
     def count(self, selection: DocumentSelection) -> int:
