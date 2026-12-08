@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from typing import Protocol
+from uuid import UUID
 
 from discovery_ingest.extract.llm.errors import LlmError, LlmInvalidOutput
-from discovery_ingest.extract.llm.meter import NeuronMeter
+from discovery_ingest.extract.llm.meter import NeuronMeter, Reservation
 from discovery_ingest.resolution.adapter import VerdictModel
 from discovery_ingest.resolution.budget import ensure_run_budget, reserve_for_call
 from discovery_ingest.resolution.models import ClaimedPacket
-from discovery_ingest.resolution.prompt import build_request
+from discovery_ingest.resolution.prompt import ResolveRequest, build_request
 from discovery_ingest.resolution.refusal import refuse
 from discovery_ingest.resolution.reply import parse_reply
 from discovery_ingest.resolution.verdict import VerdictUnion, verdict_for
@@ -48,9 +49,12 @@ class ModelAdjudicator:
     def verdict(self, packet: ClaimedPacket, tally: Tally) -> VerdictUnion | None:
         """Return the verdict the model gives for ``packet``, having reserved and then settled its neurons."""
         request = build_request(packet)
-        offered = [doc.document_id for doc in packet.documents]
         reservation = reserve_for_call(self._meter, self._model, request.input_chars, request.max_tokens)
         tally.llm_calls += 1
+        return self._decide(request, reservation, [doc.document_id for doc in packet.documents])
+
+    def _decide(self, request: ResolveRequest, reservation: Reservation, offered: list[UUID]) -> VerdictUnion | None:
+        """Map one call's outcome to a verdict: an unreadable answer abstains, a refused call gives none."""
         try:
             result = self._llm.answer(request)
         except LlmInvalidOutput:
