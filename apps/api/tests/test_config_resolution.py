@@ -19,7 +19,9 @@ def test_resolution_thresholds_load_an_ordered_pair_by_default() -> None:
     assert 0 <= defaults.resolution_hysteresis_margin <= 1
 
 
-@pytest.mark.parametrize(("floor", "accept"), [(0.9, 0.8), (0.8, 0.8)], ids=["floor-above-accept", "floor-equals-accept"])
+@pytest.mark.parametrize(
+    ("floor", "accept"), [(0.9, 0.8), (0.8, 0.8)], ids=["floor-above-accept", "floor-equals-accept"]
+)
 def test_resolution_floor_not_below_accept_is_rejected(floor: float, accept: float) -> None:
     """Negative path: a floor that is not below accept fails validation at load, so no resolver can start on it."""
     with pytest.raises(ValidationError, match="resolution_floor must be below resolution_accept"):
