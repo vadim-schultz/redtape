@@ -21,10 +21,11 @@ from app.features.locations.adapters.openplz.models import (
 )
 from app.models.jurisdiction import Jurisdiction
 from app.models.locality import Locality
-from scripts import import_openplz_locations as importer
 from sqlalchemy import event, func, select, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
+
+from scripts import import_openplz_locations as importer
 
 Payload = dict[str, Any]
 
