@@ -3,29 +3,18 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 
-from pydantic import JsonValue
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.features.resolution.services.decisions import Decision, claim_decision
+from app.features.resolution.services.decisions import Decision, claim_decision, describe
 from app.features.resolution.services.documents import create_singleton
 from app.features.resolution.services.errors import CandidateRejected
 from app.features.resolution.services.merge import merge_documents
 from app.features.resolution.services.outcomes import Adjudicate, Create, Hold, Join, ResolutionPlan
 from app.features.resolution.services.representative import reselect
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
-from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionOutcome, ResolutionRun
-
-
-@dataclass(frozen=True, slots=True)
-class Recorded:
-    """What a plan records for one candidate: the outcome, its confidence and the evidence that supports it."""
-
-    outcome: ResolutionOutcome
-    confidence: float
-    evidence: dict[str, JsonValue]
+from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionRun
 
 
 def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
@@ -53,19 +42,6 @@ def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) ->
     return True
 
 
-def describe(plan: ResolutionPlan) -> Recorded | None:
-    """Return what ``plan`` records, without touching the database. An adjudication records nothing."""
-    match plan.outcome:
-        case Join() as join:
-            return Recorded(ResolutionOutcome.JOINED, join.confidence, _join_evidence(join))
-        case Hold(document_id=document_id, confidence=confidence):
-            return Recorded(ResolutionOutcome.JOINED, confidence, {"held": True, "document": str(document_id)})
-        case Create():
-            return Recorded(ResolutionOutcome.CREATED, 1.0, {"method": AssignmentMethod.SINGLETON.value})
-        case Adjudicate():
-            return None
-
-
 def _write(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> None:
     """Dispatch the plan to the writer of its outcome. A hold and an adjudication write no membership."""
     match plan.outcome:
@@ -75,15 +51,6 @@ def _write(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> None:
             _write_singleton(session, plan, run)
         case Hold() | Adjudicate():
             return
-
-
-def _join_evidence(join: Join) -> dict[str, JsonValue]:
-    """Return the evidence of a join: the method, the document it left, and the documents it bridged."""
-    return {
-        "method": join.method.value,
-        "moved_from": None if join.moved_from is None else str(join.moved_from),
-        "merged": [str(loser_id) for loser_id in join.merge_ids],
-    }
 
 
 def _affected_documents(join: Join) -> tuple[uuid.UUID, ...]:

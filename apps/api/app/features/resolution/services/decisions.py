@@ -9,7 +9,8 @@ from pydantic import JsonValue
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models.resolution import ResolutionDecision, ResolutionOutcome
+from app.features.resolution.services.outcomes import Adjudicate, Create, Hold, Join, ResolutionPlan
+from app.models.resolution import AssignmentMethod, ResolutionDecision, ResolutionOutcome
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +23,37 @@ class Decision:
     raw_score: float
     confidence: float
     evidence: dict[str, JsonValue]
+
+
+@dataclass(frozen=True, slots=True)
+class Recorded:
+    """What a plan records for one candidate: the outcome, its confidence and the evidence that supports it."""
+
+    outcome: ResolutionOutcome
+    confidence: float
+    evidence: dict[str, JsonValue]
+
+
+def describe(plan: ResolutionPlan) -> Recorded | None:
+    """Return what ``plan`` records, without touching the database. An adjudication records nothing."""
+    match plan.outcome:
+        case Join() as join:
+            return Recorded(ResolutionOutcome.JOINED, join.confidence, _join_evidence(join))
+        case Hold(document_id=document_id, confidence=confidence):
+            return Recorded(ResolutionOutcome.JOINED, confidence, {"held": True, "document": str(document_id)})
+        case Create():
+            return Recorded(ResolutionOutcome.CREATED, 1.0, {"method": AssignmentMethod.SINGLETON.value})
+        case Adjudicate():
+            return None
+
+
+def _join_evidence(join: Join) -> dict[str, JsonValue]:
+    """Return the evidence of a join: the method, the document it left, and the documents it bridged."""
+    return {
+        "method": join.method.value,
+        "moved_from": None if join.moved_from is None else str(join.moved_from),
+        "merged": [str(loser_id) for loser_id in join.merge_ids],
+    }
 
 
 def claim_decision(session: Session, decision: Decision) -> bool:
