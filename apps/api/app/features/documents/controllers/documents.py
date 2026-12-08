@@ -30,6 +30,7 @@ class DocumentsController(Controller):
                 locale=locale.code,
                 enabled_locales=locale.enabled,
                 filters=document_query.filters,
+                options=document_query.options,
                 offset=document_query.page.offset,
                 limit=document_query.page.limit,
             )

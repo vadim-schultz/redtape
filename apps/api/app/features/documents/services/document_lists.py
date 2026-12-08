@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.documents import DocumentFilters
@@ -27,6 +28,7 @@ class DocumentListService:
         locale: str,
         enabled_locales: set[str],
         filters: DocumentFilters,
+        options: DocumentListOptions,
         offset: int,
         limit: int,
     ) -> DocumentCardListResponse:
@@ -37,13 +39,16 @@ class DocumentListService:
 
         codes = self._expanded_codes(filters)
         category_ids = self._taxonomy.resolve_category_ids(codes)
-        total = self._repo.count(jurisdiction_id=jurisdiction_id, category_ids=category_ids, category_codes=codes)
+        total = self._repo.count(
+            jurisdiction_id=jurisdiction_id, category_ids=category_ids, category_codes=codes, options=options
+        )
         rows = self._repo.list_page(
             offset=offset,
             limit=limit,
             jurisdiction_id=jurisdiction_id,
             category_ids=category_ids,
             category_codes=codes,
+            options=options,
         )
         locales = ResolvedLocale(code=locale, enabled=enabled_locales)
         items = self._cards.cards(rows, locale=locales, category_codes=codes)

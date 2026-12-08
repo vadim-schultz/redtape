@@ -2,22 +2,45 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence, Set
+from collections.abc import Callable, Mapping, Sequence, Set
+from dataclasses import dataclass
+from typing import TypeVar
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, func, or_, select
+from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.expression import Subquery
 
 from app.features.candidates.repositories.cards import CardRelations, CardRow
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
+from app.features.candidates.repositories.public_order import PublicSortKey
 from app.features.candidates.repositories.public_scores import best_scores
+from app.features.discovery.repositories.candidate_completeness import completeness_subquery
+from app.features.discovery.repositories.candidate_relations import mention_count_of, mention_stats
+from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
+from app.features.documents.domain.list_options import DocumentListOptions
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
+from app.shared.list_query import SortOrder
+
+_T = TypeVar("_T")
+_MEMBER_ORDERS = frozenset(
+    {PublicSortKey.COMBINED, PublicSortKey.CONFIDENCE, PublicSortKey.COMPLETENESS, PublicSortKey.MENTIONS}
+)
+_MENTION_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.COMPLETENESS, PublicSortKey.MENTIONS})
+_COMPLETENESS_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.COMPLETENESS})
+_LINK_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.CONFIDENCE})
+
+
+def _required(part: _T | None) -> _T:
+    """Return a grouped read the request needs; the derivation builds every read the request uses."""
+    if part is None:
+        raise ValueError("this document list reads a grouped part that was not derived")
+    return part
 
 
 def _visible() -> list[ColumnElement[bool]]:
@@ -32,39 +55,83 @@ def _visible() -> list[ColumnElement[bool]]:
     ]
 
 
-def _member_best(codes: Sequence[str]) -> Subquery:
-    """Return ``(document_id, best)``: the best member score per document among ``codes``, in one grouped pass.
+@dataclass(frozen=True, slots=True)
+class _Derived:
+    """The grouped reads of one list request; each is ``None`` when the request does not read it."""
 
-    The score relation is grouped once by candidate (``best_scores``), then once by document. A document without a
-    member scoring in ``codes`` has no row, so the outer join leaves its ``best`` empty.
+    members: Subquery | None = None
+    links: Subquery | None = None
+
+
+def _derived(category_codes: Sequence[str], options: DocumentListOptions) -> _Derived:
+    """Choose the grouped reads a list request needs; a plain list reads none of them."""
+    sort = options.sort_by
+    if not (category_codes or options.complete is not None or sort in _MEMBER_ORDERS):
+        return _Derived()
+    members = _member_totals(
+        category_codes,
+        mentions=sort in _MENTION_ORDERS,
+        completeness=options.complete is not None or sort in _COMPLETENESS_ORDERS,
+    )
+    return _Derived(members=members, links=_link_best() if sort in _LINK_ORDERS else None)
+
+
+def _member_totals(codes: Sequence[str], *, mentions: bool, completeness: bool) -> Subquery:
+    """Return one row per document with members: its member count and best score among ``codes``, in one grouped pass.
+
+    Mentions and completeness join only when a request reads them. Each candidate-level relation has one row per
+    candidate, so the joins do not multiply the members.
     """
     scores = best_scores(tag_scores_subquery(), tuple(codes))
+    columns = (
+        DocumentMember.document_id.label("document_id"),
+        func.count(DocumentMember.candidate_id).label("members"),
+        func.max(scores.c.best).label("best"),
+    )
+    stmt = (
+        select(*columns)
+        .select_from(DocumentMember)
+        .outerjoin(scores, scores.c.candidate_id == DocumentMember.candidate_id)
+    )
+    if mentions:
+        stats = mention_stats()
+        stmt = stmt.outerjoin(stats, stats.c.candidate_id == DocumentMember.candidate_id).add_columns(
+            func.sum(mention_count_of(stats)).label("mentions")
+        )
+    if completeness:
+        flags = completeness_subquery()
+        stmt = stmt.outerjoin(flags, flags.c.candidate_id == DocumentMember.candidate_id).add_columns(
+            func.max(flags.c.completeness).label("completeness"),
+            func.bool_or(flags.c.complete).label("complete"),
+        )
+    return stmt.group_by(DocumentMember.document_id).subquery("member_totals")
+
+
+def _link_best() -> Subquery:
+    """Return ``(document_id, best)``: the highest category link confidence per document, in one grouped pass."""
     return (
-        select(DocumentMember.document_id.label("document_id"), func.max(scores.c.best).label("best"))
-        .join(scores, scores.c.candidate_id == DocumentMember.candidate_id)
-        .group_by(DocumentMember.document_id)
-        .subquery("member_best")
+        select(
+            document_category.c.document_id.label("document_id"), func.max(document_category.c.confidence).label("best")
+        )
+        .group_by(document_category.c.document_id)
+        .subquery("link_best")
     )
 
 
-def _narrow(stmt: Select, category_ids: Sequence[UUID], category_codes: Sequence[str]) -> Select:
+def _narrow(
+    stmt: Select, category_ids: Sequence[UUID], category_codes: Sequence[str], members: Subquery | None
+) -> Select:
     """Keep the documents that a category link or a member score puts in the selected categories.
 
     The two sources are OR-ed: a suggestion linked to a category and a resolved document with a member in it are both
-    kept. With no codes and no ids, every document is kept.
+    kept. With no codes, only the legacy link filter applies, and with no ids and no codes every document is kept.
     """
     if not category_codes:
         return stmt.where(_linked(category_ids)) if category_ids else stmt
-    return _narrow_by_members(stmt, category_ids, category_codes)
-
-
-def _narrow_by_members(stmt: Select, category_ids: Sequence[UUID], category_codes: Sequence[str]) -> Select:
-    """Join the grouped member scores, and keep the documents with a matching member or a matching link."""
-    member_best = _member_best(category_codes)
-    arms: list[ColumnElement[bool]] = [member_best.c.best.is_not(None)]
+    arms: list[ColumnElement[bool]] = [_required(members).c.best.is_not(None)]
     if category_ids:
         arms.append(_linked(category_ids))
-    return stmt.outerjoin(member_best, member_best.c.document_id == Document.id).where(or_(*arms))
+    return stmt.where(or_(*arms))
 
 
 def _linked(category_ids: Sequence[UUID]) -> ColumnElement[bool]:
@@ -76,17 +143,95 @@ def _linked(category_ids: Sequence[UUID]) -> ColumnElement[bool]:
     )
 
 
-def _order_by(category_ids: Sequence[UUID]) -> tuple:
-    """Order by slug, or by the highest matched category confidence first with the slug as the tiebreak."""
-    if not category_ids:
-        return (Document.slug.asc(),)
+def _option_conditions(options: DocumentListOptions, members: Subquery | None) -> list[ColumnElement[bool]]:
+    """Return the title search and the completeness condition that the options set."""
+    conditions: list[ColumnElement[bool]] = []
+    if options.q is not None:
+        conditions.append(_title_matches(options.q))
+    if options.complete is not None:
+        conditions.append(func.coalesce(_required(members).c.complete, False).is_(options.complete))
+    return conditions
+
+
+def _title_matches(text: str) -> ColumnElement[bool]:
+    """Return a predicate matching ``text`` against the title in any locale, as the candidate list does."""
+    titles = func.jsonb_each_text(Document.title_i18n).table_valued("value")
+    return exists(select(literal(1)).select_from(titles).where(titles.c.value.icontains(text, autoescape=True)))
+
+
+def _title_expression() -> ColumnElement[str]:
+    """Return the lower-cased German, else English, else slug title that orders the documents."""
+    german, english = Document.title_i18n["de"].as_string(), Document.title_i18n["en"].as_string()
+    return func.lower(func.coalesce(german, english, Document.slug))
+
+
+def _confidence(derived: _Derived) -> ColumnElement[float]:
+    """Return the card confidence: the best member score times the resolution, or the best link for a suggestion."""
+    members = _required(derived.members)
+    member_value = func.coalesce(members.c.best, 0.0) * Document.resolution_confidence
+    return case(
+        (members.c.members.is_not(None), member_value), else_=func.coalesce(_required(derived.links).c.best, 0.0)
+    )
+
+
+def _completeness(derived: _Derived) -> ColumnElement[int]:
+    """Return the best member completeness of a document, ``0`` without a member."""
+    return func.coalesce(_required(derived.members).c.completeness, 0)
+
+
+def _mentions(derived: _Derived) -> ColumnElement[int]:
+    """Return the sum of the member mentions of a document, ``0`` without a member."""
+    return func.coalesce(_required(derived.members).c.mentions, 0)
+
+
+def _combined(_order: SortOrder, derived: _Derived) -> tuple[ColumnElement, ...]:
+    """Return the browse order of the candidate list: confidence, completeness, then mentions."""
+    return (_confidence(derived).desc(), _completeness(derived).desc(), _mentions(derived).desc())
+
+
+_PRIMARY: Mapping[PublicSortKey, Callable[[SortOrder, _Derived], tuple[ColumnElement, ...]]] = {
+    PublicSortKey.COMBINED: _combined,
+    PublicSortKey.CONFIDENCE: lambda order, derived: (directed(_confidence(derived), order),),
+    PublicSortKey.COMPLETENESS: lambda order, derived: (
+        directed(_completeness(derived), order),
+        directed(_mentions(derived), order),
+    ),
+    PublicSortKey.MENTIONS: lambda order, derived: (directed(_mentions(derived), order),),
+    PublicSortKey.TITLE: lambda order, _derived: (directed(_title_expression(), order),),
+    PublicSortKey.CREATED_AT: lambda order, _derived: (directed(Document.created_at.expression, order),),
+}
+
+
+def _ordering(
+    category_ids: Sequence[UUID], category_codes: Sequence[str], options: DocumentListOptions, derived: _Derived
+) -> tuple[ColumnElement, ...]:
+    """Return the order-by clauses. Every order ends with the document id, so a page never repeats or skips a row."""
+    if options.sort_by is not None:
+        primary = _PRIMARY[options.sort_by](options.sort_order, derived)
+        return (*primary, _title_expression().asc(), Document.slug.asc(), Document.id.asc())
+    return _default_order(category_ids, category_codes, derived.members)
+
+
+def _default_order(
+    category_ids: Sequence[UUID], category_codes: Sequence[str], members: Subquery | None
+) -> tuple[ColumnElement, ...]:
+    """Slug order; with categories, the best of the matched link and the member score first, then slug and id."""
+    if not category_ids and not category_codes:
+        return (Document.slug.asc(), Document.id.asc())
+    score: ColumnElement[float] = func.coalesce(_matched_link_max(category_ids), 0.0)
+    if category_codes:
+        score = func.greatest(score, func.coalesce(_required(members).c.best, 0.0))
+    return (score.desc(), Document.slug.asc(), Document.id.asc())
+
+
+def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
+    """Return the highest link confidence of the document among ``category_ids``, empty when none is linked."""
     link = document_category
-    max_confidence = (
+    return (
         select(func.max(link.c.confidence))
         .where(link.c.document_id == Document.id, link.c.category_id.in_(category_ids))
         .scalar_subquery()
     )
-    return (max_confidence.desc(), Document.slug.asc())
 
 
 def _provenance(code: str, leaf_codes: dict[str, str]) -> dict[str, str]:
@@ -124,12 +269,25 @@ class DocumentRepository:
         self._session = session
 
     def _base_select(
-        self, jurisdiction_id: UUID | None, category_ids: Sequence[UUID], category_codes: Sequence[str]
+        self,
+        jurisdiction_id: UUID | None,
+        category_ids: Sequence[UUID],
+        category_codes: Sequence[str],
+        options: DocumentListOptions,
     ) -> Select:
-        stmt = select(Document).where(*_visible()).order_by(*_order_by(category_ids))
+        derived = _derived(category_codes, options)
+        stmt = select(Document).where(*_visible())
+        if derived.members is not None:
+            stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
+        if derived.links is not None:
+            stmt = stmt.outerjoin(derived.links, derived.links.c.document_id == Document.id)
         if jurisdiction_id is not None:
             stmt = stmt.where(Document.jurisdiction_id == jurisdiction_id)
-        return _narrow(stmt, category_ids, category_codes)
+        stmt = _narrow(stmt, category_ids, category_codes, derived.members)
+        conditions = _option_conditions(options, derived.members)
+        if conditions:
+            stmt = stmt.where(*conditions)
+        return stmt.order_by(*_ordering(category_ids, category_codes, options, derived))
 
     def count(
         self,
@@ -137,9 +295,11 @@ class DocumentRepository:
         jurisdiction_id: UUID | None,
         category_ids: Sequence[UUID] = (),
         category_codes: Sequence[str] = (),
+        options: DocumentListOptions | None = None,
     ) -> int:
-        """Count documents matching the jurisdiction and category filters, ignoring pagination."""
-        filtered = self._base_select(jurisdiction_id, category_ids, category_codes).order_by(None).subquery()
+        """Count documents matching the scope, category, search and completeness filters, ignoring pagination."""
+        base = self._base_select(jurisdiction_id, category_ids, category_codes, options or DocumentListOptions())
+        filtered = base.order_by(None).subquery()
         return int(self._session.scalar(select(func.count()).select_from(filtered)) or 0)
 
     def list_page(
@@ -150,9 +310,11 @@ class DocumentRepository:
         limit: int,
         category_ids: Sequence[UUID] = (),
         category_codes: Sequence[str] = (),
+        options: DocumentListOptions | None = None,
     ) -> list[Document]:
-        """Return one page of matching documents in the repository ordering."""
-        stmt = self._base_select(jurisdiction_id, category_ids, category_codes).offset(offset).limit(limit)
+        """Return one page of matching documents in the requested order."""
+        base = self._base_select(jurisdiction_id, category_ids, category_codes, options or DocumentListOptions())
+        stmt = base.offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
 
     def add(
