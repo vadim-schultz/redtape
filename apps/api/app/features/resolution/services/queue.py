@@ -101,7 +101,12 @@ class ResolutionPass:
         return self._now
 
     def apply(self, plan: ResolutionPlan) -> None:
-        """Write ``plan`` under the run of this pass, opening that run on the first write."""
+        """Write ``plan`` under the run of this pass, opening that run on the first write.
+
+        A fragment has no outcome to write, so it opens no run.
+        """
+        if isinstance(plan.outcome, Fragment):
+            return
         if self._planner.apply(self._session, plan, self._open_run()):
             self._applied += 1
 
@@ -193,10 +198,7 @@ class ResolutionQueue:
         )
 
     def _serve(self, task: ResolutionTask, resolver_pass: ResolutionPass) -> ClaimedResolutionTask | None:
-        """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict.
-
-        A fragment settles with no write, and its pass opens no run, because its plan proposes no outcome.
-        """
+        """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict."""
         try:
             plan = self._planner.plan(self._session, task.candidate_id)
         except CandidateRejected as error:
@@ -204,8 +206,7 @@ class ResolutionQueue:
             return None
         if isinstance(plan.outcome, Adjudicate):
             return self._packet_item(task, plan.identity.source_title, plan.outcome.packet)
-        if not isinstance(plan.outcome, Fragment):
-            resolver_pass.apply(plan)
+        resolver_pass.apply(plan)
         self._complete(task)
         return None
 
