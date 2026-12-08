@@ -1,6 +1,6 @@
 # Features layering inventory
 
-Chapter C1 output. One row for each of the 395 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
+Chapter C1 output. One row for each of the 401 Python modules under `apps/api/app/features`. Paths in this file are relative to that folder. Rows are sorted by module path.
 
 ## Rules
 
@@ -26,7 +26,7 @@ Chapter C1 output. One row for each of the 395 Python modules under `apps/api/ap
 | `auth/router.py` | router | `auth/router.py` | F04 | 15 | no |
 | `auth/services/users.py` | service | `auth/services/users.py`, `auth/services/api_keys.py` | F04 | 59 | no |
 | `candidates/__init__.py` | init | `candidates/__init__.py` | F08 | 1 | no |
-| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 68 | no |
+| `candidates/domain/card_builder.py` | domain | `candidates/domain/card_builder.py` | F08 | 78 | no |
 | `candidates/controller.py` | controller | `candidates/controller.py` | F08 | 125 | yes |
 | `candidates/dependencies.py` | dependencies | `candidates/dependencies.py` | F08 | 86 | no |
 | `candidates/domain/detail.py` | domain | `candidates/domain/detail.py` | F08 | 60 | no |
@@ -35,7 +35,7 @@ Chapter C1 output. One row for each of the 395 Python modules under `apps/api/ap
 | `candidates/domain/links.py` | domain | `candidates/domain/links.py` | F08 | 88 | no |
 | `candidates/domain/list_query.py` | domain | `candidates/domain/list_query.py` | F08 | 64 | no |
 | `candidates/domain/localize.py` | domain | `candidates/domain/localize.py` | F08 | 11 | no |
-| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 62 | no |
+| `candidates/domain/rating.py` | domain | `candidates/domain/rating.py` | F08 | 7 | no |
 | `candidates/repositories/__init__.py` | init | `candidates/repositories/__init__.py` | F08 | 21 | no |
 | `candidates/repositories/card_repository.py` | repository | `candidates/repositories/card_repository.py` | F08 | 38 | no |
 | `candidates/repositories/card_search.py` | repository | `candidates/repositories/card_search.py` | F08 | 96 | no |
@@ -52,7 +52,8 @@ Chapter C1 output. One row for each of the 395 Python modules under `apps/api/ap
 | `candidates/router.py` | router | `candidates/router.py` | F08 | 26 | no |
 | `candidates/services/screenshot.py` | service | `candidates/services/screenshot.py` | F08 | 72 | no |
 | `candidates/domain/search_plan.py` | domain | `candidates/domain/search_plan.py` | F08 | 79 | no |
-| `candidates/services/candidates.py` | service | `candidates/services/candidates.py` | F08 | 119 | yes |
+| `candidates/services/candidates.py` | service | `candidates/services/candidates.py` | F08 | 111 | yes |
+| `candidates/services/card_context.py` | service | `candidates/services/card_context.py` | D8 | 34 | no |
 | `candidates/domain/translation_summary.py` | domain | `candidates/domain/translation_summary.py` | F08 | 14 | no |
 | `discovery/__init__.py` | init | `discovery/__init__.py` | F14 | 1 | no |
 | `discovery/controllers/admin.py` | controller | `discovery/controllers/admin.py` | F12 | 21 | no |
@@ -168,14 +169,19 @@ Chapter C1 output. One row for each of the 395 Python modules under `apps/api/ap
 | `discovery/controllers/taxonomy_machine.py` | controller | `discovery/controllers/taxonomy_machine.py` | F12 | 21 | no |
 | `discovery/domain/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
-| `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 48 | no |
-| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 43 | no |
+| `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
+| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 69 | no |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
-| `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 151 | yes |
-| `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 52 | no |
-| `documents/repository.py` | repository | `documents/repository.py` | F06 | 210 | yes |
+| `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
+| `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
+| `documents/repository.py` | repository | `documents/repository.py` | F06 | 486 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
-| `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 82 | no |
+| `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 46 | no |
+| `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 121 | yes |
+| `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
+| `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
+| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 124 | yes |
+| `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |

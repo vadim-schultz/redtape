@@ -8,9 +8,10 @@ from litestar import Controller, get
 from litestar.exceptions import HTTPException, NotFoundException
 
 from app.features.documents.controllers.query import DocumentListQuery
+from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.documents import DocumentService
 from app.features.taxonomy.service import TaxonomyCodeError
-from app.schema.document.read import DocumentDetail, DocumentListResponse
+from app.schema.document.read import DocumentCardListResponse, DocumentDetail
 from app.shared.locale import ResolvedLocale
 
 
@@ -21,14 +22,15 @@ class DocumentsController(Controller):
 
     @get("/", sync_to_thread=True)
     def list_documents(
-        self, document_service: DocumentService, locale: ResolvedLocale, document_query: DocumentListQuery
-    ) -> DocumentListResponse:
-        """Return one page of localized documents; an unknown taxonomy code is a 422, not an empty page."""
+        self, document_list_service: DocumentListService, locale: ResolvedLocale, document_query: DocumentListQuery
+    ) -> DocumentCardListResponse:
+        """Return one page of document cards; an unknown taxonomy code is a 422, not an empty page."""
         try:
-            return document_service.list_documents(
+            return document_list_service.list_documents(
                 locale=locale.code,
                 enabled_locales=locale.enabled,
                 filters=document_query.filters,
+                options=document_query.options,
                 offset=document_query.page.offset,
                 limit=document_query.page.limit,
             )
