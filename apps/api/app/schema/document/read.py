@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Protocol
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.i18n_resolution import pick_i18n
 from app.schema.candidate.read import CandidateFlags
 from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
+from app.shared.locale import ResolvedLocale
 
 
 class DocumentListQuery(BaseModel):
@@ -79,6 +83,20 @@ class DocumentListResponse(BaseModel):
     limit: int
 
 
+class GroupLabelSource(Protocol):
+    """The two fields of a document group that its read model shows; the ORM row satisfies it without an import."""
+
+    @property
+    def code(self) -> str:
+        """Return the kebab-case code of the group."""
+        ...
+
+    @property
+    def label_i18n(self) -> Mapping[str, object]:
+        """Return the localized label of the group, keyed by locale."""
+        ...
+
+
 class DocumentGroupRead(BaseModel):
     """The group of sibling documents that a document belongs to, with its localized label."""
 
@@ -86,6 +104,11 @@ class DocumentGroupRead(BaseModel):
 
     code: str
     label: str
+
+    @classmethod
+    def from_group(cls, group: GroupLabelSource, locale: ResolvedLocale) -> DocumentGroupRead:
+        """Return the read model of ``group``, its label picked in ``locale``."""
+        return cls(code=group.code, label=pick_i18n(group.label_i18n, locale))
 
 
 class DocumentCard(BaseModel):

@@ -106,7 +106,7 @@ class DocumentCardAssembler:
         group = None if document.group_id is None else page.groups.get(document.group_id)
         if group is None:
             return None
-        return DocumentGroupRead(code=group.code, label=pick_i18n(group.label_i18n, page.locale))
+        return DocumentGroupRead.from_group(group, page.locale)
 
 
 def _distinct(members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
