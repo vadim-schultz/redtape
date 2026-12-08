@@ -33,6 +33,7 @@ class Join:
 
     target_id: uuid.UUID
     method: AssignmentMethod
+    confidence: float
     moved_from: uuid.UUID | None = None
     merge_ids: tuple[uuid.UUID, ...] = ()
     kind: Literal["join"] = "join"
@@ -65,5 +66,4 @@ class ResolutionPlan:
     source_title: str
     key: str
     raw_score: float
-    confidence: float
     outcome: Outcome
