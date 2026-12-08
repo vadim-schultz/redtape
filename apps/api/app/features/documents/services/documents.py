@@ -10,6 +10,7 @@ from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.features.taxonomy.service import TaxonomyService
+from app.models.document import Document
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
 from app.shared.locale import ResolvedLocale
@@ -44,14 +45,17 @@ class DocumentService:
         if doc is None:
             return None
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
-        ingress, egress = self._neighbours(document_id, resolved)
-        facts = DetailFacts(
+        return self._reader.detail(doc, resolved, self._facts(doc, resolved))
+
+    def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
+        """Return what the detail of ``doc`` reads besides its row: the path, the category confidence and the neighbours."""
+        ingress, egress = self._neighbours(doc.id, locale)
+        return DetailFacts(
             path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),
-            confidence=self._repo.get_category_confidence(document_id),
+            confidence=self._repo.get_category_confidence(doc.id),
             ingress=ingress,
             egress=egress,
         )
-        return self._reader.detail(doc, resolved, facts)
 
     def _neighbours(
         self, document_id: UUID, locale: ResolvedLocale

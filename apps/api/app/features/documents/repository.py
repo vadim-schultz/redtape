@@ -244,7 +244,8 @@ def _lifted_rows(
 ) -> list[LiftedEdge]:
     """Return the edges whose ``near`` end is a member of ``document_id`` and whose ``far`` end is another document's.
 
-    An edge between two members of the same document is left out: it is not a requirement between documents.
+    The selected columns follow the field order of :class:`LiftedEdge`. An edge between two members of the same
+    document is left out: it is not a requirement between documents.
     """
     near_member, far_member = aliased(DocumentMember), aliased(DocumentMember)
     stmt = (
@@ -263,18 +264,7 @@ def _lifted_rows(
         .where(near_member.document_id == document_id, far_member.document_id != document_id)
         .order_by(Edge.created_at, Edge.id)
     )
-    return [
-        LiftedEdge(
-            far_document_id=far_document_id,
-            edge_id=edge_id,
-            created_at=created_at,
-            excerpt=excerpt,
-            condition=condition,
-            is_optional=is_optional,
-            basis=basis,
-        )
-        for far_document_id, edge_id, created_at, excerpt, condition, is_optional, basis in session.execute(stmt)
-    ]
+    return [LiftedEdge(*row) for row in session.execute(stmt).tuples()]
 
 
 def _provenance(code: str, leaf_codes: dict[str, str]) -> dict[str, str]:

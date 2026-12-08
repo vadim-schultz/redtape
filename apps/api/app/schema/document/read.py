@@ -42,7 +42,7 @@ class RequirementRead(BaseModel):
 
 
 class DocumentDetail(BaseModel):
-    """Full document with direct requirements and canonical category tags."""
+    """Full document with direct requirements, the ingress and egress lifted from its candidates, and category tags."""
 
     model_config = ConfigDict(from_attributes=False)
 
