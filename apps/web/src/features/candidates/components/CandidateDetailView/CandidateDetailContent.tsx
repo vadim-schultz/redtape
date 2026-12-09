@@ -1,6 +1,10 @@
-import { Accordion, Span, VStack } from "@chakra-ui/react";
-import { useState, type ReactNode } from "react";
+import { VStack } from "@chakra-ui/react";
+import { useState } from "react";
 
+import {
+  SectionAccordion,
+  type AccordionSectionSpec,
+} from "../../../../components/data-display/SectionAccordion";
 import { useLocale } from "../../../../contexts/LocaleContext";
 import type { CandidateDetail, ScreenshotCapture } from "../../types";
 import { DocumentTranslationSection } from "../DocumentTranslationSection";
@@ -15,35 +19,12 @@ export interface CandidateDetailContentProps {
   captures: ScreenshotCapture[];
 }
 
-type DetailSection =
-  "ingress" | "egress" | "flow" | "evidence" | "sources" | "document";
-
-const DEFAULT_OPEN: DetailSection[] = ["ingress", "egress", "flow"];
+const DEFAULT_OPEN = ["ingress", "egress", "flow"];
 
 /** The German page is the source text, so its translation is not offered in German. */
 const GERMAN = "de";
 
-function AccordionSection({
-  value,
-  title,
-  children,
-}: {
-  value: DetailSection;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Accordion.Item value={value}>
-      <Accordion.ItemTrigger minH="11">
-        <Span flex="1">{title}</Span>
-        <Accordion.ItemIndicator />
-      </Accordion.ItemTrigger>
-      <Accordion.ItemContent>{children}</Accordion.ItemContent>
-    </Accordion.Item>
-  );
-}
-
-/** Compose the loaded candidate header and its five accessible detail sections. */
+/** Compose the loaded candidate header and its accessible detail sections. */
 export default function CandidateDetailContent({
   candidate,
   captures,
@@ -51,47 +32,64 @@ export default function CandidateDetailContent({
   const { t, locale } = useLocale();
   const [openItems, setOpenItems] = useState<string[]>(DEFAULT_OPEN);
 
+  const sections: AccordionSectionSpec[] = [
+    {
+      value: "ingress",
+      title: t("candidates.ingress"),
+      content: (
+        <NeighbourSection
+          items={candidate.ingress}
+          emptyText={t("candidates.ingress_empty")}
+        />
+      ),
+    },
+    {
+      value: "egress",
+      title: t("candidates.egress"),
+      content: (
+        <NeighbourSection
+          items={candidate.egress}
+          emptyText={t("candidates.egress_empty")}
+        />
+      ),
+    },
+    {
+      value: "flow",
+      title: t("candidates.flow"),
+      content: <FlowSection candidate={candidate} />,
+    },
+    {
+      value: "evidence",
+      title: t("candidates.evidence"),
+      content: <CandidateEvidence candidate={candidate} captures={captures} />,
+    },
+    {
+      value: "sources",
+      title: t("candidates.sources"),
+      content: <CandidateSources sources={candidate.sources} />,
+    },
+  ];
+  if (locale !== GERMAN) {
+    sections.push({
+      value: "document",
+      title: t("candidates.document_title"),
+      content: (
+        <DocumentTranslationSection
+          candidateId={candidate.id}
+          enabled={openItems.includes("document")}
+        />
+      ),
+    });
+  }
+
   return (
     <VStack align="stretch" gap={8}>
       <CandidateHeader candidate={candidate} />
-      <Accordion.Root
-        multiple
-        value={openItems}
-        onValueChange={(details) => setOpenItems(details.value)}
-      >
-        <AccordionSection value="ingress" title={t("candidates.ingress")}>
-          <NeighbourSection
-            items={candidate.ingress}
-            emptyText={t("candidates.ingress_empty")}
-          />
-        </AccordionSection>
-        <AccordionSection value="egress" title={t("candidates.egress")}>
-          <NeighbourSection
-            items={candidate.egress}
-            emptyText={t("candidates.egress_empty")}
-          />
-        </AccordionSection>
-        <AccordionSection value="flow" title={t("candidates.flow")}>
-          <FlowSection candidate={candidate} />
-        </AccordionSection>
-        <AccordionSection value="evidence" title={t("candidates.evidence")}>
-          <CandidateEvidence candidate={candidate} captures={captures} />
-        </AccordionSection>
-        <AccordionSection value="sources" title={t("candidates.sources")}>
-          <CandidateSources sources={candidate.sources} />
-        </AccordionSection>
-        {locale === GERMAN ? null : (
-          <AccordionSection
-            value="document"
-            title={t("candidates.document_title")}
-          >
-            <DocumentTranslationSection
-              candidateId={candidate.id}
-              enabled={openItems.includes("document")}
-            />
-          </AccordionSection>
-        )}
-      </Accordion.Root>
+      <SectionAccordion
+        sections={sections}
+        defaultOpen={DEFAULT_OPEN}
+        onOpenChange={setOpenItems}
+      />
     </VStack>
   );
 }

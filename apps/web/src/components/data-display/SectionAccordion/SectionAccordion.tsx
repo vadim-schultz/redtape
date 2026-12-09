@@ -1,4 +1,4 @@
-import { Accordion } from "@chakra-ui/react";
+import { Accordion, Span } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
 export interface AccordionSectionSpec {
@@ -19,18 +19,32 @@ export interface SectionAccordionProps {
   onOpenChange?: (open: string[]) => void;
 }
 
-/** Red placeholder: opens every section and ignores `defaultOpen`. */
-export default function SectionAccordion({ sections }: SectionAccordionProps) {
+function SectionItem({ section }: { section: AccordionSectionSpec }) {
   return (
-    <Accordion.Root multiple defaultValue={sections.map((s) => s.value)}>
+    <Accordion.Item value={section.value}>
+      <Accordion.ItemTrigger minH="11">
+        <Span flex="1">{section.title}</Span>
+        <Accordion.ItemIndicator />
+      </Accordion.ItemTrigger>
+      <Accordion.ItemContent>{section.content}</Accordion.ItemContent>
+    </Accordion.Item>
+  );
+}
+
+/** Stacked disclosure sections, several open at once; the default-open values are set on first render. */
+export default function SectionAccordion({
+  sections,
+  defaultOpen = [],
+  onOpenChange,
+}: SectionAccordionProps) {
+  return (
+    <Accordion.Root
+      multiple
+      defaultValue={defaultOpen}
+      onValueChange={(details) => onOpenChange?.(details.value)}
+    >
       {sections.map((section) => (
-        <Accordion.Item key={section.value} value={section.value}>
-          <Accordion.ItemTrigger>
-            <span>{section.title}</span>
-            <Accordion.ItemIndicator />
-          </Accordion.ItemTrigger>
-          <Accordion.ItemContent>{section.content}</Accordion.ItemContent>
-        </Accordion.Item>
+        <SectionItem key={section.value} section={section} />
       ))}
     </Accordion.Root>
   );
