@@ -39,11 +39,23 @@ def provide_member_candidate_repository(session: Session) -> PublicCandidateRepo
     return PublicCandidateRepository(session)
 
 
+def provide_document_cards(
+    document_repository: DocumentRepository,
+    taxonomy_service: TaxonomyService,
+    member_candidate_repository: PublicCandidateRepository,
+) -> DocumentCardAssembler:
+    """Build the card assembler over the candidate read model, the taxonomy and the rating weights."""
+    contexts = CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
+    return DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
+
+
 def provide_document_service(
-    document_repository: DocumentRepository, taxonomy_service: TaxonomyService
+    document_repository: DocumentRepository, document_cards: DocumentCardAssembler
 ) -> DocumentService:
-    """Build the document detail service on the repository and the taxonomy lookups."""
-    return DocumentService(document_repository, taxonomy_service)
+    """Build the document detail service on the repository and the card assembler."""
+    return DocumentService(document_repository, document_cards)
 
 
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:
@@ -56,15 +68,11 @@ def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSe
 def provide_document_list_service(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
-    member_candidate_repository: PublicCandidateRepository,
+    document_cards: DocumentCardAssembler,
     document_search: InjectedDocumentSearch,
 ) -> DocumentListService:
-    """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
-    cards = DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
-    return DocumentListService(document_repository, taxonomy_service, cards, document_search)
+    """Build the list service on the card assembler, the taxonomy and the search port."""
+    return DocumentListService(document_repository, taxonomy_service, document_cards, document_search)
 
 
 def provide_document_promotion(
@@ -79,6 +87,7 @@ router_dependencies = {
     **taxonomy_dependencies,
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
     "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
+    "document_cards": Provide(provide_document_cards, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
     "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),
     "document_promotion": Provide(provide_document_promotion, sync_to_thread=False),
