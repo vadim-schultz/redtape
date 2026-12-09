@@ -37,13 +37,16 @@ def _group_by_stratum(pages: Sequence[SamplePage]) -> dict[StratumKey, list[Samp
     return groups
 
 
+def _draw_stratum(members: Sequence[SamplePage], *, per_stratum: int, rng: random.Random) -> list[SamplePage]:
+    ordered = sorted(members, key=lambda page: page.page_id)
+    return rng.sample(ordered, min(per_stratum, len(ordered)))
+
+
 def draw_sample(pages: Sequence[SamplePage], *, per_stratum: int, seed: int) -> list[SamplePage]:
     """Return up to ``per_stratum`` captured pages from each stratum, strata in key order, drawn with ``seed``."""
-    captured = [page for page in pages if page.capture_id is not None]
-    groups = _group_by_stratum(captured)
+    groups = _group_by_stratum([page for page in pages if page.capture_id is not None])
     rng = random.Random(seed)
     sample: list[SamplePage] = []
     for key in sorted(groups):
-        members = sorted(groups[key], key=lambda page: page.page_id)
-        sample.extend(rng.sample(members, min(per_stratum, len(members))))
+        sample.extend(_draw_stratum(groups[key], per_stratum=per_stratum, rng=rng))
     return sample
