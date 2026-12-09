@@ -27,7 +27,7 @@ from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.resolution import DocumentGroup, DocumentMember, DocumentOrigin
+from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
 from app.shared.list_query import SortOrder
 
@@ -422,6 +422,15 @@ class DocumentRepository:
     def _category_ids(self, codes: dict[str, float]) -> dict[str, UUID]:
         rows = self._session.execute(select(Category.code, Category.id).where(Category.code.in_(set(codes)))).all()
         return {code: category_id for code, category_id in rows}
+
+    def aliases_of(self, document_id: UUID) -> list[DocumentAlias]:
+        """Return the aliases that name ``document_id``, ordered by locale and text."""
+        stmt = (
+            select(DocumentAlias)
+            .where(DocumentAlias.document_id == document_id)
+            .order_by(DocumentAlias.locale, DocumentAlias.text)
+        )
+        return list(self._session.scalars(stmt))
 
     def get_by_id(self, document_id: UUID) -> Document | None:
         """Return the document with its requirements and categories eager-loaded, or `None` when absent."""

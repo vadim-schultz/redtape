@@ -45,8 +45,27 @@ class RequirementRead(BaseModel):
     notes: str | None
 
 
+def _no_flags() -> CandidateFlags:
+    """Return the flags with none set, the default of a detail that carries no card."""
+    return CandidateFlags(has_category=False, has_edges=False, has_snapshot=False, has_screenshot=False)
+
+
+class DocumentAliasRead(BaseModel):
+    """One name that a document is called by, with the locale the name is written in."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    text: str
+    text_locale: str
+
+
 class DocumentDetail(BaseModel):
-    """Full document with direct requirements, the ingress and egress lifted from its candidates, and category tags."""
+    """Full document: its standing fields, its direct requirements, and the ingress and egress lifted from its candidates.
+
+    The standing fields are those of the document card: ``categories`` is the union of the member categories,
+    ``confidence`` and ``rating`` are the card's, and ``description`` is the representative's. A singleton reads
+    like its candidate.
+    """
 
     model_config = ConfigDict(from_attributes=False)
 
@@ -59,6 +78,14 @@ class DocumentDetail(BaseModel):
     requirements: list[RequirementRead] = Field(default_factory=list)
     jurisdiction_path: list[JurisdictionPathNode] = Field(default_factory=list)
     categories: list[CategoryTagRead] = Field(default_factory=list)
+    flags: CandidateFlags = Field(default_factory=_no_flags)
+    rating: float = 0.0
+    confidence: float = 0.0
+    mention_count: int = 0
+    description_source: str | None = None
+    representative_candidate_id: UUID | None = None
+    group: DocumentGroupRead | None = None
+    aliases: list[DocumentAliasRead] = Field(default_factory=list)
     ingress: list[DocumentNeighbour] = Field(default_factory=list)
     egress: list[DocumentNeighbour] = Field(default_factory=list)
 
