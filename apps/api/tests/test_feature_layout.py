@@ -151,6 +151,25 @@ def test_inventory_row_with_an_unknown_owner_code_is_unmapped() -> None:
     assert problems == [f"unmapped: {module}"]
 
 
+def test_inventory_row_with_a_document_view_owner_is_mapped() -> None:
+    """A module of the document-view work package has a row owned by V1, and the check accepts it (C-5)."""
+    text = _inventory_text(lambda module: "V1" if module.startswith("documents/") else "F01")
+
+    problems = inventory_problems(text, feature_modules(FEATURES_ROOT))
+
+    assert problems == []
+
+
+def test_inventory_row_with_a_lowercase_owner_is_unmapped() -> None:
+    """A lowercase owner is not a package code, so its module stays unmapped (pin, C-5)."""
+    module = "documents/services/documents.py"
+    text = _inventory_text(lambda current: "v1" if current == module else "F01")
+
+    problems = inventory_problems(text, feature_modules(FEATURES_ROOT))
+
+    assert problems == [f"unmapped: {module}"]
+
+
 def test_feature_layout_allow_lists_are_retired() -> None:
     """The allow-list folder is gone: no feature keeps an I1 or I2 allow-list (D15, D18)."""
     assert not ALLOW_LIST_DIR.exists(), ALLOW_LIST_DIR

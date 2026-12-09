@@ -4,21 +4,24 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from uuid import UUID
+from typing import TypedDict
 
-from app.features.taxonomy.service import TaxonomyService
 from app.i18n_resolution import pick_i18n
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.taxonomy import Category
+from app.models.resolution import DocumentAlias
+from app.schema.candidate import CandidateFlags
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import (
-    CategoryTagRead,
+    DocumentAliasRead,
+    DocumentCard,
     DocumentDetail,
+    DocumentGroupRead,
     DocumentSummary,
     JurisdictionPathNode,
     RequirementRead,
 )
+from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.locale import ResolvedLocale
 
 _FIXED_KIND_LABELS = {
@@ -37,20 +40,43 @@ def jurisdiction_kind_label(jurisdiction: Jurisdiction) -> str:
 
 @dataclass(frozen=True, slots=True)
 class DetailFacts:
-    """What a document detail reads besides its row: the path, the category confidence and both neighbour sides."""
+    """What a document detail reads besides its card: the jurisdiction path, both neighbour sides and its aliases."""
 
     path: Sequence[Jurisdiction]
-    confidence: dict[UUID, float]
     ingress: list[DocumentNeighbour]
     egress: list[DocumentNeighbour]
+    aliases: Sequence[DocumentAlias]
+
+
+class _StandingFields(TypedDict):
+    """The fields a detail takes from its card: the members' shared fields, or the document's own row without members."""
+
+    categories: list[CategoryTagRead]
+    flags: CandidateFlags
+    rating: float
+    confidence: float
+    mention_count: int
+    description: str
+    description_source: str | None
+    group: DocumentGroupRead | None
+
+
+def _standing_fields(card: DocumentCard) -> _StandingFields:
+    """Return the standing fields of ``card`` in the shape the detail stores them."""
+    return {
+        "categories": card.categories,
+        "flags": card.flags,
+        "rating": card.rating,
+        "confidence": card.confidence,
+        "mention_count": card.mention_count,
+        "description": card.description or "",
+        "description_source": card.description_source,
+        "group": card.group,
+    }
 
 
 class DocumentReadMapper:
     """Build localized read models from document rows."""
-
-    def __init__(self, taxonomy: TaxonomyService) -> None:
-        """Bind the mapper to the taxonomy service used for term labels."""
-        self._taxonomy = taxonomy
 
     def summary(self, doc: Document, locale: ResolvedLocale) -> DocumentSummary:
         """Map a document to its list summary."""
@@ -61,21 +87,22 @@ class DocumentReadMapper:
             description=pick_i18n(doc.description_i18n, locale),
         )
 
-    def detail(self, doc: Document, locale: ResolvedLocale, facts: DetailFacts) -> DocumentDetail:
-        """Map a document and the facts its detail reads to the detail view."""
+    def detail(self, doc: Document, locale: ResolvedLocale, facts: DetailFacts, card: DocumentCard) -> DocumentDetail:
+        """Map a document, its card and the facts its detail reads to the detail view."""
         summary = self.summary(doc, locale)
         return DocumentDetail(
             id=doc.id,
             slug=doc.slug,
             title=summary.title,
-            description=summary.description,
             official_url=doc.official_url,
             jurisdiction_id=doc.jurisdiction_id,
             jurisdiction_path=[self.path_node(j, locale) for j in facts.path],
             requirements=[self.requirement(edge, locale) for edge in doc.outgoing_requirements],
-            categories=self._category_tags(doc.categories, facts.confidence, locale),
             ingress=facts.ingress,
             egress=facts.egress,
+            representative_candidate_id=doc.representative_candidate_id,
+            aliases=[DocumentAliasRead(text=row.text, text_locale=row.locale) for row in facts.aliases],
+            **_standing_fields(card),
         )
 
     def requirement(self, edge: DocumentRequirement, locale: ResolvedLocale) -> RequirementRead:
@@ -95,12 +122,3 @@ class DocumentReadMapper:
             kind=jurisdiction_kind_label(jurisdiction),
             openplz_type=jurisdiction.openplz_type,
         )
-
-    def _category_tags(
-        self, categories: Sequence[Category], confidence: dict[UUID, float], locale: ResolvedLocale
-    ) -> list[CategoryTagRead]:
-        """Map canonical document links to localized tags with persisted confidence."""
-        return [
-            self._taxonomy.to_category_tag(category, locale=locale, confidence=confidence.get(category.id, 1.0))
-            for category in sorted(categories, key=lambda item: (-confidence.get(item.id, 1.0), item.code))
-        ]

@@ -8,9 +8,9 @@ from uuid import UUID
 
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentLinkMapper
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
-from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
 from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.neighbours import DocumentNeighbour
@@ -37,10 +37,11 @@ class DocumentMoved:
 class DocumentService:
     """Read-only document logic for localized details."""
 
-    def __init__(self, repository: DocumentRepository, taxonomy: TaxonomyService) -> None:
-        """Bind the service to its repository and taxonomy lookups."""
+    def __init__(self, repository: DocumentRepository, cards: DocumentCardAssembler) -> None:
+        """Bind the service to its repository and to the card assembler that gives a detail its standing fields."""
         self._repo = repository
-        self._reader = DocumentReadMapper(taxonomy)
+        self._cards = cards
+        self._reader = DocumentReadMapper()
         self._links = DocumentLinkMapper()
 
     def get_document_detail(
@@ -57,7 +58,8 @@ class DocumentService:
         if doc.merged_into_id is not None:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
-        return self._reader.detail(doc, resolved, self._facts(doc, resolved))
+        card = self._cards.cards([doc], locale=resolved, category_codes=())[0]
+        return self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""
@@ -78,13 +80,13 @@ class DocumentService:
         )
 
     def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
-        """Return what the detail of ``doc`` reads besides its row: path, category confidence and neighbours."""
+        """Return what the detail of ``doc`` reads besides its card: the path, the neighbours and the aliases."""
         ingress, egress = self._neighbours(doc.id, locale)
         return DetailFacts(
             path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),
-            confidence=self._repo.get_category_confidence(doc.id),
             ingress=ingress,
             egress=egress,
+            aliases=self._repo.aliases_of(doc.id),
         )
 
     def _neighbours(
