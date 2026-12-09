@@ -72,6 +72,7 @@ class TranslationRepository(SessionRepository):
         row.source_hash, row.source = payload.source_hash, TranslationSource.MT
         row.engine, row.model = payload.engine, payload.model
         row.storage_key, row.content_sha256, row.size_bytes = stored.key, stored.content_sha256, stored.size_bytes
+        row.title, row.description = payload.title, payload.description
         self._session.add(row)
         self._session.flush()
 
