@@ -7,10 +7,10 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
 | V1 | integrated | `fd858106` snapshot, merged as `82117153` | `flock ... ./ci.sh @ 29348f71` exit 0; `@ 82117153` exit 0 | not run (policy) | none (integrated locally) |
-| V4 | pending | none | not run | not run (policy) | none (integrated locally) |
+| V4 | partial, blocked on the owner (not integrated) | `6b3e9220` on `feat/document-view-v4`, not merged | `flock ... ./ci.sh @ 6b3e9220` exit 0 | not run (policy) | none (integrated locally) |
 | L1 | integrated | `f37cd8b1` on the chapter branch, merged as `f8ab9322` | `flock ... ./ci.sh @ a79f2ce1` exit 0; `@ f8ab9322` exit 0 | not run (policy) | none (integrated locally) |
 | K0 | done (read-only, 2026-12-09) | none (ledger only) | not applicable (read-only) | not run (policy) | none |
-| K3 | pending | none | not run | not run (policy) | none (integrated locally) |
+| K3 | integrated | `d669474f` on the chapter branch, merged as `4baa4607` | `flock ... ./ci.sh @ d669474f` exit 0; `@ 4baa4607` exit 0 | not run (policy) | none (integrated locally) |
 | V2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L5a | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -83,6 +83,11 @@ Each count came from its own read-only session (`default_transaction_read_only=o
 
 ## Decisions made during the run
 
+- K3 was merged before V4, out of the declared integration order (V4 is 4, K3 is 5). K3 shares no file with V4, and its gate passed on its own. K3L cannot start until K3 is integrated. V4 will merge after K3, and it has no files in common with K3. Accepted.
+- K3's red tests failed at collection (the modules did not exist yet), not at assertion level. That is missing behaviour, so the gate is met. Recorded as a weaker red.
+- K3's "none rate" is the share of a code's gold pages where the model predicted no category code. For a code with no gold pages, the rate is 0.0. K4 depends on this definition. **Owner to confirm.**
+- K3's sample size is per stratum, not total. A stratum is the page kind with the smallest category code, or "none" when the page has no code. An empty gold tuple is a valid "no category" label. K3L chooses the per-stratum count for about 150 pages. **Owner to confirm.**
+- V4 is not integrated. Its gate passes on the partial branch, but five items of its Goal are unmet. The owner must decide four open items: (1) the RatingBadge utilities move, which needs a touches amendment; (2) deferring the duplicate tag deletions to the owning chapters; (3) treating the architecture test as a regression guard, not a V4 red; (4) EntityHeader, which D-2 requires and V4 must build with two loops, and CaptureView, SourceList and CategoryChips, which no chapter uses and which should be dropped from V4.
 - L1 is integrated as `f8ab9322`. The chapter's negative test for the human row was red for missing schema, not for the human guard. The guard already exists, so its own assertion has not yet failed for its own reason. Accepted, because the schema is part of the behaviour under test.
 - L1 names no `TranslationService` write method. The write path is `TranslationRepository.upsert_row` and `write_card_text`. Accepted.
 - L1's migration revision id was shortened to 30 characters, because `alembic_version.version_num` is `varchar(32)`.
@@ -107,4 +112,5 @@ Each count came from its own read-only session (`default_transaction_read_only=o
   - L1 (`feat/document-view-l1`, worktree `document-view-l1`): no commits. A 42-line deletion in `apps/web/package-lock.json` was reverted with `git checkout --` (I8). L1 starts again from its bootstrap commit.
   - Resume plan: after 13:10 Berlin, send each agent a message to continue. Do not start new agents until the limit is cleared. Then V1 fixes its boundary, runs its gate, and returns. L1 starts from the beginning.
 - 2026-12-09 12:00 Berlin (approx.). V1 is integrated into `feat/document-view` as `82117153`, with `--no-ff`. Before integration, the chief regenerated the OpenAPI snapshot on the chapter branch (`fd858106`, additive), amended V1's touches, and merged the loop into V1 (`29348f71`). The local gate passed on the chapter branch and on the loop branch, both with exit 0. The owner accepted V1 and the alias decision.
-- L1 is integrated into `feat/document-view` as `f8ab9322`, with `--no-ff`. Its gate passed at `f37cd8b1`. The chief merged the loop into L1 (`a79f2ce1`), ran the gate with exit 0, and then integrated. The loop gate after the merge also exited 0. Two private databases were created for L1's tests, `redtape_l1_pytest` and `redtape_l1_migrations`. They are to be dropped at chapter close.
+- L1 is integrated into `feat/document-view` as `f8ab9322`, with `--no-ff`. Its gate passed at `f37cd8b1`. The chief merged the loop into L1 (`a79f2ce1`), ran the gate with exit 0, and then integrated. The loop gate after the merge also exited 0. Two private databases were created for L1's tests, `redtape_l1_pytest` and `redtape_l1_migrations`. They were dropped at chapter close.
+- 2026-12-09 22:03 Berlin (system clock). Batch 1 resumed after the second usage limit. V1 and L1 integrated. K3 integrated as `4baa4607`, out of order, with its loop gate at exit 0. V4 reported partial: its gate passes, but five items are unmet and four decisions are open for the owner. V4 is not merged. Its worktree `document-view-v4` is kept for the resume.
