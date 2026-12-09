@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import and_, distinct, func, or_, select
 
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
@@ -39,6 +39,21 @@ class TranslationRepository(SessionRepository):
         if after is not None:
             stmt = stmt.where(row.candidate_id > after)
         return [IndexedObject(*found) for found in self._session.execute(stmt.limit(limit))]
+
+    def card_text_gap(self, after: tuple[UUID, str] | None, limit: int) -> list[tuple[UUID, str]]:
+        """Return up to ``limit`` ``(candidate, locale)`` keys of index rows without card text, after ``after``."""
+        row = CandidateTranslation
+        stmt = select(row.candidate_id, row.locale).where(row.title.is_(None))
+        if after is not None:
+            after_candidate, after_locale = after
+            stmt = stmt.where(
+                or_(
+                    row.candidate_id > after_candidate,
+                    and_(row.candidate_id == after_candidate, row.locale > after_locale),
+                )
+            )
+        stmt = stmt.order_by(row.candidate_id, row.locale).limit(limit)
+        return [(found.candidate_id, found.locale) for found in self._session.execute(stmt)]
 
     def share_lock_candidate_of(self, task_id: UUID) -> None:
         """Hold a share lock on the candidate of ``task_id`` until the transaction ends.
