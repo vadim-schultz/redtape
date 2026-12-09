@@ -9,7 +9,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | V1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | V4 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L1 | pending | none | not run | not run (policy) | none (integrated locally) |
-| K0 | pending | none | not applicable (read-only) | not run (policy) | none |
+| K0 | done (read-only, 2026-12-09) | none (ledger only) | not applicable (read-only) | not run (policy) | none |
 | K3 | pending | none | not run | not run (policy) | none (integrated locally) |
 | V2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S1 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -45,11 +45,51 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
   - Candidates: 4,918. Documents: 3,894.
 - Package registries: `UV_INDEX_URL`, `UV_DEFAULT_INDEX`, `PIP_INDEX_URL` and `NPM_CONFIG_REGISTRY` are not set in the environment or in `.env`. The lock files point at `https://pypi.org/simple`. `apps/api` was synced with `uv sync --frozen` from that index. No fallback was used, and no lock file changed.
 
+## K0 category measurement (read-only, 2026-12-09)
+
+Each count came from its own read-only session (`default_transaction_read_only=on`), with `probe.env` sourced inside that command only. Counts only, no row content. Timestamps are UTC.
+
+| Fact | Query name | Count | Timestamp |
+| --- | --- | ---: | --- |
+| PVOG catalogue services | `pvog_services` | 1,292 | 09:42:18 |
+| PVOG mentions | `pvog_mentions_total` | 6,027 | 09:42:19 |
+| PVOG mentions with a leaf code | `pvog_mentions_with_leaf_code` | 35 | 09:42:20 |
+| PVOG mentions without a leaf code | `pvog_mentions_without_leaf_code` | 5,992 | 09:42:21 |
+| PVOG mentions with a captured page (`artifact_id` set) | `pvog_mentions_with_artifact` | 208 | 09:42:22 |
+| PVOG payloads with a leaf code (`_personal_matter_code`) | `pvog_payloads_with_leaf_code` | 513 | 09:42:23 |
+| PVOG payloads with a captured source path (`_pvog_source_path`) | `pvog_payloads_with_source_path` | 513 | 09:42:26 |
+| Candidates | `candidates_total` | 4,918 | 09:42:27 |
+| Candidates with a coded mention | `candidates_with_coded_mention` | 266 (5.4%) | 09:42:28 |
+| Pages with a stored mention and no document | `pages_with_extraction_no_document` | 51 | 09:42:29 |
+| Distinct leaves recoverable from payloads | `leaf_coverage` (in-process, see below) | 43 | 09:43:05 |
+| Of those: `mapped` / `review` / unmapped | `leaf_coverage` | 36 (83.7%) / 0 (0%) / 7 (16.3%) | 09:43:05 |
+| PVOG mentions with a mapped leaf | `pvog_mentions_with_mapped_leaf` | 35 | 09:43:18 |
+
+- The crosswalk is `apps/api/app/shared/taxonomy/category_contract_v1.json`. It holds 46 `pvog_leaf_mappings`, all in state `mapped`. None is in state `review`. The contract is a repository file, so this count is not a production read.
+- Raw extraction output is not stored. A search of `apps/api/app/models` and `apps/discovery-ingest/discovery_ingest` for `raw_output`, `raw_response`, `raw_text`, `raw_json`, `llm_raw` and `raw_extraction` found no match. The dropped categories in `ground.py` are not recorded in the database.
+
+**Sizes for K1 and K2**
+
+- K1 (page-level categories): the stored data shows 51 pages with a mention and no document. Pages that lose every category at grounding leave no mention, so the stored data cannot count them. The architecture's "about 1,050 pages" is not reproduced from stored data. Owner decision needed before K1 and K6 are sized.
+- K2 (PVOG crosswalk backfill): the expected update count is 35 mentions, the ones with a stored mapped leaf. The 5,992 mentions without a stored leaf code are not sized. Mapping them needs the source path, and that was not measured.
+
+**Mismatch with the plan baseline**
+
+- The plan says 5,819 PVOG mentions carry no code. The read-only count is 5,992 (6,027 total minus 35). The 35 leaf-coded mentions and 266 coded candidates match the plan. The difference of 173 is not reconciled. The plan's exact predicate is not known.
+
+**Leaf coverage probe (in-process)**
+
+`leaf_coverage` read the distinct `_personal_matter_code` values from PVOG payloads in one read-only session, and compared them with the contract mappings in the same process. It printed counts only.
+
 ## Decisions made during the run
 
-None yet.
+- K0 is complete. The 1,050-page and 5,819-mention figures are open. They are reported to the owner, and neither is used as an input to K1 or K2.
 
 ## Run log
 
 - 2026-12-09. Package converted from the approved plan. Written on the branch `docs/document-view-work-package`, from `origin/main` at `b38c2daf`. Proposed to `main` as a docs pull request. The work package checker reported no findings.
 - 2026-12-09. Chief of staff dispatch on `@.plans/document-view/`. `work-package-check` reported no findings. Preflight passed: origin is GitHub, `gh auth status` and `gh repo view` succeed, `ci.sh` is present, Docker and uv are available. Loop bootstrap ran: `feat/document-view` was created from `origin/main` at `49bb1659`, `apps/api` was synced, and the baselines above were recorded.
+- 2026-12-09 10:41 UTC. Batch 1 stopped. Both implementers ended on the account's 5-hour usage limit. It resets at 13:10 Europe/Berlin. No chapter is integrated, and no gate has run on a chapter branch.
+  - V1 (`feat/document-view-v1`, worktree `document-view-v1`): six commits after the bootstrap, with red and green for the detail fields, the group and aliases, and a refactor. The layout owner-pattern green is uncommitted in `apps/api/tests/layout_ast.py`. Three committed files are outside the chapter's `touches`: `apps/api/app/features/documents/repository.py`, `apps/api/app/features/documents/dependencies.py` (V2's territory), and `apps/api/tests/test_document_jurisdiction_path.py`. V1 must move them out or get them declared before it integrates. Its gate has not run.
+  - L1 (`feat/document-view-l1`, worktree `document-view-l1`): no commits. A 42-line deletion in `apps/web/package-lock.json` was reverted with `git checkout --` (I8). L1 starts again from its bootstrap commit.
+  - Resume plan: after 13:10 Berlin, send each agent a message to continue. Do not start new agents until the limit is cleared. Then V1 fixes its boundary, runs its gate, and returns. L1 starts from the beginning.
