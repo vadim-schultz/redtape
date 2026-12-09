@@ -9,11 +9,14 @@ from typing import TypedDict
 from app.i18n_resolution import pick_i18n
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.models.resolution import DocumentAlias
 from app.schema.candidate import CandidateFlags
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import (
+    DocumentAliasRead,
     DocumentCard,
     DocumentDetail,
+    DocumentGroupRead,
     DocumentSummary,
     JurisdictionPathNode,
     RequirementRead,
@@ -37,11 +40,12 @@ def jurisdiction_kind_label(jurisdiction: Jurisdiction) -> str:
 
 @dataclass(frozen=True, slots=True)
 class DetailFacts:
-    """What a document detail reads besides its card: the jurisdiction path and both neighbour sides."""
+    """What a document detail reads besides its card: the jurisdiction path, both neighbour sides and its aliases."""
 
     path: Sequence[Jurisdiction]
     ingress: list[DocumentNeighbour]
     egress: list[DocumentNeighbour]
+    aliases: Sequence[DocumentAlias]
 
 
 class _StandingFields(TypedDict):
@@ -54,6 +58,7 @@ class _StandingFields(TypedDict):
     mention_count: int
     description: str
     description_source: str | None
+    group: DocumentGroupRead | None
 
 
 def _standing_fields(card: DocumentCard) -> _StandingFields:
@@ -66,6 +71,7 @@ def _standing_fields(card: DocumentCard) -> _StandingFields:
         "mention_count": card.mention_count,
         "description": card.description or "",
         "description_source": card.description_source,
+        "group": card.group,
     }
 
 
@@ -95,6 +101,7 @@ class DocumentReadMapper:
             ingress=facts.ingress,
             egress=facts.egress,
             representative_candidate_id=doc.representative_candidate_id,
+            aliases=[DocumentAliasRead(text=row.text, text_locale=row.locale) for row in facts.aliases],
             **_standing_fields(card),
         )
 

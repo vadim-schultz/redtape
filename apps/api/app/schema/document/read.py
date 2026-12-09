@@ -50,6 +50,15 @@ def _no_flags() -> CandidateFlags:
     return CandidateFlags(has_category=False, has_edges=False, has_snapshot=False, has_screenshot=False)
 
 
+class DocumentAliasRead(BaseModel):
+    """One name that a document is called by, with the locale the name is written in."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    text: str
+    text_locale: str
+
+
 class DocumentDetail(BaseModel):
     """Full document: its standing fields, its direct requirements, and the ingress and egress lifted from its candidates.
 
@@ -75,6 +84,8 @@ class DocumentDetail(BaseModel):
     mention_count: int = 0
     description_source: str | None = None
     representative_candidate_id: UUID | None = None
+    group: DocumentGroupRead | None = None
+    aliases: list[DocumentAliasRead] = Field(default_factory=list)
     ingress: list[DocumentNeighbour] = Field(default_factory=list)
     egress: list[DocumentNeighbour] = Field(default_factory=list)
 
