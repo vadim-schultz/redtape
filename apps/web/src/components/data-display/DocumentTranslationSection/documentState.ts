@@ -1,8 +1,8 @@
-import type { DocumentTranslationAnswer } from "../../../../services/documentTranslationApi";
+import type { DocumentTranslationAnswer } from "../../../services/documentTranslationApi";
 import type {
   DocumentTranslationCode,
   DocumentTranslationRead,
-} from "../../../../types/documentTranslation";
+} from "../../../types/documentTranslation";
 
 /** The notes the section can show; each has one translation key. */
 export type DocumentNote =

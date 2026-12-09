@@ -1,13 +1,13 @@
 import { VStack } from "@chakra-ui/react";
 import { useState } from "react";
 
+import { DocumentTranslationSection } from "../../../../components/data-display/DocumentTranslationSection";
 import {
   SectionAccordion,
   type AccordionSectionSpec,
 } from "../../../../components/data-display/SectionAccordion";
 import { useLocale } from "../../../../contexts/LocaleContext";
 import type { CandidateDetail, ScreenshotCapture } from "../../types";
-import { DocumentTranslationSection } from "../DocumentTranslationSection";
 import { FlowSection } from "../FlowDiagram";
 import CandidateEvidence from "./CandidateEvidence";
 import CandidateHeader from "./CandidateHeader";

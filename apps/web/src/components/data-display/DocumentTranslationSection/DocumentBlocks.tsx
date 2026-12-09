@@ -1,6 +1,6 @@
 import { VStack } from "@chakra-ui/react";
 
-import type { DocumentBlock } from "../../../../types/documentTranslation";
+import type { DocumentBlock } from "../../../types/documentTranslation";
 import { groupBlocks } from "./blockGroups";
 import DocumentBlockView from "./DocumentBlockView";
 import DocumentList from "./DocumentList";

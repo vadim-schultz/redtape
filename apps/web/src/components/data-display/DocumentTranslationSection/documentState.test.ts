@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { documentTranslationFixture } from "../../../../test/candidateFixtures";
+import { documentTranslationFixture } from "../../../test/candidateFixtures";
 import { noteFor, toDocumentView } from "./documentState";
 
 describe("document view", () => {

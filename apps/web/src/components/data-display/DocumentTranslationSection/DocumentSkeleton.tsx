@@ -1,6 +1,6 @@
 import { Skeleton, SkeletonText, VStack } from "@chakra-ui/react";
 
-import { useLocale } from "../../../../contexts/LocaleContext";
+import { useLocale } from "../../../contexts/LocaleContext";
 
 /** Placeholder lines while the page is read; announced as loading and marked busy. */
 export default function DocumentSkeleton() {

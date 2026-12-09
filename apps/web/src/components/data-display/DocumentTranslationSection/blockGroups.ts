@@ -2,7 +2,7 @@ import {
   DOCUMENT_TEXT_KINDS,
   type DocumentBlock,
   type DocumentTextBlock,
-} from "../../../../types/documentTranslation";
+} from "../../../types/documentTranslation";
 
 /** Consecutive list items share one list; any other block stands alone. */
 export type BlockGroup =

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { DocumentBlock } from "../../../../types/documentTranslation";
+import type { DocumentBlock } from "../../../types/documentTranslation";
 import { groupBlocks, langOf } from "./blockGroups";
 
 describe("block groups", () => {

@@ -1,6 +1,6 @@
-import QueryError from "../../../../components/feedback/QueryError";
-import { useLocale } from "../../../../contexts/LocaleContext";
-import { useDocumentTranslationQuery } from "../../../../hooks/useDocumentTranslationQuery";
+import QueryError from "../../../components/feedback/QueryError";
+import { useLocale } from "../../../contexts/LocaleContext";
+import { useDocumentTranslationQuery } from "../../../hooks/useDocumentTranslationQuery";
 import DocumentReady from "./DocumentReady";
 import DocumentSkeleton from "./DocumentSkeleton";
 import DocumentStateNote from "./DocumentStateNote";

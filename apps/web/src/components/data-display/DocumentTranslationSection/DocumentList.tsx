@@ -1,6 +1,6 @@
 import { List } from "@chakra-ui/react";
 
-import type { DocumentTextBlock } from "../../../../types/documentTranslation";
+import type { DocumentTextBlock } from "../../../types/documentTranslation";
 import DocumentListItem from "./DocumentListItem";
 
 export interface DocumentListProps {
