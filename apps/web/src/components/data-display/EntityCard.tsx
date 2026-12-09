@@ -22,7 +22,18 @@ export interface EntityCardProps {
   link?: EntityCardLink;
 }
 
-/** Red placeholder: always links to "#" and renders only the title. */
-export default function EntityCard({ title }: EntityCardProps) {
-  return <AppCard to="#">{title}</AppCard>;
+/** The shared card: title, description and meta slots, linked as a whole when `link` is set. */
+export default function EntityCard({
+  title,
+  description,
+  meta,
+  link,
+}: EntityCardProps) {
+  return (
+    <AppCard to={link?.href} state={link?.state} label={link?.label}>
+      {title}
+      {description}
+      {meta}
+    </AppCard>
+  );
 }

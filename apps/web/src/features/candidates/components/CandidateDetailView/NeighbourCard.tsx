@@ -1,6 +1,6 @@
 import { Badge, Box, Card, HStack, Text } from "@chakra-ui/react";
 
-import AppCard from "../../../../components/data-display/AppCard";
+import EntityCard from "../../../../components/data-display/EntityCard";
 import { useLocale } from "../../../../contexts/LocaleContext";
 import type { CandidateNeighbour } from "../../types";
 import { NEIGHBOUR_CARD_HEIGHT } from "../../utils/neighbourCard";
@@ -26,25 +26,27 @@ function EdgeLine({ neighbour }: NeighbourCardProps) {
   );
 }
 
-/**
- * A compact, fixed-height card for one ingress or egress document. It shares the
- * `AppCard` base with the list card; the text block is not shared yet (two cards).
- */
+/** A compact, fixed-height card for one ingress or egress document, built on the shared `EntityCard`. */
 export default function NeighbourCard({ neighbour }: NeighbourCardProps) {
   return (
     <Box
       height={`${NEIGHBOUR_CARD_HEIGHT}px`}
       css={{ "& > .chakra-card__root": { height: "100%" } }}
     >
-      <AppCard to={`/candidates/${neighbour.id}`}>
-        <Card.Title textStyle="subsectionHeader" lineClamp={1}>
-          {neighbour.title}
-        </Card.Title>
-        <Card.Description lineClamp={1}>
-          {neighbour.description ?? neighbour.excerpt}
-        </Card.Description>
-        <EdgeLine neighbour={neighbour} />
-      </AppCard>
+      <EntityCard
+        link={{ href: `/candidates/${neighbour.id}` }}
+        title={
+          <Card.Title textStyle="subsectionHeader" lineClamp={1}>
+            {neighbour.title}
+          </Card.Title>
+        }
+        description={
+          <Card.Description lineClamp={1}>
+            {neighbour.description ?? neighbour.excerpt}
+          </Card.Description>
+        }
+        meta={<EdgeLine neighbour={neighbour} />}
+      />
     </Box>
   );
 }
