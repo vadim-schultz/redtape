@@ -1,6 +1,7 @@
 """ORM models for stored translations: the index row per candidate and locale, and the translation task queue.
 
-The translated text is not here. It lives in object storage (decision D17); the index row answers the cheap
+The translated title and description are in the ``title`` and ``description`` columns of the index row (decision
+D-6). The rest of a translated unit lives in object storage (decision D17). The index row answers the cheap
 questions: does a translation exist, is it stale, who made it and which object holds the text.
 """
 
@@ -55,6 +56,8 @@ class CandidateTranslation(TimestampMixin, Base):
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
     content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class TranslationTask(TimestampMixin, Base):

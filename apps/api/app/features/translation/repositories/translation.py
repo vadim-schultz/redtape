@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import and_, distinct, func, or_, select
 
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
@@ -19,6 +19,11 @@ from app.models.translation import CandidateTranslation, TranslationSource, Tran
 from app.schema.translation.machine import TranslationLocaleSummary
 from app.shared.locale import DEFAULT_LOCALE
 from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
+
+
+def write_card_text(row: CandidateTranslation, payload: TranslationPayload) -> None:
+    """Set the title and description columns of ``row`` to the translated text of ``payload``."""
+    row.title, row.description = payload.title, payload.description
 
 
 class TranslationRepository(SessionRepository):
@@ -39,6 +44,21 @@ class TranslationRepository(SessionRepository):
         if after is not None:
             stmt = stmt.where(row.candidate_id > after)
         return [IndexedObject(*found) for found in self._session.execute(stmt.limit(limit))]
+
+    def card_text_gap(self, after: tuple[UUID, str] | None, limit: int) -> list[tuple[UUID, str]]:
+        """Return up to ``limit`` ``(candidate, locale)`` keys of index rows without card text, after ``after``."""
+        row = CandidateTranslation
+        stmt = select(row.candidate_id, row.locale).where(row.title.is_(None))
+        if after is not None:
+            after_candidate, after_locale = after
+            stmt = stmt.where(
+                or_(
+                    row.candidate_id > after_candidate,
+                    and_(row.candidate_id == after_candidate, row.locale > after_locale),
+                )
+            )
+        stmt = stmt.order_by(row.candidate_id, row.locale).limit(limit)
+        return [(found.candidate_id, found.locale) for found in self._session.execute(stmt)]
 
     def share_lock_candidate_of(self, task_id: UUID) -> None:
         """Hold a share lock on the candidate of ``task_id`` until the transaction ends.
@@ -67,11 +87,12 @@ class TranslationRepository(SessionRepository):
         stored: StoredObject,
         existing: CandidateTranslation | None,
     ) -> None:
-        """Point the machine-translation index row of ``(candidate, locale)`` at ``stored``, creating it when absent."""
+        """Point the index row of ``(candidate, locale)`` at ``stored``, copy its card text, create it when absent."""
         row = existing or CandidateTranslation(candidate_id=candidate_id, locale=payload.locale)
         row.source_hash, row.source = payload.source_hash, TranslationSource.MT
         row.engine, row.model = payload.engine, payload.model
         row.storage_key, row.content_sha256, row.size_bytes = stored.key, stored.content_sha256, stored.size_bytes
+        write_card_text(row, payload)
         self._session.add(row)
         self._session.flush()
 
