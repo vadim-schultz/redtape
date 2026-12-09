@@ -2,7 +2,9 @@ import { screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { renderWithProviders } from "../../../test/renderWithProviders";
-import SectionAccordion, { type AccordionSectionSpec } from "./SectionAccordion";
+import SectionAccordion, {
+  type AccordionSectionSpec,
+} from "./SectionAccordion";
 
 const SECTIONS: AccordionSectionSpec[] = [
   { value: "alpha", title: "Alpha", content: <p>Alpha body</p> },
