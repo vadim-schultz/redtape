@@ -433,10 +433,13 @@ class DocumentRepository:
         return list(self._session.scalars(stmt))
 
     def get_by_id(self, document_id: UUID) -> Document | None:
-        """Return the document with its requirements eager-loaded, or `None` when absent."""
+        """Return the document with its requirements and categories eager-loaded, or `None` when absent."""
         stmt = (
             select(Document)
-            .options(selectinload(Document.outgoing_requirements).selectinload(DocumentRequirement.required_document))
+            .options(
+                selectinload(Document.outgoing_requirements).selectinload(DocumentRequirement.required_document),
+                selectinload(Document.categories),
+            )
             .where(Document.id == document_id)
         )
         return self._session.scalar(stmt)

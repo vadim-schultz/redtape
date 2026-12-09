@@ -68,11 +68,15 @@ def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSe
 def provide_document_list_service(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
-    document_cards: DocumentCardAssembler,
+    member_candidate_repository: PublicCandidateRepository,
     document_search: InjectedDocumentSearch,
 ) -> DocumentListService:
-    """Build the list service on the card assembler, the taxonomy and the search port."""
-    return DocumentListService(document_repository, taxonomy_service, document_cards, document_search)
+    """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
+    contexts = CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
+    cards = DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
+    return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
 def provide_document_promotion(
