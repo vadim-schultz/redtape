@@ -2161,6 +2161,22 @@
     "title": "DiscoveryTaskStatus",
     "type": "string"
   },
+  "DocumentAliasRead": {
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "text_locale": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text",
+      "text_locale"
+    ],
+    "title": "DocumentAliasRead",
+    "type": "object"
+  },
   "DocumentCard": {
     "properties": {
       "categories": {
@@ -2274,20 +2290,53 @@
   },
   "DocumentDetail": {
     "properties": {
+      "aliases": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentAliasRead"
+        },
+        "type": "array"
+      },
       "categories": {
         "items": {
           "$ref": "#/components/schemas/CategoryTagRead"
         },
         "type": "array"
       },
+      "confidence": {
+        "default": 0.0,
+        "type": "number"
+      },
       "description": {
         "type": "string"
+      },
+      "description_source": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "egress": {
         "items": {
           "$ref": "#/components/schemas/DocumentNeighbour"
         },
         "type": "array"
+      },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
+      "group": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DocumentGroupRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "id": {
         "format": "uuid",
@@ -2309,9 +2358,28 @@
         },
         "type": "array"
       },
+      "mention_count": {
+        "default": 0,
+        "type": "integer"
+      },
       "official_url": {
         "oneOf": [
           {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "rating": {
+        "default": 0.0,
+        "type": "number"
+      },
+      "representative_candidate_id": {
+        "oneOf": [
+          {
+            "format": "uuid",
             "type": "string"
           },
           {
