@@ -21,6 +21,11 @@ from app.shared.locale import DEFAULT_LOCALE
 from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
 
 
+def write_card_text(row: CandidateTranslation, payload: TranslationPayload) -> None:
+    """Set the title and description columns of ``row`` to the translated text of ``payload``."""
+    row.title, row.description = payload.title, payload.description
+
+
 class TranslationRepository(SessionRepository):
     """Read the index rows of translations, write them and count them."""
 
@@ -87,7 +92,7 @@ class TranslationRepository(SessionRepository):
         row.source_hash, row.source = payload.source_hash, TranslationSource.MT
         row.engine, row.model = payload.engine, payload.model
         row.storage_key, row.content_sha256, row.size_bytes = stored.key, stored.content_sha256, stored.size_bytes
-        row.title, row.description = payload.title, payload.description
+        write_card_text(row, payload)
         self._session.add(row)
         self._session.flush()
 
