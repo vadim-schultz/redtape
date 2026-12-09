@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from discovery_ingest.extract.llm.evaluation.category_report import (
-    CategoryPair,
-    UnlabelledSampleError,
-    category_report_lines,
-)
+from discovery_ingest.extract.llm.evaluation.category_metrics import CategoryPair, UnlabelledSampleError
+from discovery_ingest.extract.llm.evaluation.category_report import category_report_lines
 
 
 def test_metrics_report_precision_and_recall_per_code() -> None:
