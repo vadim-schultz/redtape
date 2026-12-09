@@ -1,6 +1,6 @@
 """Add the card text columns of candidate_translation: the translated title and description.
 
-Revision ID: 20261209_candidate_translation_text
+Revision ID: 20261209_card_translation_text
 Revises: 20261207_document_resolution
 Create Date: 2026-12-09
 
@@ -13,7 +13,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "20261209_candidate_translation_text"
+revision: str = "20261209_card_translation_text"
 down_revision: str | None = "20261207_document_resolution"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
