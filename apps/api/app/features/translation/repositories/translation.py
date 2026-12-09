@@ -67,7 +67,7 @@ class TranslationRepository(SessionRepository):
         stored: StoredObject,
         existing: CandidateTranslation | None,
     ) -> None:
-        """Point the machine-translation index row of ``(candidate, locale)`` at ``stored``, creating it when absent."""
+        """Point the index row of ``(candidate, locale)`` at ``stored``, copy its card text, create it when absent."""
         row = existing or CandidateTranslation(candidate_id=candidate_id, locale=payload.locale)
         row.source_hash, row.source = payload.source_hash, TranslationSource.MT
         row.engine, row.model = payload.engine, payload.model
