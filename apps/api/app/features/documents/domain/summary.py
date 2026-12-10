@@ -1,9 +1,10 @@
 """Compose the summary of a document: keep the representative's text, or pick a member excerpt (D-4).
 
-Rung 0 keeps the representative's description when it passes the quality check. Rung 1 takes the first usable member
-excerpt in role order and trims it at a sentence end, or at a word break when there is none. When no text is usable,
-the summary reports rung 2, and the representative's text stays until synthesis. The fragment check is a parameter,
-so this module imports nothing from the resolution feature (I7).
+Rung 0 keeps the representative's description when it passes the quality check and the document has one distinct
+source. A document with two or more distinct sources skips rung 0. Rung 1 takes the first usable member excerpt in role
+order and trims it at a sentence end, or at a word break when there is none. When no text is usable, the summary
+reports rung 2, and the representative's text stays until synthesis. Excerpts that overlap at 0.8 or more count as one
+text. The fragment check is a parameter, so this module imports nothing from the resolution feature (I7).
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ _SENTENCE_ENDINGS: Final = (".", "!", "?", "…")
 _SENTENCE_END: Final = re.compile(r"[.!?…](?=\s|$)")
 _LIST_MARK: Final = re.compile(r"\s*(?:[-*•]|\d+[.)])\s")
 _WORD_BREAK: Final = re.compile(r"\s+\S*$")
+_TOKEN: Final = re.compile(r"\w+")
+NEAR_DUPLICATE_OVERLAP: Final = 0.8
 
 
 class SummaryRung(IntEnum):
@@ -61,7 +64,7 @@ def compose_summary(
     is_fragment: FragmentCheck,
 ) -> Summary:
     """Return the summary of a document from its ``representative`` text and member ``excerpts``."""
-    if _passes_quality(representative, is_fragment):
+    if _passes_quality(representative, is_fragment) and _distinct_sources(excerpts) < 2:
         return Summary(representative, SummaryRung.REPRESENTATIVE)
     excerpt = _best_excerpt(excerpts, is_fragment)
     if excerpt is None:
@@ -88,9 +91,38 @@ def _has_list(text: str) -> bool:
 
 def _best_excerpt(excerpts: Sequence[MemberExcerpt], is_fragment: FragmentCheck) -> str | None:
     """Return the trimmed text of the first usable excerpt in role order, or None when none is usable."""
-    ordered = sorted(excerpts, key=lambda excerpt: excerpt.role_rank)
-    usable = (_usable(excerpt.text, is_fragment) for excerpt in ordered)
+    usable = (_usable(excerpt.text, is_fragment) for excerpt in _in_role_order(excerpts))
     return next((text for text in usable if text is not None), None)
+
+
+def _in_role_order(excerpts: Sequence[MemberExcerpt]) -> list[MemberExcerpt]:
+    """Return ``excerpts`` with the best role first; excerpts of one role keep their input order."""
+    return sorted(excerpts, key=lambda excerpt: excerpt.role_rank)
+
+
+def _distinct_sources(excerpts: Sequence[MemberExcerpt]) -> int:
+    """Return how many sources hold an excerpt that is not a near-duplicate of a better-ranked one."""
+    return len({excerpt.source for excerpt in _distinct_texts(_in_role_order(excerpts))})
+
+
+def _distinct_texts(ordered: Sequence[MemberExcerpt]) -> list[MemberExcerpt]:
+    """Return the excerpts of ``ordered`` that do not near-duplicate an earlier one."""
+    kept: list[MemberExcerpt] = []
+    for excerpt in ordered:
+        if not any(_near_duplicate(excerpt.text, earlier.text) for earlier in kept):
+            kept.append(excerpt)
+    return kept
+
+
+def _near_duplicate(first: str, second: str) -> bool:
+    """Return whether the word tokens of two texts overlap at ``NEAR_DUPLICATE_OVERLAP`` or more (Jaccard)."""
+    left, right = _tokens(first), _tokens(second)
+    return len(left & right) >= NEAR_DUPLICATE_OVERLAP * len(left | right)
+
+
+def _tokens(text: str) -> frozenset[str]:
+    """Return the lowercased word tokens of ``text``."""
+    return frozenset(token.lower() for token in _TOKEN.findall(text))
 
 
 def _usable(text: str, is_fragment: FragmentCheck) -> str | None:
