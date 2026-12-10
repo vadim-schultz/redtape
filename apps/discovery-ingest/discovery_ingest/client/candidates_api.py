@@ -13,7 +13,14 @@ from discovery_ingest.client.http_client import MachineHttpClient
 from discovery_ingest.edges import EdgeItem, EdgesRequest, EdgesResponse
 from discovery_ingest.emit_models import CandidatePage, EmitPreview, EmitRequest, EmitResponse
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
-from discovery_ingest.mentions import MentionItem, MentionsRequest, MentionsResponse
+from discovery_ingest.mentions import (
+    MentionItem,
+    MentionsRequest,
+    MentionsResponse,
+    ProcedureCategoriesRequest,
+    ProcedureCategoriesResponse,
+    ProcedureCategoryItem,
+)
 from discovery_ingest.pvog.category_mapping import CrosswalkError, MachineCrosswalk
 from discovery_ingest.pvog.crosswalk_check import parse_crosswalk
 
@@ -30,6 +37,16 @@ class CandidatesAPI:
         body = MentionsRequest(items=list(items))
         return self._http.request_model(
             MentionsResponse, "POST", "/candidates/mentions", json=body.model_dump(mode="json")
+        )
+
+    def post_procedure_categories(self, items: Sequence[ProcedureCategoryItem]) -> ProcedureCategoriesResponse:
+        """Replace the codes each procedure page states, in one transaction; an empty code list clears a page's codes."""
+        body = ProcedureCategoriesRequest(items=list(items))
+        return self._http.request_model(
+            ProcedureCategoriesResponse,
+            "POST",
+            "/candidates/procedure-categories",
+            json=body.model_dump(mode="json"),
         )
 
     def post_edges(self, items: Sequence[EdgeItem]) -> EdgesResponse:
