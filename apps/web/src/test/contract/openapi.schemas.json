@@ -2358,6 +2358,16 @@
         },
         "type": "array"
       },
+      "members": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentMemberCard"
+        },
+        "type": "array"
+      },
+      "members_truncated": {
+        "default": false,
+        "type": "boolean"
+      },
       "mention_count": {
         "default": 0,
         "type": "integer"
@@ -2393,8 +2403,20 @@
         },
         "type": "array"
       },
+      "screenshots": {
+        "items": {
+          "$ref": "#/components/schemas/CandidateScreenshot"
+        },
+        "type": "array"
+      },
       "slug": {
         "type": "string"
+      },
+      "sources": {
+        "items": {
+          "$ref": "#/components/schemas/CandidateSource"
+        },
+        "type": "array"
       },
       "title": {
         "type": "string"
@@ -2424,6 +2446,60 @@
       "label"
     ],
     "title": "DocumentGroupRead",
+    "type": "object"
+  },
+  "DocumentMemberCard": {
+    "properties": {
+      "categories": {
+        "items": {
+          "$ref": "#/components/schemas/CategoryTagRead"
+        },
+        "type": "array"
+      },
+      "confidence": {
+        "type": "number"
+      },
+      "description": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "method": {
+        "$ref": "#/components/schemas/AssignmentMethod"
+      },
+      "rating": {
+        "type": "number"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "categories",
+      "confidence",
+      "flags",
+      "id",
+      "key",
+      "method",
+      "rating",
+      "title"
+    ],
+    "title": "DocumentMemberCard",
     "type": "object"
   },
   "DocumentMemberListResponse": {
