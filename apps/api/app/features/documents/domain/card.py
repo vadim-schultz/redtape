@@ -96,11 +96,15 @@ class DocumentCardBuilder:
         _check_resolution(facts.resolution_confidence)
         if not members:
             raise ValueError("a document with no members has no card")
+        return _document_card(facts, members, self._standing(facts, members))
+
+    def _standing(self, facts: DocumentFacts, members: Sequence[CandidateCard]) -> _Standing:
+        """Return the representative, the discounted confidence, the rating and the summary text of the document."""
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
         description = _summary_text(facts, representative, self._is_fragment)
-        return _document_card(facts, members, _Standing(representative, confidence, rating, description))
+        return _Standing(representative, confidence, rating, description)
 
 
 def document_only_card(

@@ -68,14 +68,12 @@ class DocumentCardAssembler:
     def _read_page(self, documents: Sequence[Document], locale: ResolvedLocale, category_codes: Sequence[str]) -> _Page:
         document_ids = [document.id for document in documents]
         members = self._repo.member_candidate_ids(document_ids)
-        memberless = [document.id for document in documents if not members.get(document.id)]
-        group_ids = {document.group_id for document in documents if document.group_id is not None}
         return _Page(
             members=members,
             cards=self._member_cards(_distinct(members), locale, category_codes),
             excerpts=self._repo.member_excerpts(document_ids),
-            links=self._repo.category_links(memberless),
-            groups=self._repo.groups_of(group_ids),
+            links=self._repo.category_links(_memberless_ids(documents, members)),
+            groups=self._repo.groups_of(_group_ids(documents)),
             locale=locale,
         )
 
@@ -89,14 +87,7 @@ class DocumentCardAssembler:
         return {row.candidate.id: card_for(row, context) for row in rows}
 
     def _card(self, document: Document, page: _Page) -> DocumentCard:
-        facts = DocumentFacts(
-            id=document.id,
-            slug=document.slug,
-            resolution_confidence=document.resolution_confidence,
-            representative_candidate_id=document.representative_candidate_id,
-            group=self._group_read(document, page),
-            excerpts=tuple(page.excerpts.get(document.id, ())),
-        )
+        facts = self._facts(document, page)
         members = _member_cards_of(document, page)
         if members:
             return self._builder.build(facts, members)
@@ -111,12 +102,33 @@ class DocumentCardAssembler:
             weights=self._weights,
         )
 
+    def _facts(self, document: Document, page: _Page) -> DocumentFacts:
+        """Return the stored facts of ``document``, its group and the mention excerpts of its members (the composer input)."""
+        return DocumentFacts(
+            id=document.id,
+            slug=document.slug,
+            resolution_confidence=document.resolution_confidence,
+            representative_candidate_id=document.representative_candidate_id,
+            group=self._group_read(document, page),
+            excerpts=tuple(page.excerpts.get(document.id, ())),
+        )
+
     @staticmethod
     def _group_read(document: Document, page: _Page) -> DocumentGroupRead | None:
         group = None if document.group_id is None else page.groups.get(document.group_id)
         if group is None:
             return None
         return DocumentGroupRead.from_group(group, page.locale)
+
+
+def _memberless_ids(documents: Sequence[Document], members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
+    """Return the ids of the documents of the page that have no member."""
+    return [document.id for document in documents if not members.get(document.id)]
+
+
+def _group_ids(documents: Sequence[Document]) -> set[UUID]:
+    """Return the ids of the groups that the documents of the page belong to."""
+    return {document.group_id for document in documents if document.group_id is not None}
 
 
 def _distinct(members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
