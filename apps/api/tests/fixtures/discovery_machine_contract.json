@@ -6370,6 +6370,10 @@
    "path": "/api/v1/discovery/machine/candidates/mentions"
   },
   {
+   "method": "POST",
+   "path": "/api/v1/discovery/machine/candidates/procedure-categories"
+  },
+  {
    "method": "GET",
    "path": "/api/v1/discovery/machine/candidates/sources"
   },
