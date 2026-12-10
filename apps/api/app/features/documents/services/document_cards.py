@@ -9,6 +9,7 @@ from uuid import UUID
 from app.features.candidates.domain.card_builder import card_for
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts, document_only_card
+from app.features.documents.domain.summary import MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.i18n_resolution import pick_i18n
@@ -27,9 +28,15 @@ class _Page:
 
     members: Mapping[UUID, Sequence[UUID]]
     cards: Mapping[UUID, CandidateCard]
+    excerpts: Mapping[UUID, Sequence[MemberExcerpt]]
     links: Mapping[UUID, Sequence[tuple[Category, float]]]
     groups: Mapping[UUID, DocumentGroup]
     locale: ResolvedLocale
+
+
+def _no_fragment_check(_text: str) -> bool:
+    """Return False. A placeholder until the provider passes the resolution fragment check."""
+    return False
 
 
 class DocumentCardAssembler:
@@ -47,7 +54,7 @@ class DocumentCardAssembler:
         self._contexts = contexts
         self._taxonomy = taxonomy
         self._weights = weights
-        self._builder = DocumentCardBuilder(weights)
+        self._builder = DocumentCardBuilder(weights, _no_fragment_check)
 
     def cards(
         self, documents: Sequence[Document], *, locale: ResolvedLocale, category_codes: Sequence[str]
@@ -59,12 +66,14 @@ class DocumentCardAssembler:
         return [self._card(document, page) for document in documents]
 
     def _read_page(self, documents: Sequence[Document], locale: ResolvedLocale, category_codes: Sequence[str]) -> _Page:
-        members = self._repo.member_candidate_ids([document.id for document in documents])
+        document_ids = [document.id for document in documents]
+        members = self._repo.member_candidate_ids(document_ids)
         memberless = [document.id for document in documents if not members.get(document.id)]
         group_ids = {document.group_id for document in documents if document.group_id is not None}
         return _Page(
             members=members,
             cards=self._member_cards(_distinct(members), locale, category_codes),
+            excerpts=self._repo.member_excerpts(document_ids),
             links=self._repo.category_links(memberless),
             groups=self._repo.groups_of(group_ids),
             locale=locale,
@@ -86,6 +95,7 @@ class DocumentCardAssembler:
             resolution_confidence=document.resolution_confidence,
             representative_candidate_id=document.representative_candidate_id,
             group=self._group_read(document, page),
+            excerpts=tuple(page.excerpts.get(document.id, ())),
         )
         members = _member_cards_of(document, page)
         if members:
