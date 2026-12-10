@@ -12,6 +12,21 @@ export interface EntityHeaderProps {
   meta?: ReactNode;
 }
 
+/** The title and the action beside it, on one wrapping row. */
+function TitleRow({
+  title,
+  action,
+}: Pick<EntityHeaderProps, "title" | "action">) {
+  return (
+    <Flex align="center" gap={2} wrap="wrap">
+      <Heading as="h1" textStyle="pageTitle">
+        {title}
+      </Heading>
+      {action}
+    </Flex>
+  );
+}
+
 /** The meta row wraps its content without adding a box, so an empty row leaves no gap. */
 function MetaRow({ children }: { children: ReactNode }) {
   return (
@@ -30,12 +45,7 @@ export default function EntityHeader({
 }: EntityHeaderProps) {
   return (
     <VStack align="stretch" gap={3}>
-      <Flex align="center" gap={2} wrap="wrap">
-        <Heading as="h1" textStyle="pageTitle">
-          {title}
-        </Heading>
-        {action}
-      </Flex>
+      <TitleRow title={title} action={action} />
       {description}
       {meta ? <MetaRow>{meta}</MetaRow> : null}
     </VStack>
