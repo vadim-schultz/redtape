@@ -3,7 +3,7 @@ name: Chapter L2 - Inline localized text in the API
 overview: "Serves the translated title and description of candidate and document cards for the request locale, with a text_locale field that names the language served."
 id: L2
 depends_on: ["L1", "V2"]
-touches: ["apps/api/app/features/candidates/domain/card_builder.py", "apps/api/app/features/candidates/services/card_context.py", "apps/api/app/features/documents/services/document_cards.py", "apps/api/app/features/documents/domain/card.py", "apps/api/app/schema/document/read.py", "apps/api/app/schema/candidate/", "apps/api/tests/features/translation/test_card_localized_text.py", "apps/api/app/features/candidates/repositories/translations.py", "apps/api/app/features/documents/services/document_read.py"]
+touches: ["apps/api/app/features/candidates/domain/card_builder.py", "apps/api/app/features/candidates/services/card_context.py", "apps/api/app/features/documents/services/document_cards.py", "apps/api/app/features/documents/domain/card.py", "apps/api/app/schema/document/read.py", "apps/api/app/schema/candidate/", "apps/api/tests/features/translation/test_card_localized_text.py", "apps/api/app/features/candidates/repositories/translations.py", "apps/api/app/features/documents/services/document_read.py", "apps/api/tests/test_candidates_translation_api.py"]
 execution: chapter-implementer
 isProject: false
 ---
