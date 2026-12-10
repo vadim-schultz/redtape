@@ -20,6 +20,7 @@ FRAGMENT = "Wenn die Frist abläuft, ist der Antrag erneut zu stellen und die Ge
 REQUIRED = 0
 FORM = 1
 SOURCE_A = UUID("00000000-0000-0000-0000-00000000000a")
+SOURCE_B = UUID("00000000-0000-0000-0000-00000000000b")
 CARD_LIMIT = 300
 FIRST_SENTENCE = "Der Antrag für den neuen Personalausweis wird beim Bürgeramt gestellt."
 SENTENCE_THEN_WORDS = FIRST_SENTENCE + " " + "und dann werden die Unterlagen vollständig geprüft " * 6
@@ -96,3 +97,41 @@ def test_trim_never_cuts_inside_a_word() -> None:
     assert WORDS_ONLY.startswith(word_cut.text)
     assert WORDS_ONLY[len(word_cut.text)] == " "
     assert unbroken.rung is SummaryRung.NEEDS_SYNTHESIS
+
+
+def test_two_distinct_sources_trigger_rung_1_even_when_rung_0_passes() -> None:
+    """A passing representative with two distinct sources gives rung 1, with the best role excerpt across them."""
+    excerpts = [
+        MemberExcerpt("Der Antrag auf einen neuen Personalausweis wird beim Bürgeramt gestellt.", FORM, SOURCE_A),
+        MemberExcerpt("Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis.", REQUIRED, SOURCE_B),
+    ]
+    summary = compose_summary(REPRESENTATIVE, excerpts, is_fragment=_not_a_fragment)
+
+    assert summary.text == "Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis."
+    assert summary.rung is SummaryRung.EXCERPT
+
+
+def test_one_source_with_a_passing_representative_keeps_rung_0() -> None:
+    """Two mentions of one procedure are one source, so a passing representative stays at rung 0."""
+    excerpts = [
+        MemberExcerpt("Der Antrag auf einen neuen Personalausweis wird beim Bürgeramt gestellt.", FORM, SOURCE_A),
+        MemberExcerpt("Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis.", REQUIRED, SOURCE_A),
+    ]
+    summary = compose_summary(REPRESENTATIVE, excerpts, is_fragment=_not_a_fragment)
+
+    assert summary.text == REPRESENTATIVE
+    assert summary.rung is SummaryRung.REPRESENTATIVE
+
+
+def test_near_duplicate_excerpts_across_sources_count_as_one_source() -> None:
+    """Near-duplicate excerpts of two procedures are one distinct text, so a passing representative stays at rung 0."""
+    excerpts = [
+        MemberExcerpt("Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis.", REQUIRED, SOURCE_A),
+        MemberExcerpt(
+            "Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis bitte.", FORM, SOURCE_B
+        ),
+    ]
+    summary = compose_summary(REPRESENTATIVE, excerpts, is_fragment=_not_a_fragment)
+
+    assert summary.text == REPRESENTATIVE
+    assert summary.rung is SummaryRung.REPRESENTATIVE
