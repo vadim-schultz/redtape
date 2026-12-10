@@ -3,13 +3,24 @@
 from __future__ import annotations
 
 import pytest
-from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, SummaryRung, compose_summary
+from app.features.documents.domain.summary import (
+    FragmentCheck,
+    MemberExcerpt,
+    Summary,
+    SummaryRung,
+    compose_summary,
+)
 
 REPRESENTATIVE = "Der Personalausweis wird beim Bürgeramt beantragt. Die Gebühr beträgt 37 Euro."
 LIST_TEXT = "- Passbild vorlegen.\n- Alten Ausweis mitbringen.\n- Gebühr bezahlen."
 NO_SENTENCE_END = "Der Personalausweis wird beim Bürgeramt beantragt und die Gebühr beträgt 37 Euro"
 FRAGMENT = "Wenn die Frist abläuft, ist der Antrag erneut zu stellen und die Gebühr fällt erneut an."
 REQUIRED = 0
+FORM = 1
+CARD_LIMIT = 300
+FIRST_SENTENCE = "Der Antrag für den neuen Personalausweis wird beim Bürgeramt gestellt."
+SENTENCE_THEN_WORDS = FIRST_SENTENCE + " " + "und dann werden die Unterlagen vollständig geprüft " * 6
+WORDS_ONLY = "und dann werden die Unterlagen vollständig geprüft " * 8
 
 
 def _not_a_fragment(_text: str) -> bool:
@@ -51,3 +62,34 @@ def test_no_acceptable_excerpt_returns_rung_2_needed(weak: str | None, is_fragme
 
     assert summary.rung is SummaryRung.NEEDS_SYNTHESIS
     assert summary.text == weak
+
+
+def _excerpt_summary(text: str) -> Summary:
+    """Return the summary of a weak representative that has one member excerpt of ``text``."""
+    return compose_summary("Ausweis.", [MemberExcerpt(text, REQUIRED)], is_fragment=_not_a_fragment)
+
+
+def test_weak_description_is_replaced_by_a_better_member_excerpt() -> None:
+    """A weak representative gives way to the excerpt of the best role that passes, read in role order, at rung 1."""
+    excerpts = [
+        MemberExcerpt("Der Antrag auf einen neuen Personalausweis wird beim Bürgeramt gestellt.", FORM),
+        MemberExcerpt("Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis.", REQUIRED),
+    ]
+    summary = compose_summary("Ausweis.", excerpts, is_fragment=_not_a_fragment)
+
+    assert summary.text == "Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis."
+    assert summary.rung is SummaryRung.EXCERPT
+
+
+def test_trim_never_cuts_inside_a_word() -> None:
+    """A trimmed excerpt ends at a sentence end or before a space, within the card limit; no break means no excerpt."""
+    sentence_cut = _excerpt_summary(SENTENCE_THEN_WORDS)
+    word_cut = _excerpt_summary(WORDS_ONLY)
+    unbroken = _excerpt_summary("X" * 400)
+
+    assert sentence_cut.text == FIRST_SENTENCE
+    assert word_cut.text is not None
+    assert len(word_cut.text) <= CARD_LIMIT
+    assert WORDS_ONLY.startswith(word_cut.text)
+    assert WORDS_ONLY[len(word_cut.text)] == " "
+    assert unbroken.rung is SummaryRung.NEEDS_SYNTHESIS
