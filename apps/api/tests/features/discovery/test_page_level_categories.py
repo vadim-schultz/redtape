@@ -126,6 +126,42 @@ def test_unknown_procedure_rejects_the_batch_and_stores_nothing(
     assert _stored(db_session, procedure, page) == set()
 
 
+def test_codes_inside_the_vocabulary_are_kept(
+    client: TestClient[Litestar],  # noqa: F811
+    db_session: Session,
+    vocabulary: None,
+) -> None:
+    """Loop 3 happy · codes the vocabulary knows are all stored, and none is counted as unknown."""
+    key = _issue_key(db_session)
+    procedure = _catalogue(db_session)
+    page = _page(db_session, procedure)
+
+    response = _post(client, key, _item(procedure, page, ["home-and-housing", "moving-house"]))
+
+    assert response.status_code == 200
+    assert response.json()["codes_recorded"] == 2
+    assert response.json()["unknown_codes"] == 0
+    assert _stored(db_session, procedure, page) == {"home-and-housing", "moving-house"}
+
+
+def test_codes_outside_the_vocabulary_are_dropped(
+    client: TestClient[Litestar],  # noqa: F811
+    db_session: Session,
+    vocabulary: None,
+) -> None:
+    """Loop 3 negative · a code the vocabulary does not know is dropped and counted; the known code is stored."""
+    key = _issue_key(db_session)
+    procedure = _catalogue(db_session)
+    page = _page(db_session, procedure)
+
+    response = _post(client, key, _item(procedure, page, ["home-and-housing", "not-a-code"]))
+
+    assert response.status_code == 200
+    assert response.json()["codes_recorded"] == 1
+    assert response.json()["unknown_codes"] == 1
+    assert _stored(db_session, procedure, page) == {"home-and-housing"}
+
+
 def _page_codes(db_session: Session, procedure: CatalogueService, page: DiscoveryArtifact, codes: list[str]) -> None:
     """Store ``codes`` as the codes the ``page`` of ``procedure`` states, as the worker would."""
     db_session.add_all(
