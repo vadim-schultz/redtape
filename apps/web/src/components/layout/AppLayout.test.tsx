@@ -2,7 +2,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../../features/auth/contexts/AuthContext";
 import { createFakeAuthGateway } from "../../features/auth/services/fakeAuthGateway";
@@ -11,11 +11,18 @@ import { emotionRules } from "../../test/emotionRules";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { system } from "../../theme";
 import { ColorModeProvider } from "../ui/color-mode";
+import type { LocaleRow } from "../../services/localesApi";
 import AppLayout from "./AppLayout";
 
 vi.mock("../../hooks/useSlowRequest", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../hooks/useSlowRequest")>()),
   useSlowRequest: () => true,
+}));
+
+const locales = vi.hoisted(() => ({ rows: [] as LocaleRow[] }));
+
+vi.mock("../../hooks/useLocalesQuery", () => ({
+  useLocalesQuery: () => ({ data: locales.rows }),
 }));
 
 function panel(): HTMLElement {
@@ -156,4 +163,42 @@ it("the panel renders in both color modes", () => {
     expect(mainBackground).toBe("var(--chakra-colors-bg-canvas)");
     expect(panelBackground).not.toBe(mainBackground);
   }
+});
+
+function localeRow(code: string, machineTranslated: boolean): LocaleRow {
+  return {
+    code,
+    name_native: code,
+    name_english: code,
+    flag_emoji: null,
+    enabled: true,
+    completeness_pct: 100,
+    machine_translated: machineTranslated,
+  };
+}
+
+afterEach(() => {
+  window.localStorage.clear();
+  locales.rows = [];
+});
+
+it("AppLayout · footer shows the machine-translation disclaimer for a machine-translated locale", async () => {
+  window.localStorage.setItem("locale", "pl");
+  locales.rows = [localeRow("de", false), localeRow("pl", true)];
+  renderWithProviders(<AppLayout>content</AppLayout>);
+
+  expect(
+    await screen.findByTestId("machine-translation-disclaimer"),
+  ).toBeVisible();
+});
+
+it("AppLayout · footer hides the machine-translation disclaimer for German", async () => {
+  window.localStorage.setItem("locale", "de");
+  locales.rows = [localeRow("de", true), localeRow("pl", true)];
+  renderWithProviders(<AppLayout>content</AppLayout>);
+
+  await screen.findByRole("main");
+  expect(
+    screen.queryByTestId("machine-translation-disclaimer"),
+  ).not.toBeInTheDocument();
 });

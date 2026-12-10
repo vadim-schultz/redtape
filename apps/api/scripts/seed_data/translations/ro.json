@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Unele texte din această aplicație sunt traduse automat și pot conține erori. Textul german original este cel autentic."
+  },
   "auth": {
     "email": "E-mail",
     "email_placeholder": "nume@example.com",
@@ -44,7 +47,6 @@
     "source_role_required": "Necesar",
     "sources": "Surse",
     "document_title": "Conținutul documentului",
-    "document_machine_note": "Traducere automată, poate conține erori. Textul german original este cel autentic.",
     "document_source_link": "Deschide pagina în germană",
     "document_pending": "Această pagină este tradusă. Revino mai târziu.",
     "document_no_document": "Acestui candidat nu i este asociată nicio pagină de procedură cu text.",
@@ -52,7 +54,6 @@
     "document_skipped": "Această pagină nu a fost tradusă.",
     "document_skipped_too_short": "Această pagină are prea puțin text pentru a fi tradusă.",
     "document_skipped_not_german": "Această pagină nu este în germană, așa că nu a fost tradusă.",
-    "document_stale": "Originalul german s-a modificat de la realizarea acestei traduceri.",
     "document_truncated": "Pagina în germană este prea lungă, așa că s-a tradus doar începutul ei."
   },
   "common": {
@@ -325,9 +326,7 @@
     "search_submit": "Căutare",
     "steps_label": "Pași",
     "translation_error": "Traducerea nu a putut fi încărcată.",
-    "translation_machine_note": "Traducere automată, poate conține erori. Textul german original este cel autentic.",
-    "translation_open": "Afișează traducerea",
-    "translation_stale_note": "Originalul german s-a modificat de la realizarea acestei traduceri."
+    "translation_open": "Afișează traducerea"
   },
   "errors": {
     "document_not_found": "Documentul nu a fost găsit: {id}",

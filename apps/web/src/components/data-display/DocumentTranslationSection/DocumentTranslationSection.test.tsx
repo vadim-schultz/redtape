@@ -65,20 +65,26 @@ it("Ready · blocks render in order, with lang set on untranslated blocks", asyn
   );
 });
 
-it("Ready · the machine note and the source link appear with the content", async () => {
+it("Ready · the source link appears with the content", async () => {
   stubDocumentTranslationApi(() => json(documentTranslationFixture()));
   renderSection();
 
   expect(await screen.findByText("Required documents")).toBeVisible();
-  expect(
-    screen.getByText(
-      "Machine translation, may contain errors. The German original is authoritative.",
-    ),
-  ).toBeVisible();
   const link = screen.getByRole("link", { name: "Open the German page" });
   expect(link).toHaveAttribute("href", "https://portal.example/passport-page");
   expect(link).toHaveAttribute("target", "_blank");
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+it("Ready · no machine or stale note renders with a stale page", async () => {
+  stubDocumentTranslationApi(() =>
+    json(documentTranslationFixture({ stale: true })),
+  );
+  renderSection();
+
+  expect(await screen.findByText("Required documents")).toBeVisible();
+  expect(screen.queryByText(/Machine translation, may contain/)).toBeNull();
+  expect(screen.queryByText(/original has changed/i)).toBeNull();
 });
 
 it("Ready · no source link is shown when the procedure has no page link", async () => {
@@ -145,18 +151,13 @@ it("States · a 503 shows the error with a retry that refetches", async () => {
   expect(documentCalls(fetchMock)).toHaveLength(2);
 });
 
-it("States · stale and truncated each show their note with the content", async () => {
+it("States · truncated shows its note with the content", async () => {
   stubDocumentTranslationApi(() =>
-    json(documentTranslationFixture({ stale: true, truncated: true })),
+    json(documentTranslationFixture({ truncated: true })),
   );
   renderSection();
 
   expect(await screen.findByText("Required documents")).toBeVisible();
-  expect(
-    screen.getByText(
-      "The German original has changed since this translation was made.",
-    ),
-  ).toBeVisible();
   expect(
     screen.getByText(
       "The German page was too long, so only its beginning is translated.",
