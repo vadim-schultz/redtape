@@ -6,10 +6,12 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from app.features.discovery.repositories.candidate_category_support import candidate_category_support
 from app.models.discovery import (
     CatalogueService,
     DiscoveryArtifact,
     DiscoveryArtifactKind,
+    DiscoveryDocumentCandidate,
     DiscoveryProcedureCategory,
 )
 from litestar import Litestar
@@ -18,6 +20,8 @@ from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import completeness_world as world
+from completeness_world import Row
 from discovery_support import _catalogue
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 
@@ -48,7 +52,9 @@ def _page(db_session: Session, procedure: CatalogueService) -> DiscoveryArtifact
     return artifact
 
 
-def _item(procedure: CatalogueService, page: DiscoveryArtifact, codes: list[str], **overrides: object) -> dict[str, object]:
+def _item(
+    procedure: CatalogueService, page: DiscoveryArtifact, codes: list[str], **overrides: object
+) -> dict[str, object]:
     """Return one store item for ``page`` of ``procedure`` carrying ``codes``."""
     body: dict[str, object] = {
         "catalogue_service_id": str(procedure.id),
@@ -110,3 +116,51 @@ def test_unknown_procedure_rejects_the_batch_and_stores_nothing(
     assert response.status_code == 404
     assert response.json()["detail"] == "Catalogue service not found"
     assert _stored(db_session, procedure, page) == set()
+
+
+def _page_codes(db_session: Session, procedure: CatalogueService, page: DiscoveryArtifact, codes: list[str]) -> None:
+    """Store ``codes`` as the codes the ``page`` of ``procedure`` states, as the worker would."""
+    db_session.add_all(
+        [
+            DiscoveryProcedureCategory(
+                catalogue_service_id=procedure.id,
+                artifact_id=page.id,
+                category_code=code,
+                extractor_version="1",
+            )
+            for code in codes
+        ]
+    )
+    db_session.flush()
+
+
+def _supports(db_session: Session, owner: DiscoveryDocumentCandidate) -> list[tuple[str, int]]:
+    """Return ``(code, procedures)`` for every category the candidate's procedures give it."""
+    return [(support.code, support.procedures) for support in candidate_category_support(db_session, owner.id)]
+
+
+def test_pvog_candidate_inherits_its_procedure_page_codes(db_session: Session) -> None:
+    """Loop 2 happy · a PVOG candidate with no codes of its own inherits the codes its procedure's page states."""
+    (procedure,) = world.procedures(db_session, 1)
+    page = _page(db_session, procedure)
+    _page_codes(db_session, procedure, page, ["home-and-housing"])
+    owner = world.candidate(db_session, procedure, "pvog-inherits")
+    world.mentioned(db_session, owner, [procedure], [Row(0, None, "pvog", 0.9)])
+
+    assert _supports(db_session, owner) == [("home-and-housing", 1)]
+
+
+def test_candidate_of_an_unextracted_procedure_inherits_nothing(db_session: Session) -> None:
+    """Loop 2 negative · the candidate gets the code of its extracted procedure once; its unextracted one adds none."""
+    extracted, unextracted = world.procedures(db_session, 2)
+    page = _page(db_session, extracted)
+    _page_codes(db_session, extracted, page, ["home-and-housing"])
+    owner = world.candidate(db_session, extracted, "pvog-mixed")
+    world.mentioned(
+        db_session,
+        owner,
+        [extracted, unextracted],
+        [Row(0, None, "pvog", 0.9), Row(1, None, "pvog", 0.9)],
+    )
+
+    assert _supports(db_session, owner) == [("home-and-housing", 1)]
