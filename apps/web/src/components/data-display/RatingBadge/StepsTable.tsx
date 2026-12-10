@@ -1,13 +1,10 @@
 import { VisuallyHidden } from "@chakra-ui/react";
 import { LuCheck, LuMinus } from "react-icons/lu";
 
-import { FLAG_LABELS } from "../../../../components/data-display/CompletenessChips/flagLabels";
-import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
-import {
-  DataTable,
-  type DataTableColumn,
-} from "../../../../components/data-display/DataTable";
-import { useLocale } from "../../../../contexts/LocaleContext";
+import { FLAG_LABELS } from "../CompletenessChips/flagLabels";
+import type { CompletenessFlags } from "../CompletenessChips/types";
+import { DataTable, type DataTableColumn } from "../DataTable";
+import { useLocale } from "../../../contexts/LocaleContext";
 
 export interface StepsTableProps {
   flags: CompletenessFlags;

@@ -1,8 +1,8 @@
 import { Stack, Text } from "@chakra-ui/react";
 
-import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
-import { useLocale } from "../../../../contexts/LocaleContext";
-import { similarityWord } from "../../../../utils/similarityWord";
+import type { CompletenessFlags } from "../CompletenessChips/types";
+import { useLocale } from "../../../contexts/LocaleContext";
+import { similarityWord } from "../../../utils/similarityWord";
 import StepsTable from "./StepsTable";
 
 export interface RatingPopoverBodyProps {

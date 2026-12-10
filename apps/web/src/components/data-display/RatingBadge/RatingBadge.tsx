@@ -1,9 +1,9 @@
 import { chakra, Popover, Portal, Status } from "@chakra-ui/react";
 import { useState, type MouseEvent as ReactMouseEvent } from "react";
 
-import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
-import { useLocale } from "../../../../contexts/LocaleContext";
-import { RATING_PALETTE, ratingBand } from "../../../../utils/ratingBand";
+import type { CompletenessFlags } from "../CompletenessChips/types";
+import { useLocale } from "../../../contexts/LocaleContext";
+import { RATING_PALETTE, ratingBand } from "../../../utils/ratingBand";
 import RatingPopoverBody from "./RatingPopoverBody";
 
 export interface RatingBadgeProps {
