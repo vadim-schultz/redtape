@@ -1,13 +1,23 @@
-"""Backfill the mapped PVOG leaves onto PVOG mentions: a dry run by default, and a write only with ``--apply``."""
+"""Backfill the mapped PVOG leaves of the category contract onto PVOG mentions.
+
+A dry run is the default: it plans the updates and writes nothing. ``--apply`` writes the planned category codes and
+direct confidence in one transaction. A second apply run plans no update. The output carries counts only.
+"""
 
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
+from app.db import SessionLocal
 from app.shared.taxonomy.category_types import PvogLeafMapping
+from app.shared.taxonomy.contract_loader import load_contract
 from sqlalchemy.orm import Session
+
+from scripts.pvog_category_plan import plan_updates
+from scripts.pvog_category_store import load_mention_leaves, write_updates
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,16 +25,49 @@ class BackfillReport:
     """Counts of one backfill run; it names no mention and carries no mention text."""
 
     applied: bool
-    mentions_with_leaf: int
+    mentions_seen: int
+    mentions_without_leaf: int
     planned_updates: int
     written_rows: int
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the operator parser; ``--apply`` is the only flag that enables writes."""
-    raise NotImplementedError("build_parser is not implemented yet (loop 2 red)")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--apply", action="store_true", help="write the planned category codes; without it the run writes nothing"
+    )
+    return parser
 
 
 def run_backfill(session: Session, *, apply: bool, leaves: Mapping[str, PvogLeafMapping]) -> BackfillReport:
-    """Plan the backfill over the stored mentions and write the planned rows only when ``apply`` is true."""
-    raise NotImplementedError("run_backfill is not implemented yet (loop 2 red)")
+    """Plan the backfill over the stored PVOG mentions, and write the planned rows only when ``apply`` is true."""
+    rows = load_mention_leaves(session)
+    plan = plan_updates(rows, leaves)
+    written = write_updates(session, plan.updates) if apply else 0
+    if apply:
+        session.commit()
+    return BackfillReport(
+        applied=apply,
+        mentions_seen=len(rows),
+        mentions_without_leaf=sum(1 for row in rows if row.pvog_leaf_code is None),
+        planned_updates=len(plan.updates),
+        written_rows=written,
+    )
+
+
+def crosswalk_leaves() -> dict[str, PvogLeafMapping]:
+    """Return the category contract's PVOG leaf mappings keyed by leaf code."""
+    return {mapping.leaf_code: mapping for mapping in load_contract().pvog_leaf_mappings}
+
+
+def main() -> None:
+    """Run the backfill against the configured database and print its counts as JSON."""
+    args = build_parser().parse_args()
+    with SessionLocal() as session:
+        report = run_backfill(session, apply=args.apply, leaves=crosswalk_leaves())
+    print(json.dumps(asdict(report), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

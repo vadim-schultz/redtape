@@ -42,11 +42,22 @@ def plan_updates(rows: Sequence[MentionLeaf], leaves: Mapping[str, PvogLeafMappi
 
 
 def _row_update(row: MentionLeaf, leaves: Mapping[str, PvogLeafMapping]) -> MentionUpdate | None:
-    """Return the update the row's mapped leaf gives it, or ``None`` when no leaf applies."""
+    """Return the update the row's mapped leaf gives it, or ``None`` when no leaf applies or the row already holds it."""
     leaf = _mapped_leaf(row.pvog_leaf_code, leaves)
     if leaf is None:
         return None
-    return MentionUpdate(row.mention_id, leaf.category_codes, leaf.confidence)
+    update = MentionUpdate(row.mention_id, leaf.category_codes, leaf.confidence)
+    if _already_set(row, update):
+        return None
+    return update
+
+
+def _already_set(row: MentionLeaf, update: MentionUpdate) -> bool:
+    """Return whether the row already stores the update's category codes and direct confidence."""
+    return (
+        row.category_codes == update.category_codes
+        and row.direct_category_confidence == update.direct_category_confidence
+    )
 
 
 def _mapped_leaf(leaf_code: str | None, leaves: Mapping[str, PvogLeafMapping]) -> PvogLeafMapping | None:
