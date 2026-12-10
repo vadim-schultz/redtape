@@ -46,7 +46,7 @@ def test_backfill_maps_a_leaf_to_category_codes() -> None:
 
     plan = plan_updates([row], {MAPPED_LEAF.leaf_code: MAPPED_LEAF})
 
-    assert plan.updates == (MentionUpdate(MENTION_ID, ("birth-and-parenthood",), 0.95),)
+    assert plan.updates == (MentionUpdate(MENTION_ID, "1010100", ("birth-and-parenthood",), 0.95),)
 
 
 def test_review_state_leaf_is_not_applied() -> None:
@@ -156,7 +156,7 @@ def test_rerun_is_idempotent(db_session: Session) -> None:
 
 
 def test_write_updates_a_mention_whose_leaf_is_unchanged(db_session: Session) -> None:
-    """Happy path, guard: a planned update writes its codes while the mention still stores the leaf it was planned from."""
+    """Happy path, guard: a planned update writes its codes while the mention stores the leaf it was planned from."""
     mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
     plan = plan_updates(load_mention_leaves(db_session), LEAVES)
 

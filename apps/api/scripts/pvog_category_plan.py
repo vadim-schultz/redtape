@@ -21,9 +21,10 @@ class MentionLeaf:
 
 @dataclass(frozen=True, slots=True)
 class MentionUpdate:
-    """The category fields one mention takes from its mapped leaf."""
+    """The category fields one mention takes from its mapped leaf, and the leaf they were planned from."""
 
     mention_id: UUID
+    pvog_leaf_code: str
     category_codes: tuple[str, ...]
     direct_category_confidence: float
 
@@ -46,7 +47,7 @@ def _row_update(row: MentionLeaf, leaves: Mapping[str, PvogLeafMapping]) -> Ment
     leaf = _mapped_leaf(row.pvog_leaf_code, leaves)
     if leaf is None:
         return None
-    update = MentionUpdate(row.mention_id, leaf.category_codes, leaf.confidence)
+    update = MentionUpdate(row.mention_id, leaf.leaf_code, leaf.category_codes, leaf.confidence)
     if _already_set(row, update):
         return None
     return update
