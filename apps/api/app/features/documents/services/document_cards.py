@@ -19,7 +19,7 @@ from app.models.taxonomy import Category
 from app.schema.candidate import CandidateCard
 from app.schema.document.read import DocumentCard, DocumentGroupRead
 from app.shared.card.rating import RatingWeights
-from app.shared.locale import ResolvedLocale
+from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale, fallback_chain
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +28,7 @@ class _Page:
 
     members: Mapping[UUID, Sequence[UUID]]
     cards: Mapping[UUID, CandidateCard]
+    sources: Mapping[UUID, str | None]
     excerpts: Mapping[UUID, Sequence[MemberExcerpt]]
     links: Mapping[UUID, Sequence[tuple[Category, float]]]
     groups: Mapping[UUID, DocumentGroup]
@@ -64,9 +65,11 @@ class DocumentCardAssembler:
     def _read_page(self, documents: Sequence[Document], locale: ResolvedLocale, category_codes: Sequence[str]) -> _Page:
         document_ids = [document.id for document in documents]
         members = self._repo.member_candidate_ids(document_ids)
+        cards, sources = self._member_cards(_distinct(members), locale, category_codes)
         return _Page(
             members=members,
-            cards=self._member_cards(_distinct(members), locale, category_codes),
+            cards=cards,
+            sources=sources,
             excerpts=self._repo.member_excerpts(document_ids),
             links=self._repo.category_links(_memberless_ids(documents, members)),
             groups=self._repo.groups_of(_group_ids(documents)),
@@ -75,22 +78,27 @@ class DocumentCardAssembler:
 
     def _member_cards(
         self, candidate_ids: Sequence[UUID], locale: ResolvedLocale, category_codes: Sequence[str]
-    ) -> dict[UUID, CandidateCard]:
+    ) -> tuple[dict[UUID, CandidateCard], dict[UUID, str | None]]:
+        """Return the cards of the members and their German descriptions, read in one batch for the page."""
         if not candidate_ids:
-            return {}
+            return {}, {}
         context = self._contexts.for_candidates(candidate_ids, locale)
         rows = self._repo.member_card_rows(candidate_ids, category_codes)
-        return {row.candidate.id: card_for(row, context) for row in rows}
+        cards = {row.candidate.id: card_for(row, context) for row in rows}
+        sources = {candidate_id: context.describe(candidate_id)[0] for candidate_id in candidate_ids}
+        return cards, sources
 
     def _card(self, document: Document, page: _Page) -> DocumentCard:
         facts = self._facts(document, page)
         members = _member_cards_of(document, page)
         if members:
-            return self._builder.build(facts, members)
+            return self._builder.build(facts, members, sources=page.sources)
+        title, text_locale = _served_title(document.title_i18n, page.locale)
         return document_only_card(
             facts,
-            title=pick_i18n(document.title_i18n, page.locale),
+            title=title,
             description=pick_i18n(document.description_i18n, page.locale) or None,
+            text_locale=text_locale,
             categories=[
                 self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
                 for category, confidence in page.links.get(document.id, ())
@@ -137,3 +145,14 @@ def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
     return [
         page.cards[candidate_id] for candidate_id in page.members.get(document.id, ()) if candidate_id in page.cards
     ]
+
+
+def _served_title(values: Mapping[str, str] | None, locale: ResolvedLocale) -> tuple[str, str]:
+    """Return the title ``pick_i18n`` picks for ``locale`` and the locale code it is stored under, German when none.
+
+    The order is the one of ``pick_i18n``: the fallback chain, the enabled locales, then any stored title.
+    """
+    stored = values or {}
+    order = (*fallback_chain(locale.code), *sorted(locale.enabled), *stored)
+    code = next((key for key in order if stored.get(key, "").strip()), DEFAULT_LOCALE)
+    return stored.get(code, ""), code

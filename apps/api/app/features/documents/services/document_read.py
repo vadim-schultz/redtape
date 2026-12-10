@@ -57,6 +57,7 @@ class _StandingFields(TypedDict):
     confidence: float
     mention_count: int
     description: str
+    text_locale: str
     description_source: str | None
     group: DocumentGroupRead | None
 
@@ -70,6 +71,7 @@ def _standing_fields(card: DocumentCard) -> _StandingFields:
         "confidence": card.confidence,
         "mention_count": card.mention_count,
         "description": card.description or "",
+        "text_locale": card.text_locale,
         "description_source": card.description_source,
         "group": card.group,
     }

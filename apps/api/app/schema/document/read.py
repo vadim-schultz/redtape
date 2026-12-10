@@ -14,7 +14,7 @@ from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.document.members import DocumentMemberCard
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
-from app.shared.locale import ResolvedLocale
+from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
 
 class DocumentListQuery(BaseModel):
@@ -65,7 +65,7 @@ class DocumentDetail(BaseModel):
 
     The standing fields are those of the document card: ``categories`` is the union of the member categories,
     ``confidence`` and ``rating`` are the card's, and ``description`` is the representative's. A singleton reads
-    like its candidate.
+    like its candidate. ``text_locale`` names the language of ``description``; ``title`` is the document's own title.
     """
 
     model_config = ConfigDict(from_attributes=False)
@@ -84,6 +84,7 @@ class DocumentDetail(BaseModel):
     confidence: float = 0.0
     mention_count: int = 0
     description_source: str | None = None
+    text_locale: str = DEFAULT_LOCALE
     representative_candidate_id: UUID | None = None
     group: DocumentGroupRead | None = None
     aliases: list[DocumentAliasRead] = Field(default_factory=list)
@@ -149,6 +150,7 @@ class DocumentCard(BaseModel):
     ``confidence`` is the best member confidence times the document's resolution confidence, so it never exceeds
     the best member. ``categories`` is the union of the member categories, each at its highest member score.
     ``mention_count`` sums the members. The other fields are those of the representative's candidate card.
+    ``text_locale`` names the language of ``description``. ``translation`` is deprecated; read ``text_locale`` instead.
     """
 
     model_config = ConfigDict(from_attributes=False)
@@ -157,13 +159,16 @@ class DocumentCard(BaseModel):
     slug: str
     title: str
     description: str | None
+    text_locale: str = DEFAULT_LOCALE
     description_source: str | None
     categories: list[CategoryTagRead]
     mention_count: int
     confidence: float
     flags: CandidateFlags
     rating: float
-    translation: CandidateTranslationSummary | None = None
+    translation: CandidateTranslationSummary | None = Field(
+        default=None, json_schema_extra={"deprecated": True}
+    )
     group: DocumentGroupRead | None = None
 
 
