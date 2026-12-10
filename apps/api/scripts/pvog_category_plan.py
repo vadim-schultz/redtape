@@ -37,12 +37,23 @@ class BackfillPlan:
 
 def plan_updates(rows: Sequence[MentionLeaf], leaves: Mapping[str, PvogLeafMapping]) -> BackfillPlan:
     """Return one update per row whose leaf is mapped; rows with no leaf or a review leaf plan nothing."""
-    updates: list[MentionUpdate] = []
-    for row in rows:
-        if row.pvog_leaf_code is None:
-            continue
-        leaf = leaves.get(row.pvog_leaf_code)
-        if leaf is None or leaf.state != "mapped":
-            continue
-        updates.append(MentionUpdate(row.mention_id, leaf.category_codes, leaf.confidence))
-    return BackfillPlan(updates=tuple(updates))
+    updates = (_row_update(row, leaves) for row in rows)
+    return BackfillPlan(updates=tuple(update for update in updates if update is not None))
+
+
+def _row_update(row: MentionLeaf, leaves: Mapping[str, PvogLeafMapping]) -> MentionUpdate | None:
+    """Return the update the row's mapped leaf gives it, or ``None`` when no leaf applies."""
+    leaf = _mapped_leaf(row.pvog_leaf_code, leaves)
+    if leaf is None:
+        return None
+    return MentionUpdate(row.mention_id, leaf.category_codes, leaf.confidence)
+
+
+def _mapped_leaf(leaf_code: str | None, leaves: Mapping[str, PvogLeafMapping]) -> PvogLeafMapping | None:
+    """Return the mapping of ``leaf_code`` when it is mapped; ``None`` for no leaf, an unknown leaf or a review leaf."""
+    if leaf_code is None:
+        return None
+    leaf = leaves.get(leaf_code)
+    if leaf is None or leaf.state != "mapped":
+        return None
+    return leaf
