@@ -3,7 +3,7 @@ name: Chapter K1 - Page-level categories
 overview: "Keeps a procedure page's category codes even when no document is grounded, stores them per procedure, and lets each candidate inherit the codes of its procedures."
 id: K1
 depends_on: ["K0", "L1"]
-touches: ["apps/discovery-ingest/discovery_ingest/extract/llm/", "apps/api/app/features/discovery/", "apps/api/app/models/discovery/", "apps/api/app/schema/discovery/candidates.py", "apps/api/alembic/versions/", "apps/discovery-ingest/discovery_ingest/worker/llm_steps.py", "apps/discovery-ingest/discovery_ingest/worker/llm_extract.py", "apps/discovery-ingest/discovery_ingest/client.py", "apps/discovery-ingest/discovery_ingest/mentions.py", "apps/api/tests/features/discovery/test_page_level_categories.py", "apps/discovery-ingest/tests/test_page_level_categories.py", ".plans/features-layering/inventory.md"]
+touches: ["apps/discovery-ingest/discovery_ingest/extract/llm/", "apps/api/app/features/discovery/", "apps/api/app/models/discovery/", "apps/api/app/schema/discovery/candidates.py", "apps/api/alembic/versions/", "apps/discovery-ingest/discovery_ingest/worker/llm_steps.py", "apps/discovery-ingest/discovery_ingest/worker/llm_extract.py", "apps/discovery-ingest/discovery_ingest/client/candidates_api.py", "apps/discovery-ingest/tests/llm_worker_fakes.py", "apps/discovery-ingest/discovery_ingest/mentions.py", "apps/api/tests/features/discovery/test_page_level_categories.py", "apps/discovery-ingest/tests/test_page_level_categories.py", ".plans/features-layering/inventory.md"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -32,7 +32,9 @@ After K1, when a page is a procedure, its category codes are kept even when no g
 - `apps/api/alembic/versions/` (the per-procedure table or columns; its `down_revision` is L1's head, C-3)
 - `apps/api/app/models/discovery/` (ORM model for the per-procedure table, exported from `__init__.py`). The test database is built from `Base.metadata`, and `alembic check` reads it, so a table with no model is drift.
 - `apps/api/app/schema/discovery/candidates.py` (the request DTO for the route that stores procedure codes)
-- `apps/discovery-ingest/discovery_ingest/worker/llm_steps.py`, `worker/llm_extract.py`, `client.py` and `mentions.py`. They carry page codes to the API. `require_documents` must not complete a no-document page before its codes are posted.
+- `apps/discovery-ingest/discovery_ingest/worker/llm_steps.py`, `worker/llm_extract.py`, `client/candidates_api.py` (the candidates client; `client` is a package) and `mentions.py`. They carry page codes to the API. `require_documents` must not complete a no-document page before its codes are posted.
+- `apps/discovery-ingest/tests/llm_worker_fakes.py`. Its fake answers the new route and keeps that post out of `posts`. The assertions in `test_llm_extract_worker.py` do not change, and that file is not touched (chief decision, 2026-12-10).
+- Inheritance rule (chief decision, 2026-12-10): a candidate inherits a procedure's codes only for codes that its own mentions in that procedure do not already carry. Inherited rows use the extractor `procedure_page`, so the manual branch never sees them. Existing direct and LLM counts stay unchanged.
 - The backfill of existing mentions is a data step inside the migration. It is not a separate script (chief decision, 2026-12-10).
 - `apps/discovery-ingest/tests/test_mapping_code_guard.py` is NOT edited. Its two tests stay green: a candidate's mention codes stay empty when no document survives. Page codes go to the per-procedure table, and candidates inherit them from there (chief decision, 2026-12-10).
 
