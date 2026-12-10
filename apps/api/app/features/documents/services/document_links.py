@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Protocol, TypedDict
 from uuid import UUID
 
@@ -13,7 +14,7 @@ from app.features.discovery.repositories.candidate_listing import CandidateMenti
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.documents.repository import DocumentRepository
 from app.i18n_resolution import pick_i18n
-from app.models.discovery import DiscoveryDocumentCandidate
+from app.models.discovery import DiscoveryArtifact, DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.resolution import DocumentMember
 from app.schema.candidate import CandidateCard
@@ -36,6 +37,18 @@ class CardContexts(Protocol):
 
 SourcesOf = Callable[[Sequence[CandidateMentionRow], ResolvedLocale], list[CandidateSource]]
 """The candidate domain rule that reduces mentions to one source per procedure, injected by the provider."""
+MemberRow = tuple[DocumentMember, DiscoveryDocumentCandidate]
+"""One member of a document: its assignment and its candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class MemberReads:
+    """The candidate-side collaborators of a member reader, injected by the provider as one value."""
+
+    candidates: PublicCandidateRepository
+    contexts: CardContexts
+    sources_of: SourcesOf
+    screenshot_limit: int
 
 
 class DetailMembers(TypedDict):
@@ -60,6 +73,13 @@ class DocumentLinkMapper:
             title=pick_i18n(candidate.title_i18n, locale),
             confidence=member.confidence,
             method=member.method,
+        )
+
+    def capture(self, candidate_id: UUID, artifact: DiscoveryArtifact) -> CandidateScreenshot:
+        """Map one screenshot of a procedure that mentions ``candidate_id`` to its capture on the candidate route."""
+        return CandidateScreenshot(
+            url=CAPTURE_PATH.format(candidate_id=candidate_id, artifact_id=artifact.id),
+            fetched_at=artifact.fetched_at,
         )
 
     def member_card(self, member: DocumentMember, card: CandidateCard) -> DocumentMemberCard:
@@ -102,20 +122,10 @@ class DocumentLinkMapper:
 class DocumentMemberReader:
     """Read the member cards, the sources and the representative's captures of a document from its members."""
 
-    def __init__(
-        self,
-        repository: DocumentRepository,
-        candidates: PublicCandidateRepository,
-        contexts: CardContexts,
-        sources_of: SourcesOf,
-        screenshot_limit: int,
-    ) -> None:
-        """Bind the reader to the document rows, the candidate reads, the card contexts and the source rule."""
+    def __init__(self, repository: DocumentRepository, reads: MemberReads) -> None:
+        """Bind the reader to the document rows and to the candidate-side collaborators in ``reads``."""
         self._repo = repository
-        self._candidates = candidates
-        self._contexts = contexts
-        self._sources_of = sources_of
-        self._screenshot_limit = screenshot_limit
+        self._reads = reads
         self._links = DocumentLinkMapper()
 
     def fields(self, document: Document, locale: ResolvedLocale) -> DetailMembers:
@@ -128,34 +138,26 @@ class DocumentMemberReader:
             screenshots=self._captures(document.representative_candidate_id),
         )
 
-    def _member_cards(
-        self, rows: Sequence[tuple[DocumentMember, DiscoveryDocumentCandidate]], locale: ResolvedLocale
-    ) -> list[DocumentMemberCard]:
+    def _member_cards(self, rows: Sequence[MemberRow], locale: ResolvedLocale) -> list[DocumentMemberCard]:
         if not rows:
             return []
-        candidate_ids = [candidate.id for _, candidate in rows]
-        context = self._contexts.for_candidates(candidate_ids, locale)
-        cards = {row.candidate.id: card_for(row, context) for row in self._repo.member_card_rows(candidate_ids, ())}
+        cards = self._candidate_cards([candidate.id for _, candidate in rows], locale)
         return [
             self._links.member_card(member, cards[candidate.id]) for member, candidate in rows if candidate.id in cards
         ]
 
-    def _sources(
-        self, rows: Sequence[tuple[DocumentMember, DiscoveryDocumentCandidate]], locale: ResolvedLocale
-    ) -> list[CandidateSource]:
+    def _candidate_cards(self, candidate_ids: Sequence[UUID], locale: ResolvedLocale) -> dict[UUID, CandidateCard]:
+        context = self._reads.contexts.for_candidates(candidate_ids, locale)
+        return {row.candidate.id: card_for(row, context) for row in self._repo.member_card_rows(candidate_ids, ())}
+
+    def _sources(self, rows: Sequence[MemberRow], locale: ResolvedLocale) -> list[CandidateSource]:
         mentions = [
-            mention for _, candidate in rows for mention in self._candidates.list_candidate_mentions(candidate.id)
+            mention for _, candidate in rows for mention in self._reads.candidates.list_candidate_mentions(candidate.id)
         ]
-        return self._sources_of(mentions, locale)
+        return self._reads.sources_of(mentions, locale)
 
     def _captures(self, representative_id: UUID | None) -> list[CandidateScreenshot]:
         if representative_id is None:
             return []
-        artifacts = self._candidates.list_screenshots(representative_id, self._screenshot_limit)
-        return [
-            CandidateScreenshot(
-                url=CAPTURE_PATH.format(candidate_id=representative_id, artifact_id=artifact.id),
-                fetched_at=artifact.fetched_at,
-            )
-            for artifact in artifacts
-        ]
+        artifacts = self._reads.candidates.list_screenshots(representative_id, self._reads.screenshot_limit)
+        return [self._links.capture(representative_id, artifact) for artifact in artifacts]

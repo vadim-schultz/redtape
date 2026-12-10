@@ -16,7 +16,7 @@ from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
-from app.features.documents.services.document_links import DocumentMemberReader
+from app.features.documents.services.document_links import DocumentMemberReader, MemberReads
 from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
@@ -62,13 +62,13 @@ def provide_document_member_reader(
     contexts = CardContextBuilder(
         member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
     )
-    return DocumentMemberReader(
-        document_repository,
-        member_candidate_repository,
-        contexts,
-        sources_of,
-        settings.screenshot_keep_per_page,
+    reads = MemberReads(
+        candidates=member_candidate_repository,
+        contexts=contexts,
+        sources_of=sources_of,
+        screenshot_limit=settings.screenshot_keep_per_page,
     )
+    return DocumentMemberReader(document_repository, reads)
 
 
 def provide_document_service(
