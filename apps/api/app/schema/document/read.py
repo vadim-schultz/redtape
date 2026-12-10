@@ -9,8 +9,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.i18n_resolution import pick_i18n
-from app.schema.candidate.read import CandidateFlags
+from app.schema.candidate.read import CandidateFlags, CandidateScreenshot, CandidateSource
 from app.schema.candidate.translation import CandidateTranslationSummary
+from app.schema.document.members import DocumentMemberCard
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.locale import ResolvedLocale
@@ -88,6 +89,10 @@ class DocumentDetail(BaseModel):
     aliases: list[DocumentAliasRead] = Field(default_factory=list)
     ingress: list[DocumentNeighbour] = Field(default_factory=list)
     egress: list[DocumentNeighbour] = Field(default_factory=list)
+    members: list[DocumentMemberCard] = Field(default_factory=list)
+    members_truncated: bool = False
+    sources: list[CandidateSource] = Field(default_factory=list)
+    screenshots: list[CandidateScreenshot] = Field(default_factory=list)
 
 
 class JurisdictionPathNode(BaseModel):
