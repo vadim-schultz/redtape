@@ -5,10 +5,17 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.extract.llm.ground import ground
+from discovery_ingest.extract.llm.meter import NeuronMeter
 from discovery_ingest.extract.llm.schema import PageExtraction
+from discovery_ingest.schemas import ClaimedTask
+from discovery_ingest.worker.llm_extract import LlmExtractHandler
 
+from extract_fakes import ARTIFACT_ID
 from llm_fakes import page, taxonomy
+from llm_worker_fakes import RUN_NEURONS, LlmApi, ScriptedLlm, answer, llm_task, resources
+from render_fakes import CATALOGUE_ID, robots_fetcher
 
 TEXT = (
     "Bitte bringen Sie Ihren Personalausweis und die Meldebescheinigung zum Termin mit. "
@@ -46,3 +53,43 @@ def test_non_procedure_page_kind_carries_no_codes(kind: str, documents: list[dic
     grounded = ground(_extraction(kind, documents), page(TEXT), taxonomy())
 
     assert (grounded.page_category_codes, grounded.category_codes) == ((), ())
+
+
+def _run_page(monkeypatch: pytest.MonkeyPatch, api: LlmApi, llm: ScriptedLlm) -> str:
+    """Run one ``llm_extract`` task against ``api`` and return its settled outcome."""
+    client = api.client(monkeypatch)
+    meter = NeuronMeter(BudgetGuard(client.budget), RUN_NEURONS)
+    handler = LlmExtractHandler(resources(llm), meter)
+    task = ClaimedTask.model_validate(api.batches[0][0])
+    return handler(task, client=client, fetcher=robots_fetcher())
+
+
+def test_a_procedure_page_without_documents_posts_its_codes_before_it_completes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Loop 1 happy · the page's codes post for its procedure and artifact, then the page completes as no_documents."""
+    api = LlmApi([llm_task()])
+
+    outcome = _run_page(monkeypatch, api, ScriptedLlm(answer(page_kind="service")))
+
+    assert outcome == "completed"
+    assert api.posts == []
+    ((item,),) = api.procedure_posts
+    assert item["category_codes"] == ["home-and-housing"]
+    assert (item["catalogue_service_id"], item["artifact_id"]) == (str(CATALOGUE_ID), str(ARTIFACT_ID))
+    ((_task, body),) = api.named("complete")
+    assert body["note"] == "no_documents"
+
+
+def test_a_login_page_posts_an_empty_code_list_so_earlier_codes_are_cleared(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Loop 1 negative · a login page posts an empty code list, so codes an earlier extraction stored are cleared."""
+    api = LlmApi([llm_task()])
+
+    _run_page(monkeypatch, api, ScriptedLlm(answer(page_kind="login_or_error")))
+
+    ((item,),) = api.procedure_posts
+    assert item["category_codes"] == []
+    ((_task, body),) = api.named("complete")
+    assert body["note"] == "login_wall"
