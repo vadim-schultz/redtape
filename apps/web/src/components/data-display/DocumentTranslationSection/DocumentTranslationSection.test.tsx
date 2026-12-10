@@ -81,6 +81,17 @@ it("Ready · the machine note and the source link appear with the content", asyn
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
 
+it("Ready · no machine or stale note renders with a stale page", async () => {
+  stubDocumentTranslationApi(() =>
+    json(documentTranslationFixture({ stale: true })),
+  );
+  renderSection();
+
+  expect(await screen.findByText("Required documents")).toBeVisible();
+  expect(screen.queryByText(/Machine translation, may contain/)).toBeNull();
+  expect(screen.queryByText(/original has changed/i)).toBeNull();
+});
+
 it("Ready · no source link is shown when the procedure has no page link", async () => {
   stubDocumentTranslationApi(() =>
     json(documentTranslationFixture({ source_url: null })),

@@ -77,6 +77,33 @@ it("popover · shows the stale note when the German original changed", async () 
   ).toBeVisible();
 });
 
+it("popover · the translated body renders the text without a note", async () => {
+  stubTranslationApi(() => json(translationTextFixture()));
+  const { user } = renderPopover(translationSummaryFixture());
+
+  await user.click(
+    await screen.findByRole("button", { name: "Show translation" }),
+  );
+
+  expect(
+    await screen.findByRole("heading", { name: "Pasaport başvurusu" }),
+  ).toBeVisible();
+  expect(screen.getByText("Kimlik kanıtı.")).toBeVisible();
+});
+
+it("popover · no machine or stale note renders in the translation body", async () => {
+  stubTranslationApi(() => json(translationTextFixture({ stale: true })));
+  const { user } = renderPopover(translationSummaryFixture({ stale: true }));
+
+  await user.click(
+    await screen.findByRole("button", { name: "Show translation" }),
+  );
+  await screen.findByRole("heading", { name: "Pasaport başvurusu" });
+
+  expect(screen.queryByText(/Machine translation, may contain/)).toBeNull();
+  expect(screen.queryByText(/original has changed/i)).toBeNull();
+});
+
 it("popover · the dialog is named after the German original", async () => {
   stubTranslationApi(() => json(translationTextFixture()));
   const { user } = renderPopover(translationSummaryFixture());
