@@ -1,4 +1,4 @@
-import { Box, Heading, VStack } from "@chakra-ui/react";
+import { Box, Flex, Heading, VStack } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
 export interface EntityHeaderProps {
@@ -12,14 +12,32 @@ export interface EntityHeaderProps {
   meta?: ReactNode;
 }
 
-/** Red placeholder: renders the title and always an empty meta row. */
-export default function EntityHeader({ title }: EntityHeaderProps) {
+/** The meta row wraps its content without adding a box, so an empty row leaves no gap. */
+function MetaRow({ children }: { children: ReactNode }) {
+  return (
+    <Box data-entity-header-meta="" display="contents">
+      {children}
+    </Box>
+  );
+}
+
+/** Page header: a title row with its action, then the description, then the meta row when one is given. */
+export default function EntityHeader({
+  title,
+  action,
+  description,
+  meta,
+}: EntityHeaderProps) {
   return (
     <VStack align="stretch" gap={3}>
-      <Heading as="h1" textStyle="pageTitle">
-        {title}
-      </Heading>
-      <Box data-entity-header-meta="" />
+      <Flex align="center" gap={2} wrap="wrap">
+        <Heading as="h1" textStyle="pageTitle">
+          {title}
+        </Heading>
+        {action}
+      </Flex>
+      {description}
+      {meta ? <MetaRow>{meta}</MetaRow> : null}
     </VStack>
   );
 }
