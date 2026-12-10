@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, 
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
 
+from app.features.candidates.domain.roles import role_rank_column
 from app.features.candidates.repositories.cards import CardRelations, CardRow
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
 from app.features.candidates.repositories.public_order import PublicSortKey
@@ -22,9 +23,11 @@ from app.features.discovery.repositories.candidate_tag_scores import tag_scores_
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
 from app.features.documents.domain.ranking import MemberHit
+from app.features.documents.domain.summary import MemberExcerpt
 from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
 from app.models.discovery import CatalogueService
 from app.models.discovery import DiscoveryCandidateEdge as Edge
+from app.models.discovery import DiscoveryCandidateMention as Mention
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -592,6 +595,24 @@ class DocumentRepository:
         grouped: dict[UUID, list[UUID]] = {}
         for document_id, candidate_id in self._session.execute(stmt).tuples():
             grouped.setdefault(document_id, []).append(candidate_id)
+        return grouped
+
+    def member_excerpts(self, document_ids: Sequence[UUID]) -> dict[UUID, list[MemberExcerpt]]:
+        """Return the mention excerpts of the members of each document, best role first, in one query.
+
+        A document with no member mention has no entry.
+        """
+        if not document_ids:
+            return {}
+        stmt = (
+            select(DocumentMember.document_id, Mention.excerpt, role_rank_column(), Mention.catalogue_service_id)
+            .join(Mention, Mention.candidate_id == DocumentMember.candidate_id)
+            .where(DocumentMember.document_id.in_(document_ids))
+            .order_by(role_rank_column(), Mention.created_at, Mention.id)
+        )
+        grouped: dict[UUID, list[MemberExcerpt]] = {}
+        for document_id, excerpt, rank, source in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(MemberExcerpt(excerpt, rank, source))
         return grouped
 
     def member_card_rows(self, candidate_ids: Sequence[UUID], category_codes: Sequence[str]) -> list[CardRow]:
