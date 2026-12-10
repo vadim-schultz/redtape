@@ -22,24 +22,7 @@ function Failed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Notes({ stale }: { stale: boolean }) {
-  const { t } = useLocale();
-
-  return (
-    <>
-      <Text color="muted" textStyle="caption">
-        {t("documents.translation_machine_note")}
-      </Text>
-      {stale ? (
-        <Text color="muted" textStyle="caption">
-          {t("documents.translation_stale_note")}
-        </Text>
-      ) : null}
-    </>
-  );
-}
-
-/** The pop-over content: a loading note, the retry message, or the translated title and description with their notes. */
+/** The pop-over content: a loading note, the retry message, or the translated title and description. */
 export default function TranslationBody({ query }: TranslationBodyProps) {
   const { data } = query;
 
@@ -54,7 +37,6 @@ export default function TranslationBody({ query }: TranslationBodyProps) {
       <Text lang={data.locale} overflowWrap="anywhere" hyphens="auto">
         {data.description}
       </Text>
-      <Notes stale={data.stale} />
     </VStack>
   );
 }

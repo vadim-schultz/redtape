@@ -44,7 +44,7 @@ it("popover · the trigger appears only when a translation exists and opens the 
   expect(screen.getByText("Kimlik kanıtı.")).toBeVisible();
 });
 
-it("popover · sets lang on the translated content and shows the machine-translation note", async () => {
+it("popover · sets lang on the translated content", async () => {
   stubTranslationApi(() => json(translationTextFixture()));
   const { user } = renderPopover(translationSummaryFixture());
 
@@ -56,15 +56,10 @@ it("popover · sets lang on the translated content and shows the machine-transla
     await screen.findByRole("heading", { name: "Pasaport başvurusu" }),
   ).toHaveAttribute("lang", "tr");
   expect(screen.getByText("Kimlik kanıtı.")).toHaveAttribute("lang", "tr");
-  expect(
-    screen.getByText(
-      "Machine translation, may contain errors. The German original is authoritative.",
-    ),
-  ).toBeVisible();
   expect(screen.queryByText(/original has changed/i)).toBeNull();
 });
 
-it("popover · shows the stale note when the German original changed", async () => {
+it("popover · a stale translation keeps its text", async () => {
   stubTranslationApi(() => json(translationTextFixture({ stale: true })));
   const { user } = renderPopover(translationSummaryFixture({ stale: true }));
 
@@ -73,7 +68,7 @@ it("popover · shows the stale note when the German original changed", async () 
   );
 
   expect(
-    await screen.findByText(/The German original has changed since/),
+    await screen.findByRole("heading", { name: "Pasaport başvurusu" }),
   ).toBeVisible();
 });
 

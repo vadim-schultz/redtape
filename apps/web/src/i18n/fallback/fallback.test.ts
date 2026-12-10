@@ -76,7 +76,6 @@ const CANDIDATE_KEYS = [
   "back_to_list",
   "not_found_title",
   "document_title",
-  "document_machine_note",
   "document_source_link",
   "document_pending",
   "document_no_document",
@@ -84,7 +83,6 @@ const CANDIDATE_KEYS = [
   "document_skipped",
   "document_skipped_too_short",
   "document_skipped_not_german",
-  "document_stale",
   "document_truncated",
 ];
 
