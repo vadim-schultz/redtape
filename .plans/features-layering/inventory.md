@@ -114,6 +114,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/controllers/machine_ingest.py` | controller | `discovery/controllers/machine_ingest.py`, `discovery/controllers/machine_tasks.py`, `discovery/controllers/machine_reads.py` | F12 | 102 | yes |
 | `discovery/services/mention_rows.py` | service | `discovery/services/mention_rows.py` | F14 | 61 | no |
 | `discovery/services/page_reads.py` | service | `discovery/services/page_reads.py` | F13 | 44 | no |
+| `discovery/services/procedure_categories.py` | service | `discovery/services/procedure_categories.py` | K1 | 46 | no |
 | `discovery/domain/pipeline.py` | domain | `discovery/domain/pipeline.py` | F14 | 89 | no |
 | `discovery/domain/read_mappers.py` | domain | `discovery/domain/read_mappers.py` | F14 | 46 | no |
 | `discovery/domain/render_gate.py` | domain | `discovery/domain/render_gate.py` | F14 | 61 | no |
@@ -145,6 +146,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/repositories/coverage.py` | repository | `discovery/repositories/coverage.py` | F11 | 96 | no |
 | `discovery/repositories/edges.py` | repository | `discovery/repositories/edges.py` | F11 | 57 | no |
 | `discovery/repositories/entities.py` | repository | `discovery/repositories/entities.py` | F11 | 53 | no |
+| `discovery/repositories/procedure_categories.py` | repository | `discovery/repositories/procedure_categories.py` | K1 | 41 | no |
 | `discovery/repositories/llm_outcomes.py` | repository | `discovery/repositories/llm_outcomes.py` | F11 | 51 | no |
 | `discovery/repositories/queue_metrics.py` | repository | `discovery/repositories/queue_metrics.py`, `discovery/domain/task_summary.py` | F11 | 120 | yes |
 | `discovery/repositories/retention.py` | repository | `discovery/repositories/retention.py` | F11 | 74 | no |

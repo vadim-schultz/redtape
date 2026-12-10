@@ -81,3 +81,28 @@ class CandidateMentionsResponse(BaseModel):
     mentions_created: int
     mentions_updated: int
     unknown_codes: int = 0
+
+
+class ProcedureCategoryItem(BaseModel):
+    """The category codes one page of a procedure states; an empty list clears the page's codes."""
+
+    model_config = {"extra": "forbid"}
+
+    catalogue_service_id: UUID
+    artifact_id: UUID
+    category_codes: list[Code] = Field(default_factory=list, max_length=MAX_CATEGORY_CODES)
+    extractor_version: str = Field(min_length=1, max_length=32)
+
+
+class ProcedureCategoriesRequest(BaseModel):
+    """Batch of procedure pages and the codes each states, recorded in one transaction."""
+
+    items: list[ProcedureCategoryItem] = Field(min_length=1, max_length=MAX_MENTION_ITEMS)
+
+
+class ProcedureCategoriesResponse(BaseModel):
+    """What a procedure batch recorded, and how many codes the vocabulary dropped."""
+
+    procedures_recorded: int
+    codes_recorded: int
+    unknown_codes: int = 0

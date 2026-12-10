@@ -37,6 +37,8 @@ class Grounded:
     dependencies: tuple[DependencyItem, ...]
     category_codes: tuple[str, ...]
     diagnostics: Diagnostics
+    page_category_codes: tuple[str, ...] = ()
+    """The codes a procedure page states, kept even when no document survives; empty for any other page kind."""
 
 
 @dataclass(slots=True)
