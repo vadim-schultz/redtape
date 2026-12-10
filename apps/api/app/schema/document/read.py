@@ -166,9 +166,7 @@ class DocumentCard(BaseModel):
     confidence: float
     flags: CandidateFlags
     rating: float
-    translation: CandidateTranslationSummary | None = Field(
-        default=None, json_schema_extra={"deprecated": True}
-    )
+    translation: CandidateTranslationSummary | None = Field(default=None, json_schema_extra={"deprecated": True})
     group: DocumentGroupRead | None = None
 
 

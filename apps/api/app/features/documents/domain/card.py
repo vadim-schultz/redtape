@@ -28,6 +28,15 @@ class DocumentFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class OwnText:
+    """The title and description a memberless document shows from its own row, and the locale its title is written in."""
+
+    title: str
+    description: str | None
+    locale: str
+
+
+@dataclass(frozen=True, slots=True)
 class _Standing:
     """The representative of a document, the discounted confidence and rating, and the description and its locale."""
 
@@ -88,22 +97,6 @@ def _german_text(representative: CandidateCard, sources: Mapping[UUID, str | Non
     return sources[representative.id]
 
 
-def _summary_of(
-    facts: DocumentFacts,
-    representative: CandidateCard,
-    sources: Mapping[UUID, str | None] | None,
-    is_fragment: FragmentCheck,
-) -> tuple[str | None, str]:
-    """Return the summary text and its locale: the representative's served text, or a German excerpt the composer picks (D-4).
-
-    The quality check reads the German description, so a translation never changes the rung.
-    """
-    summary = compose_summary(_german_text(representative, sources), facts.excerpts, is_fragment=is_fragment)
-    if summary.rung is SummaryRung.EXCERPT:
-        return summary.text, DEFAULT_LOCALE
-    return representative.description, representative.text_locale
-
-
 class DocumentCardBuilder:
     """Build the card of a document from the candidate cards of its members."""
 
@@ -138,33 +131,45 @@ class DocumentCardBuilder:
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        description, text_locale = _summary_of(facts, representative, sources, self._is_fragment)
+        description, text_locale = self._summary_of(facts, representative, sources)
         return _Standing(representative, confidence, rating, description, text_locale)
+
+    def _summary_of(
+        self,
+        facts: DocumentFacts,
+        representative: CandidateCard,
+        sources: Mapping[UUID, str | None] | None,
+    ) -> tuple[str | None, str]:
+        """Return the summary text and its locale: the representative's served text, or a German excerpt (D-4).
+
+        The quality check reads the German description, so a translation never changes the rung.
+        """
+        summary = compose_summary(_german_text(representative, sources), facts.excerpts, is_fragment=self._is_fragment)
+        if summary.rung is SummaryRung.EXCERPT:
+            return summary.text, DEFAULT_LOCALE
+        return representative.description, representative.text_locale
 
 
 def document_only_card(
     facts: DocumentFacts,
     *,
-    title: str,
-    description: str | None,
-    text_locale: str,
+    text: OwnText,
     categories: Sequence[CategoryTagRead],
     weights: RatingWeights,
 ) -> DocumentCard:
     """Return the card of a memberless suggestion document, which shows its own text and its category links.
 
-    The service resolves ``title``, ``description`` and ``text_locale`` (the locale the title is written in).
-    No candidate stands behind such a document, so its mention count is zero and its flags say only whether
-    it has a category. Its confidence is the best category link, the same value the list sorts by.
+    The service resolves ``text``. No candidate stands behind such a document, so its mention count is zero and
+    its flags say only whether it has a category. Its confidence is the best category link, the same value the list sorts by.
     """
     confidence = max((tag.confidence for tag in categories), default=0.0)
     flags = CandidateFlags(has_category=bool(categories), has_edges=False, has_snapshot=False, has_screenshot=False)
     return DocumentCard(
         id=facts.id,
         slug=facts.slug,
-        title=title,
-        description=description,
-        text_locale=text_locale,
+        title=text.title,
+        description=text.description,
+        text_locale=text.locale,
         description_source=None,
         categories=sorted(categories, key=lambda tag: (-tag.confidence, tag.code)),
         mention_count=0,

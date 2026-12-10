@@ -8,7 +8,7 @@ from uuid import UUID
 
 from app.features.candidates.domain.card_builder import card_for
 from app.features.candidates.services.card_context import CardContextBuilder
-from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts, document_only_card
+from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts, OwnText, document_only_card
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.service import TaxonomyService
@@ -93,12 +93,9 @@ class DocumentCardAssembler:
         members = _member_cards_of(document, page)
         if members:
             return self._builder.build(facts, members, sources=page.sources)
-        title, text_locale = _served_title(document.title_i18n, page.locale)
         return document_only_card(
             facts,
-            title=title,
-            description=pick_i18n(document.description_i18n, page.locale) or None,
-            text_locale=text_locale,
+            text=_own_text(document, page.locale),
             categories=[
                 self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
                 for category, confidence in page.links.get(document.id, ())
@@ -145,6 +142,12 @@ def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
     return [
         page.cards[candidate_id] for candidate_id in page.members.get(document.id, ()) if candidate_id in page.cards
     ]
+
+
+def _own_text(document: Document, locale: ResolvedLocale) -> OwnText:
+    """Return the title and description a memberless document shows from its own row, in ``locale``."""
+    title, text_locale = _served_title(document.title_i18n, locale)
+    return OwnText(title, pick_i18n(document.description_i18n, locale) or None, text_locale)
 
 
 def _served_title(values: Mapping[str, str] | None, locale: ResolvedLocale) -> tuple[str, str]:
