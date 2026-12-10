@@ -14,6 +14,9 @@ from typing import NamedTuple
 MANUAL_EXTRACTOR = "manual"
 """The ``extractor`` of a mention written by a curator; its codes are authoritative for the candidate."""
 
+INHERITED_EXTRACTOR = "procedure_page"
+"""The ``extractor`` of a code a candidate inherits from the page codes of its procedure; never a manual assertion."""
+
 MIN_SUGGESTED_SCORE = 0.05
 """Below this, a code isn't offered at all — noise suppression, not a precision claim (D9)."""
 

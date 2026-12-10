@@ -3966,6 +3966,74 @@
     "title": "PreviewedSuggestion",
     "type": "object"
   },
+  "ProcedureCategoriesRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ProcedureCategoryItem"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ProcedureCategoriesRequest",
+    "type": "object"
+  },
+  "ProcedureCategoriesResponse": {
+    "properties": {
+      "codes_recorded": {
+        "type": "integer"
+      },
+      "procedures_recorded": {
+        "type": "integer"
+      },
+      "unknown_codes": {
+        "default": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "codes_recorded",
+      "procedures_recorded"
+    ],
+    "title": "ProcedureCategoriesResponse",
+    "type": "object"
+  },
+  "ProcedureCategoryItem": {
+    "properties": {
+      "artifact_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "catalogue_service_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "category_codes": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 5,
+        "type": "array"
+      },
+      "extractor_version": {
+        "maxLength": 32,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "artifact_id",
+      "catalogue_service_id",
+      "extractor_version"
+    ],
+    "title": "ProcedureCategoryItem",
+    "type": "object"
+  },
   "PvogLeafMappingRead": {
     "properties": {
       "category_codes": {

@@ -15,6 +15,7 @@ from app.features.discovery.repositories.claims import ClaimRepository
 from app.features.discovery.repositories.coverage import CoverageRepository
 from app.features.discovery.repositories.edges import EdgeRepository
 from app.features.discovery.repositories.entities import EntityRepository
+from app.features.discovery.repositories.procedure_categories import ProcedureCategoryRepository
 from app.features.discovery.repositories.retention import RetentionRepository
 from app.features.discovery.repositories.runs import RunRepository
 from app.features.discovery.repositories.stale_fetches import StaleFetchRepository
@@ -39,6 +40,7 @@ class DiscoveryRepository(
     ArtifactRepository,
     BudgetRepository,
     EdgeRepository,
+    ProcedureCategoryRepository,
     RetentionRepository,
     StaleFetchRepository,
 ):

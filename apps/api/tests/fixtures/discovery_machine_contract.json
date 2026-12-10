@@ -2241,6 +2241,139 @@
     "type": "object"
    }
   },
+  "candidates.ProcedureCategoriesRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "ProcedureCategoryItem": {
+      "additionalProperties": false,
+      "description": "The category codes one page of a procedure states; an empty list clears the page's codes.",
+      "properties": {
+       "artifact_id": {
+        "format": "uuid",
+        "title": "Artifact Id",
+        "type": "string"
+       },
+       "catalogue_service_id": {
+        "format": "uuid",
+        "title": "Catalogue Service Id",
+        "type": "string"
+       },
+       "category_codes": {
+        "items": {
+         "maxLength": 64,
+         "minLength": 1,
+         "type": "string"
+        },
+        "maxItems": 5,
+        "title": "Category Codes",
+        "type": "array"
+       },
+       "extractor_version": {
+        "maxLength": 32,
+        "minLength": 1,
+        "title": "Extractor Version",
+        "type": "string"
+       }
+      },
+      "required": [
+       "catalogue_service_id",
+       "artifact_id",
+       "extractor_version"
+      ],
+      "title": "ProcedureCategoryItem",
+      "type": "object"
+     }
+    },
+    "description": "Batch of procedure pages and the codes each states, recorded in one transaction.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/ProcedureCategoryItem"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ProcedureCategoriesRequest",
+    "type": "object"
+   }
+  },
+  "candidates.ProcedureCategoriesResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "What a procedure batch recorded, and how many codes the vocabulary dropped.",
+    "properties": {
+     "codes_recorded": {
+      "title": "Codes Recorded",
+      "type": "integer"
+     },
+     "procedures_recorded": {
+      "title": "Procedures Recorded",
+      "type": "integer"
+     },
+     "unknown_codes": {
+      "default": 0,
+      "title": "Unknown Codes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "codes_recorded",
+     "procedures_recorded",
+     "unknown_codes"
+    ],
+    "title": "ProcedureCategoriesResponse",
+    "type": "object"
+   }
+  },
+  "candidates.ProcedureCategoryItem": {
+   "mode": "validation",
+   "schema": {
+    "additionalProperties": false,
+    "description": "The category codes one page of a procedure states; an empty list clears the page's codes.",
+    "properties": {
+     "artifact_id": {
+      "format": "uuid",
+      "title": "Artifact Id",
+      "type": "string"
+     },
+     "catalogue_service_id": {
+      "format": "uuid",
+      "title": "Catalogue Service Id",
+      "type": "string"
+     },
+     "category_codes": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Category Codes",
+      "type": "array"
+     },
+     "extractor_version": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Extractor Version",
+      "type": "string"
+     }
+    },
+    "required": [
+     "catalogue_service_id",
+     "artifact_id",
+     "extractor_version"
+    ],
+    "title": "ProcedureCategoryItem",
+    "type": "object"
+   }
+  },
   "machine.CatalogueBatchItem": {
    "mode": "validation",
    "schema": {
@@ -6368,6 +6501,10 @@
   {
    "method": "POST",
    "path": "/api/v1/discovery/machine/candidates/mentions"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/discovery/machine/candidates/procedure-categories"
   },
   {
    "method": "GET",
