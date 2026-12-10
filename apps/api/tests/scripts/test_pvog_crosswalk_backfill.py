@@ -17,6 +17,7 @@ from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.shared.taxonomy.category_types import PvogLeafMapping
 from scripts.backfill_pvog_category_codes import build_parser, run_backfill
 from scripts.pvog_category_plan import MentionLeaf, MentionUpdate, plan_updates
+from scripts.pvog_category_store import load_mention_leaves, write_updates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -152,3 +153,27 @@ def test_rerun_is_idempotent(db_session: Session) -> None:
     assert second.planned_updates == 0
     assert second.written_rows == 0
     assert _stored(db_session, mapped.id) == after_first
+
+
+def test_write_updates_a_mention_whose_leaf_is_unchanged(db_session: Session) -> None:
+    """Happy path, guard: a planned update writes its codes while the mention still stores the leaf it was planned from."""
+    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    plan = plan_updates(load_mention_leaves(db_session), LEAVES)
+
+    written = write_updates(db_session, plan.updates)
+
+    assert written == 1
+    assert _stored(db_session, mapped.id) == (["birth-and-parenthood"], 0.95)
+
+
+def test_write_skips_a_mention_whose_leaf_changed_after_planning(db_session: Session) -> None:
+    """Negative path: a planned update writes nothing once a re-harvest stores another leaf on the mention."""
+    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    plan = plan_updates(load_mention_leaves(db_session), LEAVES)
+    mapped.pvog_leaf_code = REVIEW_LEAF.leaf_code
+    db_session.flush()
+
+    written = write_updates(db_session, plan.updates)
+
+    assert written == 0
+    assert _stored(db_session, mapped.id) == (None, None)
