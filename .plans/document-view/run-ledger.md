@@ -137,6 +137,7 @@ Each count came from its own read-only session (`default_transaction_read_only=o
   4. Loop 3's refactor goal, one vocabulary predicate for the store and the backfill, is not met. The store uses the Python taxonomy rule and the backfill uses a SQL mirror. An equivalence test pins the two. Sharing one predicate needs an edit to `features/taxonomy`, which is outside the touches. This is an open deviation.
   5. A procedure page that states no codes clears its stored codes, including list and login pages. This matches the chapter's rule that a non-procedure page carries no codes.
   6. The gold gate (I5) runs by the chief, before integration.
+  7. The second gate, at `9eab7573`, failed only on the ingest pairs test. Its three `MODELS` entries live in `apps/api/scripts/export_machine_contract.py`, which was outside the touches. The chief adds that file, the same generator that K1 runs for the fixture.
 - V1 observed follow-ups, outside V1: the list provider and the detail provider each build the card assembler, which duplicates construction in `dependencies.py`. The card read's inner join on completeness can drop a member, which can leave a detail with no members while `representative_candidate_id` names one. This is pre-existing in the list path.
 
 ## Run log
