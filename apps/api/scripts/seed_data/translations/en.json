@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Some texts in this app are machine translated and may contain errors. The German original is authoritative."
+  },
   "common": {
     "submit": "Submit",
     "cancel": "Cancel",

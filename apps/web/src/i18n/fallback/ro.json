@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Unele texte din această aplicație sunt traduse automat și pot conține erori. Textul german original este cel autentic."
+  },
   "auth": {
     "email": "E-mail",
     "email_placeholder": "nume@example.com",

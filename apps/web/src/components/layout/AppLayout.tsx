@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import ColdStartNotice from "../feedback/ColdStartNotice";
 import FloatingControls from "./FloatingControls";
+import MachineTranslationDisclaimer from "./MachineTranslationDisclaimer";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -28,6 +29,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           </Box>
         </Container>
       </Box>
+      <MachineTranslationDisclaimer />
     </VStack>
   );
 };

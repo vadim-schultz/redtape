@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Einige Texte in dieser App sind maschinell übersetzt und können Fehler enthalten. Maßgeblich ist das deutsche Original."
+  },
   "common": {
     "submit": "Absenden",
     "cancel": "Abbrechen",

@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Bu uygulamadaki bazı metinler makine çevirisidir ve hata içerebilir. Geçerli olan Almanca aslıdır."
+  },
   "auth": {
     "email": "E-posta",
     "email_placeholder": "ad@example.com",

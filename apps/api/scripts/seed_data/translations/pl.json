@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Część tekstów w tej aplikacji jest tłumaczona maszynowo i może zawierać błędy. Wiążący jest niemiecki oryginał."
+  },
   "auth": {
     "email": "Adres e-mail",
     "email_placeholder": "imie@example.com",
