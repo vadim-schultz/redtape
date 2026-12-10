@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, Float, cast, distinct, func, or_, select
+from sqlalchemy import ColumnElement, Float, cast, distinct, func, or_, select, union_all
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.sql.expression import CTE, Select, Subquery
 from sqlalchemy.sql.functions import array_agg
@@ -14,6 +14,7 @@ from app.features.discovery.domain.tags import (
     MANUAL_EXTRACTOR,
     MIN_SUGGESTED_SCORE,
 )
+from app.features.discovery.repositories.candidate_inherited_categories import inherited_categories
 from app.models.discovery import DiscoveryCandidateMention as Mention
 
 NOISY_OR_CLAMP = 1e-9
@@ -22,12 +23,19 @@ NOISY_OR_CLAMP = 1e-9
 CATEGORY_CTE = "category"
 
 
-def exploded_categories(name: str = "exploded") -> CTE:
-    """Return one row per canonical category code of a mention; ``name`` keeps two relations apart in one query."""
+def _own_categories() -> Select:
+    """Return the codes each mention of a candidate carries, one row per code."""
     confidence = cast(Mention.direct_category_confidence, Float).label("confidence")
     code = func.unnest(Mention.category_codes).label("code")
-    stmt = select(Mention.candidate_id, Mention.catalogue_service_id, Mention.extractor, confidence, code)
-    return stmt.cte(f"{CATEGORY_CTE}_{name}")
+    return select(Mention.candidate_id, Mention.catalogue_service_id, Mention.extractor, confidence, code)
+
+
+def exploded_categories(name: str = "exploded") -> CTE:
+    """Return one row per canonical category code a candidate carries: its mentions' codes and inherited ones.
+
+    ``name`` keeps two relations apart in one query.
+    """
+    return union_all(_own_categories(), inherited_categories()).cte(f"{CATEGORY_CTE}_{name}")
 
 
 def tagged_procedures(exploded: CTE) -> Subquery:
