@@ -16,7 +16,7 @@ from app.shared.taxonomy.category_types import PvogLeafMapping
 from app.shared.taxonomy.contract_loader import load_contract
 from sqlalchemy.orm import Session
 
-from scripts.pvog_category_plan import plan_updates
+from scripts.pvog_category_plan import BackfillPlan, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
 
 
@@ -44,9 +44,7 @@ def run_backfill(session: Session, *, apply: bool, leaves: Mapping[str, PvogLeaf
     """Plan the backfill over the stored PVOG mentions, and write the planned rows only when ``apply`` is true."""
     rows = load_mention_leaves(session)
     plan = plan_updates(rows, leaves)
-    written = write_updates(session, plan.updates) if apply else 0
-    if apply:
-        session.commit()
+    written = _write_planned(session, plan) if apply else 0
     return BackfillReport(
         applied=apply,
         mentions_seen=len(rows),
@@ -54,6 +52,13 @@ def run_backfill(session: Session, *, apply: bool, leaves: Mapping[str, PvogLeaf
         planned_updates=len(plan.updates),
         written_rows=written,
     )
+
+
+def _write_planned(session: Session, plan: BackfillPlan) -> int:
+    """Write the planned updates and commit them as one transaction; return the rows written."""
+    written = write_updates(session, plan.updates)
+    session.commit()
+    return written
 
 
 def crosswalk_leaves() -> dict[str, PvogLeafMapping]:

@@ -118,7 +118,7 @@ def _stored(session: Session, mention_id: UUID) -> tuple[list[str] | None, float
 
 
 def test_apply_mode_writes_the_mapped_codes(db_session: Session) -> None:
-    """Happy path, partner: the apply flag writes the mapped leaf's codes and confidence, and leaves the review leaf alone."""
+    """Happy path, partner: the apply flag writes the mapped codes and confidence and leaves the review leaf alone."""
     mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
     review = _mention(db_session, REVIEW_LEAF.leaf_code)
 

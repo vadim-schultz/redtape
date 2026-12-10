@@ -42,7 +42,7 @@ def plan_updates(rows: Sequence[MentionLeaf], leaves: Mapping[str, PvogLeafMappi
 
 
 def _row_update(row: MentionLeaf, leaves: Mapping[str, PvogLeafMapping]) -> MentionUpdate | None:
-    """Return the update the row's mapped leaf gives it, or ``None`` when no leaf applies or the row already holds it."""
+    """Return the row's update from its mapped leaf, or ``None`` when no leaf applies or the row already holds it."""
     leaf = _mapped_leaf(row.pvog_leaf_code, leaves)
     if leaf is None:
         return None
