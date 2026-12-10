@@ -27,6 +27,7 @@ _LIST_MARK: Final = re.compile(r"\s*(?:[-*•]|\d+[.)])\s")
 _WORD_BREAK: Final = re.compile(r"\s+\S*$")
 _TOKEN: Final = re.compile(r"\w+")
 NEAR_DUPLICATE_OVERLAP: Final = 0.8
+MULTI_SOURCE_COUNT: Final = 2
 
 
 class SummaryRung(IntEnum):
@@ -64,7 +65,7 @@ def compose_summary(
     is_fragment: FragmentCheck,
 ) -> Summary:
     """Return the summary of a document from its ``representative`` text and member ``excerpts``."""
-    if _passes_quality(representative, is_fragment) and _distinct_sources(excerpts) < 2:
+    if _passes_quality(representative, is_fragment) and _distinct_sources(excerpts) < MULTI_SOURCE_COUNT:
         return Summary(representative, SummaryRung.REPRESENTATIVE)
     excerpt = _best_excerpt(excerpts, is_fragment)
     if excerpt is None:
