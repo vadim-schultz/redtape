@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
-import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { renderWithProviders } from "../../../test/renderWithProviders";
 import RatingPopoverBody from "./RatingPopoverBody";
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));

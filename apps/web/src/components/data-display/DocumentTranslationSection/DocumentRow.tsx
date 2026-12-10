@@ -1,6 +1,6 @@
 import { Grid, Text } from "@chakra-ui/react";
 
-import type { DocumentRowBlock } from "../../../../types/documentTranslation";
+import type { DocumentRowBlock } from "../../../types/documentTranslation";
 import { langOf } from "./blockGroups";
 
 export interface DocumentRowProps {

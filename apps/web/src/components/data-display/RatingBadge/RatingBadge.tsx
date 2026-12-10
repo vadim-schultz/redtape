@@ -1,43 +1,15 @@
 import { chakra, Popover, Portal, Status } from "@chakra-ui/react";
-import { useState, type MouseEvent as ReactMouseEvent } from "react";
 
-import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips/types";
-import { useLocale } from "../../../../contexts/LocaleContext";
-import { RATING_PALETTE, ratingBand } from "../../utils/ratingBand";
+import type { CompletenessFlags } from "../CompletenessChips/types";
+import { useLocale } from "../../../contexts/LocaleContext";
+import { RATING_PALETTE, ratingBand } from "../../../utils/ratingBand";
 import RatingPopoverBody from "./RatingPopoverBody";
+import { useHoverOpen } from "./useHoverOpen";
 
 export interface RatingBadgeProps {
   rating: number;
   flags: CompletenessFlags | null;
   similarity: number | null;
-}
-
-/**
- * Open state of the detail popover. Hover, focus and click open it; blur,
- * mouse-leave and dismiss close it. The click handler calls `preventDefault`,
- * because Zag skips its own toggle for a default-prevented click, so a click
- * never closes a popover that the hover opened.
- */
-function useHoverOpen() {
-  const [open, setOpen] = useState(false);
-  const show = () => setOpen(true);
-  const hide = () => setOpen(false);
-
-  return {
-    open,
-    onOpenChange: ({ open: next }: { open: boolean }) => setOpen(next),
-    triggerProps: {
-      onMouseEnter: show,
-      onMouseLeave: hide,
-      onFocus: show,
-      onBlur: hide,
-      onClick: (event: ReactMouseEvent) => {
-        event.preventDefault();
-        show();
-      },
-    },
-    contentProps: { onMouseEnter: show, onMouseLeave: hide },
-  };
 }
 
 /** Popover settings shared by every rating badge; the `xs` size is Chakra's built-in. */
@@ -58,6 +30,29 @@ const CONTENT_STYLE = {
   borderColor: "border",
   shadow: "dropdown",
 } as const;
+
+type HoverContentProps = ReturnType<typeof useHoverOpen>["contentProps"];
+
+/** The detail popover's content, portalled out of the card and kept open by the hover handlers. */
+function RatingDetail({
+  flags,
+  similarity,
+  contentProps,
+}: Pick<RatingBadgeProps, "flags" | "similarity"> & {
+  contentProps: HoverContentProps;
+}) {
+  return (
+    <Portal>
+      <Popover.Positioner>
+        <Popover.Content {...contentProps} {...CONTENT_STYLE}>
+          <Popover.Body>
+            <RatingPopoverBody flags={flags} similarity={similarity} />
+          </Popover.Body>
+        </Popover.Content>
+      </Popover.Positioner>
+    </Portal>
+  );
+}
 
 /** A status dot for a rating band; hover, focus or click opens the detail popover. */
 export default function RatingBadge({
@@ -93,15 +88,11 @@ export default function RatingBadge({
           </Status.Root>
         </chakra.button>
       </Popover.Trigger>
-      <Portal>
-        <Popover.Positioner>
-          <Popover.Content {...contentProps} {...CONTENT_STYLE}>
-            <Popover.Body>
-              <RatingPopoverBody flags={flags} similarity={similarity} />
-            </Popover.Body>
-          </Popover.Content>
-        </Popover.Positioner>
-      </Portal>
+      <RatingDetail
+        flags={flags}
+        similarity={similarity}
+        contentProps={contentProps}
+      />
     </Popover.Root>
   );
 }

@@ -4,7 +4,7 @@ import type {
   DocumentBlock,
   DocumentTextBlock,
   DocumentTextKind,
-} from "../../../../types/documentTranslation";
+} from "../../../types/documentTranslation";
 import DocumentHeading from "./DocumentHeading";
 import DocumentListItem from "./DocumentListItem";
 import DocumentRow from "./DocumentRow";

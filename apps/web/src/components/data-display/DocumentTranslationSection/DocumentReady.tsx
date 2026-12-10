@@ -1,7 +1,7 @@
 import { Link, Text, VStack } from "@chakra-ui/react";
 
-import { useLocale } from "../../../../contexts/LocaleContext";
-import type { DocumentTranslationRead } from "../../../../types/documentTranslation";
+import { useLocale } from "../../../contexts/LocaleContext";
+import type { DocumentTranslationRead } from "../../../types/documentTranslation";
 import DocumentBlocks from "./DocumentBlocks";
 import DocumentStateNote from "./DocumentStateNote";
 

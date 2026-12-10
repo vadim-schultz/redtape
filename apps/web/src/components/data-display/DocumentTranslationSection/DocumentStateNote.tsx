@@ -1,6 +1,6 @@
 import { Text } from "@chakra-ui/react";
 
-import { useLocale } from "../../../../contexts/LocaleContext";
+import { useLocale } from "../../../contexts/LocaleContext";
 import type { DocumentNote } from "./documentState";
 
 /** The translation key of each note. */

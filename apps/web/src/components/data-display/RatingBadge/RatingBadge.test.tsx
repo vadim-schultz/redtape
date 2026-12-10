@@ -1,8 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 
-import { emotionRules } from "../../../../test/emotionRules";
-import { renderWithProviders } from "../../../../test/renderWithProviders";
+import { emotionRules } from "../../../test/emotionRules";
+import { renderWithProviders } from "../../../test/renderWithProviders";
 import RatingBadge from "./RatingBadge";
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));

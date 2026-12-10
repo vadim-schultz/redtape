@@ -304,6 +304,54 @@ describe("features do not reach another feature outside its public surface (W-B)
   });
 });
 
+/** Relative imports in `source` (a feature file at `file`) that reach a sibling feature's components folder (I1). */
+export function siblingComponentImports(
+  file: string,
+  source: string,
+): string[] {
+  const ownFeature = featureOf(file);
+  if (ownFeature === null) return [];
+  return relativeImports(source).filter((spec) => {
+    const resolved = path.resolve(path.dirname(file), spec);
+    const target = featureOf(resolved);
+    return (
+      target !== null &&
+      target !== ownFeature &&
+      layerOf(resolved) === "components"
+    );
+  });
+}
+
+describe("features do not import a sibling feature's components (I1)", () => {
+  it("test_features_import_no_sibling_feature_components", () => {
+    const offenders = walk(FEATURES)
+      .filter(isSource)
+      .filter(
+        (file) =>
+          siblingComponentImports(file, readFileSync(file, "utf8")).length > 0,
+      )
+      .map((file) => path.relative(path.join(SRC, ".."), file))
+      .sort();
+    expect(offenders).toEqual([]);
+  });
+
+  it("flags a feature that imports a sibling feature's component", () => {
+    const file = path.join(FEATURES, "documents", "components", "X.tsx");
+    const source =
+      'import { CandidateCard } from "../../candidates/components/CandidateCard";';
+    expect(siblingComponentImports(file, source)).toHaveLength(1);
+  });
+
+  it("allows a feature to import its own components and the shared kit", () => {
+    const file = path.join(FEATURES, "documents", "components", "X.tsx");
+    const source = `
+      import { DocumentCardHeader } from "./DocumentCardHeader";
+      import { EntityCard } from "../../../components/data-display/EntityCard";
+    `;
+    expect(siblingComponentImports(file, source)).toEqual([]);
+  });
+});
+
 describe("shared code does not import features (W-A)", () => {
   it("flags a shared module importing features", () => {
     const file = path.join(SRC, "services", "x.ts");

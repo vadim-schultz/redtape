@@ -1,14 +1,14 @@
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { documentTranslationFixture } from "../../../../test/candidateFixtures";
+import { documentTranslationFixture } from "../../../test/candidateFixtures";
 import {
   documentCalls,
   json,
   stubDocumentTranslationApi,
-} from "../../../../test/candidatesApiStub";
-import { renderWithProviders } from "../../../../test/renderWithProviders";
-import type { DocumentBlock } from "../../../../types/documentTranslation";
+} from "../../../test/candidatesApiStub";
+import { renderWithProviders } from "../../../test/renderWithProviders";
+import type { DocumentBlock } from "../../../types/documentTranslation";
 import DocumentTranslationSection from "./DocumentTranslationSection";
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));
