@@ -12,6 +12,7 @@ from app.models.discovery.discovery_document_candidate import DiscoveryDocumentC
 from app.models.discovery.discovery_entity import DiscoveryEntity
 from app.models.discovery.discovery_event import DiscoveryEvent
 from app.models.discovery.discovery_fetch_log import DiscoveryFetchLog
+from app.models.discovery.discovery_procedure_category import DiscoveryProcedureCategory
 from app.models.discovery.discovery_run import DiscoveryRun
 from app.models.discovery.discovery_task import DiscoveryTask
 from app.models.discovery.enums import (
@@ -49,6 +50,7 @@ __all__ = [
     "DiscoveryEvent",
     "DiscoveryEventType",
     "DiscoveryFetchLog",
+    "DiscoveryProcedureCategory",
     "DiscoveryMentionRole",
     "DiscoveryRun",
     "DiscoveryRunKind",
