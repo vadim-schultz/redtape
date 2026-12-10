@@ -21,6 +21,7 @@ from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
+from app.features.resolution.domain.fragments import is_document_name
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
@@ -29,6 +30,20 @@ from app.shared.card.rating import RatingWeights
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
+
+
+def _is_fragment(text: str) -> bool:
+    """Return whether ``text`` reads as a sentence fragment: the resolution rule finds no document name in it (I7)."""
+    return not is_document_name(text)
+
+
+def _card_contexts(
+    member_candidate_repository: PublicCandidateRepository, taxonomy_service: TaxonomyService
+) -> CardContextBuilder:
+    """Build the candidate card context over the read model and the taxonomy, with the search similarity cut-off."""
+    return CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
 
 
 def provide_document_repository(session: Session) -> DocumentRepository:
@@ -46,11 +61,14 @@ def provide_document_cards(
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
 ) -> DocumentCardAssembler:
-    """Build the card assembler over the candidate read model, the taxonomy and the rating weights."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    """Build the card assembler over the candidate read model, the taxonomy, the rating weights and the fragment check."""
+    return DocumentCardAssembler(
+        document_repository,
+        _card_contexts(member_candidate_repository, taxonomy_service),
+        taxonomy_service,
+        RatingWeights.from_settings(),
+        _is_fragment,
     )
-    return DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
 
 
 def provide_document_member_reader(
@@ -59,12 +77,9 @@ def provide_document_member_reader(
     taxonomy_service: TaxonomyService,
 ) -> DocumentMemberReader:
     """Build the member reader on the document rows, the candidate reads, the card context and the source rule."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
     reads = MemberReads(
         candidates=member_candidate_repository,
-        contexts=contexts,
+        contexts=_card_contexts(member_candidate_repository, taxonomy_service),
         sources_of=sources_of,
         screenshot_limit=settings.screenshot_keep_per_page,
     )
@@ -94,10 +109,7 @@ def provide_document_list_service(
     document_search: InjectedDocumentSearch,
 ) -> DocumentListService:
     """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
-    cards = DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
+    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository)
     return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 

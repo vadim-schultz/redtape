@@ -3,7 +3,7 @@ name: Chapter S1b - Summary card wiring
 overview: "Wires the summary composer into the document card, so that a member excerpt replaces a failing representative description, with the fragment check passed in through a provider."
 id: S1b
 depends_on: ["S1"]
-touches: ["apps/api/app/features/documents/domain/card.py", "apps/api/app/features/documents/services/document_cards.py", "apps/api/app/features/documents/repository.py", "apps/api/app/features/documents/dependencies.py", "apps/api/tests/features/documents/test_document_summary_wiring.py"]
+touches: ["apps/api/app/features/documents/domain/card.py", "apps/api/app/features/documents/services/document_cards.py", "apps/api/app/features/documents/repository.py", "apps/api/app/features/documents/dependencies.py", "apps/api/tests/features/documents/test_document_summary_wiring.py", "apps/api/tests/features/documents/test_document_card.py"]
 execution: chapter-implementer
 isProject: false
 ---

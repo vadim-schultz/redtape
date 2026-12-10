@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, compose_summary
 from app.features.resolution.domain.confidence import discount_confidence
 from app.schema.candidate import CandidateCard, CandidateFlags
 from app.schema.document.read import DocumentCard, DocumentGroupRead
@@ -15,22 +16,24 @@ from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
 
 @dataclass(frozen=True, slots=True)
 class DocumentFacts:
-    """The stored facts of one document that its card reads."""
+    """The stored facts of one document that its card reads, and the mention excerpts of its members."""
 
     id: UUID
     slug: str
     resolution_confidence: float
     representative_candidate_id: UUID | None
     group: DocumentGroupRead | None
+    excerpts: tuple[MemberExcerpt, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class _Standing:
-    """The representative of a document and the discounted confidence and rating its card shows."""
+    """The representative of a document, the discounted confidence and rating, and the description its card shows."""
 
     representative: CandidateCard
     confidence: float
     rating: float
+    description: str | None
 
 
 def _check_resolution(resolution: float) -> None:
@@ -63,7 +66,7 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
         id=facts.id,
         slug=facts.slug,
         title=representative.title,
-        description=representative.description,
+        description=standing.description,
         description_source=representative.description_source,
         categories=union_categories(members),
         mention_count=sum(member.mention_count for member in members),
@@ -75,22 +78,33 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
     )
 
 
+def _summary_text(facts: DocumentFacts, representative: CandidateCard, is_fragment: FragmentCheck) -> str | None:
+    """Return the summary text the card shows: the representative's, or the member excerpt the composer picks (D-4)."""
+    return compose_summary(representative.description, facts.excerpts, is_fragment=is_fragment).text
+
+
 class DocumentCardBuilder:
     """Build the card of a document from the candidate cards of its members."""
 
-    def __init__(self, weights: RatingWeights) -> None:
-        """Bind the builder to the rating weights the cards use."""
+    def __init__(self, weights: RatingWeights, is_fragment: FragmentCheck) -> None:
+        """Bind the builder to the rating weights the cards use and the fragment check the summary composer needs."""
         self._weights = weights
+        self._is_fragment = is_fragment
 
     def build(self, facts: DocumentFacts, members: Sequence[CandidateCard]) -> DocumentCard:
         """Return the card of the document with ``facts`` and ``members``, discounted by its resolution confidence."""
         _check_resolution(facts.resolution_confidence)
         if not members:
             raise ValueError("a document with no members has no card")
+        return _document_card(facts, members, self._standing(facts, members))
+
+    def _standing(self, facts: DocumentFacts, members: Sequence[CandidateCard]) -> _Standing:
+        """Return the representative, the discounted confidence, the rating and the summary text of the document."""
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        return _document_card(facts, members, _Standing(representative, confidence, rating))
+        description = _summary_text(facts, representative, self._is_fragment)
+        return _Standing(representative, confidence, rating, description)
 
 
 def document_only_card(
