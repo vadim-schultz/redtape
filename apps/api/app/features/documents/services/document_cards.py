@@ -9,7 +9,7 @@ from uuid import UUID
 from app.features.candidates.domain.card_builder import card_for
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts, document_only_card
-from app.features.documents.domain.summary import MemberExcerpt
+from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.i18n_resolution import pick_i18n
@@ -34,11 +34,6 @@ class _Page:
     locale: ResolvedLocale
 
 
-def _no_fragment_check(_text: str) -> bool:
-    """Return False. A placeholder until the provider passes the resolution fragment check."""
-    return False
-
-
 class DocumentCardAssembler:
     """Build the cards of documents in a page; a document with members shows their cards, one without shows its own."""
 
@@ -48,13 +43,14 @@ class DocumentCardAssembler:
         contexts: CardContextBuilder,
         taxonomy: TaxonomyService,
         weights: RatingWeights,
+        is_fragment: FragmentCheck,
     ) -> None:
-        """Bind the assembler to the document repository, the candidate card context, the taxonomy and the weights."""
+        """Bind the assembler to the repository, the candidate card context, the taxonomy, the weights and the fragment check."""
         self._repo = repository
         self._contexts = contexts
         self._taxonomy = taxonomy
         self._weights = weights
-        self._builder = DocumentCardBuilder(weights, _no_fragment_check)
+        self._builder = DocumentCardBuilder(weights, is_fragment)
 
     def cards(
         self, documents: Sequence[Document], *, locale: ResolvedLocale, category_codes: Sequence[str]
