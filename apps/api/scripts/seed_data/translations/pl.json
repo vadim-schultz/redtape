@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Część tekstów w tej aplikacji jest tłumaczona maszynowo i może zawierać błędy. Wiążący jest niemiecki oryginał."
+  },
   "auth": {
     "email": "Adres e-mail",
     "email_placeholder": "imie@example.com",
@@ -44,7 +47,6 @@
     "source_role_required": "Wymagany",
     "sources": "Źródła",
     "document_title": "Treść dokumentu",
-    "document_machine_note": "Tłumaczenie maszynowe, może zawierać błędy. Wiążący jest niemiecki oryginał.",
     "document_source_link": "Otwórz niemiecką stronę",
     "document_pending": "Ta strona jest tłumaczona. Zajrzyj tu później.",
     "document_no_document": "Do tego kandydata nie przypisano strony procedury z tekstem.",
@@ -52,7 +54,6 @@
     "document_skipped": "Ta strona nie została przetłumaczona.",
     "document_skipped_too_short": "Ta strona ma zbyt mało tekstu do tłumaczenia.",
     "document_skipped_not_german": "Ta strona nie jest po niemiecku, więc nie została przetłumaczona.",
-    "document_stale": "Niemiecki oryginał zmienił się od czasu wykonania tego tłumaczenia.",
     "document_truncated": "Niemiecka strona jest zbyt długa, więc przetłumaczono tylko jej początek."
   },
   "common": {
@@ -328,9 +329,7 @@
     "search_submit": "Szukaj",
     "steps_label": "Kroki",
     "translation_error": "Nie udało się wczytać tłumaczenia.",
-    "translation_machine_note": "Tłumaczenie maszynowe, może zawierać błędy. Wiążący jest niemiecki oryginał.",
-    "translation_open": "Pokaż tłumaczenie",
-    "translation_stale_note": "Niemiecki oryginał zmienił się od czasu wykonania tego tłumaczenia."
+    "translation_open": "Pokaż tłumaczenie"
   },
   "errors": {
     "document_not_found": "Nie znaleziono dokumentu: {id}",

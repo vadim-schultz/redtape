@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Bu uygulamadaki bazı metinler makine çevirisidir ve hata içerebilir. Geçerli olan Almanca aslıdır."
+  },
   "auth": {
     "email": "E-posta",
     "email_placeholder": "ad@example.com",
@@ -44,7 +47,6 @@
     "source_role_required": "Gerekli",
     "sources": "Kaynaklar",
     "document_title": "Belge içeriği",
-    "document_machine_note": "Makine çevirisidir, hata içerebilir. Geçerli olan Almanca aslıdır.",
     "document_source_link": "Almanca sayfayı aç",
     "document_pending": "Bu sayfa çevriliyor. Lütfen daha sonra tekrar bakın.",
     "document_no_document": "Bu adaya bağlı, metin içeren bir işlem sayfası yok.",
@@ -52,7 +54,6 @@
     "document_skipped": "Bu sayfa çevrilmedi.",
     "document_skipped_too_short": "Bu sayfada çevrilecek kadar metin yok.",
     "document_skipped_not_german": "Bu sayfa Almanca değil, bu yüzden çevrilmedi.",
-    "document_stale": "Almanca asıl metin bu çeviri yapıldıktan sonra değişti.",
     "document_truncated": "Almanca sayfa çok uzundu, bu yüzden yalnızca başlangıcı çevrildi."
   },
   "common": {
@@ -322,9 +323,7 @@
     "search_submit": "Ara",
     "steps_label": "Adımlar",
     "translation_error": "Çeviri yüklenemedi.",
-    "translation_machine_note": "Makine çevirisidir, hata içerebilir. Geçerli olan Almanca aslıdır.",
-    "translation_open": "Çeviriyi göster",
-    "translation_stale_note": "Almanca asıl metin bu çeviri yapıldıktan sonra değişti."
+    "translation_open": "Çeviriyi göster"
   },
   "errors": {
     "document_not_found": "Belge bulunamadı: {id}",
