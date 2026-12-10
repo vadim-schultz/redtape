@@ -9,7 +9,7 @@ from uuid import UUID
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
-from app.features.documents.services.document_links import DocumentLinkMapper
+from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.models.document import Document
 from app.schema.document.members import DocumentMemberListResponse
@@ -37,10 +37,19 @@ class DocumentMoved:
 class DocumentService:
     """Read-only document logic for localized details."""
 
-    def __init__(self, repository: DocumentRepository, cards: DocumentCardAssembler) -> None:
-        """Bind the service to its repository and to the card assembler that gives a detail its standing fields."""
+    def __init__(
+        self,
+        repository: DocumentRepository,
+        cards: DocumentCardAssembler,
+        members: DocumentMemberReader | None = None,
+    ) -> None:
+        """Bind the service to its repository, the card assembler and, for the member fields, the member reader.
+
+        Without a ``members`` reader a detail carries its standing fields and no member cards, sources or captures.
+        """
         self._repo = repository
         self._cards = cards
+        self._members = members
         self._reader = DocumentReadMapper()
         self._links = DocumentLinkMapper()
 
@@ -59,7 +68,10 @@ class DocumentService:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         card = self._cards.cards([doc], locale=resolved, category_codes=())[0]
-        return self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
+        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
+        if self._members is None:
+            return detail
+        return detail.model_copy(update=self._members.fields(doc, resolved))
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""

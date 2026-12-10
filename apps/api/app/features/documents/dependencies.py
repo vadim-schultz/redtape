@@ -9,12 +9,14 @@ from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.candidates.domain.links import sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
+from app.features.documents.services.document_links import DocumentMemberReader
 from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
@@ -51,11 +53,31 @@ def provide_document_cards(
     return DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
 
 
+def provide_document_member_reader(
+    document_repository: DocumentRepository,
+    member_candidate_repository: PublicCandidateRepository,
+    taxonomy_service: TaxonomyService,
+) -> DocumentMemberReader:
+    """Build the member reader on the document rows, the candidate reads, the card context and the source rule."""
+    contexts = CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
+    return DocumentMemberReader(
+        document_repository,
+        member_candidate_repository,
+        contexts,
+        sources_of,
+        settings.screenshot_keep_per_page,
+    )
+
+
 def provide_document_service(
-    document_repository: DocumentRepository, document_cards: DocumentCardAssembler
+    document_repository: DocumentRepository,
+    document_cards: DocumentCardAssembler,
+    document_members: DocumentMemberReader,
 ) -> DocumentService:
-    """Build the document detail service on the repository and the card assembler."""
-    return DocumentService(document_repository, document_cards)
+    """Build the document detail service on the repository, the card assembler and the member reader."""
+    return DocumentService(document_repository, document_cards, document_members)
 
 
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:
@@ -92,6 +114,7 @@ router_dependencies = {
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
     "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
     "document_cards": Provide(provide_document_cards, sync_to_thread=False),
+    "document_members": Provide(provide_document_member_reader, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
     "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),
     "document_promotion": Provide(provide_document_promotion, sync_to_thread=False),

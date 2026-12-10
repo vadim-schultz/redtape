@@ -51,7 +51,9 @@ def test_members_are_capped_and_flagged_truncated(
     assert body["members_truncated"] is True
 
 
-def test_sources_are_deduplicated_per_procedure(client: TestClient[Litestar], db_session: Session, scene: Scene) -> None:
+def test_sources_are_deduplicated_per_procedure(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
     """Two members that cite one procedure give one source for it; a third member's other procedure adds one more."""
     shared = scene.procedure("Personalausweis beantragen")
     other = scene.procedure("Passfoto einreichen")

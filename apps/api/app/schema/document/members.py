@@ -7,6 +7,24 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from app.models.resolution import AssignmentMethod
+from app.schema.candidate.read import CandidateFlags
+from app.schema.taxonomy.read import CategoryTagRead
+
+
+class DocumentMemberCard(BaseModel):
+    """One candidate behind a document as a card; ``method`` and ``confidence`` are its assignment to the document."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    id: UUID
+    key: str
+    title: str
+    description: str | None
+    categories: list[CategoryTagRead]
+    flags: CandidateFlags
+    rating: float
+    method: AssignmentMethod
+    confidence: float
 
 
 class DocumentMemberRead(BaseModel):
