@@ -2574,6 +2574,9 @@
       "is_optional": {
         "type": "boolean"
       },
+      "procedure_title": {
+        "type": "string"
+      },
       "slug": {
         "type": "string"
       },
@@ -2587,6 +2590,7 @@
       "excerpt",
       "id",
       "is_optional",
+      "procedure_title",
       "slug",
       "title"
     ],

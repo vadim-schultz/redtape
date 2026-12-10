@@ -26,3 +26,4 @@ class DocumentNeighbour(BaseModel):
     is_optional: bool
     excerpt: str
     basis: DiscoveryEdgeBasis
+    procedure_title: str
