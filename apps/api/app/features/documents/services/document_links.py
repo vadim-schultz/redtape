@@ -116,6 +116,7 @@ class DocumentLinkMapper:
             is_optional=fact.is_optional,
             excerpt=fact.excerpt,
             basis=fact.basis,
+            procedure_title=pick_i18n(fact.procedure_title_i18n, locale),
         )
 
 

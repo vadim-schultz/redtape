@@ -23,6 +23,7 @@ from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
 from app.features.documents.domain.ranking import MemberHit
 from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
+from app.models.discovery import CatalogueService
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
@@ -277,10 +278,12 @@ def _lifted_rows(
             Edge.condition,
             Edge.is_optional,
             Edge.basis,
+            CatalogueService.title_i18n,
         )
         .select_from(Edge)
         .join(near_member, near_member.candidate_id == near)
         .join(far_member, far_member.candidate_id == far)
+        .join(CatalogueService, CatalogueService.id == Edge.catalogue_service_id)
         .where(near_member.document_id == document_id, far_member.document_id != document_id)
         .order_by(Edge.created_at, Edge.id)
     )
