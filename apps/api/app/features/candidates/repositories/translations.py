@@ -15,7 +15,10 @@ from app.shared.locale import DEFAULT_LOCALE
 
 
 class TranslationIndexRow(NamedTuple):
-    """What a read needs from an index row: provenance, the German hash it was made from and where the text is."""
+    """What a read needs from an index row: provenance, the German hash it was made from, where the text is and the card text.
+
+    ``title`` and ``description`` are the translated card text (decision D-6); they are ``None`` until the backfill.
+    """
 
     candidate_id: UUID
     locale: str
@@ -24,13 +27,25 @@ class TranslationIndexRow(NamedTuple):
     engine: str
     storage_key: str
     content_sha256: str
+    title: str | None
+    description: str | None
 
 
-_COLUMNS = (Row.candidate_id, Row.locale, Row.source_hash, Row.source, Row.engine, Row.storage_key, Row.content_sha256)
+_COLUMNS = (
+    Row.candidate_id,
+    Row.locale,
+    Row.source_hash,
+    Row.source,
+    Row.engine,
+    Row.storage_key,
+    Row.content_sha256,
+    Row.title,
+    Row.description,
+)
 
 
 class TranslationIndexRepository(SessionRepository):
-    """Read the translation index of one locale; the text itself is never in the database."""
+    """Read the translation index of one locale, with the translated card text the row stores."""
 
     def translations_for(self, candidate_ids: Sequence[UUID], locale: str) -> dict[UUID, TranslationIndexRow]:
         """Return the index row of every id in ``candidate_ids`` that has a translation into exactly ``locale``.
