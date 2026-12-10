@@ -83,6 +83,13 @@ Each count came from its own read-only session (`default_transaction_read_only=o
 
 ## Decisions made during the run
 
+- Owner decisions, 2026-12-10:
+  - **K3 none rate.** The definition stands: the share of a code's gold pages where the model predicted no category code. For a code with no gold pages, the rate is 0.0. The owner asked for estimates that keep most documents passing. The stored data does not support that from calibration alone: 266 of 4,918 candidates (5.4%) carry a code today. K4's threshold must therefore be checked against pass-through. If the threshold keeps less than half of the documents, the chief reports it to the owner before changing the 0.80 precision target.
+  - **K3 per-stratum sample.** The owner's assumption of four certainty levels does not hold. The code has five page kinds (`service`, `form`, `list`, `login_or_error`, `other`). No certainty levels are stored: all 6,557 mention rows have a NULL `direct_category_confidence`. Decision: the per-stratum cap is 30 (150 ÷ 5 page kinds). The stratum key stays (page kind, smallest code), as built. The realized total cannot be estimated from stored data, because page kind is not stored. The K3L run reports it. The owner can ask for 38 instead.
+  - **L1 backfill, I6.** No size stop for the backfill. If P1 needs a neuron ceiling, use 300,000 neurons.
+  - **K1 gold gate.** A live model run is allowed. K1 records the neurons each run uses.
+  - **Count discrepancies.** The database is the source of truth. K6 and P1: 51 pages with a stored mention and no document, not 1,050. Uncoded PVOG mentions: 5,992, not 5,819. The plan text is updated in K0, C-9 and P1. Caveat for P1: the database holds only pages that produced a mention. Pages whose extraction kept no candidate are not stored, so K6's recovery population cannot be counted from the database.
+  - **Browser check.** The owner checks the candidate header, with and without tags, before release. The chief raises it at R1, the release gate.
 - V4 is integrated as `ecdc7b7d`. Three follow-ups come with it:
   - `bandLookup.ts` moved with the rating utilities. Both import it, so leaving it behind would make a shared file import a feature. It was not in the owner's list, and it is a necessary dependency.
   - `features/documents/components/RatingBadgeView/index.ts` is a transitional alias that re-exports `RatingBadge` from `components/data-display`. `DocumentCardHeader.tsx` still imports it, and that file is outside V4's touches. L5b owns `DocumentCardHeader.tsx`, so L5b deletes the alias when it moves that importer.

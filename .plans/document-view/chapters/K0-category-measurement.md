@@ -22,7 +22,7 @@ The chief of staff records these facts in the run ledger, from read-only queries
 - Pages with an extraction and no document.
 - Whether the raw extraction output is stored.
 
-The baseline is 266 of 4,918 candidates with a coded mention (5.4%). 5,819 PVOG mentions carry no code, and 35 carry a leaf code.
+The baseline is 266 of 4,918 candidates with a coded mention (5.4%). 5,992 PVOG mentions carry no code, and 35 carry a leaf code. The database is the source of truth (owner decision, 2026-12-10): the earlier figure of 5,819 was not reproduced.
 
 ## Read first
 
