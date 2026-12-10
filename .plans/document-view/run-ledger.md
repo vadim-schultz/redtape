@@ -7,7 +7,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
 | V1 | integrated | `fd858106` snapshot, merged as `82117153` | `flock ... ./ci.sh @ 29348f71` exit 0; `@ 82117153` exit 0 | not run (policy) | none (integrated locally) |
-| V4 | resuming with the owner's decisions (2026-12-10); not integrated | `6b3e9220` on `feat/document-view-v4`, not merged | `flock ... ./ci.sh @ 6b3e9220` exit 0 (before the decisions) | not run (policy) | none (integrated locally) |
+| V4 | integrated | `f33cde4b` on the chapter branch, merged as `ecdc7b7d` | `flock ... ./ci.sh @ f33cde4b` exit 0; `@ ecdc7b7d` exit 0 | not run (policy) | none (integrated locally) |
 | L1 | integrated | `f37cd8b1` on the chapter branch, merged as `f8ab9322` | `flock ... ./ci.sh @ a79f2ce1` exit 0; `@ f8ab9322` exit 0 | not run (policy) | none (integrated locally) |
 | K0 | done (read-only, 2026-12-09) | none (ledger only) | not applicable (read-only) | not run (policy) | none |
 | K3 | integrated | `d669474f` on the chapter branch, merged as `4baa4607` | `flock ... ./ci.sh @ d669474f` exit 0; `@ 4baa4607` exit 0 | not run (policy) | none (integrated locally) |
@@ -83,6 +83,11 @@ Each count came from its own read-only session (`default_transaction_read_only=o
 
 ## Decisions made during the run
 
+- V4 is integrated as `ecdc7b7d`. Three follow-ups come with it:
+  - `bandLookup.ts` moved with the rating utilities. Both import it, so leaving it behind would make a shared file import a feature. It was not in the owner's list, and it is a necessary dependency.
+  - `features/documents/components/RatingBadgeView/index.ts` is a transitional alias that re-exports `RatingBadge` from `components/data-display`. `DocumentCardHeader.tsx` still imports it, and that file is outside V4's touches. L5b owns `DocumentCardHeader.tsx`, so L5b deletes the alias when it moves that importer.
+  - Visual parity was checked by code, not in a browser. The meta row uses `display="contents"`, so an empty row adds no gap when there are no tags. **The owner checks the candidate header in a browser, with and without tags, before the release.**
+- The deferred tag deletions stay deferred. `DocumentTags` is imported by `DocumentHeader.tsx` (L5b). The candidate tag badge duplicate has no owner yet.
 - Owner accepted the default decisions for V4 on 2026-12-10:
   1. The rating utilities `ratingBand.ts` and `similarityWord.ts` move from `features/documents/utils/` to `apps/web/src/utils/`. Both paths are added to V4's touches.
   2. The duplicate tag deletions are deferred. `DocumentTags` is imported by `DocumentHeader.tsx`, which belongs to L5b. The candidate tag badge duplicate has no owning chapter, so it is recorded as a follow-up.
