@@ -16,7 +16,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | S1 | in progress: composer built and gate green at `c454d358`. Loop 3 (distinct sources and dedupe, D-4) is being added on the chapter branch. Not integrated | `c454d358` on the chapter branch | `flock ... ./ci.sh @ c454d358` exit 0 (before Loop 3) | not run (policy) | none (integrated locally) |
 | S1b | pending (chapter drafted; after S1 integrates) | none | not run | not run (policy) | none (integrated locally) |
 | L5a | pending | none | not run | not run (policy) | none (integrated locally) |
-| K1 | in review (chapter complete; gate failed at `e080bf24` on contract files; touches amended, not integrated) | `e080bf24` on the chapter branch | `flock ... ./ci.sh @ e080bf24` exit 1 at the API stage (stale machine contract and OpenAPI snapshot, and the pairs test). Ingest and web stages did not run | not run (policy) | none (integrated locally) |
+| K1 | integrated | `e809517c` on the chapter branch; the loop head was merged as `f374dc38`; merged as `27e0e425` | `flock ... ./ci.sh @ e080bf24` exit 1 (contract files and the pairs test); `@ e809517c` exit 0; `@ f374dc38` exit 0 (2780 passed); loop `@ 27e0e425` exit 0 | not run (policy) | none (integrated locally) |
 | K2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | K3L | pending | none | not applicable (labels) | not run (policy) | none |
 | V3 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -150,6 +150,7 @@ Each count came from its own read-only session (`default_transaction_read_only=o
   2. D-4 requires rungs 1 and 2 when two or more distinct sources exist. S1's implementation applied only the quality trigger. S1 now adds Loop 3 for that trigger. The dedupe at token overlap 0.8 comes with it, because it becomes observable under two sources.
   3. `domain/summary.py` is 116 lines, over the 100-line guideline. The inventory allows one row for it, so the split is deferred. The owner decides whether to split it.
   4. Observed, not changed: `domain/card.py` already imports `discount_confidence` from resolution. That import predates S1 and breaks the I7 wording in the S1 chapter. Owner decision needed on moving that helper to shared code.
+- K1 is integrated as `27e0e425`. The gold gate (I5) does not drop: the grounded rate and the tag agreement match the before run. The gate cannot show K1's page-level effect, because the eval does not score page-level codes. The owner decides on a follow-up. Accepted deviations and the open items from K1's review stay in the decisions above.
 - V1 observed follow-ups, outside V1: the list provider and the detail provider each build the card assembler, which duplicates construction in `dependencies.py`. The card read's inner join on completeness can drop a member, which can leave a detail with no members while `representative_candidate_id` names one. This is pre-existing in the list path.
 
 ## Run log
