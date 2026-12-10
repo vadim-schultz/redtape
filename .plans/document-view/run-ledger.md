@@ -15,7 +15,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | V2b | pending (chapter drafted; dispatch after the loop-head commit) | none | not run | not run (policy) | none (integrated locally) |
 | S1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L5a | pending | none | not run | not run (policy) | none (integrated locally) |
-| K1 | pending | none | not run | not run (policy) | none (integrated locally) |
+| K1 | in review (chapter complete; gate failed at `e080bf24` on contract files; touches amended, not integrated) | `e080bf24` on the chapter branch | `flock ... ./ci.sh @ e080bf24` exit 1 at the API stage (stale machine contract and OpenAPI snapshot, and the pairs test). Ingest and web stages did not run | not run (policy) | none (integrated locally) |
 | K2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | K3L | pending | none | not applicable (labels) | not run (policy) | none |
 | V3 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -130,6 +130,13 @@ Each count came from its own read-only session (`default_transaction_read_only=o
   3. Accepted risk from the data-design gate: one mention read per member in `DocumentMemberReader._sources`. Trigger: a document with more than 50 members in a read-only count, or a detail route p95 above the route budget.
   4. `DocumentService` keeps its optional `members` argument. Removing it needs `tests/test_document_jurisdiction_path.py`, a V1 touch outside V2's scope.
 - The K1 gold run stays with the chief. The implementer does not run `llm eval` and does not source `probe.env`. This follows the owner's Option B decision.
+- K1 review, 2026-12-10. The chapter is complete on `feat/document-view-k1` at `e080bf24`. The local gate failed at the API stage. The chief's decisions:
+  1. The touches gain `apps/api/tests/fixtures/discovery_machine_contract.json` (K1 regenerates it) and `apps/discovery-ingest/tests/test_api_contract.py` (K1 adds the pair entries). The chief regenerates the OpenAPI snapshot (O-5, C-6).
+  2. Data-design findings 1, 2 and 3 are accepted with the triggers the implementer wrote: concurrent posts for one artifact, a page post followed by a failed mention post, and inherited codes joined at read time. Finding 4 is a rollout constraint: the API route ships before the ingest worker that posts to it (recorded in the rollout's integration section).
+  3. Loop 3's red was not observed. Both of its tests pass on arrival, so they pin behaviour and add no production change. This departs from the TDD red rule. Flagged to the owner.
+  4. Loop 3's refactor goal, one vocabulary predicate for the store and the backfill, is not met. The store uses the Python taxonomy rule and the backfill uses a SQL mirror. An equivalence test pins the two. Sharing one predicate needs an edit to `features/taxonomy`, which is outside the touches. This is an open deviation.
+  5. A procedure page that states no codes clears its stored codes, including list and login pages. This matches the chapter's rule that a non-procedure page carries no codes.
+  6. The gold gate (I5) runs by the chief, before integration.
 - V1 observed follow-ups, outside V1: the list provider and the detail provider each build the card assembler, which duplicates construction in `dependencies.py`. The card read's inner join on completeness can drop a member, which can leave a detail with no members while `representative_candidate_id` names one. This is pre-existing in the list path.
 
 ## Run log
