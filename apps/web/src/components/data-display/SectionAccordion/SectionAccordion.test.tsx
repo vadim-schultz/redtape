@@ -23,7 +23,7 @@ it("SectionAccordion · opens the default sections", () => {
   );
 });
 
-it("SectionAccordion · a section outside the default list stays collapsed", () => {
+it("test_section_accordion_keeps_unlisted_sections_collapsed", () => {
   renderWithProviders(
     <SectionAccordion sections={SECTIONS} defaultOpen={["alpha"]} />,
   );
