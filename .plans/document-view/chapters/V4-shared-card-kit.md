@@ -3,7 +3,7 @@ name: Chapter V4 - Shared card kit
 overview: "Moves the card, accordion and header components into the shared components folder, and adopts them in the candidate view with no visual change."
 id: V4
 depends_on: []
-touches: ["apps/web/src/components/data-display/", "apps/web/src/features/candidates/components/CandidateDetailView/", "apps/web/src/features/candidates/components/DocumentTranslationSection/", "apps/web/src/features/documents/components/DocumentDetailView/requirements/RequirementItem.tsx", "apps/web/src/features/documents/components/DocumentsListView/DocumentCard.tsx", "apps/web/src/features/documents/components/DocumentTagsView/", "apps/web/src/features/documents/components/RatingBadgeView/", "apps/web/src/architecture.test.ts"]
+touches: ["apps/web/src/components/data-display/", "apps/web/src/features/candidates/components/CandidateDetailView/", "apps/web/src/features/candidates/components/DocumentTranslationSection/", "apps/web/src/features/documents/components/DocumentDetailView/requirements/RequirementItem.tsx", "apps/web/src/features/documents/components/DocumentsListView/DocumentCard.tsx", "apps/web/src/features/documents/components/RatingBadgeView/", "apps/web/src/features/documents/utils/", "apps/web/src/utils/", "apps/web/src/architecture.test.ts"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -14,7 +14,7 @@ isProject: false
 
 ## Goal
 
-After V4, the shared components folder holds `EntityCard` (an `AppCard` with title, description, a meta slot, an optional link and an optional rating), `SectionAccordion`, `EntityHeader`, `CaptureView`, `SourceList`, one `CategoryChips`, and `RatingBadge`. The candidate view uses them with no visual change. `DocumentTranslationSection` moves to `apps/web/src/components/data-display/DocumentTranslationSection/` (C-1). Logic does not change in this chapter; the move comes first, then the adoption.
+After V4, the shared components folder holds `EntityCard` (an `AppCard` with title, description, a meta slot, an optional link and an optional rating), `SectionAccordion`, `EntityHeader`, and `RatingBadge`. `CaptureView`, `SourceList` and `CategoryChips` are not part of this package: no chapter uses them (owner decision, 2026-12-10). The candidate view uses them with no visual change. `DocumentTranslationSection` moves to `apps/web/src/components/data-display/DocumentTranslationSection/` (C-1). Logic does not change in this chapter; the move comes first, then the adoption.
 
 ## Read first
 
@@ -26,7 +26,7 @@ After V4, the shared components folder holds `EntityCard` (an `AppCard` with tit
 
 **Add:**
 
-- `apps/web/src/components/data-display/` (new kit files: `EntityCard`, `SectionAccordion`, `EntityHeader`, `CaptureView`, `SourceList`, `CategoryChips`)
+- `apps/web/src/components/data-display/` (new kit files: `EntityCard`, `SectionAccordion`, `EntityHeader`)
 
 **Edit:**
 
@@ -35,7 +35,7 @@ After V4, the shared components folder holds `EntityCard` (an `AppCard` with tit
 - `apps/web/src/features/candidates/components/DocumentTranslationSection/` (source of the move, then removed)
 - `apps/web/src/features/documents/components/DocumentDetailView/requirements/RequirementItem.tsx`
 - `apps/web/src/features/documents/components/DocumentsListView/DocumentCard.tsx`
-- `apps/web/src/features/documents/components/DocumentTagsView/` (delete the duplicate `DocumentTags`)
+- `apps/web/src/features/documents/utils/` (`ratingBand.ts` and `similarityWord.ts` move to `apps/web/src/utils/`, because the kit cannot import a feature)
 - `apps/web/src/features/documents/components/RatingBadgeView/` (move `RatingBadge`)
 - `apps/web/src/architecture.test.ts`
 
@@ -43,6 +43,7 @@ After V4, the shared components folder holds `EntityCard` (an `AppCard` with tit
 
 - `apps/web/src/features/documents/components/DocumentDetailView/` other than `RequirementItem.tsx`. V5 owns the page.
 - `apps/api/`. This chapter is web only.
+- `apps/web/src/features/documents/components/DocumentTagsView/` and the candidate tag badge duplicate. Their deletion is deferred to the chapters that own their importers (owner decision, 2026-12-10). See the run ledger.
 
 ## Work items
 
@@ -53,16 +54,22 @@ After V4, the shared components folder holds `EntityCard` (an `AppCard` with tit
    - Refactor: keep the component to about three props. Remove any prop that only passes through. Walk the audit over `EntityCard`.
 2. **Loop 2: the accordion and the boundary.**
    - Red, happy: `test_section_accordion_opens_default_sections`.
-   - Red, negative: `test_features_import_no_sibling_feature_components`. It fails until the move of `DocumentTranslationSection` and `RatingBadge` is complete.
-   - Green: move `DocumentTranslationSection` and `RatingBadge` to the shared folder. Adopt `SectionAccordion` in `CandidateDetailContent`. Adopt `RequirementItem` in the kit.
-   - Refactor: delete the duplicate `DocumentTags` and the candidate tag badge duplicate. Confirm that the candidate view renders the same markup (existing snapshot or unit tests stay green).
+   - Red, negative: `test_section_accordion_keeps_unlisted_sections_collapsed`. A section outside the default list stays collapsed. The architecture test `test_features_import_no_sibling_feature_components` is a regression guard, not a red for this chapter (owner decision, 2026-12-10): no feature imports a sibling's component until V5, so it passes before and after this chapter.
+   - Green: move `DocumentTranslationSection` and `RatingBadge` to the shared folder. Move `ratingBand.ts` and `similarityWord.ts` to `apps/web/src/utils/`, with their tests. Adopt `SectionAccordion` in `CandidateDetailContent`. Adopt `RequirementItem` in the kit.
+   - Refactor: confirm that the candidate view renders the same markup (existing snapshot or unit tests stay green). The duplicate tag deletions are deferred, not done in this chapter.
+3. **Loop 3: the header.**
+   - Red, happy: `test_entity_header_renders_title_and_meta`.
+   - Red, negative: `test_entity_header_without_meta_omits_the_meta_row` asserts that no meta row renders when `meta` is absent.
+   - Green: build `EntityHeader` in `apps/web/src/components/data-display/` from the header markup the candidate view already renders. Adopt it there with no visual change.
+   - Refactor: walk the audit over `EntityHeader`.
 
 ## Tests or document checks
 
 | Check | Happy path | Negative path |
 | --- | --- | --- |
 | Card | `test_entity_card_renders_title_description_and_link` | `test_entity_card_without_href_is_not_a_link` |
-| Accordion and boundary | `test_section_accordion_opens_default_sections` | `test_features_import_no_sibling_feature_components` |
+| Accordion | `test_section_accordion_opens_default_sections` | `test_section_accordion_keeps_unlisted_sections_collapsed` |
+| Header | `test_entity_header_renders_title_and_meta` | `test_entity_header_without_meta_omits_the_meta_row` |
 
 ## Review gate
 
