@@ -1,7 +1,8 @@
-"""Keep the taxonomy codes a mention batch names and count the ones the vocabulary lacks."""
+"""Keep the taxonomy codes a batch names and count the ones the vocabulary lacks."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from app.features.taxonomy.service import TaxonomyService
@@ -16,13 +17,6 @@ class ItemCodes:
     dropped: int
 
 
-def _keep(known: set[str], codes: list[str] | None) -> tuple[list[str] | None, int]:
-    if codes is None:
-        return None, 0
-    kept = [code for code in codes if code in known]
-    return kept, len(codes) - len(kept)
-
-
 @dataclass(frozen=True, slots=True)
 class CodeVocabulary:
     """The canonical category codes of one batch that the taxonomy knows."""
@@ -30,12 +24,23 @@ class CodeVocabulary:
     categories: set[str]
 
     @classmethod
+    def for_codes(cls, codes: Iterable[str], taxonomy: TaxonomyService) -> CodeVocabulary:
+        """Look ``codes`` up in the taxonomy once."""
+        return cls(taxonomy.known_category_codes(codes))
+
+    @classmethod
     def for_items(cls, items: list[CandidateMentionItem], taxonomy: TaxonomyService) -> CodeVocabulary:
         """Look the codes of every item up once for the whole batch."""
-        categories = {code for item in items for code in item.category_codes or []}
-        return cls(taxonomy.known_category_codes(categories))
+        return cls.for_codes((code for item in items for code in item.category_codes or []), taxonomy)
+
+    def keep(self, codes: Sequence[str]) -> tuple[list[str], int]:
+        """Return the codes the vocabulary knows, in order, and how many it does not."""
+        kept = [code for code in codes if code in self.categories]
+        return kept, len(codes) - len(kept)
 
     def filter(self, item: CandidateMentionItem) -> ItemCodes:
         """Return ``item``'s known codes; unknown ones are dropped and counted."""
-        categories, dropped = _keep(self.categories, item.category_codes)
-        return ItemCodes(categories, dropped)
+        if item.category_codes is None:
+            return ItemCodes(None, 0)
+        kept, dropped = self.keep(item.category_codes)
+        return ItemCodes(kept, dropped)

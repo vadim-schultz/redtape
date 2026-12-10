@@ -35,6 +35,7 @@ from app.features.discovery.services.machine_lists import (
     MachineCandidateSourceQuery,
 )
 from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.discovery.services.procedure_categories import ProcedureCategoryService
 from app.features.discovery.services.retention import DiscoveryRetentionService
 from app.features.discovery.services.run import DiscoveryRunService
 from app.features.discovery.services.task_queue import TaskQueue
@@ -98,6 +99,13 @@ def provide_discovery_candidate_service(
 def provide_discovery_edge_service(discovery_repository: DiscoveryRepository) -> EdgeService:
     """Build the edge service over the discovery repository."""
     return EdgeService(discovery_repository)
+
+
+def provide_discovery_procedure_category_service(
+    discovery_repository: DiscoveryRepository, taxonomy_service: TaxonomyService
+) -> ProcedureCategoryService:
+    """Build the procedure category service over the discovery repository and the taxonomy that vets codes."""
+    return ProcedureCategoryService(discovery_repository, taxonomy_service)
 
 
 def provide_discovery_candidate_admin_service(
@@ -215,6 +223,7 @@ router_dependencies = {
     "discovery_retention_service": Provide(provide_discovery_retention_service, sync_to_thread=False),
     "discovery_candidate_service": Provide(provide_discovery_candidate_service, sync_to_thread=False),
     "discovery_edge_service": Provide(provide_discovery_edge_service, sync_to_thread=False),
+    "discovery_procedure_category_service": Provide(provide_discovery_procedure_category_service, sync_to_thread=False),
     "discovery_candidate_admin_service": Provide(provide_discovery_candidate_admin_service, sync_to_thread=False),
     "discovery_candidate_emit_service": Provide(provide_discovery_candidate_emit_service, sync_to_thread=False),
     "discovery_artifact_upload_service": Provide(provide_discovery_artifact_upload_service, sync_to_thread=False),

@@ -10,7 +10,7 @@ from discovery_ingest.edges import EdgeItem
 from discovery_ingest.extract.llm.ground_state import Grounded
 from discovery_ingest.extract.llm.normalise import name_slug
 from discovery_ingest.extract.llm.schema import DependencyItem, DocumentItem
-from discovery_ingest.mentions import MentionItem
+from discovery_ingest.mentions import MentionItem, ProcedureCategoryItem
 
 SOURCE_FIELD = "llm"
 EXTRACTOR = "llm"
@@ -22,13 +22,23 @@ class MappingContext:
     """The page facts a mapped item carries: its procedure, snapshot, language and extractor version."""
 
     catalogue_service_id: UUID
-    artifact_id: UUID | None
+    artifact_id: UUID
     language: str | None
     extractor_version: str
 
     def title(self, name: str) -> dict[str, str]:
         """Return ``name`` keyed by the page language, German when the page declares none."""
         return {self.language or DEFAULT_LANGUAGE: name}
+
+
+def page_categories_item(grounded: Grounded, ctx: MappingContext) -> ProcedureCategoryItem:
+    """Return the codes the page states for its procedure; a page that states none yields an empty list."""
+    return ProcedureCategoryItem(
+        catalogue_service_id=ctx.catalogue_service_id,
+        artifact_id=ctx.artifact_id,
+        category_codes=list(grounded.page_category_codes),
+        extractor_version=ctx.extractor_version,
+    )
 
 
 def _mention(document: DocumentItem, grounded: Grounded, ctx: MappingContext) -> MentionItem:
