@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import pytest
 from app.features.documents.domain.summary import (
     FragmentCheck,
@@ -17,6 +19,7 @@ NO_SENTENCE_END = "Der Personalausweis wird beim Bürgeramt beantragt und die Ge
 FRAGMENT = "Wenn die Frist abläuft, ist der Antrag erneut zu stellen und die Gebühr fällt erneut an."
 REQUIRED = 0
 FORM = 1
+SOURCE_A = UUID("00000000-0000-0000-0000-00000000000a")
 CARD_LIMIT = 300
 FIRST_SENTENCE = "Der Antrag für den neuen Personalausweis wird beim Bürgeramt gestellt."
 SENTENCE_THEN_WORDS = FIRST_SENTENCE + " " + "und dann werden die Unterlagen vollständig geprüft " * 6
@@ -40,7 +43,7 @@ def _flags_only(flagged: str) -> FragmentCheck:
 
 def test_good_representative_description_is_kept_as_rung_0() -> None:
     """A representative text that passes the quality check is the summary, and it comes from rung 0."""
-    summary = compose_summary(REPRESENTATIVE, [MemberExcerpt("Kurz.", REQUIRED)], is_fragment=_not_a_fragment)
+    summary = compose_summary(REPRESENTATIVE, [MemberExcerpt("Kurz.", REQUIRED, SOURCE_A)], is_fragment=_not_a_fragment)
 
     assert summary.text == REPRESENTATIVE
     assert summary.rung is SummaryRung.REPRESENTATIVE
@@ -58,7 +61,7 @@ def test_good_representative_description_is_kept_as_rung_0() -> None:
 )
 def test_no_acceptable_excerpt_returns_rung_2_needed(weak: str | None, is_fragment: FragmentCheck) -> None:
     """A representative that fails one quality rule, or is absent, with no passing excerpt gives rung 2."""
-    summary = compose_summary(weak, [MemberExcerpt("Kurz.", REQUIRED)], is_fragment=is_fragment)
+    summary = compose_summary(weak, [MemberExcerpt("Kurz.", REQUIRED, SOURCE_A)], is_fragment=is_fragment)
 
     assert summary.rung is SummaryRung.NEEDS_SYNTHESIS
     assert summary.text == weak
@@ -66,14 +69,14 @@ def test_no_acceptable_excerpt_returns_rung_2_needed(weak: str | None, is_fragme
 
 def _excerpt_summary(text: str) -> Summary:
     """Return the summary of a weak representative that has one member excerpt of ``text``."""
-    return compose_summary("Ausweis.", [MemberExcerpt(text, REQUIRED)], is_fragment=_not_a_fragment)
+    return compose_summary("Ausweis.", [MemberExcerpt(text, REQUIRED, SOURCE_A)], is_fragment=_not_a_fragment)
 
 
 def test_weak_description_is_replaced_by_a_better_member_excerpt() -> None:
     """A weak representative gives way to the excerpt of the best role that passes, read in role order, at rung 1."""
     excerpts = [
-        MemberExcerpt("Der Antrag auf einen neuen Personalausweis wird beim Bürgeramt gestellt.", FORM),
-        MemberExcerpt("Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis.", REQUIRED),
+        MemberExcerpt("Der Antrag auf einen neuen Personalausweis wird beim Bürgeramt gestellt.", FORM, SOURCE_A),
+        MemberExcerpt("Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis.", REQUIRED, SOURCE_A),
     ]
     summary = compose_summary("Ausweis.", excerpts, is_fragment=_not_a_fragment)
 

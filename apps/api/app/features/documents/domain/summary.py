@@ -13,6 +13,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Final, TypeAlias
+from uuid import UUID
 
 FragmentCheck: TypeAlias = Callable[[str], bool]
 """Return whether a text reads as a sentence fragment. The service passes the check in."""
@@ -35,10 +36,14 @@ class SummaryRung(IntEnum):
 
 @dataclass(frozen=True, slots=True)
 class MemberExcerpt:
-    """One mention text of a member, with the rank of its role; a lower rank describes the document better."""
+    """One mention text of a member, with the rank of its role and the source it came from.
+
+    A lower ``role_rank`` describes the document better. ``source`` is the procedure that the mention belongs to.
+    """
 
     text: str
     role_rank: int
+    source: UUID
 
 
 @dataclass(frozen=True, slots=True)
