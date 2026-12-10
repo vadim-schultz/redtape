@@ -30,11 +30,19 @@ class MentionUpdate:
 
 @dataclass(frozen=True, slots=True)
 class BackfillPlan:
-    """The updates one planning pass produces, and the count of rows left alone by reason."""
+    """The updates one planning pass produces."""
 
     updates: tuple[MentionUpdate, ...]
 
 
 def plan_updates(rows: Sequence[MentionLeaf], leaves: Mapping[str, PvogLeafMapping]) -> BackfillPlan:
-    """Return the updates the mapped leaves imply for ``rows``; red stub, no behaviour yet."""
-    raise NotImplementedError("plan_updates is not implemented yet (loop 1 red)")
+    """Return one update per row whose leaf is mapped; rows with no leaf or a review leaf plan nothing."""
+    updates: list[MentionUpdate] = []
+    for row in rows:
+        if row.pvog_leaf_code is None:
+            continue
+        leaf = leaves.get(row.pvog_leaf_code)
+        if leaf is None or leaf.state != "mapped":
+            continue
+        updates.append(MentionUpdate(row.mention_id, leaf.category_codes, leaf.confidence))
+    return BackfillPlan(updates=tuple(updates))
