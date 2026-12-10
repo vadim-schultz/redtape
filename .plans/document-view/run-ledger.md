@@ -7,7 +7,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
 | V1 | integrated | `fd858106` snapshot, merged as `82117153` | `flock ... ./ci.sh @ 29348f71` exit 0; `@ 82117153` exit 0 | not run (policy) | none (integrated locally) |
-| V4 | partial, blocked on the owner (not integrated) | `6b3e9220` on `feat/document-view-v4`, not merged | `flock ... ./ci.sh @ 6b3e9220` exit 0 | not run (policy) | none (integrated locally) |
+| V4 | resuming with the owner's decisions (2026-12-10); not integrated | `6b3e9220` on `feat/document-view-v4`, not merged | `flock ... ./ci.sh @ 6b3e9220` exit 0 (before the decisions) | not run (policy) | none (integrated locally) |
 | L1 | integrated | `f37cd8b1` on the chapter branch, merged as `f8ab9322` | `flock ... ./ci.sh @ a79f2ce1` exit 0; `@ f8ab9322` exit 0 | not run (policy) | none (integrated locally) |
 | K0 | done (read-only, 2026-12-09) | none (ledger only) | not applicable (read-only) | not run (policy) | none |
 | K3 | integrated | `d669474f` on the chapter branch, merged as `4baa4607` | `flock ... ./ci.sh @ d669474f` exit 0; `@ 4baa4607` exit 0 | not run (policy) | none (integrated locally) |
@@ -83,6 +83,12 @@ Each count came from its own read-only session (`default_transaction_read_only=o
 
 ## Decisions made during the run
 
+- Owner accepted the default decisions for V4 on 2026-12-10:
+  1. The rating utilities `ratingBand.ts` and `similarityWord.ts` move from `features/documents/utils/` to `apps/web/src/utils/`. Both paths are added to V4's touches.
+  2. The duplicate tag deletions are deferred. `DocumentTags` is imported by `DocumentHeader.tsx`, which belongs to L5b. The candidate tag badge duplicate has no owning chapter, so it is recorded as a follow-up.
+  3. `test_features_import_no_sibling_feature_components` is a regression guard for V4, not a red. V4's negative path for the accordion is `test_section_accordion_keeps_unlisted_sections_collapsed`.
+  4. EntityHeader is built, with its own loop, because D-2 requires it. `CaptureView`, `SourceList` and `CategoryChips` are dropped from this package, because no chapter uses them.
+- The two K3 definitions (the "none rate" and the per-stratum sample size) are not part of this acceptance. They stay open for the owner.
 - K3 was merged before V4, out of the declared integration order (V4 is 4, K3 is 5). K3 shares no file with V4, and its gate passed on its own. K3L cannot start until K3 is integrated. V4 will merge after K3, and it has no files in common with K3. Accepted.
 - K3's red tests failed at collection (the modules did not exist yet), not at assertion level. That is missing behaviour, so the gate is met. Recorded as a weaker red.
 - K3's "none rate" is the share of a code's gold pages where the model predicted no category code. For a code with no gold pages, the rate is 0.0. K4 depends on this definition. **Owner to confirm.**
