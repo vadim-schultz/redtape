@@ -135,3 +135,15 @@ def test_near_duplicate_excerpts_across_sources_count_as_one_source() -> None:
 
     assert summary.text == REPRESENTATIVE
     assert summary.rung is SummaryRung.REPRESENTATIVE
+
+
+def test_two_sources_without_usable_excerpt_return_rung_2_needed() -> None:
+    """A passing representative with two distinct sources and no usable excerpt gives rung 2, text unchanged."""
+    excerpts = [
+        MemberExcerpt("Kurz.", REQUIRED, SOURCE_A),
+        MemberExcerpt("Ja.", FORM, SOURCE_B),
+    ]
+    summary = compose_summary(REPRESENTATIVE, excerpts, is_fragment=_not_a_fragment)
+
+    assert summary.rung is SummaryRung.NEEDS_SYNTHESIS
+    assert summary.text == REPRESENTATIVE
