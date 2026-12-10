@@ -37,6 +37,15 @@ def _is_fragment(text: str) -> bool:
     return not is_document_name(text)
 
 
+def _card_contexts(
+    member_candidate_repository: PublicCandidateRepository, taxonomy_service: TaxonomyService
+) -> CardContextBuilder:
+    """Build the candidate card context over the read model and the taxonomy, with the search similarity cut-off."""
+    return CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
+
+
 def provide_document_repository(session: Session) -> DocumentRepository:
     """Build the document repository on the request's database session."""
     return DocumentRepository(session)
@@ -53,11 +62,12 @@ def provide_document_cards(
     member_candidate_repository: PublicCandidateRepository,
 ) -> DocumentCardAssembler:
     """Build the card assembler over the candidate read model, the taxonomy, the rating weights and the fragment check."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
     return DocumentCardAssembler(
-        document_repository, contexts, taxonomy_service, RatingWeights.from_settings(), _is_fragment
+        document_repository,
+        _card_contexts(member_candidate_repository, taxonomy_service),
+        taxonomy_service,
+        RatingWeights.from_settings(),
+        _is_fragment,
     )
 
 
@@ -67,12 +77,9 @@ def provide_document_member_reader(
     taxonomy_service: TaxonomyService,
 ) -> DocumentMemberReader:
     """Build the member reader on the document rows, the candidate reads, the card context and the source rule."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
     reads = MemberReads(
         candidates=member_candidate_repository,
-        contexts=contexts,
+        contexts=_card_contexts(member_candidate_repository, taxonomy_service),
         sources_of=sources_of,
         screenshot_limit=settings.screenshot_keep_per_page,
     )
@@ -102,12 +109,7 @@ def provide_document_list_service(
     document_search: InjectedDocumentSearch,
 ) -> DocumentListService:
     """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
-    cards = DocumentCardAssembler(
-        document_repository, contexts, taxonomy_service, RatingWeights.from_settings(), _is_fragment
-    )
+    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository)
     return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
