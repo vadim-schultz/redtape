@@ -260,16 +260,22 @@ def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
     )
 
 
-def _lifted_rows(
-    session: Session, document_id: UUID, near: InstrumentedAttribute[UUID], far: InstrumentedAttribute[UUID]
-) -> list[LiftedEdge]:
-    """Return the edges whose ``near`` end is a member of ``document_id`` and whose ``far`` end is another document's.
+@dataclass(frozen=True, slots=True)
+class _LiftEnds:
+    """The two edge columns of one lift: the end a member of the document holds, and the end at the far document."""
 
-    The selected columns follow the field order of :class:`LiftedEdge`. An edge between two members of the same
-    document is left out: it is not a requirement between documents.
-    """
+    near: InstrumentedAttribute[UUID]
+    far: InstrumentedAttribute[UUID]
+
+
+_INGRESS = _LiftEnds(near=Edge.parent_candidate_id, far=Edge.required_candidate_id)
+_EGRESS = _LiftEnds(near=Edge.required_candidate_id, far=Edge.parent_candidate_id)
+
+
+def _lifted_statement(document_id: UUID, ends: _LiftEnds) -> Select:
+    """Select the columns of :class:`LiftedEdge` in its field order, for the edges that ``ends`` lift to far documents."""
     near_member, far_member = aliased(DocumentMember), aliased(DocumentMember)
-    stmt = (
+    return (
         select(
             far_member.document_id,
             Edge.id,
@@ -281,12 +287,20 @@ def _lifted_rows(
             CatalogueService.title_i18n,
         )
         .select_from(Edge)
-        .join(near_member, near_member.candidate_id == near)
-        .join(far_member, far_member.candidate_id == far)
+        .join(near_member, near_member.candidate_id == ends.near)
+        .join(far_member, far_member.candidate_id == ends.far)
         .join(CatalogueService, CatalogueService.id == Edge.catalogue_service_id)
         .where(near_member.document_id == document_id, far_member.document_id != document_id)
         .order_by(Edge.created_at, Edge.id)
     )
+
+
+def _lifted_rows(session: Session, document_id: UUID, ends: _LiftEnds) -> list[LiftedEdge]:
+    """Return the edges whose ``ends.near`` end is a member of ``document_id`` and whose far end is another document's.
+
+    An edge between two members of the same document is left out: it is not a requirement between documents.
+    """
+    stmt = _lifted_statement(document_id, ends)
     return [LiftedEdge(*row) for row in session.execute(stmt).tuples()]
 
 
@@ -449,11 +463,11 @@ class DocumentRepository:
 
     def ingress_edges(self, document_id: UUID) -> list[LiftedEdge]:
         """Return the edges that a member of ``document_id`` has as parent, each seen from its required document."""
-        return _lifted_rows(self._session, document_id, Edge.parent_candidate_id, Edge.required_candidate_id)
+        return _lifted_rows(self._session, document_id, _INGRESS)
 
     def egress_edges(self, document_id: UUID) -> list[LiftedEdge]:
         """Return the edges that a member of ``document_id`` is required by, each seen from its parent document."""
-        return _lifted_rows(self._session, document_id, Edge.required_candidate_id, Edge.parent_candidate_id)
+        return _lifted_rows(self._session, document_id, _EGRESS)
 
     def live_survivor_id(self, document_id: UUID) -> UUID | None:
         """Return the document that ``document_id`` was merged into, when that document is live; otherwise ``None``.
