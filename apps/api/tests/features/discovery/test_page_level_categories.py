@@ -2,22 +2,29 @@
 
 from __future__ import annotations
 
+import importlib.util
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from app.features.discovery.repositories.candidate_category_support import candidate_category_support
+from app.features.taxonomy.repository import TaxonomyRepository
+from app.features.taxonomy.service import TaxonomyService
 from app.models.discovery import (
     CatalogueService,
     DiscoveryArtifact,
     DiscoveryArtifactKind,
+    DiscoveryCandidateMention,
     DiscoveryDocumentCandidate,
+    DiscoveryMentionRole,
     DiscoveryProcedureCategory,
 )
+from app.models.taxonomy import Category
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 import completeness_world as world
@@ -26,6 +33,7 @@ from discovery_support import _catalogue
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 
 STORE_URL = "/api/v1/discovery/machine/candidates/procedure-categories"
+MIGRATION = Path(__file__).parents[3] / "alembic" / "versions" / "20261210_procedure_categories.py"
 
 
 @pytest.fixture
@@ -164,3 +172,98 @@ def test_candidate_of_an_unextracted_procedure_inherits_nothing(db_session: Sess
     )
 
     assert _supports(db_session, owner) == [("home-and-housing", 1)]
+
+
+def _backfill_sql() -> str:
+    """Load the migration module by its path and return the SQL of its data step."""
+    spec = importlib.util.spec_from_file_location("procedure_categories_migration", MIGRATION)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.BACKFILL_SQL
+
+
+def _category(db_session: Session, code: str, *, active: bool = True, parent: Category | None = None) -> Category:
+    """Add a canonical category ``code`` under ``parent``; an inactive one is kept out of the vocabulary."""
+    row = Category(code=code, name_i18n={"de": code}, is_active=active, parent_id=parent.id if parent else None)
+    db_session.add(row)
+    db_session.flush()
+    return row
+
+
+def _llm_mention(
+    db_session: Session,
+    owner: DiscoveryDocumentCandidate,
+    procedure: CatalogueService,
+    page: DiscoveryArtifact | None,
+    codes: list[str],
+    *,
+    extractor: str = "llm",
+) -> None:
+    """Add one mention of ``owner`` in ``procedure`` on ``page`` that states ``codes``."""
+    db_session.add(
+        DiscoveryCandidateMention(
+            candidate_id=owner.id,
+            catalogue_service_id=procedure.id,
+            artifact_id=page.id if page else None,
+            role=DiscoveryMentionRole.REQUIRED,
+            excerpt="Bitte mitbringen",
+            source_field=f"details[{uuid.uuid4().hex[:8]}]",
+            extractor=extractor,
+            extractor_version="7",
+            category_codes=codes,
+        )
+    )
+    db_session.flush()
+
+
+def test_backfill_copies_the_active_llm_codes_of_each_page(db_session: Session) -> None:
+    """Backfill happy · the LLM codes of a page that the active vocabulary knows are copied under its procedure and page."""
+    housing = _category(db_session, "home-and-housing")
+    _category(db_session, "moving-house", parent=housing)
+    procedure = _catalogue(db_session)
+    page = _page(db_session, procedure)
+    owner = world.candidate(db_session, procedure, "backfill-happy")
+    _llm_mention(db_session, owner, procedure, page, ["home-and-housing", "moving-house"])
+
+    db_session.execute(text(_backfill_sql()))
+
+    assert _stored(db_session, procedure, page) == {"home-and-housing", "moving-house"}
+
+
+def test_backfill_skips_codes_outside_the_vocabulary_and_non_llm_or_pageless_mentions(db_session: Session) -> None:
+    """Backfill negative · inactive, orphaned and unknown codes, PVOG and manual mentions, and pageless mentions copy nothing."""
+    _category(db_session, "home-and-housing")
+    retired = _category(db_session, "retired-parent", active=False)
+    _category(db_session, "retired-child", parent=retired)
+    _category(db_session, "retired", active=False)
+    procedure = _catalogue(db_session)
+    page = _page(db_session, procedure)
+    owner = world.candidate(db_session, procedure, "backfill-negative")
+    _llm_mention(db_session, owner, procedure, page, ["retired", "retired-child", "not-a-code"])
+    _llm_mention(db_session, owner, procedure, page, ["home-and-housing"], extractor="pvog")
+    _llm_mention(db_session, owner, procedure, page, ["home-and-housing"], extractor="manual")
+    _llm_mention(db_session, owner, procedure, None, ["home-and-housing"])
+
+    db_session.execute(text(_backfill_sql()))
+
+    assert _stored(db_session, procedure, page) == set()
+
+
+def test_backfill_keeps_exactly_the_codes_the_taxonomy_knows(db_session: Session) -> None:
+    """Backfill equivalence · the codes the data step copies are the codes the taxonomy service reports as known."""
+    housing = _category(db_session, "home-and-housing")
+    _category(db_session, "moving-house", parent=housing)
+    retired = _category(db_session, "retired-parent", active=False)
+    _category(db_session, "retired-child", parent=retired)
+    codes = ["home-and-housing", "moving-house", "retired-child", "not-a-code"]
+    procedure = _catalogue(db_session)
+    page = _page(db_session, procedure)
+    owner = world.candidate(db_session, procedure, "backfill-equivalence")
+    _llm_mention(db_session, owner, procedure, page, codes)
+
+    db_session.execute(text(_backfill_sql()))
+
+    known = TaxonomyService(TaxonomyRepository(db_session)).known_category_codes(codes)
+    assert _stored(db_session, procedure, page) == known == {"home-and-housing", "moving-house"}
