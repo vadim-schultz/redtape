@@ -15,7 +15,9 @@ from app.schema.resolution.machine import (
     ResolutionClaimResponse,
     ResolutionCompleteRequest,
     ResolutionCompleteResponse,
+    ResolutionSummaryClaimResponse,
     ResolutionSummaryResponse,
+    SummaryCompleteRequest,
 )
 
 
@@ -42,6 +44,23 @@ class ResolutionMachineController(Controller):
     ) -> ResolutionCompleteResponse:
         """Settle the posted verdicts; each item answers ``applied`` or ``rejected`` with a reason."""
         return resolution_queue.complete(machine_principal.api_key.id, data.items)
+
+    @post("/summary/claim", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    def summary_claim(
+        self, resolution_queue: ResolutionQueue, machine_principal: MachinePrincipal, data: ResolutionClaimRequest
+    ) -> ResolutionSummaryClaimResponse:
+        """Lease up to ``limit`` summary tasks to the calling key; each one whose document needs a summary comes back with its excerpts."""
+        return resolution_queue.claim_summaries(machine_principal.api_key.id, data.limit)
+
+    @post("/summary/complete", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    def summary_complete(
+        self,
+        resolution_queue: ResolutionQueue,
+        machine_principal: MachinePrincipal,
+        data: SummaryCompleteRequest,
+    ) -> ResolutionCompleteResponse:
+        """Settle the posted summary results; each item answers ``applied`` or ``rejected`` with a reason."""
+        return resolution_queue.complete_summaries(machine_principal.api_key.id, data.items)
 
     @get("/summary", sync_to_thread=True, status_code=HTTP_200_OK)
     def summary(self, resolution_queue: ResolutionQueue) -> ResolutionSummaryResponse:
