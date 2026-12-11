@@ -9,8 +9,17 @@ from uuid import UUID
 import pytest
 from app.shared.taxonomy.category_types import PvogLeafMapping
 from app.shared.taxonomy.contract_loader import load_contract
-from pvog_backfill_support import BIRTH_PARENT, CROSSWALK, MAPPED_LEAF, REVIEW_LEAF, planted_mention, stored
-from scripts.backfill_pvog_category_codes import build_parser, load_crosswalk, run_backfill
+from pvog_backfill_support import (
+    BIRTH_PARENT,
+    CROSSWALK,
+    MAPPED_LEAF,
+    REVIEW_LEAF,
+    apply_run,
+    dry_run,
+    planted_mention,
+    stored,
+)
+from scripts.backfill_pvog_category_codes import build_parser, load_crosswalk
 from scripts.pvog_category_plan import MentionLeaf, RowStatus, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
 from scripts.pvog_source_path import PvogPath, mapped_leaf_for_path, path_from_payload
@@ -147,7 +156,7 @@ def test_apply_mode_writes_the_mapped_codes(db_session: Session) -> None:
     mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
     review = planted_mention(db_session, REVIEW_LEAF.leaf_code)
 
-    report = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    report = apply_run(db_session)
 
     assert report.written_rows == 1
     assert report.planned_updates == 1
@@ -160,7 +169,7 @@ def test_dry_run_writes_nothing(db_session: Session) -> None:
     mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
 
     assert build_parser().parse_args([]).apply is False
-    report = run_backfill(db_session, apply=False, crosswalk=CROSSWALK)
+    report = dry_run(db_session)
 
     assert report.planned_updates == 1
     assert report.written_rows == 0
@@ -171,10 +180,10 @@ def test_dry_run_writes_nothing(db_session: Session) -> None:
 def test_rerun_is_idempotent(db_session: Session) -> None:
     """Negative path: a second apply run plans no update, writes no row, and keeps the stored values."""
     mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
-    run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    apply_run(db_session)
     after_first = stored(db_session, mapped.id)
 
-    second = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    second = apply_run(db_session)
 
     assert second.planned_updates == 0
     assert second.written_rows == 0

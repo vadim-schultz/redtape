@@ -63,19 +63,27 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_backfill(session: Session, *, apply: bool, crosswalk: PvogCrosswalk) -> BackfillReport:
-    """Plan the backfill over the stored PVOG mentions, and write the planned rows only when ``apply`` is true."""
-    plan = plan_updates(load_mention_leaves(session), crosswalk)
-    outcome = _write_planned(session, plan) if apply else NO_WRITE
-    return _report(apply, plan, outcome)
+def plan_backfill(session: Session, *, crosswalk: PvogCrosswalk) -> BackfillPlan:
+    """Plan the backfill over the stored PVOG mentions; it reads the mentions and writes nothing."""
+    return plan_updates(load_mention_leaves(session), crosswalk)
 
 
-def _report(apply: bool, plan: BackfillPlan, outcome: WriteOutcome) -> BackfillReport:
-    """Return the counts of one run from its plan: every planned row carries exactly one status."""
+def preview_backfill(plan: BackfillPlan) -> BackfillReport:
+    """Return the counts of a plan that is not applied: the dry run, which writes nothing."""
+    return _report(plan, NO_WRITE)
+
+
+def apply_backfill(session: Session, plan: BackfillPlan) -> BackfillReport:
+    """Write the planned rows and their backup rows in one transaction, and return the counts of the run."""
+    return _report(plan, _write_planned(session, plan))
+
+
+def _report(plan: BackfillPlan, outcome: WriteOutcome) -> BackfillReport:
+    """Return the counts of one run from its plan; an apply carries a run id, and a dry run carries none."""
     counts = plan.counts
     seen = sum(counts.values())
     return BackfillReport(
-        applied=apply,
+        applied=outcome.run_id is not None,
         run_id=outcome.run_id,
         mentions_seen=seen,
         mentions_with_path=seen - counts[RowStatus.NO_PATH],
@@ -115,10 +123,11 @@ def load_crosswalk() -> PvogCrosswalk:
 
 
 def main() -> None:
-    """Run the backfill against the configured database and print its counts as JSON."""
+    """Plan the backfill against the configured database, apply it only when asked, and print the counts as JSON."""
     args = build_parser().parse_args()
     with SessionLocal() as session:
-        report = run_backfill(session, apply=args.apply, crosswalk=load_crosswalk())
+        plan = plan_backfill(session, crosswalk=load_crosswalk())
+        report = apply_backfill(session, plan) if args.apply else preview_backfill(plan)
     print(json.dumps(asdict(report), default=str, sort_keys=True))
 
 

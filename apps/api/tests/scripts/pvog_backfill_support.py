@@ -18,6 +18,8 @@ from app.models.discovery import (
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.shared.taxonomy.category_types import PvogLeafMapping
+from scripts.backfill_pvog_category_codes import BackfillReport, apply_backfill, plan_backfill, preview_backfill
+from scripts.backfill_pvog_category_rollback import RollbackReport, apply_rollback, plan_rollback, preview_rollback
 from scripts.pvog_source_path import PvogCrosswalk
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -124,3 +126,23 @@ def backup_rows(session: Session, mention_ids: Sequence[UUID]) -> list[BackupRow
     """Return every backup row, across all runs, that names one of ``mention_ids``."""
     stmt = select(BACKUP).where(BACKUP.c.mention_id.in_(mention_ids)).order_by(BACKUP.c.mention_id)
     return [BackupRow(*row) for row in session.execute(stmt)]
+
+
+def apply_run(session: Session) -> BackfillReport:
+    """Plan and apply the backfill over the stored PVOG mentions with the test crosswalk, as the apply command does."""
+    return apply_backfill(session, plan_backfill(session, crosswalk=CROSSWALK))
+
+
+def dry_run(session: Session) -> BackfillReport:
+    """Plan the backfill over the stored PVOG mentions and report its counts without writing, as the default command does."""
+    return preview_backfill(plan_backfill(session, crosswalk=CROSSWALK))
+
+
+def apply_reverse(session: Session, run_id: UUID) -> RollbackReport:
+    """Plan and apply the reverse of one apply run."""
+    return apply_rollback(session, plan_rollback(session, run_id=run_id))
+
+
+def dry_reverse(session: Session, run_id: UUID) -> RollbackReport:
+    """Plan the reverse of one apply run and report its counts without writing."""
+    return preview_rollback(plan_rollback(session, run_id=run_id))

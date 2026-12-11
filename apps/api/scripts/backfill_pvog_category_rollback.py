@@ -11,7 +11,7 @@ import argparse
 import json
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from uuid import UUID
 
 from app.db import SessionLocal
@@ -45,6 +45,14 @@ class RollbackReport:
     unknown_rows: int
 
 
+@dataclass(frozen=True, slots=True)
+class RollbackPlan:
+    """The status each backup row of one run gets, read under the mention locks of the session that made the plan."""
+
+    run_id: UUID
+    decided: tuple[tuple[BackupEntry, RestoreStatus], ...]
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the operator parser; ``--apply`` is the only flag that enables writes."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -55,17 +63,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_rollback(session: Session, *, run_id: UUID, apply: bool) -> RollbackReport:
-    """Classify each backup row of one run, and restore the rows that still hold their written values when ``apply`` is true."""
+def plan_rollback(session: Session, *, run_id: UUID) -> RollbackPlan:
+    """Classify each backup row of one run against its mention's current fields; raise when the run has no rows."""
     connection = session.connection()
     entries = load_run_entries(connection, run_id)
     if not entries:
         raise UnknownRunError(f"no backup rows for run {run_id}")
-    decided = [_decide(connection, entry) for entry in entries]
-    if apply:
-        _write_restores(connection, decided)
-        session.commit()
-    return _report(apply, run_id, Counter(status for _, status in decided))
+    return RollbackPlan(run_id=run_id, decided=tuple(_decide(connection, entry) for entry in entries))
+
+
+def preview_rollback(plan: RollbackPlan) -> RollbackReport:
+    """Return the counts of a plan that is not applied: the dry run, which writes nothing."""
+    return _report(plan)
+
+
+def apply_rollback(session: Session, plan: RollbackPlan) -> RollbackReport:
+    """Restore the rows that still hold their written values, commit once, and return the counts of the run."""
+    _write_restores(session.connection(), plan.decided)
+    session.commit()
+    return replace(_report(plan), applied=True)
 
 
 def _decide(connection: Connection, entry: BackupEntry) -> tuple[BackupEntry, RestoreStatus]:
@@ -80,11 +96,12 @@ def _write_restores(connection: Connection, decided: Sequence[tuple[BackupEntry,
             restore_prior(connection, entry)
 
 
-def _report(apply: bool, run_id: UUID, statuses: Counter[RestoreStatus]) -> RollbackReport:
-    """Return the counts of one reverse run from the status of each of its backup rows."""
+def _report(plan: RollbackPlan) -> RollbackReport:
+    """Return the counts of one reverse run from the status of each of its backup rows; the caller sets ``applied``."""
+    statuses = Counter(status for _, status in plan.decided)
     return RollbackReport(
-        applied=apply,
-        run_id=run_id,
+        applied=False,
+        run_id=plan.run_id,
         backup_rows=sum(statuses.values()),
         restored_rows=statuses[RestoreStatus.RESTORED],
         already_restored=statuses[RestoreStatus.ALREADY_RESTORED],
@@ -94,10 +111,11 @@ def _report(apply: bool, run_id: UUID, statuses: Counter[RestoreStatus]) -> Roll
 
 
 def main() -> None:
-    """Run the reverse against the configured database and print its counts as JSON."""
+    """Plan the reverse against the configured database, apply it only when asked, and print the counts as JSON."""
     args = build_parser().parse_args()
     with SessionLocal() as session:
-        report = run_rollback(session, run_id=args.run_id, apply=args.apply)
+        plan = plan_rollback(session, run_id=args.run_id)
+        report = apply_rollback(session, plan) if args.apply else preview_rollback(plan)
     print(json.dumps(asdict(report), default=str, sort_keys=True))
 
 

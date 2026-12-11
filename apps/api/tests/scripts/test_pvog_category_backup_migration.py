@@ -9,8 +9,7 @@ import pytest
 import sqlalchemy as sa
 from alembic.operations import Operations
 from alembic.runtime.migration import MigrationContext
-from pvog_backfill_support import CROSSWALK, backup_rows, planted_mention
-from scripts.backfill_pvog_category_codes import run_backfill
+from pvog_backfill_support import apply_run, backup_rows, planted_mention
 from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 
@@ -45,7 +44,7 @@ def test_downgrade_drops_an_empty_backup_table(db_session: Session) -> None:
 def test_downgrade_refuses_while_the_backup_holds_rows(db_session: Session) -> None:
     """Negative path: with backup rows present, the downgrade raises and keeps the table and its rows."""
     mapped = planted_mention(db_session)
-    run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    apply_run(db_session)
 
     with pytest.raises(sa.exc.DBAPIError, match="backup"), db_session.begin_nested():
         _downgrade(db_session.connection())

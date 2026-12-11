@@ -6,14 +6,14 @@ from uuid import UUID
 
 import pytest
 from pvog_backfill_support import (
-    CROSSWALK,
     WRITTEN_CODES,
     WRITTEN_CONFIDENCE,
+    apply_run,
     backup_rows,
+    dry_run,
     planted_mention,
     stored,
 )
-from scripts.backfill_pvog_category_codes import run_backfill
 from scripts.pvog_category_backup import BackupMismatchError
 from scripts.pvog_category_rows import MentionUpdate
 from sqlalchemy import Connection
@@ -31,7 +31,7 @@ def test_apply_writes_one_backup_row_per_changed_mention(db_session: Session) ->
     first = planted_mention(db_session)
     second = planted_mention(db_session)
 
-    report = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    report = apply_run(db_session)
 
     assert report.written_rows == 2
     rows = backup_rows(db_session, [first.id, second.id])
@@ -67,7 +67,7 @@ def test_failed_update_leaves_no_backup_row_and_no_changed_mention(
     monkeypatch.setattr(store, "_write_one", write_one_failing_second)
 
     with pytest.raises(RuntimeError, match="injected failure"):
-        run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+        apply_run(db_session)
 
     assert backup_rows(db_session, [first.id, second.id]) == []
     assert stored(db_session, first.id) == (None, None)
@@ -84,7 +84,7 @@ def test_count_mismatch_rolls_back_the_whole_apply(db_session: Session, monkeypa
     )
 
     with pytest.raises(BackupMismatchError):
-        run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+        apply_run(db_session)
 
     assert backup_rows(db_session, [first.id, second.id]) == []
     assert stored(db_session, first.id) == (None, None)
@@ -98,7 +98,7 @@ def test_dry_run_writes_no_backup_row(db_session: Session) -> None:
     """Negative path: the default dry run plans the update, writes no backup row and names no run."""
     mapped = planted_mention(db_session)
 
-    report = run_backfill(db_session, apply=False, crosswalk=CROSSWALK)
+    report = dry_run(db_session)
 
     assert report.planned_updates == 1
     assert backup_rows(db_session, [mapped.id]) == []
@@ -109,10 +109,10 @@ def test_dry_run_writes_no_backup_row(db_session: Session) -> None:
 def test_rerun_plans_no_update_and_writes_no_backup_row(db_session: Session) -> None:
     """Negative path: a second apply plans no update and writes no backup row; the first run's row is kept."""
     mapped = planted_mention(db_session)
-    first = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    first = apply_run(db_session)
     before = backup_rows(db_session, [mapped.id])
 
-    second = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+    second = apply_run(db_session)
 
     after = backup_rows(db_session, [mapped.id])
     assert second.planned_updates == 0
