@@ -28,8 +28,8 @@ class DocumentFacts:
 
 
 @dataclass(frozen=True, slots=True)
-class OwnText:
-    """The title and description a memberless document shows from its own row, and the locale its title is written in."""
+class DocumentText:
+    """The title, description and locale a document card shows: its representative's pair, or its own row without members."""
 
     title: str
     description: str | None
@@ -46,14 +46,12 @@ class GermanText:
 
 @dataclass(frozen=True, slots=True)
 class _Standing:
-    """The representative of a document, the discounted confidence and rating, and the title, description and locale."""
+    """The representative of a document, the discounted confidence and rating, and the text the card shows."""
 
     representative: CandidateCard
     confidence: float
     rating: float
-    title: str
-    description: str | None
-    text_locale: str
+    text: DocumentText
 
 
 def _check_resolution(resolution: float) -> None:
@@ -85,9 +83,9 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
     return DocumentCard(
         id=facts.id,
         slug=facts.slug,
-        title=standing.title,
-        description=standing.description,
-        text_locale=standing.text_locale,
+        title=standing.text.title,
+        description=standing.text.description,
+        text_locale=standing.text.locale,
         description_source=representative.description_source,
         categories=union_categories(members),
         mention_count=sum(member.mention_count for member in members),
@@ -136,35 +134,33 @@ class DocumentCardBuilder:
         members: Sequence[CandidateCard],
         sources: Mapping[UUID, GermanText] | None,
     ) -> _Standing:
-        """Return the representative, the discounted confidence, the rating and the title, summary text and locale."""
+        """Return the representative, the discounted confidence, the rating and the text the card shows."""
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        title, description, text_locale = self._summary_of(facts, representative, sources)
-        return _Standing(representative, confidence, rating, title, description, text_locale)
+        return _Standing(representative, confidence, rating, self._summary_of(facts, representative, sources))
 
     def _summary_of(
         self,
         facts: DocumentFacts,
         representative: CandidateCard,
         sources: Mapping[UUID, GermanText] | None,
-    ) -> tuple[str, str | None, str]:
-        """Return the title, the summary text and its locale: a composed excerpt is German for both (D-4).
+    ) -> DocumentText:
+        """Return the text the card shows: a composed excerpt is German for both (D-4), else the representative's pair.
 
-        Otherwise the representative's served pair stands. The quality check reads the German description, so a
-        translation never changes the rung.
+        The quality check reads the German description, so a translation never changes the rung.
         """
         german = _german_of(representative, sources)
         summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
         if summary.rung is SummaryRung.EXCERPT:
-            return german.title, summary.text, DEFAULT_LOCALE
-        return representative.title, representative.description, representative.text_locale
+            return DocumentText(german.title, summary.text, DEFAULT_LOCALE)
+        return DocumentText(representative.title, representative.description, representative.text_locale)
 
 
 def document_only_card(
     facts: DocumentFacts,
     *,
-    text: OwnText,
+    text: DocumentText,
     categories: Sequence[CategoryTagRead],
     weights: RatingWeights,
 ) -> DocumentCard:

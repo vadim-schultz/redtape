@@ -12,8 +12,8 @@ from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.domain.card import (
     DocumentCardBuilder,
     DocumentFacts,
+    DocumentText,
     GermanText,
-    OwnText,
     document_only_card,
 )
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
@@ -156,10 +156,10 @@ def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
     ]
 
 
-def _own_text(document: Document, locale: ResolvedLocale) -> OwnText:
+def _own_text(document: Document, locale: ResolvedLocale) -> DocumentText:
     """Return the title and description a memberless document shows from its own row, in ``locale``."""
     title, text_locale = _served_title(document.title_i18n, locale)
-    return OwnText(title, pick_i18n(document.description_i18n, locale) or None, text_locale)
+    return DocumentText(title, pick_i18n(document.description_i18n, locale) or None, text_locale)
 
 
 def _served_title(values: Mapping[str, str] | None, locale: ResolvedLocale) -> tuple[str, str]:
