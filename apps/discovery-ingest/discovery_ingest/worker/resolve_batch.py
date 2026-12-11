@@ -98,10 +98,18 @@ def _claim_summaries(ctx: ResolveContext) -> list[ClaimedSummaryTask]:
 def _settle_all(items: Sequence[T], settle: Callable[[T], None]) -> StopDrain | None:
     """Settle ``items`` in order; the first stop signal ends the settling and is returned."""
     for item in items:
-        try:
-            settle(item)
-        except StopDrain as stop:
+        stop = _stop_raised_by(settle, item)
+        if stop is not None:
             return stop
+    return None
+
+
+def _stop_raised_by(settle: Callable[[T], None], item: T) -> StopDrain | None:
+    """Return the stop signal ``settle`` raises for ``item``, or ``None`` when it settles ``item`` cleanly."""
+    try:
+        settle(item)
+    except StopDrain as stop:
+        return stop
     return None
 
 
@@ -110,9 +118,12 @@ def _settle_one(ctx: ResolveContext, packet: ClaimedPacket, tally: Tally) -> Non
     if verdict is None:
         tally.record(FAILED)
         return
-    item = CompleteItem(task_id=packet.task_id, verdict=verdict_payload(verdict))
+    _post_verdict(ctx.api, CompleteItem(task_id=packet.task_id, verdict=verdict_payload(verdict)), tally)
+
+
+def _post_verdict(api: ResolutionAPI, item: CompleteItem, tally: Tally) -> None:
     with refusals_as_stops():
-        answer = ctx.api.complete([item])
+        answer = api.complete([item])
     for result in answer.items:
         tally.record(_label(result))
 
@@ -125,11 +136,14 @@ def _settle_summary(step: SummaryStep, task: ClaimedSummaryTask, tally: Tally) -
     except LlmError:
         tally.record(FAILED)
         return
-    result = _summary_result(text)
+    _post_summary(step.api, SummaryCompleteItem(task_id=task.task_id, result=_summary_result(text)), tally)
+
+
+def _post_summary(api: ResolutionAPI, item: SummaryCompleteItem, tally: Tally) -> None:
     with refusals_as_stops():
-        answer = step.api.summary_complete([SummaryCompleteItem(task_id=task.task_id, result=result)])
-    for item in answer.items:
-        tally.record(_summary_label(result, item))
+        answer = api.summary_complete([item])
+    for result in answer.items:
+        tally.record(_summary_label(item.result, result))
 
 
 def _summary_result(text: str | None) -> SummaryResult:
