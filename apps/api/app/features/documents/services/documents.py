@@ -72,8 +72,8 @@ class DocumentService:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         group = self._group_of(doc)
-        companions = {doc.id: _companion_texts(group, doc.outgoing_requirements, resolved.code)}
-        card = self._cards.cards([doc], locale=resolved, category_codes=(), companions=companions)[0]
+        texts = _companion_texts(group, doc.outgoing_requirements, resolved.code)
+        card = self._cards.detail_card(doc, locale=resolved, companions=texts)
         detail = self._reader.detail(doc, resolved, self._facts(doc, resolved, group), card)
         if self._members is None:
             return detail
