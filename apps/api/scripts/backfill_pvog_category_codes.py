@@ -1,4 +1,4 @@
-"""Backfill the mapped PVOG leaves of the category contract onto PVOG mentions.
+"""Backfill the mapped PVOG leaves of the category contract onto PVOG mentions, through each mention's source path.
 
 A dry run is the default: it plans the updates and writes nothing. ``--apply`` writes the planned category codes and
 direct confidence in one transaction. A second apply run plans no update. The output carries counts only.
@@ -8,16 +8,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 
 from app.db import SessionLocal
-from app.shared.taxonomy.category_types import PvogLeafMapping
 from app.shared.taxonomy.contract_loader import load_contract
 from sqlalchemy.orm import Session
 
 from scripts.pvog_category_plan import BackfillPlan, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
+from scripts.pvog_source_path import PvogCrosswalk
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,10 +39,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_backfill(session: Session, *, apply: bool, leaves: Mapping[str, PvogLeafMapping]) -> BackfillReport:
+def run_backfill(session: Session, *, apply: bool, crosswalk: PvogCrosswalk) -> BackfillReport:
     """Plan the backfill over the stored PVOG mentions, and write the planned rows only when ``apply`` is true."""
     rows = load_mention_leaves(session)
-    plan = plan_updates(rows, leaves)
+    plan = plan_updates(rows, crosswalk)
     written = _write_planned(session, plan) if apply else 0
     return BackfillReport(
         applied=apply,
@@ -61,16 +60,20 @@ def _write_planned(session: Session, plan: BackfillPlan) -> int:
     return written
 
 
-def crosswalk_leaves() -> dict[str, PvogLeafMapping]:
-    """Return the category contract's PVOG leaf mappings keyed by leaf code."""
-    return {mapping.leaf_code: mapping for mapping in load_contract().pvog_leaf_mappings}
+def load_crosswalk() -> PvogCrosswalk:
+    """Return the category contract's PVOG leaf mappings and each category's source parent codes."""
+    contract = load_contract()
+    return PvogCrosswalk(
+        leaves={mapping.leaf_code: mapping for mapping in contract.pvog_leaf_mappings},
+        source_parents={category.code: category.source_parent_codes for category in contract.categories},
+    )
 
 
 def main() -> None:
     """Run the backfill against the configured database and print its counts as JSON."""
     args = build_parser().parse_args()
     with SessionLocal() as session:
-        report = run_backfill(session, apply=args.apply, leaves=crosswalk_leaves())
+        report = run_backfill(session, apply=args.apply, crosswalk=load_crosswalk())
     print(json.dumps(asdict(report), sort_keys=True))
 
 
