@@ -3,7 +3,7 @@ name: Chapter L5c - Contents load by default for non-German readers
 overview: "Opens the document contents item by default for non-German readers, so the contents load without a click. A German reader makes no translation request."
 id: L5c
 depends_on: ["L5b"]
-touches: ["apps/web/src/features/candidates/components/CandidateDetailView/CandidateDetailContent.tsx", "apps/web/src/features/candidates/components/CandidateDetailView/CandidateDetailContent.test.tsx", "apps/web/src/components/data-display/DocumentTranslationSection/"]
+touches: ["apps/web/src/features/candidates/components/CandidateDetailView/CandidateDetailContent.tsx", "apps/web/src/features/candidates/components/CandidateDetailView/CandidateDetailContent.test.tsx", "apps/web/src/features/candidates/containers/CandidateDetailPage.test.tsx", "apps/web/src/components/data-display/DocumentTranslationSection/"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -31,7 +31,7 @@ L5b removed the translation popover. Its Loop 2 was blocked, because the content
 ## Work items
 
 1. **Loop 2: contents and German readers.**
-   - Red, happy: `test_contents_load_without_opening_a_panel_for_non_german` asserts that for a non-German locale the document contents request runs with the accordion item closed.
+   - Red, happy: `test_contents_load_without_opening_a_panel_for_non_german` asserts that for a non-German locale the document contents request runs without a click, because the accordion item is open by default.
    - Red, negative: `test_german_reader_triggers_no_translation_request` asserts that for `de` no request to the translation endpoints is made, whether the item is open or closed.
    - Green: open the `document` item by default when the locale is not `de`, and let the contents query run on that state.
    - Refactor: one predicate, `loadsContentsByDefault(locale)`. The section has no branch on the popover state, because the popover is gone. Walk the audit over `CandidateDetailContent.tsx`.
