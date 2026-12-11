@@ -14,6 +14,7 @@ from pvog_backfill_support import (
     stored,
 )
 from scripts.backfill_pvog_category_codes import run_backfill
+from scripts.pvog_category_backup import BackupMismatchError
 from scripts.pvog_category_rows import MentionUpdate
 from sqlalchemy import Connection
 from sqlalchemy.orm import Session
@@ -66,6 +67,23 @@ def test_failed_update_leaves_no_backup_row_and_no_changed_mention(
     monkeypatch.setattr(store, "_write_one", write_one_failing_second)
 
     with pytest.raises(RuntimeError, match="injected failure"):
+        run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
+
+    assert backup_rows(db_session, [first.id, second.id]) == []
+    assert stored(db_session, first.id) == (None, None)
+    assert stored(db_session, second.id) == (None, None)
+
+
+def test_count_mismatch_rolls_back_the_whole_apply(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Negative path, added at implementation: when the backup rows and the updated rows differ, the apply raises and rolls back every change."""
+    first = mapped_mention(db_session)
+    second = mapped_mention(db_session)
+    monkeypatch.setattr(
+        "scripts.backfill_pvog_category_codes.capture_prior_values",
+        lambda connection, run_id, updates: 0,
+    )
+
+    with pytest.raises(BackupMismatchError):
         run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
 
     assert backup_rows(db_session, [first.id, second.id]) == []
