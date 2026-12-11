@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 
 from scripts import pvog_category_store as store
 
+pytestmark = pytest.mark.usefixtures("backup_table")
+
 # Loop 1: the backup is written by the apply, in the apply's transaction.
 
 

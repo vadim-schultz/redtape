@@ -229,6 +229,7 @@ def _stored(session: Session, mention_id: UUID) -> tuple[list[str] | None, float
     return row.category_codes, row.direct_category_confidence
 
 
+@pytest.mark.usefixtures("backup_table")
 def test_apply_mode_writes_the_mapped_codes(db_session: Session) -> None:
     """Happy path, partner: the apply flag writes the path-mapped codes and confidence and leaves the review leaf alone."""
     mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
@@ -254,6 +255,7 @@ def test_dry_run_writes_nothing(db_session: Session) -> None:
     assert _stored(db_session, mapped.id) == (None, None)
 
 
+@pytest.mark.usefixtures("backup_table")
 def test_rerun_is_idempotent(db_session: Session) -> None:
     """Negative path: a second apply run plans no update, writes no row, and keeps the stored values."""
     mapped = _mention(db_session, MAPPED_LEAF.leaf_code)

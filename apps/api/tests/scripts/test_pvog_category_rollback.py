@@ -18,6 +18,8 @@ from scripts.backfill_pvog_category_codes import run_backfill
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
+pytestmark = pytest.mark.usefixtures("backup_table")
+
 # Loop 2: the reverse restores one run. The command module is imported inside each test, so a missing command
 # fails the test, not the collection of this file.
 
