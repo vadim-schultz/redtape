@@ -21,7 +21,7 @@ An apply run of the backfill overwrites `category_codes` and `direct_category_co
 - `apps/api/scripts/pvog_category_store.py`: `write_updates`, `_write_one` and `_still_planned`. The apply writes here.
 - `apps/api/scripts/backfill_pvog_category_codes.py`: `_write_planned` commits the apply. The backup must commit with it.
 - `apps/api/app/models/discovery/discovery_candidate_mention.py`, lines 70 and 71: `category_codes` is `ARRAY(String(64))`, nullable. `direct_category_confidence` is `Float`, nullable. The backup holds both types as they were.
-- `apps/api/alembic/versions/`: the single head is `20261210_procedure_categories`. The new revision follows it. `alembic heads` must print one head before and after.
+- `apps/api/alembic/versions/`: the single head is `20261211_document_summary` (S2b; corrected 2026-12-11 from `20261210_procedure_categories`). The new revision follows it. `alembic heads` must print one head before and after.
 - The `sqlalchemy-alembic` rules for the migration and the `data-design` gate. DD29 and DD32 name the missing rollback. This chapter closes them.
 
 ## Coordination scope
