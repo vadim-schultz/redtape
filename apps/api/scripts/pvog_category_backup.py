@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from enum import StrEnum
 from typing import NamedTuple
 from uuid import UUID
 
@@ -30,11 +31,28 @@ class BackupMismatchError(RuntimeError):
     """Raised when an apply captured a different number of backup rows than it updated, so the apply rolls back."""
 
 
-class PriorValues(NamedTuple):
-    """The stored category codes and direct confidence of one mention, read before an apply writes it."""
+class CategoryFields(NamedTuple):
+    """The category codes and direct confidence of one mention, as stored, planned, backed up or written."""
 
     category_codes: list[str] | None
     direct_category_confidence: float | None
+
+
+class BackupEntry(NamedTuple):
+    """One backup row as the reverse reads it: its mention and the mention's fields before and after the apply."""
+
+    mention_id: UUID
+    prior: CategoryFields
+    written: CategoryFields
+
+
+class RestoreStatus(StrEnum):
+    """What the reverse does with one backup row, or why it leaves the row's mention alone."""
+
+    RESTORED = "restored"
+    ALREADY_RESTORED = "already_restored"
+    SKIPPED_CHANGED = "skipped_changed"
+    UNKNOWN = "unknown"
 
 
 def check_reconciled(run_id: UUID, backup_rows: int, written_rows: int) -> None:
@@ -50,7 +68,7 @@ def capture_prior_values(connection: Connection, run_id: UUID, updates: Sequence
 
 def _capture_one(connection: Connection, run_id: UUID, update: MentionUpdate) -> int:
     """Insert the backup row of one update whose mention still matches its plan; return 0 or 1."""
-    prior = _locked_prior(connection, update)
+    prior = _locked_fields(connection, still_planned(update.read))
     if prior is None:
         return 0
     connection.execute(
@@ -66,11 +84,50 @@ def _capture_one(connection: Connection, run_id: UUID, update: MentionUpdate) ->
     return 1
 
 
-def _locked_prior(connection: Connection, update: MentionUpdate) -> PriorValues | None:
-    """Lock the planned mention row and return its stored values, or ``None`` when it no longer matches the plan."""
+def _locked_fields(connection: Connection, condition: sa.ColumnElement[bool]) -> CategoryFields | None:
+    """Lock the first mention row that matches ``condition`` and return its fields, or ``None`` when none matches."""
     row = connection.execute(
-        select(MENTION.c.category_codes, MENTION.c.direct_category_confidence)
-        .where(still_planned(update.read))
-        .with_for_update()
+        select(MENTION.c.category_codes, MENTION.c.direct_category_confidence).where(condition).with_for_update()
     ).first()
-    return None if row is None else PriorValues(row.category_codes, row.direct_category_confidence)
+    return None if row is None else CategoryFields(row.category_codes, row.direct_category_confidence)
+
+
+def load_run_entries(connection: Connection, run_id: UUID) -> list[BackupEntry]:
+    """Return the backup rows of one run, in mention order; an unknown run returns an empty list."""
+    stmt = select(BACKUP_TABLE).where(BACKUP_TABLE.c.run_id == run_id).order_by(BACKUP_TABLE.c.mention_id)
+    return [
+        BackupEntry(
+            mention_id=row.mention_id,
+            prior=CategoryFields(row.prior_category_codes, row.prior_direct_category_confidence),
+            written=CategoryFields(row.written_category_codes, row.written_direct_category_confidence),
+        )
+        for row in connection.execute(stmt)
+    ]
+
+
+def locked_fields_of_mention(connection: Connection, mention_id: UUID) -> CategoryFields | None:
+    """Lock one mention row and return its current fields, or ``None`` when the mention no longer exists."""
+    return _locked_fields(connection, MENTION.c.id == mention_id)
+
+
+def classify_restore(entry: BackupEntry, current: CategoryFields | None) -> RestoreStatus:
+    """Return what the reverse does with one backup row, given its mention's current fields; it never overwrites a change."""
+    if current is None:
+        return RestoreStatus.UNKNOWN
+    if current == entry.written:
+        return RestoreStatus.RESTORED
+    if current == entry.prior:
+        return RestoreStatus.ALREADY_RESTORED
+    return RestoreStatus.SKIPPED_CHANGED
+
+
+def restore_prior(connection: Connection, entry: BackupEntry) -> None:
+    """Write the prior fields of one backup row back to its mention."""
+    connection.execute(
+        MENTION.update()
+        .where(MENTION.c.id == entry.mention_id)
+        .values(
+            category_codes=entry.prior.category_codes,
+            direct_category_confidence=entry.prior.direct_category_confidence,
+        )
+    )
