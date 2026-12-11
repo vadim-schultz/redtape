@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from uuid import UUID
 
-from app.features.documents.repositories.related import DocumentRelatedRepository
-from app.features.documents.repository import DocumentRepository
+from app.features.documents.repository import DocumentRelatedRepository, DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.documents import DocumentMoved
 from app.schema.document.read import DocumentCard

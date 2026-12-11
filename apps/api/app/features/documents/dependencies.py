@@ -14,8 +14,7 @@ from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
-from app.features.documents.repositories.related import DocumentRelatedRepository
-from app.features.documents.repository import DocumentRepository
+from app.features.documents.repository import DocumentRelatedRepository, DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentMemberReader, MemberReads
 from app.features.documents.services.document_lists import DocumentListService
