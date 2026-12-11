@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -56,18 +57,27 @@ def member_excerpts(session: Session, document_id: uuid.UUID) -> list[str]:
     return list(session.scalars(stmt).all())
 
 
-def write_summary(session: Session, document_id: uuid.UUID, text: str, origin: str, input_hash: str) -> bool:
-    """Write the German summary, its origin and its input hash in one UPDATE; return whether the row changed.
+@dataclass(frozen=True, slots=True)
+class SummaryWrite:
+    """One stored summary: its German text, the prompt version that wrote it and the hash of the packet it came from."""
+
+    text: str
+    origin: str
+    input_hash: str
+
+
+def write_summary(session: Session, document_id: uuid.UUID, summary: SummaryWrite) -> bool:
+    """Write the summary, its origin and its input hash in one UPDATE; return whether the row changed.
 
     The row changes only when its stored hash differs, so a repeated write of the same packet writes nothing.
     """
     stmt = (
         update(Document)
-        .where(Document.id == document_id, Document.summary_input_hash.is_distinct_from(input_hash))
+        .where(Document.id == document_id, Document.summary_input_hash.is_distinct_from(summary.input_hash))
         .values(
-            description_i18n=Document.description_i18n.concat(func.jsonb_build_object(CANONICAL_LOCALE, text)),
-            summary_origin=origin,
-            summary_input_hash=input_hash,
+            description_i18n=Document.description_i18n.concat(func.jsonb_build_object(CANONICAL_LOCALE, summary.text)),
+            summary_origin=summary.origin,
+            summary_input_hash=summary.input_hash,
         )
         .returning(Document.id)
     )

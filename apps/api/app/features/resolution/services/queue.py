@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.features.discovery.domain.task_retry import FailureKind
-from app.features.resolution.services.documents import member_excerpts, write_summary
+from app.features.resolution.services.documents import SummaryWrite, member_excerpts, write_summary
 from app.features.resolution.services.errors import CandidateRejected
 from app.features.resolution.services.outcomes import (
     Adjudicate,
@@ -24,7 +24,7 @@ from app.features.resolution.services.outcomes import (
     Outcome,
     ResolutionPlan,
 )
-from app.features.resolution.services.packet import SUMMARY_ORIGIN, build_summary_packet
+from app.features.resolution.services.packet import SUMMARY_ORIGIN, SummaryPacket, build_summary_packet
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
@@ -93,6 +93,10 @@ class CandidatePlanner(Protocol):
 
 class VerdictRefused(ValueError):
     """A verdict that the packet does not support; its message is the reason the item reports."""
+
+
+class ClaimRefused(ValueError):
+    """A settle step on a task that the key does not hold under a live lease; its message is the reason the item reports."""
 
 
 class ResolutionPass:
@@ -228,7 +232,8 @@ class ResolutionQueue:
 
     def complete_summaries(self, api_key_id: UUID, items: Sequence[SummaryCompleteItem]) -> ResolutionCompleteResponse:
         """Settle the summary results ``api_key_id`` posts; a current summary is stored in one write, and a blocked one fails its task."""
-        results = [self._settle_summary(api_key_id, item) for item in items]
+        now = self._clock()
+        results = [self._settle_summary(api_key_id, item, now) for item in items]
         self._session.flush()
         return ResolutionCompleteResponse(items=results)
 
@@ -237,12 +242,10 @@ class ResolutionQueue:
         document = self._session.get(Document, document_id)
         if document is None or document.representative_candidate_id is None:
             return None
-        built = build_summary_packet(member_excerpts(self._session, document_id))
-        if built is None or built.input_hash == document.summary_input_hash:
+        due = self._due_summary(document)
+        if due is None or self._summary_settled_at(document.representative_candidate_id, due.input_hash):
             return None
-        if self._summary_settled_at(document.representative_candidate_id, built.input_hash):
-            return None
-        return document.representative_candidate_id, built.input_hash
+        return document.representative_candidate_id, due.input_hash
 
     def _serve_summary(self, task: ResolutionTask) -> ClaimedSummaryTask | None:
         """Return the packet of the summary ``task``, or settle the task when its document has no summary due."""
@@ -250,30 +253,45 @@ class ResolutionQueue:
         if document is None:
             fail_task(task, NO_DOCUMENT, FailureKind.PERMANENT, self._clock())
             return None
-        built = build_summary_packet(member_excerpts(self._session, document.id))
-        if built is None or built.input_hash == document.summary_input_hash:
+        due = self._due_summary(document)
+        if due is None:
             complete_task(task)
             return None
-        task.text_hash = built.input_hash
+        task.text_hash = due.input_hash
         assert task.lease_expires_at is not None
         return ClaimedSummaryTask(
             task_id=task.id,
             document_id=document.id,
-            input_hash=built.input_hash,
+            input_hash=due.input_hash,
             lease_expires_at=task.lease_expires_at,
-            excerpts=list(built.excerpts),
+            excerpts=list(due.excerpts),
         )
 
-    def _settle_summary(self, api_key_id: UUID, item: SummaryCompleteItem) -> ResolutionItemResult:
+    def _due_summary(self, document: Document) -> SummaryPacket | None:
+        """Return the packet of ``document`` when its excerpts hash differently from the stored summary, else ``None``."""
+        built = build_summary_packet(member_excerpts(self._session, document.id))
+        if built is None or built.input_hash == document.summary_input_hash:
+            return None
+        return built
+
+    def _settle_summary(self, api_key_id: UUID, item: SummaryCompleteItem, now: datetime) -> ResolutionItemResult:
         """Check the claim and the lease of the summary task, then apply its result; a rejection changes nothing."""
-        task = self._leased.owned(item.task_id, api_key_id)
-        if task is None:
-            return _rejected(item.task_id, NOT_OWNED)
+        try:
+            task = self._claimed_task(item.task_id, api_key_id, now)
+        except ClaimRefused as refusal:
+            return _rejected(item.task_id, str(refusal))
         if task.kind != ResolutionTaskKind.SUMMARY:
             return _rejected(item.task_id, NOT_A_SUMMARY)
-        if not _lease_is_live(task, self._clock()):
-            return _rejected(item.task_id, LEASE_EXPIRED)
         return self._apply_summary(task, item.result)
+
+    def _claimed_task(self, task_id: UUID, api_key_id: UUID, now: datetime) -> ResolutionTask:
+        """Return the task of ``task_id`` when ``api_key_id`` holds it under a lease that runs at ``now``; refuse it otherwise."""
+        task = self._leased.owned(task_id, api_key_id)
+        if task is None:
+            raise ClaimRefused(NOT_OWNED)
+        if not _lease_is_live(task, now):
+            raise ClaimRefused(LEASE_EXPIRED)
+        return task
 
     def _apply_summary(self, task: ResolutionTask, result: SummaryText | SummaryBlocked) -> ResolutionItemResult:
         """Route a summary result to its write: a blocked result fails the task, and a text is stored when its inputs are current."""
@@ -295,7 +313,9 @@ class ResolutionQueue:
             return _rejected(task.id, NO_DOCUMENT)
         if self._current_summary_hash(document) != task.text_hash:
             return _rejected(task.id, STALE_INPUT)
-        write_summary(self._session, document.id, text, SUMMARY_ORIGIN, task.text_hash)
+        write_summary(
+            self._session, document.id, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
+        )
         complete_task(task)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 
@@ -366,14 +386,10 @@ class ResolutionQueue:
             verdict = VERDICT_ADAPTER.validate_python(item.verdict)
         except ValidationError:
             return _rejected(item.task_id, INVALID_VERDICT)
-        task = self._leased.owned(item.task_id, api_key_id)
-        if task is None:
-            return _rejected(item.task_id, NOT_OWNED)
-        if not _lease_is_live(task, resolver_pass.now):
-            return _rejected(item.task_id, LEASE_EXPIRED)
         try:
+            task = self._claimed_task(item.task_id, api_key_id, resolver_pass.now)
             plan = self._verdict_plan(task, verdict)
-        except (VerdictRefused, CandidateRejected) as error:
+        except (ClaimRefused, VerdictRefused, CandidateRejected) as error:
             return _rejected(item.task_id, str(error))
         resolver_pass.apply(plan)
         self._complete(task)
