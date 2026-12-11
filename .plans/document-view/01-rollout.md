@@ -6,7 +6,7 @@ The chief of staff schedules the 25 chapters by their `depends_on` and `touches`
 
 - Release branch: `main`. Loop branch: `feat/document-view`. Loop worktree: `/mnt/projects/redtape-wt/document-view`.
 - Local gate: `flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./ci.sh`. `ci.sh` takes no argument. It starts Docker Compose for the database. The lock serialises every gate in the repository.
-- At most two implementers run at once (O-2). The workstation is shared with development. The chief of staff records any change in the run ledger.
+- At most four implementers run at once (O-2, raised from two on 2026-12-11). The workstation is shared with development. The chief of staff records any change in the run ledger.
 - Chapters K0, K3L, R1 and P1 run under `execution: chief-of-staff`. L4 has a chief measurement before its implementer starts. K4 and K5 wait for their gold-set steps (C-12).
 - Probe environment: `~/.config/redtape/probe.env` is sourced only inside the one command that reads production. Its values are never printed. It never enters `ci.sh` or pytest.
 - Package registries: check `UV_INDEX_URL`, `UV_DEFAULT_INDEX`, `PIP_INDEX_URL` and `NPM_CONFIG_REGISTRY` before the first install. If a corporate registry is set and does not answer, use the public registry and name the fallback in the ledger.
