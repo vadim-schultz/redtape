@@ -55,5 +55,11 @@ def _code(value: object) -> str | None:
 def _parent_is_source(
     parent_code: str, category_codes: tuple[str, ...], source_parents: Mapping[str, tuple[str, ...]]
 ) -> bool:
-    """Return whether ``parent_code`` is a source parent of at least one of ``category_codes``."""
-    return any(parent_code[:SOURCE_PARENT_DIGITS] in source_parents[code] for code in category_codes)
+    """Return whether the source parent of ``parent_code`` is a source parent of at least one of ``category_codes``."""
+    source_parent = _source_parent_of(parent_code)
+    return any(source_parent in source_parents[code] for code in category_codes)
+
+
+def _source_parent_of(parent_code: str) -> str:
+    """Return the contract source-parent code that a stored PVOG parent names: its first ``SOURCE_PARENT_DIGITS``."""
+    return parent_code[:SOURCE_PARENT_DIGITS]
