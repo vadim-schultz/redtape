@@ -37,12 +37,21 @@ class OwnText:
 
 
 @dataclass(frozen=True, slots=True)
+class GermanText:
+    """The German title and excerpt of a member: the text a summary is composed from, and the title it is shown with."""
+
+    title: str
+    description: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class _Standing:
-    """The representative of a document, the discounted confidence and rating, and the description and its locale."""
+    """The representative of a document, the discounted confidence and rating, and the title, description and locale."""
 
     representative: CandidateCard
     confidence: float
     rating: float
+    title: str
     description: str | None
     text_locale: str
 
@@ -76,7 +85,7 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
     return DocumentCard(
         id=facts.id,
         slug=facts.slug,
-        title=representative.title,
+        title=standing.title,
         description=standing.description,
         text_locale=standing.text_locale,
         description_source=representative.description_source,
@@ -90,10 +99,10 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
     )
 
 
-def _german_text(representative: CandidateCard, sources: Mapping[UUID, str | None] | None) -> str | None:
-    """Return the German description of ``representative``, the text the quality check reads (its served text when unknown)."""
+def _german_of(representative: CandidateCard, sources: Mapping[UUID, GermanText] | None) -> GermanText:
+    """Return the German text of ``representative``; its served text stands in when the page did not read it."""
     if sources is None or representative.id not in sources:
-        return representative.description
+        return GermanText(representative.title, representative.description)
     return sources[representative.id]
 
 
@@ -110,11 +119,11 @@ class DocumentCardBuilder:
         facts: DocumentFacts,
         members: Sequence[CandidateCard],
         *,
-        sources: Mapping[UUID, str | None] | None = None,
+        sources: Mapping[UUID, GermanText] | None = None,
     ) -> DocumentCard:
         """Return the card of the document with ``facts`` and ``members``, discounted by its resolution confidence.
 
-        ``sources`` maps a member to its German description, which the summary's quality check reads.
+        ``sources`` maps a member to its German title and excerpt, which the summary reads.
         """
         _check_resolution(facts.resolution_confidence)
         if not members:
@@ -125,29 +134,31 @@ class DocumentCardBuilder:
         self,
         facts: DocumentFacts,
         members: Sequence[CandidateCard],
-        sources: Mapping[UUID, str | None] | None,
+        sources: Mapping[UUID, GermanText] | None,
     ) -> _Standing:
-        """Return the representative, the discounted confidence, the rating and the summary text and its locale."""
+        """Return the representative, the discounted confidence, the rating and the title, summary text and locale."""
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        description, text_locale = self._summary_of(facts, representative, sources)
-        return _Standing(representative, confidence, rating, description, text_locale)
+        title, description, text_locale = self._summary_of(facts, representative, sources)
+        return _Standing(representative, confidence, rating, title, description, text_locale)
 
     def _summary_of(
         self,
         facts: DocumentFacts,
         representative: CandidateCard,
-        sources: Mapping[UUID, str | None] | None,
-    ) -> tuple[str | None, str]:
-        """Return the summary text and its locale: the representative's served text, or a German excerpt (D-4).
+        sources: Mapping[UUID, GermanText] | None,
+    ) -> tuple[str, str | None, str]:
+        """Return the title, the summary text and its locale: a composed excerpt is German for both (D-4).
 
-        The quality check reads the German description, so a translation never changes the rung.
+        Otherwise the representative's served pair stands. The quality check reads the German description, so a
+        translation never changes the rung.
         """
-        summary = compose_summary(_german_text(representative, sources), facts.excerpts, is_fragment=self._is_fragment)
+        german = _german_of(representative, sources)
+        summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
         if summary.rung is SummaryRung.EXCERPT:
-            return summary.text, DEFAULT_LOCALE
-        return representative.description, representative.text_locale
+            return german.title, summary.text, DEFAULT_LOCALE
+        return representative.title, representative.description, representative.text_locale
 
 
 def document_only_card(

@@ -6,9 +6,16 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import card_for
+from app.features.candidates.domain.card_builder import CardContext, card_for, german_title
+from app.features.candidates.repositories import CardRow
 from app.features.candidates.services.card_context import CardContextBuilder
-from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts, OwnText, document_only_card
+from app.features.documents.domain.card import (
+    DocumentCardBuilder,
+    DocumentFacts,
+    GermanText,
+    OwnText,
+    document_only_card,
+)
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.service import TaxonomyService
@@ -28,7 +35,7 @@ class _Page:
 
     members: Mapping[UUID, Sequence[UUID]]
     cards: Mapping[UUID, CandidateCard]
-    sources: Mapping[UUID, str | None]
+    sources: Mapping[UUID, GermanText]
     excerpts: Mapping[UUID, Sequence[MemberExcerpt]]
     links: Mapping[UUID, Sequence[tuple[Category, float]]]
     groups: Mapping[UUID, DocumentGroup]
@@ -78,14 +85,14 @@ class DocumentCardAssembler:
 
     def _member_cards(
         self, candidate_ids: Sequence[UUID], locale: ResolvedLocale, category_codes: Sequence[str]
-    ) -> tuple[dict[UUID, CandidateCard], dict[UUID, str | None]]:
-        """Return the cards of the members and their German descriptions, read in one batch for the page."""
+    ) -> tuple[dict[UUID, CandidateCard], dict[UUID, GermanText]]:
+        """Return the cards of the members and their German texts, read in one batch for the page."""
         if not candidate_ids:
             return {}, {}
         context = self._contexts.for_candidates(candidate_ids, locale)
         rows = self._repo.member_card_rows(candidate_ids, category_codes)
         cards = {row.candidate.id: card_for(row, context) for row in rows}
-        sources = {candidate_id: context.describe(candidate_id)[0] for candidate_id in candidate_ids}
+        sources = {row.candidate.id: _german_of(row, context) for row in rows}
         return cards, sources
 
     def _card(self, document: Document, page: _Page) -> DocumentCard:
@@ -135,6 +142,11 @@ def _group_ids(documents: Sequence[Document]) -> set[UUID]:
 def _distinct(members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
     """Return every member candidate id of the page once, in the order first seen."""
     return list(dict.fromkeys(candidate_id for ids in members.values() for candidate_id in ids))
+
+
+def _german_of(row: CardRow, context: CardContext) -> GermanText:
+    """Return the German title and excerpt of the member of ``row``, the text its summary is composed from."""
+    return GermanText(german_title(row.candidate.title_i18n), context.describe(row.candidate.id)[0])
 
 
 def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
