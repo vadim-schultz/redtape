@@ -7,7 +7,8 @@ from uuid import UUID
 import pytest
 from app.config import settings
 from app.features.candidates.domain.card_builder import CardContext, card_for
-from app.features.candidates.domain.links import merged_neighbours
+from app.features.candidates.domain.detail import Evidence, detail_of
+from app.features.candidates.domain.links import merged_neighbours, sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.dependencies import provide_document_cards
@@ -16,9 +17,9 @@ from app.features.documents.services.document_read import DetailFacts, DocumentR
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
-from app.models.discovery import DiscoveryDocumentCandidate
+from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.document import Document
-from app.schema.candidate import CandidateCard, CandidateNeighbour
+from app.schema.candidate import CandidateCard, CandidateNeighbour, CandidateSource
 from app.schema.document.read import DocumentCard, DocumentDetail
 from app.shared.locale import ResolvedLocale
 from sqlalchemy.orm import Session
@@ -190,8 +191,9 @@ def _split_sources_document(session: Session, scene: Scene) -> tuple[Document, D
 
 
 def test_document_card_serves_the_english_pair_of_its_representative(db_session: Session, scene: Scene) -> None:
-    """An English reader whose representative has a complete English row gets both in English, and ``en`` names the language."""
+    """An English reader whose representative and document both have a complete English title gets English, and ``en`` names the language."""
     document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
     _store_english(db_session, candidate, unit_hash(db_session, candidate))
 
     (card,) = _cards_of(db_session, [document], "en")
@@ -213,8 +215,9 @@ def test_document_card_serves_german_for_a_composed_excerpt(db_session: Session,
 
 
 def test_document_detail_reports_the_locale_of_the_served_description(db_session: Session, scene: Scene) -> None:
-    """An English reader sees the English description of the representative, and the detail names ``en``."""
+    """An English reader sees the English description of a document with an English title, and the detail names ``en``."""
     document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
     _store_english(db_session, candidate, unit_hash(db_session, candidate))
 
     detail = _detail_of(db_session, document, "en")
@@ -303,6 +306,62 @@ def test_document_detail_serves_german_when_the_representative_row_has_only_a_ti
     assert detail.text_locale == "de"
 
 
+def test_document_detail_serves_german_for_both_without_an_english_own_title(db_session: Session, scene: Scene) -> None:
+    """An English detail whose representative pair is complete in English, but whose document has no English title, shows German for both, and ``de`` names the language."""
+    document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE}
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+
+    detail = _detail_of(db_session, document, "en")
+
+    assert (detail.title, detail.description) == (GERMAN_DOCUMENT_TITLE, SENTENCE_EXCERPT)
+    assert detail.text_locale == "de"
+
+
+def test_document_card_and_detail_both_report_german_without_an_english_own_title(
+    db_session: Session, scene: Scene
+) -> None:
+    """An English card and its detail agree: when the document has no English title, both show German and name ``de``."""
+    document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE}
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+
+    (card,) = _cards_of(db_session, [document], "en")
+    detail = _detail_of(db_session, document, "en")
+
+    assert (card.title, card.description) == (GERMAN_DOCUMENT_TITLE, SENTENCE_EXCERPT)
+    assert (detail.title, detail.description) == (GERMAN_DOCUMENT_TITLE, SENTENCE_EXCERPT)
+    assert (card.text_locale, detail.text_locale) == ("de", "de")
+
+
+def test_document_card_and_detail_both_report_english_for_a_complete_document(
+    db_session: Session, scene: Scene
+) -> None:
+    """An English card and its detail agree: a document with a complete English pair and title reports ``en`` on both."""
+    document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+
+    (card,) = _cards_of(db_session, [document], "en")
+    detail = _detail_of(db_session, document, "en")
+
+    assert (card.text_locale, detail.text_locale) == ("en", "en")
+
+
+def test_candidate_card_and_detail_report_the_same_english_locale(db_session: Session, scene: Scene) -> None:
+    """An English candidate card and its detail, with a complete English pair, both name ``en``."""
+    candidate = _german_candidate(scene)
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+    card = _card(db_session, candidate, "en")
+    mentions = PublicCandidateRepository(db_session).list_candidate_mentions(candidate.id)
+
+    detail = detail_of(
+        card, Evidence(edges=(), mentions=mentions, screenshots=()), _context(db_session, [candidate.id], "en")
+    )
+
+    assert (card.text_locale, detail.text_locale) == ("en", "en")
+
+
 def _ingress_of(session: Session, parent: DiscoveryDocumentCandidate, code: str) -> list[CandidateNeighbour]:
     """Return the ingress neighbours of ``parent`` for a reader of locale ``code``, merged as the detail merges them."""
     edges = PublicCandidateRepository(session).list_candidate_edges(parent.id)
@@ -311,18 +370,49 @@ def _ingress_of(session: Session, parent: DiscoveryDocumentCandidate, code: str)
     return merged_neighbours(ingress, lambda row: row.required, context).items
 
 
+def _english_procedure(scene: Scene, german: str, english: str) -> CatalogueService:
+    """Return a procedure whose catalogue title has a German and an English value."""
+    procedure = scene.procedure(german)
+    procedure.title_i18n = {"de": german, "en": english}
+    return procedure
+
+
 def test_neighbour_serves_the_english_pair_of_a_complete_row(db_session: Session, scene: Scene) -> None:
-    """An English neighbour with a complete English pair shows both in English, and ``en`` names the language."""
+    """An English neighbour with a complete English pair and procedure title shows all three in English, and ``en`` names the language."""
     needs = scene.candidate("needs")
     needed = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE})
     scene.mention(needed, scene.procedure("Ausweis"), excerpt=GERMAN_EXCERPT)
-    scene.edge(needs, needed)
+    scene.edge(needs, needed, _english_procedure(scene, "Ausweis", "Identity document"))
     _store_english(db_session, needed, unit_hash(db_session, needed))
 
     [neighbour] = _ingress_of(db_session, needs, "en")
 
-    assert (neighbour.title, neighbour.description) == (ENGLISH_TITLE, ENGLISH_DESCRIPTION)
+    assert (neighbour.title, neighbour.description, neighbour.procedure_title) == (
+        ENGLISH_TITLE,
+        ENGLISH_DESCRIPTION,
+        "Identity document",
+    )
     assert neighbour.text_locale == "en"
+
+
+def test_neighbour_serves_german_for_all_three_when_its_procedure_title_has_no_english_value(
+    db_session: Session, scene: Scene
+) -> None:
+    """An English neighbour with a complete English pair but a procedure title with no English value shows German for all three, and ``de`` names the language."""
+    needs = scene.candidate("needs")
+    needed = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE})
+    scene.mention(needed, scene.procedure("Ausweis"), excerpt=GERMAN_EXCERPT)
+    scene.edge(needs, needed, scene.procedure("Ausweis"))
+    _store_english(db_session, needed, unit_hash(db_session, needed))
+
+    [neighbour] = _ingress_of(db_session, needs, "en")
+
+    assert (neighbour.title, neighbour.description, neighbour.procedure_title) == (
+        GERMAN_DOCUMENT_TITLE,
+        GERMAN_EXCERPT,
+        "Ausweis",
+    )
+    assert neighbour.text_locale == "de"
 
 
 def test_neighbour_serves_german_for_both_when_its_row_has_no_description(db_session: Session, scene: Scene) -> None:
@@ -339,3 +429,28 @@ def test_neighbour_serves_german_for_both_when_its_row_has_no_description(db_ses
 
     assert (neighbour.title, neighbour.description) == (GERMAN_DOCUMENT_TITLE, GERMAN_EXCERPT)
     assert neighbour.text_locale == "de"
+
+
+def _source_of(session: Session, scene: Scene, procedure: CatalogueService, code: str) -> CandidateSource:
+    """Return the one source of a candidate with a mention on ``procedure``, read for a reader of locale ``code``."""
+    candidate = scene.candidate("kindergeld", title={"de": GERMAN_TITLE})
+    scene.mention(candidate, procedure, excerpt=GERMAN_EXCERPT)
+    mentions = PublicCandidateRepository(session).list_candidate_mentions(candidate.id)
+    [source] = sources_of(mentions, ResolvedLocale(code=code, enabled={"de", "en"}))
+    return source
+
+
+def test_source_names_english_when_its_procedure_title_has_an_english_value(db_session: Session, scene: Scene) -> None:
+    """A source whose procedure title has an English value shows it in English, and ``en`` names the language."""
+    source = _source_of(db_session, scene, _english_procedure(scene, "Antrag", "Application"), "en")
+
+    assert source.procedure_title == "Application"
+    assert source.text_locale == "en"
+
+
+def test_source_names_german_when_its_procedure_title_has_no_english_value(db_session: Session, scene: Scene) -> None:
+    """A source whose procedure title has no English value shows the German title, and ``de`` names the language."""
+    source = _source_of(db_session, scene, scene.procedure("Antrag"), "en")
+
+    assert source.procedure_title == "Antrag"
+    assert source.text_locale == "de"
