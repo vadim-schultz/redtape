@@ -151,9 +151,10 @@ class DocumentCard(BaseModel):
     ``confidence`` is the best member confidence times the document's resolution confidence, so it never exceeds
     the best member. ``categories`` is the union of the member categories, each at its highest member score.
     ``mention_count`` sums the members. ``title`` and ``description`` are in ``text_locale``: the representative's
-    pair, German for both when the card shows a composed excerpt, or the document's own pair for a memberless document
-    (German for both when it has no complete pair in the request locale). The other fields are those of the
-    representative's candidate card. ``translation`` is deprecated; read ``text_locale`` instead.
+    pair, German for both when the card shows a composed excerpt or when the document's own title has no value in the
+    request locale (L2c), or the document's own pair for a memberless document (German for both when it has no complete
+    pair in the request locale). The other fields are those of the representative's candidate card. ``translation`` is
+    deprecated; read ``text_locale`` instead.
     """
 
     model_config = ConfigDict(from_attributes=False)

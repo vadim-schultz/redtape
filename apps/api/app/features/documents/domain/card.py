@@ -17,7 +17,11 @@ from app.shared.locale import DEFAULT_LOCALE
 
 @dataclass(frozen=True, slots=True)
 class DocumentFacts:
-    """The stored facts of one document that its card reads, and the mention excerpts of its members."""
+    """The stored facts of one document that its card reads, and the mention excerpts of its members.
+
+    ``own_title_locale`` is the locale the document's own title is served in. The service resolves it, so this module
+    does not read candidate code. A member card is English only when the own title is English too.
+    """
 
     id: UUID
     slug: str
@@ -25,6 +29,7 @@ class DocumentFacts:
     representative_candidate_id: UUID | None
     group: DocumentGroupRead | None
     excerpts: tuple[MemberExcerpt, ...] = ()
+    own_title_locale: str = DEFAULT_LOCALE
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,14 +151,17 @@ class DocumentCardBuilder:
         representative: CandidateCard,
         sources: Mapping[UUID, GermanText] | None,
     ) -> DocumentText:
-        """Return the text the card shows: a composed excerpt is German for both (D-4), else the representative's pair.
+        """Return the card text: German for both when it is composed or the own title differs, else the pair.
 
-        The quality check reads the German description, so a translation never changes the rung.
+        The own title differs when it is not in the representative's language (L2c). The quality check reads the German
+        description, so a translation never changes the rung.
         """
         german = _german_of(representative, sources)
         summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
         if summary.rung is SummaryRung.EXCERPT:
             return DocumentText(german.title, summary.text, DEFAULT_LOCALE)
+        if facts.own_title_locale != representative.text_locale:
+            return DocumentText(german.title, german.description, DEFAULT_LOCALE)
         return DocumentText(representative.title, representative.description, representative.text_locale)
 
 

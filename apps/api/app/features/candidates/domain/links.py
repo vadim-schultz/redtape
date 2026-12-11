@@ -8,7 +8,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import CardContext
+from app.features.candidates.domain.card_builder import CardContext, served_label
 from app.features.candidates.domain.localize import localized
 from app.features.candidates.domain.roles import role_rank
 from app.features.discovery.repositories import EdgeRow
@@ -33,7 +33,8 @@ class NeighbourSide:
 def _merged(group: list[EdgeRow], far: Far, context: CardContext) -> CandidateNeighbour:
     oldest, neighbour = group[0], far(group[0])
     description, _source = context.describe(neighbour.id)
-    served = context.served_text(neighbour, description)
+    titles = oldest.procedure.title_i18n
+    served = context.served_text(neighbour, description, titles.get(context.locale.code))
     return CandidateNeighbour(
         id=neighbour.id,
         title=served.title,
@@ -43,7 +44,7 @@ def _merged(group: list[EdgeRow], far: Far, context: CardContext) -> CandidateNe
         is_optional=all(row.edge.is_optional is True for row in group),
         excerpt=oldest.edge.excerpt,
         basis=oldest.edge.basis,
-        procedure_title=localized(oldest.procedure.title_i18n, context.locale),
+        procedure_title=localized(titles, ResolvedLocale(code=served.locale, enabled=context.locale.enabled)),
     )
 
 
@@ -68,8 +69,10 @@ def public_url(url: str | None) -> str | None:
 
 def _source(row: CandidateMentionRow, locale: ResolvedLocale) -> CandidateSource:
     mention = row.mention
+    label = served_label(row.procedure.title_i18n, locale)
     return CandidateSource(
-        procedure_title=localized(row.procedure.title_i18n, locale),
+        procedure_title=label.text,
+        text_locale=label.locale,
         portal_url=public_url(row.procedure.portal_url),
         role=mention.role,
         excerpt=mention.excerpt,
