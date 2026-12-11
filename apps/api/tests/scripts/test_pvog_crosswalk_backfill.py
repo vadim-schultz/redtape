@@ -2,28 +2,18 @@
 
 from __future__ import annotations
 
-import uuid
 from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 import pytest
-from app.models.discovery import (
-    CatalogueService,
-    DiscoveryCandidateMention,
-    DiscoveryCandidateStatus,
-    DiscoveryDocumentCandidate,
-    DiscoveryMentionRole,
-    DiscoverySource,
-)
-from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.shared.taxonomy.category_types import PvogLeafMapping
 from app.shared.taxonomy.contract_loader import load_contract
+from pvog_backfill_support import BIRTH_PARENT, CROSSWALK, MAPPED_LEAF, REVIEW_LEAF, planted_mention, stored
 from scripts.backfill_pvog_category_codes import build_parser, load_crosswalk, run_backfill
 from scripts.pvog_category_plan import MentionLeaf, RowStatus, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
-from scripts.pvog_source_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path, path_from_payload
-from sqlalchemy import select
+from scripts.pvog_source_path import PvogPath, mapped_leaf_for_path, path_from_payload
 from sqlalchemy.orm import Session
 
 if TYPE_CHECKING:
@@ -31,29 +21,8 @@ if TYPE_CHECKING:
 
 DISCOVERY_ROOT = Path(__file__).resolve().parents[3] / "discovery-ingest"
 MENTION_ID = UUID("0a6f3c2e-1b7d-4c8a-9e15-2f4d6b8c0a11")
-BIRTH_PARENT = "101"
 OTHER_PARENT = "102"
 UNKNOWN_PARENT = "999"
-MAPPED_LEAF = PvogLeafMapping(
-    leaf_code="1010100",
-    category_codes=("birth-and-parenthood",),
-    confidence=0.95,
-    state="mapped",
-    reason="Vor der Geburt",
-    accepted_on=None,
-)
-REVIEW_LEAF = PvogLeafMapping(
-    leaf_code="2020200",
-    category_codes=("birth-and-parenthood",),
-    confidence=0.5,
-    state="review",
-    reason="Zuordnung offen",
-    accepted_on=None,
-)
-CROSSWALK = PvogCrosswalk(
-    leaves={MAPPED_LEAF.leaf_code: MAPPED_LEAF, REVIEW_LEAF.leaf_code: REVIEW_LEAF},
-    source_parents={"birth-and-parenthood": (BIRTH_PARENT,)},
-)
 MAPPED_PATH = PvogPath(parent_code=BIRTH_PARENT, leaf_code=MAPPED_LEAF.leaf_code)
 
 
@@ -172,117 +141,60 @@ def test_path_that_disagrees_with_the_stored_leaf_plans_nothing() -> None:
 # Loop 3: K2 behaviour, unchanged. Each mention below stores a source path, so the path rule is what plans it.
 
 
-def _jurisdiction(session: Session) -> Jurisdiction:
-    """Insert a country for one test's catalogue and candidate rows."""
-    country = Jurisdiction(
-        kind=JurisdictionKind.COUNTRY,
-        code=f"T{uuid.uuid4().hex[:8]}",
-        name_i18n={"en": "Testland"},
-    )
-    session.add(country)
-    session.flush()
-    return country
-
-
-def _mention(session: Session, leaf_code: str) -> DiscoveryCandidateMention:
-    """Insert one PVOG mention that carries ``leaf_code`` and no codes, under a catalogue row that stores its path."""
-    jurisdiction = _jurisdiction(session)
-    catalogue = CatalogueService(
-        source=DiscoverySource.PVOG,
-        external_id=f"svc-{uuid.uuid4().hex[:8]}",
-        jurisdiction_id=jurisdiction.id,
-        title_i18n={"de": "Leistung"},
-        raw_payload={"_pvog_source_path": {"root_code": "1", "parent_code": BIRTH_PARENT, "leaf_code": leaf_code}},
-        pipeline_stage="T0",
-    )
-    candidate = DiscoveryDocumentCandidate(
-        jurisdiction_id=jurisdiction.id,
-        key=f"k-{uuid.uuid4().hex[:8]}",
-        title_i18n={"de": "Antrag"},
-        status=DiscoveryCandidateStatus.STAGED,
-    )
-    session.add_all([catalogue, candidate])
-    session.flush()
-    row = DiscoveryCandidateMention(
-        candidate_id=candidate.id,
-        catalogue_service_id=catalogue.id,
-        role=DiscoveryMentionRole.REQUIRED,
-        excerpt="Bitte mitbringen",
-        source_field="details[0]",
-        extractor="pvog-payload",
-        extractor_version="1",
-        pvog_leaf_code=leaf_code,
-    )
-    session.add(row)
-    session.flush()
-    return row
-
-
-def _stored(session: Session, mention_id: UUID) -> tuple[list[str] | None, float | None]:
-    """Return the stored category codes and direct confidence of one mention, read from the database."""
-    row = session.execute(
-        select(
-            DiscoveryCandidateMention.category_codes,
-            DiscoveryCandidateMention.direct_category_confidence,
-        ).where(DiscoveryCandidateMention.id == mention_id)
-    ).one()
-    return row.category_codes, row.direct_category_confidence
-
-
 @pytest.mark.usefixtures("backup_table")
 def test_apply_mode_writes_the_mapped_codes(db_session: Session) -> None:
     """Happy path, partner: the apply flag writes the path-mapped codes and confidence and leaves the review leaf alone."""
-    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
-    review = _mention(db_session, REVIEW_LEAF.leaf_code)
+    mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
+    review = planted_mention(db_session, REVIEW_LEAF.leaf_code)
 
     report = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
 
     assert report.written_rows == 1
     assert report.planned_updates == 1
-    assert _stored(db_session, mapped.id) == (["birth-and-parenthood"], 0.95)
-    assert _stored(db_session, review.id) == (None, None)
+    assert stored(db_session, mapped.id) == (["birth-and-parenthood"], 0.95)
+    assert stored(db_session, review.id) == (None, None)
 
 
 def test_dry_run_writes_nothing(db_session: Session) -> None:
     """Negative path: the default invocation plans the update, writes no row, and leaves the mention unchanged."""
-    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
 
     assert build_parser().parse_args([]).apply is False
     report = run_backfill(db_session, apply=False, crosswalk=CROSSWALK)
 
     assert report.planned_updates == 1
     assert report.written_rows == 0
-    assert _stored(db_session, mapped.id) == (None, None)
+    assert stored(db_session, mapped.id) == (None, None)
 
 
 @pytest.mark.usefixtures("backup_table")
 def test_rerun_is_idempotent(db_session: Session) -> None:
     """Negative path: a second apply run plans no update, writes no row, and keeps the stored values."""
-    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
     run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
-    after_first = _stored(db_session, mapped.id)
+    after_first = stored(db_session, mapped.id)
 
     second = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
 
     assert second.planned_updates == 0
     assert second.written_rows == 0
-    assert _stored(db_session, mapped.id) == after_first
+    assert stored(db_session, mapped.id) == after_first
 
 
 def test_write_updates_a_mention_whose_leaf_is_unchanged(db_session: Session) -> None:
     """Happy path, guard: a planned update writes its codes while the mention stores the leaf it was planned from."""
-    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
     plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
 
     written = write_updates(db_session, plan.updates)
 
     assert written == 1
-    assert _stored(db_session, mapped.id) == (["birth-and-parenthood"], 0.95)
+    assert stored(db_session, mapped.id) == (["birth-and-parenthood"], 0.95)
 
 
 def test_write_skips_a_mention_whose_leaf_changed_after_planning(db_session: Session) -> None:
     """Negative path: a planned update writes nothing once a re-harvest stores another leaf on the mention."""
-    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
     plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
     mapped.pvog_leaf_code = REVIEW_LEAF.leaf_code
     db_session.flush()
@@ -290,12 +202,12 @@ def test_write_skips_a_mention_whose_leaf_changed_after_planning(db_session: Ses
     written = write_updates(db_session, plan.updates)
 
     assert written == 0
-    assert _stored(db_session, mapped.id) == (None, None)
+    assert stored(db_session, mapped.id) == (None, None)
 
 
 def test_write_skips_a_mention_whose_codes_changed_after_planning(db_session: Session) -> None:
     """Negative path, data-design DD12: a planned update writes nothing once a re-harvest stores other codes on the mention."""
-    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
     plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
     mapped.category_codes = ["family-and-relationships"]
     db_session.flush()
@@ -303,4 +215,4 @@ def test_write_skips_a_mention_whose_codes_changed_after_planning(db_session: Se
     written = write_updates(db_session, plan.updates)
 
     assert written == 0
-    assert _stored(db_session, mapped.id) == (["family-and-relationships"], None)
+    assert stored(db_session, mapped.id) == (["family-and-relationships"], None)

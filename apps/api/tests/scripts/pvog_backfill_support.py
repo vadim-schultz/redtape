@@ -1,4 +1,4 @@
-"""Builders and readers shared by the PVOG backfill apply and rollback tests."""
+"""Builders and readers shared by the PVOG backfill apply, rollback and crosswalk tests."""
 
 from __future__ import annotations
 
@@ -31,8 +31,16 @@ MAPPED_LEAF = PvogLeafMapping(
     reason="Vor der Geburt",
     accepted_on=None,
 )
+REVIEW_LEAF = PvogLeafMapping(
+    leaf_code="2020200",
+    category_codes=("birth-and-parenthood",),
+    confidence=0.5,
+    state="review",
+    reason="Zuordnung offen",
+    accepted_on=None,
+)
 CROSSWALK = PvogCrosswalk(
-    leaves={MAPPED_LEAF.leaf_code: MAPPED_LEAF},
+    leaves={MAPPED_LEAF.leaf_code: MAPPED_LEAF, REVIEW_LEAF.leaf_code: REVIEW_LEAF},
     source_parents={"birth-and-parenthood": (BIRTH_PARENT,)},
 )
 WRITTEN_CODES = ["birth-and-parenthood"]
@@ -61,8 +69,8 @@ class BackupRow(NamedTuple):
     written_direct_category_confidence: float | None
 
 
-def mapped_mention(session: Session) -> DiscoveryCandidateMention:
-    """Insert one PVOG mention whose stored path maps to :data:`MAPPED_LEAF` and that holds no category fields."""
+def planted_mention(session: Session, leaf_code: str = MAPPED_LEAF.leaf_code) -> DiscoveryCandidateMention:
+    """Insert one PVOG mention that carries ``leaf_code`` and no category fields, under a catalogue row whose path maps it."""
     jurisdiction = Jurisdiction(
         kind=JurisdictionKind.COUNTRY,
         code=f"T{uuid.uuid4().hex[:8]}",
@@ -75,9 +83,7 @@ def mapped_mention(session: Session) -> DiscoveryCandidateMention:
         external_id=f"svc-{uuid.uuid4().hex[:8]}",
         jurisdiction_id=jurisdiction.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={
-            "_pvog_source_path": {"root_code": "1", "parent_code": BIRTH_PARENT, "leaf_code": MAPPED_LEAF.leaf_code}
-        },
+        raw_payload={"_pvog_source_path": {"root_code": "1", "parent_code": BIRTH_PARENT, "leaf_code": leaf_code}},
         pipeline_stage="T0",
     )
     candidate = DiscoveryDocumentCandidate(
@@ -96,7 +102,7 @@ def mapped_mention(session: Session) -> DiscoveryCandidateMention:
         source_field="details[0]",
         extractor="pvog-payload",
         extractor_version="1",
-        pvog_leaf_code=MAPPED_LEAF.leaf_code,
+        pvog_leaf_code=leaf_code,
     )
     session.add(row)
     session.flush()

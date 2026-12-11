@@ -11,7 +11,7 @@ from pvog_backfill_support import (
     WRITTEN_CODES,
     WRITTEN_CONFIDENCE,
     backup_rows,
-    mapped_mention,
+    planted_mention,
     stored,
 )
 from scripts.backfill_pvog_category_codes import run_backfill
@@ -28,8 +28,8 @@ def test_reverse_apply_restores_the_prior_values_of_one_run(db_session: Session)
     """Happy path: after an apply, the reverse with --apply restores both mentions to their prior values and reports two restored rows."""
     from scripts.backfill_pvog_category_rollback import run_rollback
 
-    first = mapped_mention(db_session)
-    second = mapped_mention(db_session)
+    first = planted_mention(db_session)
+    second = planted_mention(db_session)
     applied = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
 
     report = run_rollback(db_session, run_id=applied.run_id, apply=True)
@@ -44,7 +44,7 @@ def test_reverse_rejects_an_unknown_run_id_and_changes_no_row(db_session: Sessio
     """Negative path: an unknown run id raises an error that names the run id, and the reverse changes no mention."""
     from scripts.backfill_pvog_category_rollback import UnknownRunError, run_rollback
 
-    mapped = mapped_mention(db_session)
+    mapped = planted_mention(db_session)
     run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
     unknown = uuid.uuid4()
 
@@ -58,8 +58,8 @@ def test_reverse_skips_a_mention_changed_after_the_apply(db_session: Session) ->
     """Negative path: a mention changed after the apply is skipped and counted as changed, keeps its current value, and the counts reconcile."""
     from scripts.backfill_pvog_category_rollback import run_rollback
 
-    restored = mapped_mention(db_session)
-    changed = mapped_mention(db_session)
+    restored = planted_mention(db_session)
+    changed = planted_mention(db_session)
     applied = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
     changed.category_codes = ["family-and-relationships"]
     changed.direct_category_confidence = 0.4
@@ -81,8 +81,8 @@ def test_reverse_counts_a_deleted_mention_as_unknown(db_session: Session) -> Non
     """Negative path, added at implementation: a backup row whose mention was deleted is counted as unknown, and the other row is restored."""
     from scripts.backfill_pvog_category_rollback import run_rollback
 
-    kept = mapped_mention(db_session)
-    gone = mapped_mention(db_session)
+    kept = planted_mention(db_session)
+    gone = planted_mention(db_session)
     applied = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
     db_session.execute(delete(DiscoveryCandidateMention).where(DiscoveryCandidateMention.id == gone.id))
 
@@ -101,7 +101,7 @@ def test_reverse_dry_run_writes_nothing(db_session: Session) -> None:
     """Negative path: the reverse without --apply counts the rows it would restore and changes no mention or backup row."""
     from scripts.backfill_pvog_category_rollback import run_rollback
 
-    mapped = mapped_mention(db_session)
+    mapped = planted_mention(db_session)
     applied = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
     before = backup_rows(db_session, [mapped.id])
 
@@ -117,7 +117,7 @@ def test_reverse_rerun_counts_rows_as_already_restored(db_session: Session) -> N
     """Negative path, added at implementation: a second reverse with --apply restores nothing and counts the row as already restored."""
     from scripts.backfill_pvog_category_rollback import run_rollback
 
-    mapped = mapped_mention(db_session)
+    mapped = planted_mention(db_session)
     applied = run_backfill(db_session, apply=True, crosswalk=CROSSWALK)
     run_rollback(db_session, run_id=applied.run_id, apply=True)
 
