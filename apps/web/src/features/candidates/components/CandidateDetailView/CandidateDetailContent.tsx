@@ -29,6 +29,17 @@ const DEFAULT_OPEN = ["ingress", "egress", "flow"];
 /** The German page is the source text, so its translation is not offered in German. */
 const GERMAN = "de";
 
+/** The document contents load without a click for every locale but German, which sends no request. */
+function loadsContentsByDefault(locale: string): boolean {
+  return locale !== GERMAN;
+}
+
+/** The items open on first render; the document contents join them when they load by default. */
+function defaultOpenItems(locale: string): string[] {
+  if (!loadsContentsByDefault(locale)) return DEFAULT_OPEN;
+  return [...DEFAULT_OPEN, "document"];
+}
+
 /** The sections every locale sees, in display order. */
 function detailSections(
   candidate: CandidateDetail,
@@ -98,10 +109,11 @@ export default function CandidateDetailContent({
   captures,
 }: CandidateDetailContentProps) {
   const { t, locale } = useLocale();
-  const [openItems, setOpenItems] = useState<string[]>(DEFAULT_OPEN);
+  const defaultOpen = defaultOpenItems(locale);
+  const [openItems, setOpenItems] = useState<string[]>(defaultOpen);
 
   const sections = detailSections(candidate, captures, t);
-  if (locale !== GERMAN) {
+  if (loadsContentsByDefault(locale)) {
     sections.push(documentSection(candidate.id, openItems, t));
   }
 
@@ -110,7 +122,7 @@ export default function CandidateDetailContent({
       <CandidateHeader candidate={candidate} />
       <SectionAccordion
         sections={sections}
-        defaultOpen={DEFAULT_OPEN}
+        defaultOpen={defaultOpen}
         onOpenChange={setOpenItems}
       />
     </VStack>
