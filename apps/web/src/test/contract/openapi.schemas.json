@@ -363,10 +363,15 @@
           }
         ]
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       },
       "translation": {
+        "deprecated": true,
         "oneOf": [
           {
             "$ref": "#/components/schemas/CandidateTranslationSummary"
@@ -493,10 +498,15 @@
         },
         "type": "array"
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       },
       "translation": {
+        "deprecated": true,
         "oneOf": [
           {
             "$ref": "#/components/schemas/CandidateTranslationSummary"
@@ -2234,10 +2244,15 @@
       "slug": {
         "type": "string"
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       },
       "translation": {
+        "deprecated": true,
         "oneOf": [
           {
             "$ref": "#/components/schemas/CandidateTranslationSummary"
@@ -2417,6 +2432,10 @@
           "$ref": "#/components/schemas/CandidateSource"
         },
         "type": "array"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       },
       "title": {
         "type": "string"

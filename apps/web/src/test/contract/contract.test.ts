@@ -180,6 +180,7 @@ const PUBLIC_CARD: Keys<CandidateCard> = {
   key: true,
   title: true,
   description: true,
+  text_locale: true,
   description_source: true,
   categories: true,
   mention_count: true,

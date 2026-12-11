@@ -15,6 +15,8 @@ export type CandidateCard = {
   key: string;
   title: string;
   description: string | null;
+  /** The language of title and description, such as "de" or "tr"; absent on older APIs. */
+  text_locale?: string;
   description_source: string | null;
   categories: CategoryTag[];
   mention_count: number;

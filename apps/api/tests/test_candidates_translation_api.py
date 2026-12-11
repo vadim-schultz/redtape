@@ -1,4 +1,8 @@
-"""The translation summary on candidate cards and details: availability and provenance, never text."""
+"""The translation summary on candidate cards and details: availability and provenance.
+
+The card's served text (title, description and ``text_locale``) is covered by the L2 tests in
+``tests/features/translation/test_card_localized_text.py``.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ from candidates_public_world import Scene
 from translation_read_support import URL, StoreSlot, count_queries, translated
 
 TURKISH = {"locale": "tr", "source": "mt", "stale": False}
+TURKISH_TITLE = "Çocuk parası başvurusu"
 
 
 def _item(body: dict, key: str) -> dict:
@@ -22,14 +27,17 @@ def _item(body: dict, key: str) -> dict:
 def test_a_turkish_reader_gets_the_translation_summary_on_list_and_detail(
     read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot
 ) -> None:
-    owner = translated(search_scene, store_slot)
+    owner = translated(search_scene, store_slot, translated_title=TURKISH_TITLE)
 
     listed = _item(read_client.get(URL, params={"locale": "tr"}).json(), owner.key)
     detail = read_client.get(f"{URL}/{owner.id}", params={"locale": "tr"}).json()
 
     assert listed["translation"] == TURKISH
     assert detail["translation"] == TURKISH
-    assert "Çocuk" not in str(listed) and "Kimlik" not in str(listed)
+    assert listed["title"] == TURKISH_TITLE
+    assert listed["text_locale"] == "tr"
+    assert detail["title"] == TURKISH_TITLE
+    assert detail["text_locale"] == "tr"
 
 
 def test_a_german_reader_gets_null_even_when_a_translation_is_stored(

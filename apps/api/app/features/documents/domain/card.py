@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, compose_summary
+from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, SummaryRung, compose_summary
 from app.features.resolution.domain.confidence import discount_confidence
 from app.schema.candidate import CandidateCard, CandidateFlags
 from app.schema.document.read import DocumentCard, DocumentGroupRead
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
+from app.shared.locale import DEFAULT_LOCALE
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,13 +28,23 @@ class DocumentFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class OwnText:
+    """The title and description a memberless document shows from its own row, and the locale its title is written in."""
+
+    title: str
+    description: str | None
+    locale: str
+
+
+@dataclass(frozen=True, slots=True)
 class _Standing:
-    """The representative of a document, the discounted confidence and rating, and the description its card shows."""
+    """The representative of a document, the discounted confidence and rating, and the description and its locale."""
 
     representative: CandidateCard
     confidence: float
     rating: float
     description: str | None
+    text_locale: str
 
 
 def _check_resolution(resolution: float) -> None:
@@ -67,6 +78,7 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
         slug=facts.slug,
         title=representative.title,
         description=standing.description,
+        text_locale=standing.text_locale,
         description_source=representative.description_source,
         categories=union_categories(members),
         mention_count=sum(member.mention_count for member in members),
@@ -78,9 +90,11 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
     )
 
 
-def _summary_text(facts: DocumentFacts, representative: CandidateCard, is_fragment: FragmentCheck) -> str | None:
-    """Return the summary text the card shows: the representative's, or the member excerpt the composer picks (D-4)."""
-    return compose_summary(representative.description, facts.excerpts, is_fragment=is_fragment).text
+def _german_text(representative: CandidateCard, sources: Mapping[UUID, str | None] | None) -> str | None:
+    """Return the German description of ``representative``, the text the quality check reads (its served text when unknown)."""
+    if sources is None or representative.id not in sources:
+        return representative.description
+    return sources[representative.id]
 
 
 class DocumentCardBuilder:
@@ -91,42 +105,71 @@ class DocumentCardBuilder:
         self._weights = weights
         self._is_fragment = is_fragment
 
-    def build(self, facts: DocumentFacts, members: Sequence[CandidateCard]) -> DocumentCard:
-        """Return the card of the document with ``facts`` and ``members``, discounted by its resolution confidence."""
+    def build(
+        self,
+        facts: DocumentFacts,
+        members: Sequence[CandidateCard],
+        *,
+        sources: Mapping[UUID, str | None] | None = None,
+    ) -> DocumentCard:
+        """Return the card of the document with ``facts`` and ``members``, discounted by its resolution confidence.
+
+        ``sources`` maps a member to its German description, which the summary's quality check reads.
+        """
         _check_resolution(facts.resolution_confidence)
         if not members:
             raise ValueError("a document with no members has no card")
-        return _document_card(facts, members, self._standing(facts, members))
+        return _document_card(facts, members, self._standing(facts, members, sources))
 
-    def _standing(self, facts: DocumentFacts, members: Sequence[CandidateCard]) -> _Standing:
-        """Return the representative, the discounted confidence, the rating and the summary text of the document."""
+    def _standing(
+        self,
+        facts: DocumentFacts,
+        members: Sequence[CandidateCard],
+        sources: Mapping[UUID, str | None] | None,
+    ) -> _Standing:
+        """Return the representative, the discounted confidence, the rating and the summary text and its locale."""
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        description = _summary_text(facts, representative, self._is_fragment)
-        return _Standing(representative, confidence, rating, description)
+        description, text_locale = self._summary_of(facts, representative, sources)
+        return _Standing(representative, confidence, rating, description, text_locale)
+
+    def _summary_of(
+        self,
+        facts: DocumentFacts,
+        representative: CandidateCard,
+        sources: Mapping[UUID, str | None] | None,
+    ) -> tuple[str | None, str]:
+        """Return the summary text and its locale: the representative's served text, or a German excerpt (D-4).
+
+        The quality check reads the German description, so a translation never changes the rung.
+        """
+        summary = compose_summary(_german_text(representative, sources), facts.excerpts, is_fragment=self._is_fragment)
+        if summary.rung is SummaryRung.EXCERPT:
+            return summary.text, DEFAULT_LOCALE
+        return representative.description, representative.text_locale
 
 
 def document_only_card(
     facts: DocumentFacts,
     *,
-    title: str,
-    description: str | None,
+    text: OwnText,
     categories: Sequence[CategoryTagRead],
     weights: RatingWeights,
 ) -> DocumentCard:
     """Return the card of a memberless suggestion document, which shows its own text and its category links.
 
-    No candidate stands behind such a document, so its mention count is zero and its flags say only whether
-    it has a category. Its confidence is the best category link, the same value the list sorts by.
+    The service resolves ``text``. No candidate stands behind such a document, so its mention count is zero and
+    its flags say only whether it has a category. Its confidence is the best category link, the same value the list sorts by.
     """
     confidence = max((tag.confidence for tag in categories), default=0.0)
     flags = CandidateFlags(has_category=bool(categories), has_edges=False, has_snapshot=False, has_screenshot=False)
     return DocumentCard(
         id=facts.id,
         slug=facts.slug,
-        title=title,
-        description=description,
+        title=text.title,
+        description=text.description,
+        text_locale=text.locale,
         description_source=None,
         categories=sorted(categories, key=lambda tag: (-tag.confidence, tag.code)),
         mention_count=0,
