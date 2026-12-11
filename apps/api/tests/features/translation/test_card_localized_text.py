@@ -98,6 +98,26 @@ def test_card_falls_back_to_german_when_the_row_has_no_text(db_session: Session,
     assert card.text_locale == "de"
 
 
+def _english_titled_candidate(scene: Scene) -> DiscoveryDocumentCandidate:
+    """Add a candidate with a German title, a stored English title and one mention, and return it."""
+    candidate = scene.candidate("kindergeld", title={"de": GERMAN_TITLE, "en": ENGLISH_TITLE})
+    scene.mention(candidate, scene.procedure("Antrag"), excerpt=GERMAN_EXCERPT)
+    return candidate
+
+
+def test_card_serves_german_for_both_when_the_row_has_no_description(db_session: Session, scene: Scene) -> None:
+    """An English row with a title and no description serves German for both, and ``de`` names the language."""
+    candidate = _english_titled_candidate(scene)
+    row = stored_row(db_session, candidate, "en", unit_hash(db_session, candidate))
+    row.title = ENGLISH_TITLE
+    db_session.flush()
+
+    card = _card(db_session, candidate, "en")
+
+    assert (card.title, card.description) == (GERMAN_TITLE, GERMAN_EXCERPT)
+    assert card.text_locale == "de"
+
+
 def test_german_reader_sees_source_text(db_session: Session, scene: Scene) -> None:
     """A German reader sees the German source even when an English row exists, and ``de`` names the language."""
     candidate = _german_candidate(scene)
