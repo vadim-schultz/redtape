@@ -226,14 +226,15 @@ def test_a_translation_row_does_not_change_the_detail_source_title(db_session: S
 
 
 def test_memberless_document_card_names_the_locale_of_its_title(db_session: Session, scene: Scene) -> None:
-    """A memberless document serves its English title to an English reader, and the card names ``en``."""
+    """A memberless document whose own row supplies both title and description serves them in English, and names ``en``."""
     document = resolved_document(db_session, scene, "suggestion")
     document.title_i18n = {"de": "Personalausweis", "en": "Identity card"}
+    document.description_i18n = {"de": "Bitte Ausweis mitbringen", "en": ENGLISH_DESCRIPTION}
     db_session.flush()
 
     (card,) = _cards_of(db_session, [document], "en")
 
-    assert card.title == "Identity card"
+    assert (card.title, card.description) == ("Identity card", ENGLISH_DESCRIPTION)
     assert card.text_locale == "en"
 
 
@@ -246,4 +247,19 @@ def test_memberless_document_card_falls_back_to_german_and_names_de(db_session: 
     (card,) = _cards_of(db_session, [document], "en")
 
     assert card.title == "Personalausweis"
+    assert card.text_locale == "de"
+
+
+def test_memberless_document_card_serves_german_without_an_english_description(
+    db_session: Session, scene: Scene
+) -> None:
+    """A memberless document whose own row has an English title and no English description serves German for both, and names ``de``."""
+    document = resolved_document(db_session, scene, "suggestion")
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": "Identity card"}
+    document.description_i18n = {"de": GERMAN_EXCERPT}
+    db_session.flush()
+
+    (card,) = _cards_of(db_session, [document], "en")
+
+    assert (card.title, card.description) == (GERMAN_DOCUMENT_TITLE, GERMAN_EXCERPT)
     assert card.text_locale == "de"
