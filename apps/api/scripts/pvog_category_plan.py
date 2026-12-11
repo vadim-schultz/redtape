@@ -37,12 +37,16 @@ class MentionLeaf:
 
 @dataclass(frozen=True, slots=True)
 class MentionUpdate:
-    """The category fields one mention takes from its mapped path, and the stored leaf they were planned against."""
+    """The category fields one mention takes from its mapped path, and the stored row they were planned against."""
 
-    mention_id: UUID
-    pvog_leaf_code: str | None
+    read: MentionLeaf
     category_codes: tuple[str, ...]
     direct_category_confidence: float
+
+    @property
+    def mention_id(self) -> UUID:
+        """Return the id of the mention this update writes."""
+        return self.read.mention_id
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +71,7 @@ def _plan_row(row: MentionLeaf, crosswalk: PvogCrosswalk) -> tuple[MentionUpdate
     leaf, status = _mapped_leaf_of_row(row, crosswalk)
     if leaf is None:
         return None, status
-    update = MentionUpdate(row.mention_id, row.pvog_leaf_code, leaf.category_codes, leaf.confidence)
+    update = MentionUpdate(row, leaf.category_codes, leaf.confidence)
     if _already_set(row, update):
         return None, RowStatus.ALREADY_SET
     return update, RowStatus.PLANNED

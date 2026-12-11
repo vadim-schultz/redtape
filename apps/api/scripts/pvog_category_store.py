@@ -45,18 +45,26 @@ def write_updates(session: Session, updates: Sequence[MentionUpdate]) -> int:
 
 
 def _write_one(connection: Connection, update: MentionUpdate) -> int:
-    """Write one update only while its mention stores the leaf it was planned against; return 0 or 1."""
+    """Write one update only while its mention stores the leaf and category fields it was planned against; return 0 or 1."""
+    read = update.read
     result = connection.execute(
         MENTION.update()
         .where(
-            MENTION.c.id == update.mention_id,
-            MENTION.c.pvog_leaf_code.is_not_distinct_from(update.pvog_leaf_code),
+            MENTION.c.id == read.mention_id,
+            MENTION.c.pvog_leaf_code.is_not_distinct_from(read.pvog_leaf_code),
+            MENTION.c.category_codes.is_not_distinct_from(_codes_or_none(read.category_codes)),
+            MENTION.c.direct_category_confidence.is_not_distinct_from(read.direct_category_confidence),
         )
         .values(
             category_codes=list(update.category_codes), direct_category_confidence=update.direct_category_confidence
         )
     )
     return result.rowcount
+
+
+def _codes_or_none(codes: tuple[str, ...] | None) -> list[str] | None:
+    """Return the codes as a list for a bind parameter, or ``None`` when the mention stores none."""
+    return None if codes is None else list(codes)
 
 
 def _leaf_row(row: sa.Row) -> MentionLeaf:
