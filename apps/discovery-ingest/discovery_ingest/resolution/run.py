@@ -6,13 +6,18 @@ from dataclasses import dataclass
 from typing import Final
 
 from discovery_ingest.budget import BudgetGuard
-from discovery_ingest.extract.llm.meter import RESOURCE, open_neuron_meter
+from discovery_ingest.extract.llm.client import LlmResult
+from discovery_ingest.extract.llm.errors import LlmError, LlmInvalidOutput
+from discovery_ingest.extract.llm.meter import RESOURCE, NeuronMeter, open_neuron_meter
 from discovery_ingest.extract.llm.prices import known_models
 from discovery_ingest.llm_settings import LlmSettings
-from discovery_ingest.resolution.adapter import ResolveModelClient
+from discovery_ingest.resolution.adapter import ResolveModelClient, VerdictModel
 from discovery_ingest.resolution.adjudicate import AbstainAdjudicator, ModelAdjudicator
+from discovery_ingest.resolution.budget import reserve_for_call
 from discovery_ingest.resolution.drain import report_without_claim, run_resolve_drain
 from discovery_ingest.resolution.machine import ResolutionMachine
+from discovery_ingest.resolution.prompt import ResolveRequest
+from discovery_ingest.resolution.refusal import refuse
 from discovery_ingest.schemas import DrainReport
 from discovery_ingest.worker.drain_loop import Finish
 from discovery_ingest.worker.llm_setup import EXIT_MISSING_SETTINGS, EXIT_NOT_READY, LlmSetupError
@@ -51,8 +56,30 @@ class ResolveEnv:
     model: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class MeteredModel:
+    """A verdict model whose every call reserves its neurons on the run's meter first, then settles them."""
+
+    llm: VerdictModel
+    meter: NeuronMeter
+    model: str
+
+    def answer(self, request: ResolveRequest) -> LlmResult:
+        """Return the model's answer to ``request``; a refused call refunds its reservation and may stop the drain."""
+        reservation = reserve_for_call(self.meter, self.model, request)
+        try:
+            result = self.llm.answer(request)
+        except LlmInvalidOutput:
+            raise  # the call was billed, so its reservation stays, as the verdict adjudicator keeps it
+        except LlmError as err:
+            refuse(self.meter, reservation, err)
+            raise
+        self.meter.settle(reservation, result)
+        return result
+
+
 def run_resolve(options: ResolveOptions, env: ResolveEnv) -> DrainReport:
-    """Run one drain: with no model every packet abstains; with a model the setup checks run before any claim."""
+    """Run one drain: with no model every packet abstains and no summary runs; with a model, setup checks run first."""
     policy = options.policy()
     if env.model is None:
         return run_resolve_drain(ResolveContext(env.machine.resolution, AbstainAdjudicator(), policy.max_tasks), policy)
@@ -62,7 +89,9 @@ def run_resolve(options: ResolveOptions, env: ResolveEnv) -> DrainReport:
         return report_without_claim(env.machine.resolution, Finish("llm_budget"))
     client = ResolveModelClient(env.llm, model=env.model)
     adjudicator = ModelAdjudicator(llm=client, meter=meter, model=env.model)
-    return run_resolve_drain(ResolveContext(env.machine.resolution, adjudicator, policy.max_tasks), policy)
+    summarizer = MeteredModel(llm=client, meter=meter, model=env.model)
+    ctx = ResolveContext(env.machine.resolution, adjudicator, policy.max_tasks, summarizer)
+    return run_resolve_drain(ctx, policy)
 
 
 def _check_model(llm: LlmSettings, machine: ResolutionMachine, model: str) -> None:
