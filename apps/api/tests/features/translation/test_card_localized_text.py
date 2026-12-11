@@ -273,7 +273,9 @@ def test_memberless_document_card_serves_german_without_an_english_description(
     assert card.text_locale == "de"
 
 
-def test_document_detail_serves_the_english_pair_of_a_complete_representative(db_session: Session, scene: Scene) -> None:
+def test_document_detail_serves_the_english_pair_of_a_complete_representative(
+    db_session: Session, scene: Scene
+) -> None:
     """An English detail with a complete English pair shows the English title and description, and ``en`` names the language."""
     document, candidate = _representative_document(db_session, scene)
     document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
