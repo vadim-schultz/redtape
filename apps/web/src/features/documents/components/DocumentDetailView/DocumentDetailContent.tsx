@@ -1,31 +1,37 @@
 import { VStack } from "@chakra-ui/react";
+import { useState } from "react";
 
+import { SectionAccordion } from "../../../../components/data-display/SectionAccordion";
+import { useLocale } from "../../../../contexts/LocaleContext";
 import type { DocumentDetail } from "../../types";
 
+import { documentSections } from "./DocumentDetailSections";
 import DocumentSummaryCard from "./DocumentSummaryCard";
 import OfficialSourceSection from "./OfficialSourceSection";
-import RequirementsSection from "./RequirementsSection";
 
 export interface DocumentDetailContentProps {
   document: DocumentDetail;
-  requirementsTitle: string;
-  noRequirementsLabel: string;
   officialSourceTitle: string;
 }
 
+const DEFAULT_OPEN = ["prerequisites", "leads_to", "flow"];
+
+/** The summary card, the document's own sections in an accordion, then the official source. */
 export default function DocumentDetailContent({
   document,
-  requirementsTitle,
-  noRequirementsLabel,
   officialSourceTitle,
 }: DocumentDetailContentProps) {
+  const { t } = useLocale();
+  const [openItems, setOpenItems] = useState<string[]>(DEFAULT_OPEN);
+  const sections = documentSections(document, t, openItems);
+
   return (
     <VStack align="stretch" gap={6}>
       <DocumentSummaryCard document={document} />
-      <RequirementsSection
-        document={document}
-        requirementsTitle={requirementsTitle}
-        noRequirementsLabel={noRequirementsLabel}
+      <SectionAccordion
+        sections={sections}
+        defaultOpen={DEFAULT_OPEN}
+        onOpenChange={setOpenItems}
       />
       {document.official_url ? (
         <OfficialSourceSection

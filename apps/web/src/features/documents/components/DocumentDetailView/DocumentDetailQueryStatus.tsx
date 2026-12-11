@@ -13,8 +13,6 @@ import DocumentDetailSkeleton from "./DocumentDetailSkeleton";
 
 export interface DocumentDetailContentData {
   document: DocumentDetail | undefined;
-  requirementsTitle: string;
-  noRequirementsLabel: string;
   officialSourceTitle: string;
 }
 

@@ -17,8 +17,6 @@ export default function DocumentDetailPage() {
       status={toQueryStatus(docQuery)}
       content={{
         document: docQuery.data,
-        requirementsTitle: t("documents.requirements"),
-        noRequirementsLabel: t("documents.no_requirements"),
         officialSourceTitle: t("documents.official_source"),
       }}
       onBack={() => navigate("/documents")}

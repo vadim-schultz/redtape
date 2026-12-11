@@ -8,8 +8,6 @@ import type { DocumentDetail } from "../../types";
 import DocumentDetailQueryStatus from "./DocumentDetailQueryStatus";
 
 const labels = {
-  requirementsTitle: "Requirements",
-  noRequirementsLabel: "No requirements",
   officialSourceTitle: "Official source",
 };
 
@@ -32,6 +30,13 @@ const document: DocumentDetail = {
   jurisdiction_id: "de-by-m",
   jurisdiction_path: [{ code: "de", name: "Germany", kind: "country" }],
   requirements: [],
+  ingress: [],
+  egress: [],
+  members: [],
+  members_truncated: false,
+  sources: [],
+  screenshots: [],
+  representative_candidate_id: null,
 };
 
 it("DocumentDetailQueryStatus · loading shows skeleton not breadcrumb content", async () => {
@@ -88,26 +93,6 @@ it("DocumentDetailQueryStatus · no document without an error shows not found", 
   );
 
   expect(await screen.findByText("Document not found")).toBeInTheDocument();
-});
-
-it("DocumentDetailQueryStatus · empty requirements shows empty state", async () => {
-  const { container } = renderWithProviders(
-    <DocumentDetailQueryStatus
-      status={statusOf()}
-      content={{ document: document, ...labels }}
-    />,
-  );
-
-  await screen.findByText("Residency Registration");
-  expect(
-    container.querySelector(".chakra-empty-state__root"),
-  ).toBeInTheDocument();
-  const requirementsHeading = screen.getByRole("heading", {
-    name: "Requirements",
-  });
-  expect(getComputedStyle(requirementsHeading).fontFamily).toBe(
-    "var(--chakra-fonts-heading)",
-  );
 });
 
 it("DocumentDetailQueryStatus · official source link renders when url present", async () => {

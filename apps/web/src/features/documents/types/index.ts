@@ -94,6 +94,48 @@ export type RequirementRead = {
   notes: string | null;
 };
 
+/** A document that another document needs first (ingress) or that needs this one (egress). */
+export type DocumentNeighbour = {
+  id: string;
+  slug: string;
+  title: string;
+  procedure_title: string;
+  excerpt: string;
+  condition: string | null;
+  is_optional: boolean;
+  basis: "explicit" | "derived_single_issued";
+};
+
+/** A candidate that belongs to the document; `id` is the candidate id the card links to. */
+export type DocumentMember = {
+  id: string;
+  key: string;
+  title: string;
+  description: string | null;
+  categories: DocumentTag[];
+  confidence: number;
+  flags: CompletenessFlags;
+  method: "alias" | "score" | "adjudicated" | "singleton";
+  rating: number;
+};
+
+/** One source excerpt that backs the document's text. */
+export type DocumentSource = {
+  excerpt: string;
+  is_optional: boolean;
+  procedure_title: string;
+  role: "required" | "form" | "issued";
+  portal_url: string | null;
+  condition: string | null;
+  text_locale: string;
+};
+
+/** One screenshot of a source page, with the time it was fetched. */
+export type DocumentScreenshot = {
+  url: string;
+  fetched_at: string;
+};
+
 export type DocumentDetail = {
   id: string;
   slug: string;
@@ -104,4 +146,11 @@ export type DocumentDetail = {
   jurisdiction_path: JurisdictionPathNode[];
   requirements: RequirementRead[];
   categories?: CategoryTag[];
+  ingress: DocumentNeighbour[];
+  egress: DocumentNeighbour[];
+  members: DocumentMember[];
+  members_truncated: boolean;
+  sources: DocumentSource[];
+  screenshots: DocumentScreenshot[];
+  representative_candidate_id: string | null;
 };
