@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from app.shared.taxonomy.category_types import PvogLeafMapping
+
 from scripts.pvog_source_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path
 
 
@@ -62,20 +64,33 @@ def plan_updates(rows: Sequence[MentionLeaf], crosswalk: PvogCrosswalk) -> Backf
 
 def _plan_row(row: MentionLeaf, crosswalk: PvogCrosswalk) -> tuple[MentionUpdate | None, RowStatus]:
     """Return the row's update, or ``None`` with the status that says why it plans none."""
+    leaf, status = _mapped_leaf_of_row(row, crosswalk)
+    if leaf is None:
+        return None, status
+    update = MentionUpdate(row.mention_id, row.pvog_leaf_code, leaf.category_codes, leaf.confidence)
+    if _already_set(row, update):
+        return None, RowStatus.ALREADY_SET
+    return update, RowStatus.PLANNED
+
+
+def _mapped_leaf_of_row(row: MentionLeaf, crosswalk: PvogCrosswalk) -> tuple[PvogLeafMapping | None, RowStatus]:
+    """Return the mapped leaf the row's path names, or ``None`` with the status that says why there is none."""
     path = row.source_path
     if path is None:
         return None, RowStatus.NO_PATH
     if row.pvog_leaf_code not in (None, path.leaf_code):
         return None, RowStatus.LEAF_MISMATCH
+    return _mapped_leaf_of_path(path, crosswalk)
+
+
+def _mapped_leaf_of_path(path: PvogPath, crosswalk: PvogCrosswalk) -> tuple[PvogLeafMapping | None, RowStatus]:
+    """Return the path's mapped leaf with status ``PLANNED``, or ``None`` with the status that says why it is not mapped."""
     leaf = mapped_leaf_for_path(path, crosswalk)
     if leaf is None:
         return None, _unmapped_status(path, crosswalk)
     if leaf.state != "mapped":
         return None, RowStatus.LEAF_NOT_MAPPED
-    update = MentionUpdate(row.mention_id, row.pvog_leaf_code, leaf.category_codes, leaf.confidence)
-    if _already_set(row, update):
-        return None, RowStatus.ALREADY_SET
-    return update, RowStatus.PLANNED
+    return leaf, RowStatus.PLANNED
 
 
 def _unmapped_status(path: PvogPath, crosswalk: PvogCrosswalk) -> RowStatus:

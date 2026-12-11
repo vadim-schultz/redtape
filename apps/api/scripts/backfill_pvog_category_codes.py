@@ -47,15 +47,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run_backfill(session: Session, *, apply: bool, crosswalk: PvogCrosswalk) -> BackfillReport:
     """Plan the backfill over the stored PVOG mentions, and write the planned rows only when ``apply`` is true."""
-    rows = load_mention_leaves(session)
-    plan = plan_updates(rows, crosswalk)
+    plan = plan_updates(load_mention_leaves(session), crosswalk)
     written = _write_planned(session, plan) if apply else 0
-    return _report(apply=apply, seen=len(rows), plan=plan, written=written)
+    return _report(apply, plan, written)
 
 
-def _report(*, apply: bool, seen: int, plan: BackfillPlan, written: int) -> BackfillReport:
-    """Return the counts of one run from its plan: how many rows each status accounts for."""
+def _report(apply: bool, plan: BackfillPlan, written: int) -> BackfillReport:
+    """Return the counts of one run from its plan: every planned row carries exactly one status."""
     counts = plan.counts
+    seen = sum(counts.values())
     return BackfillReport(
         applied=apply,
         mentions_seen=seen,
