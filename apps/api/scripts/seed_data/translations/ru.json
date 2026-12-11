@@ -327,9 +327,7 @@
     "search_label": "Поиск по названиям документов",
     "search_placeholder": "Искать по названию",
     "search_submit": "Поиск",
-    "steps_label": "Шаги",
-    "translation_error": "Перевод не удалось загрузить.",
-    "translation_open": "Показать перевод"
+    "steps_label": "Шаги"
   },
   "errors": {
     "document_not_found": "Документ не найден: {id}",
