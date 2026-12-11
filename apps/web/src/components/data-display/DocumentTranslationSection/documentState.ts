@@ -12,7 +12,6 @@ export type DocumentNote =
   | "skipped"
   | "skipped_too_short"
   | "skipped_not_german"
-  | "stale"
   | "truncated";
 
 /** What the section renders: loading, the retryable error, a note for a page without blocks, or the page. */
