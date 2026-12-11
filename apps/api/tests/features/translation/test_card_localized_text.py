@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import pytest
 from app.config import settings
-from app.features.candidates.domain.card_builder import card_for
+from app.features.candidates.domain.card_builder import CardContext, card_for
+from app.features.candidates.domain.links import merged_neighbours
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.dependencies import provide_document_cards
@@ -15,7 +18,7 @@ from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document
-from app.schema.candidate import CandidateCard
+from app.schema.candidate import CandidateCard, CandidateNeighbour
 from app.schema.document.read import DocumentCard, DocumentDetail
 from app.shared.locale import ResolvedLocale
 from sqlalchemy.orm import Session
@@ -55,18 +58,22 @@ def _store_english(session: Session, candidate: DiscoveryDocumentCandidate, sour
     session.flush()
 
 
+def _context(session: Session, candidate_ids: list[UUID], code: str) -> CardContext:
+    """Return the batch context of ``candidate_ids`` for a reader of locale ``code``."""
+    builder = CardContextBuilder(
+        PublicCandidateRepository(session),
+        TaxonomyService(TaxonomyRepository(session)),
+        RetrievalParams.from_settings(settings).min_similarity,
+    )
+    return builder.for_candidates(candidate_ids, ResolvedLocale(code=code, enabled={"de", "en"}))
+
+
 def _card(session: Session, candidate: DiscoveryDocumentCandidate, code: str) -> CandidateCard:
     """Return the card of ``candidate`` for a reader of locale ``code``, built through the batch context."""
     repository = PublicCandidateRepository(session)
     row = repository.get_card_row(candidate.id)
     assert row is not None
-    builder = CardContextBuilder(
-        repository,
-        TaxonomyService(TaxonomyRepository(session)),
-        RetrievalParams.from_settings(settings).min_similarity,
-    )
-    context = builder.for_candidates([candidate.id], ResolvedLocale(code=code, enabled={"de", "en"}))
-    return card_for(row, context)
+    return card_for(row, _context(session, [candidate.id], code))
 
 
 def test_card_serves_translated_text_for_the_request_locale(db_session: Session, scene: Scene) -> None:
@@ -292,3 +299,41 @@ def test_document_detail_serves_german_when_the_representative_row_has_only_a_ti
 
     assert (detail.title, detail.description) == (GERMAN_DOCUMENT_TITLE, SENTENCE_EXCERPT)
     assert detail.text_locale == "de"
+
+
+def _ingress_of(session: Session, parent: DiscoveryDocumentCandidate, code: str) -> list[CandidateNeighbour]:
+    """Return the ingress neighbours of ``parent`` for a reader of locale ``code``, merged as the detail merges them."""
+    edges = PublicCandidateRepository(session).list_candidate_edges(parent.id)
+    context = _context(session, [parent.id, *(row.required.id for row in edges)], code)
+    ingress = [row for row in edges if row.parent.id == parent.id]
+    return merged_neighbours(ingress, lambda row: row.required, context).items
+
+
+def test_neighbour_serves_the_english_pair_of_a_complete_row(db_session: Session, scene: Scene) -> None:
+    """An English neighbour with a complete English pair shows both in English, and ``en`` names the language."""
+    needs = scene.candidate("needs")
+    needed = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE})
+    scene.mention(needed, scene.procedure("Ausweis"), excerpt=GERMAN_EXCERPT)
+    scene.edge(needs, needed)
+    _store_english(db_session, needed, unit_hash(db_session, needed))
+
+    [neighbour] = _ingress_of(db_session, needs, "en")
+
+    assert (neighbour.title, neighbour.description) == (ENGLISH_TITLE, ENGLISH_DESCRIPTION)
+    assert neighbour.text_locale == "en"
+
+
+def test_neighbour_serves_german_for_both_when_its_row_has_no_description(db_session: Session, scene: Scene) -> None:
+    """A neighbour whose English row has no description shows German for both, and ``de`` names the language."""
+    needs = scene.candidate("needs")
+    needed = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_TITLE})
+    scene.mention(needed, scene.procedure("Ausweis"), excerpt=GERMAN_EXCERPT)
+    scene.edge(needs, needed)
+    row = stored_row(db_session, needed, "en", unit_hash(db_session, needed))
+    row.title = ENGLISH_TITLE
+    db_session.flush()
+
+    [neighbour] = _ingress_of(db_session, needs, "en")
+
+    assert (neighbour.title, neighbour.description) == (GERMAN_DOCUMENT_TITLE, GERMAN_EXCERPT)
+    assert neighbour.text_locale == "de"
