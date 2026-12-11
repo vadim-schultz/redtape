@@ -1,16 +1,18 @@
-"""Singleton documents: the document a candidate starts when no existing document reaches the floor."""
+"""Document rows of the resolver: singleton creation, the locked load, the member excerpts and the summary write."""
 
 from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.features.candidates.domain.roles import role_rank_column
 from app.features.resolution.services.identity import CandidateIdentity
+from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
-from app.models.resolution import DocumentAlias, DocumentOrigin
+from app.models.resolution import DocumentAlias, DocumentMember, DocumentOrigin
 from app.models.search import CANONICAL_LOCALE
 from app.shared.slugs import MAX_SLUG_LENGTH
 
@@ -41,6 +43,35 @@ def load_document_for_update(session: Session, document_id: uuid.UUID) -> Docume
     return session.scalar(
         select(Document).where(Document.id == document_id).with_for_update().execution_options(populate_existing=True)
     )
+
+
+def member_excerpts(session: Session, document_id: uuid.UUID) -> list[str]:
+    """Return the mention excerpts of the members of ``document_id``: the best role first, then the oldest mention."""
+    stmt = (
+        select(DiscoveryCandidateMention.excerpt)
+        .join(DocumentMember, DocumentMember.candidate_id == DiscoveryCandidateMention.candidate_id)
+        .where(DocumentMember.document_id == document_id)
+        .order_by(role_rank_column(), DiscoveryCandidateMention.created_at, DiscoveryCandidateMention.id)
+    )
+    return list(session.scalars(stmt).all())
+
+
+def write_summary(session: Session, document_id: uuid.UUID, text: str, origin: str, input_hash: str) -> bool:
+    """Write the German summary, its origin and its input hash in one UPDATE; return whether the row changed.
+
+    The row changes only when its stored hash differs, so a repeated write of the same packet writes nothing.
+    """
+    stmt = (
+        update(Document)
+        .where(Document.id == document_id, Document.summary_input_hash.is_distinct_from(input_hash))
+        .values(
+            description_i18n=Document.description_i18n.concat(func.jsonb_build_object(CANONICAL_LOCALE, text)),
+            summary_origin=origin,
+            summary_input_hash=input_hash,
+        )
+        .returning(Document.id)
+    )
+    return session.execute(stmt).first() is not None
 
 
 def _document_row(session: Session, candidate: DiscoveryDocumentCandidate, key: str) -> Document:
