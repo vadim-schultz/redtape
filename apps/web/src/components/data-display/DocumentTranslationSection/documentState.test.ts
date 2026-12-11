@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { documentTranslationFixture } from "../../../test/candidateFixtures";
-import { noteFor, toDocumentView } from "./documentState";
+import { noteFor, toDocumentView, type DocumentNote } from "./documentState";
 
 describe("document view", () => {
   it("is loading until an answer or an error arrives", () => {
@@ -48,5 +48,23 @@ describe("document notes", () => {
     ["skipped", null, "skipped"],
   ] as const)("%s with reason %s shows the %s note", (code, reason, note) => {
     expect(noteFor(code, reason)).toBe(note);
+  });
+});
+
+describe("document notes without stale", () => {
+  it("the note union holds no stale note", () => {
+    expectTypeOf<"stale">().not.toExtend<DocumentNote>();
+  });
+
+  it.each([
+    ["translation_pending", null],
+    ["no_document", null],
+    ["candidate_not_found", null],
+    ["skipped", null],
+    ["skipped", "too_short"],
+    ["skipped", "not_german"],
+    ["skipped", "something_new"],
+  ] as const)("noteFor(%s, %s) never returns stale", (code, reason) => {
+    expect(noteFor(code, reason)).not.toBe("stale");
   });
 });
