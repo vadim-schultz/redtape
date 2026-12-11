@@ -48,7 +48,7 @@ def _write_one(connection: Connection, update: MentionUpdate) -> int:
     """Write one update only while its mention still matches the row it was planned against; return 0 or 1."""
     result = connection.execute(
         MENTION.update()
-        .where(_still_planned(update.read))
+        .where(still_planned(update.read))
         .values(
             category_codes=list(update.category_codes), direct_category_confidence=update.direct_category_confidence
         )
@@ -56,7 +56,7 @@ def _write_one(connection: Connection, update: MentionUpdate) -> int:
     return result.rowcount
 
 
-def _still_planned(read: MentionLeaf) -> sa.ColumnElement[bool]:
+def still_planned(read: MentionLeaf) -> sa.ColumnElement[bool]:
     """Return the condition that the mention stores the leaf and category fields the update was planned against."""
     return sa.and_(
         MENTION.c.id == read.mention_id,
