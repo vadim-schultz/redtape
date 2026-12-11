@@ -125,8 +125,8 @@ def provide_document_promotion(
 
 
 def provide_document_related_repository(session: Session) -> DocumentRelatedRepository:
-    """Build the related-documents repository on the request's session, with the resolution centroid query injected."""
-    return DocumentRelatedRepository(session, centroids)
+    """Build the related-documents repository on the request's session, with the centroid query and the embedding model."""
+    return DocumentRelatedRepository(session, centroids, settings.embedding_model)
 
 
 def provide_document_related_service(
@@ -134,10 +134,8 @@ def provide_document_related_service(
     document_related_repository: DocumentRelatedRepository,
     document_cards: DocumentCardAssembler,
 ) -> DocumentRelatedService:
-    """Build the related-documents service on the repositories, the card assembler and the configured embedding model."""
-    return DocumentRelatedService(
-        document_repository, document_related_repository, document_cards, settings.embedding_model
-    )
+    """Build the related-documents service on the document repository, the related repository and the card assembler."""
+    return DocumentRelatedService(document_repository, document_related_repository, document_cards)
 
 
 router_dependencies = {

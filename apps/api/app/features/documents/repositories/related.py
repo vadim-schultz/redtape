@@ -17,10 +17,11 @@ CentroidQuery = Callable[[str], Subquery]
 class DocumentRelatedRepository:
     """Group membership and centroid similarity of documents, read through the injected centroid query."""
 
-    def __init__(self, session: Session, centroids: CentroidQuery) -> None:
-        """Bind the repository to its session and to the centroid query that the provider injects."""
+    def __init__(self, session: Session, centroids: CentroidQuery, model: str) -> None:
+        """Bind the repository to its session, to the centroid query that the provider injects and to the embedding model."""
         self._session = session
         self._centroids = centroids
+        self._model = model
 
     def group_id_of(self, document_id: UUID) -> UUID | None:
         """Return the group of ``document_id``, or ``None`` when it has none."""
@@ -31,15 +32,15 @@ class DocumentRelatedRepository:
         stmt = select(Document.id).where(Document.group_id == group_id, Document.merged_into_id.is_(None))
         return list(self._session.scalars(stmt.order_by(Document.id)))
 
-    def similarities(self, document_id: UUID, sibling_ids: Sequence[UUID], *, model: str) -> dict[UUID, float]:
+    def similarities(self, document_id: UUID, sibling_ids: Sequence[UUID]) -> dict[UUID, float]:
         """Return the cosine similarity of the centroid of ``document_id`` to each sibling that has a centroid.
 
         A sibling with no centroid, such as one with no embedded member, is absent from the result.
         """
         if not sibling_ids:
             return {}
-        target = self._centroids(model).alias("target_centroid")
-        sibling = self._centroids(model).alias("sibling_centroid")
+        target = self._centroids(self._model).alias("target_centroid")
+        sibling = self._centroids(self._model).alias("sibling_centroid")
         similarity = 1.0 - sibling.c.centroid.cosine_distance(target.c.centroid)
         stmt = (
             select(sibling.c.document_id, similarity.label("similarity"))
