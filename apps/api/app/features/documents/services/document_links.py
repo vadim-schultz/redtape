@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Protocol, TypedDict
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import CardContext, card_for
+from app.features.candidates.domain.card_builder import CardContext, card_for, is_complete
 from app.features.candidates.domain.detail import CAPTURE_PATH
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
@@ -21,7 +21,7 @@ from app.schema.candidate import CandidateCard
 from app.schema.candidate.read import CandidateScreenshot, CandidateSource
 from app.schema.document.members import DocumentMemberCard, DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
-from app.shared.locale import ResolvedLocale
+from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
 MEMBER_CAP = 50
 """The most member cards one document detail carries; a longer list is flagged as truncated."""
@@ -58,6 +58,48 @@ class DetailMembers(TypedDict):
     members_truncated: bool
     sources: list[CandidateSource]
     screenshots: list[CandidateScreenshot]
+
+
+@dataclass(frozen=True, slots=True)
+class NeighbourText:
+    """The title, description and procedure title a neighbour serves, and the locale all three are written in."""
+
+    title: str
+    description: str
+    procedure_title: str
+    locale: str
+
+
+def _stored(values: Mapping[str, str] | None, code: str) -> str:
+    """Return the text stored under ``code``, or ``""`` when there is none."""
+    return (values or {}).get(code, "")
+
+
+def _in_locale(document: Document, fact: Neighbour, code: str) -> NeighbourText | None:
+    """Return the three texts in ``code`` when all three are complete there, else ``None``."""
+    title = _stored(document.title_i18n, code)
+    description = _stored(document.description_i18n, code)
+    procedure_title = _stored(fact.procedure_title_i18n, code)
+    if not is_complete(title, description, procedure_title):
+        return None
+    return NeighbourText(title, description, procedure_title, code)
+
+
+def _in_german(document: Document, fact: Neighbour) -> NeighbourText:
+    """Return the three texts in German, the fallback language of a response."""
+    german = ResolvedLocale(code=DEFAULT_LOCALE, enabled=set())
+    return NeighbourText(
+        title=pick_i18n(document.title_i18n, german),
+        description=pick_i18n(document.description_i18n, german),
+        procedure_title=pick_i18n(fact.procedure_title_i18n, german),
+        locale=DEFAULT_LOCALE,
+    )
+
+
+def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale) -> NeighbourText:
+    """Return the neighbour's three texts in one language: the request locale when all three are complete, else German."""
+    in_locale = _in_locale(document, fact, locale.code)
+    return in_locale if in_locale is not None else _in_german(document, fact)
 
 
 class DocumentLinkMapper:
@@ -106,17 +148,19 @@ class DocumentLinkMapper:
         return sorted(mapped, key=lambda item: (item.title.casefold(), item.id))
 
     def neighbour(self, fact: Neighbour, document: Document, locale: ResolvedLocale) -> DocumentNeighbour:
-        """Map one neighbour and the document it names to its read model."""
+        """Map one neighbour and the document it names to its read model, its three texts in one language."""
+        text = served_neighbour(document, fact, locale)
         return DocumentNeighbour(
             id=document.id,
             slug=document.slug,
-            title=pick_i18n(document.title_i18n, locale),
-            description=pick_i18n(document.description_i18n, locale),
+            title=text.title,
+            description=text.description,
+            text_locale=text.locale,
             condition=fact.condition,
             is_optional=fact.is_optional,
             excerpt=fact.excerpt,
             basis=fact.basis,
-            procedure_title=pick_i18n(fact.procedure_title_i18n, locale),
+            procedure_title=text.procedure_title,
         )
 
 
