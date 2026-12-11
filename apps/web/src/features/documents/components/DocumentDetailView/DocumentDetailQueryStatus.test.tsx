@@ -6,10 +6,10 @@ import { ApiRequestError } from "../../../../services/api";
 import type { QueryStatus } from "../../../../components/feedback/queryStatus";
 import type { DocumentDetail } from "../../types";
 import DocumentDetailQueryStatus from "./DocumentDetailQueryStatus";
+import { buildDocumentDetailViewModel } from "./documentDetailViewModel";
 
-const labels = {
-  officialSourceTitle: "Official source",
-};
+/** Labels come back as their keys, so the view model needs no bundle. */
+const translate = (key: string) => key;
 
 function statusOf(overrides: Partial<QueryStatus> = {}): QueryStatus {
   return {
@@ -43,7 +43,7 @@ it("DocumentDetailQueryStatus · loading shows skeleton not breadcrumb content",
   const { container } = renderWithProviders(
     <DocumentDetailQueryStatus
       status={statusOf({ isLoading: true })}
-      content={{ document: document, ...labels }}
+      viewModel={buildDocumentDetailViewModel(document, translate)}
     />,
   );
 
@@ -60,7 +60,7 @@ it("DocumentDetailQueryStatus · failure explains the problem and offers retry",
         error: new Error("boom"),
         onRetry: onRetry,
       })}
-      content={{ document: undefined, ...labels }}
+      viewModel={undefined}
     />,
   );
 
@@ -76,7 +76,7 @@ it("DocumentDetailQueryStatus · a 404 shows a not-found state instead of an err
   renderWithProviders(
     <DocumentDetailQueryStatus
       status={statusOf({ isError: true, error: error })}
-      content={{ document: undefined, ...labels }}
+      viewModel={undefined}
     />,
   );
 
@@ -86,23 +86,18 @@ it("DocumentDetailQueryStatus · a 404 shows a not-found state instead of an err
 
 it("DocumentDetailQueryStatus · no document without an error shows not found", async () => {
   renderWithProviders(
-    <DocumentDetailQueryStatus
-      status={statusOf()}
-      content={{ document: undefined, ...labels }}
-    />,
+    <DocumentDetailQueryStatus status={statusOf()} viewModel={undefined} />,
   );
 
   expect(await screen.findByText("Document not found")).toBeInTheDocument();
 });
 
 it("DocumentDetailQueryStatus · official source link renders when url present", async () => {
+  const withUrl = { ...document, official_url: "https://example.gov" };
   renderWithProviders(
     <DocumentDetailQueryStatus
       status={statusOf()}
-      content={{
-        document: { ...document, official_url: "https://example.gov" },
-        ...labels,
-      }}
+      viewModel={buildDocumentDetailViewModel(withUrl, translate)}
     />,
   );
 

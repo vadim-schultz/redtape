@@ -2,34 +2,37 @@ import { VStack } from "@chakra-ui/react";
 import { useState } from "react";
 
 import { SectionAccordion } from "../../../../components/data-display/SectionAccordion";
-import { useLocale } from "../../../../contexts/LocaleContext";
-import type { DocumentDetail } from "../../types";
 
 import { documentSections } from "./DocumentDetailSections";
+import type {
+  DocumentDetailViewModel,
+  DocumentSectionKey,
+} from "./documentDetailViewModel";
 import DocumentSummaryCard from "./DocumentSummaryCard";
 import OfficialSourceSection from "./OfficialSourceSection";
 
 export interface DocumentDetailContentProps {
-  document: DocumentDetail;
-  officialSourceTitle: string;
+  viewModel: DocumentDetailViewModel;
 }
 
-const DEFAULT_OPEN = ["prerequisites", "leads_to", "flow"];
+const DEFAULT_OPEN: DocumentSectionKey[] = [
+  "prerequisites",
+  "leads_to",
+  "flow",
+];
 
 /** The summary card, the document's own sections in an accordion, then the official source. */
 export default function DocumentDetailContent({
-  document,
-  officialSourceTitle,
+  viewModel,
 }: DocumentDetailContentProps) {
-  const { t } = useLocale();
   const [openItems, setOpenItems] = useState<string[]>(DEFAULT_OPEN);
-  const sections = documentSections(document, t, openItems);
+  const { document, officialSourceTitle } = viewModel;
 
   return (
     <VStack align="stretch" gap={6}>
       <DocumentSummaryCard document={document} />
       <SectionAccordion
-        sections={sections}
+        sections={documentSections(viewModel, openItems)}
         defaultOpen={DEFAULT_OPEN}
         onOpenChange={setOpenItems}
       />

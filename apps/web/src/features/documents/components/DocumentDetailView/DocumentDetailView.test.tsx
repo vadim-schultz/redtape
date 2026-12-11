@@ -4,6 +4,10 @@ import { it, expect } from "vitest";
 import { renderWithProviders } from "../../../../test/renderWithProviders";
 import type { DocumentDetail } from "../../types";
 import DocumentDetailView from "./DocumentDetailView";
+import { buildDocumentDetailViewModel } from "./documentDetailViewModel";
+
+/** Labels come back as their keys, so the view model needs no bundle. */
+const translate = (key: string) => key;
 
 const status = {
   isLoading: false,
@@ -35,10 +39,7 @@ it("DocumentDetailView · encloses document details in a card", async () => {
     <DocumentDetailView
       status={status}
       onBack={() => {}}
-      content={{
-        document: document,
-        officialSourceTitle: "Official source",
-      }}
+      viewModel={buildDocumentDetailViewModel(document, translate)}
     />,
   );
 
@@ -54,10 +55,7 @@ it("DocumentDetailView · keeps the back button outside the card", async () => {
     <DocumentDetailView
       status={status}
       onBack={() => {}}
-      content={{
-        document: document,
-        officialSourceTitle: "Official source",
-      }}
+      viewModel={buildDocumentDetailViewModel(document, translate)}
     />,
   );
 
