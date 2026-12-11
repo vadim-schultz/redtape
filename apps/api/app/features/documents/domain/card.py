@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from pydantic import JsonValue
+
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, SummaryRung, compose_summary
 from app.features.resolution.domain.confidence import discount_confidence
 from app.schema.candidate import CandidateCard, CandidateFlags
@@ -15,12 +17,19 @@ from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
 from app.shared.locale import DEFAULT_LOCALE
 
 
+def text_in(values: Mapping[str, JsonValue] | None, code: str) -> str | None:
+    """Return the text stored under ``code``, or ``None`` when the map has no text in that locale."""
+    value = (values or {}).get(code)
+    return value if isinstance(value, str) else None
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentFacts:
     """The stored facts of one document that its card reads, and the mention excerpts of its members.
 
-    ``own_title_locale`` is the locale the document's own title is served in. The service resolves it, so this module
-    does not read candidate code. A member card is English only when the own title is English too.
+    ``response_locale`` is the language the response serves: the request locale when the document's own title and every
+    other text the response shows have a value in it, else German. The service decides it, so this module does not read
+    candidate code. A member card is English only when the response is English too.
     """
 
     id: UUID
@@ -29,7 +38,7 @@ class DocumentFacts:
     representative_candidate_id: UUID | None
     group: DocumentGroupRead | None
     excerpts: tuple[MemberExcerpt, ...] = ()
-    own_title_locale: str = DEFAULT_LOCALE
+    response_locale: str = DEFAULT_LOCALE
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,15 +160,15 @@ class DocumentCardBuilder:
         representative: CandidateCard,
         sources: Mapping[UUID, GermanText] | None,
     ) -> DocumentText:
-        """Return the card text: German for both when it is composed or the own title differs, else the pair.
+        """Return the card text: German for both when it is composed or the response is not in the representative's language.
 
-        The own title differs when it is not in the representative's language (L2c). Outside rung EXCERPT the summary text
-        is the German description, so one German outcome serves both cases. The quality check reads the German
-        description, so a translation never changes the rung.
+        The response is in the representative's language only when the service found every text of the response complete
+        in it (L2e). Outside rung EXCERPT the summary text is the German description, so one German outcome serves both
+        cases. The quality check reads the German description, so a translation never changes the rung.
         """
         german = _german_of(representative, sources)
         summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
-        if summary.rung is SummaryRung.EXCERPT or facts.own_title_locale != representative.text_locale:
+        if summary.rung is SummaryRung.EXCERPT or facts.response_locale != representative.text_locale:
             return DocumentText(german.title, summary.text, DEFAULT_LOCALE)
         return DocumentText(representative.title, representative.description, representative.text_locale)
 

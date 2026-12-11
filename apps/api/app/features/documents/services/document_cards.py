@@ -10,7 +10,7 @@ from app.features.candidates.domain.card_builder import (
     CardContext,
     card_for,
     german_title,
-    served_label,
+    is_complete,
     served_pair,
 )
 from app.features.candidates.repositories import CardRow
@@ -21,6 +21,7 @@ from app.features.documents.domain.card import (
     DocumentText,
     GermanText,
     document_only_card,
+    text_in,
 )
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
 from app.features.documents.repository import DocumentRepository
@@ -44,6 +45,7 @@ class _Page:
     excerpts: Mapping[UUID, Sequence[MemberExcerpt]]
     links: Mapping[UUID, Sequence[tuple[Category, float]]]
     groups: Mapping[UUID, DocumentGroup]
+    companions: Mapping[UUID, Sequence[str | None]]
     locale: ResolvedLocale
 
 
@@ -66,15 +68,30 @@ class DocumentCardAssembler:
         self._builder = DocumentCardBuilder(weights, is_fragment)
 
     def cards(
-        self, documents: Sequence[Document], *, locale: ResolvedLocale, category_codes: Sequence[str]
+        self,
+        documents: Sequence[Document],
+        *,
+        locale: ResolvedLocale,
+        category_codes: Sequence[str],
+        companions: Mapping[UUID, Sequence[str | None]] | None = None,
     ) -> list[DocumentCard]:
-        """Return one card per document, in the order given; ``category_codes`` select the member confidence."""
+        """Return one card per document, in the order given; ``category_codes`` select the member confidence.
+
+        ``companions`` maps a document to the texts, in the request locale, that its response shows beside the card (its
+        group label and requirement notes). The card serves the request locale only when they all have a value (L2e).
+        """
         if not documents:
             return []
-        page = self._read_page(documents, locale, category_codes)
+        page = self._read_page(documents, locale, category_codes, companions or {})
         return [self._card(document, page) for document in documents]
 
-    def _read_page(self, documents: Sequence[Document], locale: ResolvedLocale, category_codes: Sequence[str]) -> _Page:
+    def _read_page(
+        self,
+        documents: Sequence[Document],
+        locale: ResolvedLocale,
+        category_codes: Sequence[str],
+        companions: Mapping[UUID, Sequence[str | None]],
+    ) -> _Page:
         document_ids = [document.id for document in documents]
         members = self._repo.member_candidate_ids(document_ids)
         cards, sources = self._member_cards(_distinct(members), locale, category_codes)
@@ -85,6 +102,7 @@ class DocumentCardAssembler:
             excerpts=self._repo.member_excerpts(document_ids),
             links=self._repo.category_links(_memberless_ids(documents, members)),
             groups=self._repo.groups_of(_group_ids(documents)),
+            companions=companions,
             locale=locale,
         )
 
@@ -107,7 +125,7 @@ class DocumentCardAssembler:
             return self._builder.build(facts, members, sources=page.sources)
         return document_only_card(
             facts,
-            text=_own_text(document, page.locale),
+            text=_own_text(document, page),
             categories=[
                 self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
                 for category, confidence in page.links.get(document.id, ())
@@ -124,7 +142,7 @@ class DocumentCardAssembler:
             representative_candidate_id=document.representative_candidate_id,
             group=self._group_read(document, page),
             excerpts=tuple(page.excerpts.get(document.id, ())),
-            own_title_locale=served_label(document.title_i18n, page.locale).locale,
+            response_locale=_response_locale(document, page),
         )
 
     @staticmethod
@@ -162,10 +180,19 @@ def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
     ]
 
 
-def _own_text(document: Document, locale: ResolvedLocale) -> DocumentText:
-    """Return the title and description a memberless document shows: its own pair in ``locale``, else German for both."""
+def _response_locale(document: Document, page: _Page) -> str:
+    """Return the request locale when the own title and every companion text have a value in it, else German (L2e)."""
+    code = page.locale.code
+    texts = page.companions.get(document.id, ())
+    return code if is_complete(text_in(document.title_i18n, code), *texts) else DEFAULT_LOCALE
+
+
+def _own_text(document: Document, page: _Page) -> DocumentText:
+    """Return the title and description a memberless document shows: its own pair when every companion text is complete too."""
+    code = page.locale.code
     titles, descriptions = document.title_i18n or {}, document.description_i18n or {}
-    served = served_pair(titles.get(locale.code), descriptions.get(locale.code), locale.code)
+    companions = page.companions.get(document.id, ())
+    served = served_pair(text_in(titles, code), text_in(descriptions, code), code, *companions)
     if served is None:
         return DocumentText(german_title(titles), descriptions.get(DEFAULT_LOCALE) or None, DEFAULT_LOCALE)
     return DocumentText(served.title, served.description, served.locale)
