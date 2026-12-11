@@ -3,7 +3,7 @@ name: Chapter V5 - Document page rebuild
 overview: "Rebuilds the document page in candidate order, with the document's own sections and the member accordion, and removes the requirements section."
 id: V5
 depends_on: ["V1", "V2", "V4"]
-touches: ["apps/web/src/features/documents/components/DocumentDetailView/", "apps/web/src/features/documents/containers/DocumentDetailPage.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts", "apps/web/src/components/data-display/DocumentTranslationSection/", "apps/web/src/i18n/fallback/"]
+touches: ["apps/web/src/features/documents/components/DocumentDetailView/", "apps/web/src/features/documents/containers/DocumentDetailPage.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts", "apps/web/src/components/data-display/DocumentTranslationSection/", "apps/web/src/i18n/fallback/", "apps/web/src/features/documents/containers/DocumentDetailPage.sections.test.tsx"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -24,9 +24,14 @@ After V5, the document page shows these sections in candidate order: header (tit
 
 ## Coordination scope
 
+**Add:**
+
+- `apps/web/src/features/documents/containers/DocumentDetailPage.sections.test.tsx` (new: the three Loop 1 tests)
+
 **Edit:**
 
 - `apps/web/src/features/documents/components/DocumentDetailView/` (the page sections and the view model)
+- `apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailContent.tsx` (composes the sections and takes `DocumentDetailViewModel`; chief decision 2026-12-11, see C-7)
 - `apps/web/src/features/documents/containers/DocumentDetailPage.tsx` (wires the hooks, passes one view model)
 - `apps/web/src/features/documents/types/index.ts` (the detail type keeps `ingress` and `egress`)
 - `apps/web/src/features/documents/services/documentMapper.ts` (maps the new fields)
@@ -35,15 +40,15 @@ After V5, the document page shows these sections in candidate order: header (tit
 
 **Do not edit:**
 
-- `apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailContent.tsx` is not in this batch's touches. V6 owns it later (C-7). If this chapter needs it, stop and report.
+- V6 adds its sections to `DocumentDetailContent.tsx` after this chapter integrates. This chapter changes the file for its own sections only, and it adds no related or alias code.
 - The API. The API changes are in V1 and V2.
 
 ## Work items
 
 1. **Loop 1: the sections.**
    - Red, happy: `test_document_page_renders_every_section_for_a_full_detail` renders a full detail and finds each section heading in candidate order.
-   - Red, negative: `test_document_page_hides_sections_with_no_data` renders a detail with no members, no sources and no captures, and finds none of their headings.
-   - Red, negative: `test_document_not_found_state` renders a 404 and finds the not-found message, not the page.
+   - Red, negative: `test_document_page_hides_sections_with_no_data` renders a detail with no members, no sources and no captures, and finds none of their headings. It first asserts the Prerequisites heading is present, so the test cannot pass on an empty page.
+   - Not a Red slice: the not-found state (`DocumentNotFound`) already renders on current code, so a test for it cannot fail first. The page keeps it unchanged. Do not add a test for it in this chapter.
    - Green: compose the page from the V4 components. The container wires the hooks and passes one view model.
    - Refactor: replace the prop list of `DocumentDetailContent` with one view model type, `DocumentDetailViewModel`. Give each section its own component. Walk the audit over the view model builder.
 
@@ -51,7 +56,7 @@ After V5, the document page shows these sections in candidate order: header (tit
 
 | Check | Happy path | Negative path |
 | --- | --- | --- |
-| Page sections | `test_document_page_renders_every_section_for_a_full_detail` | `test_document_page_hides_sections_with_no_data`, `test_document_not_found_state` |
+| Page sections | `test_document_page_renders_every_section_for_a_full_detail` | `test_document_page_hides_sections_with_no_data` |
 
 ## Review gate
 
