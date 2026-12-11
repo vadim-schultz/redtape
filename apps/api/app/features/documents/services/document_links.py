@@ -99,7 +99,9 @@ def _in_german(document: Document, fact: Neighbour) -> NeighbourText:
 def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale) -> NeighbourText:
     """Return the neighbour's three texts in one language: the request locale when all three are complete, else German."""
     in_locale = _in_locale(document, fact, locale.code)
-    return in_locale if in_locale is not None else _in_german(document, fact)
+    if in_locale is None:
+        return _in_german(document, fact)
+    return in_locale
 
 
 class DocumentLinkMapper:
