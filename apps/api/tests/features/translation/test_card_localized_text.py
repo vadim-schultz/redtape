@@ -30,6 +30,8 @@ SENTENCE_EXCERPT = "Bitte bringen Sie Ihren Personalausweis und eine Geburtsurku
 ENGLISH_TITLE = "Child benefit application"
 ENGLISH_DESCRIPTION = "Please bring your ID"
 STALE_HASH = "0" * 64
+SECOND_EXCERPT = "Die Geburtsurkunde liegt bei."
+GERMAN_DOCUMENT_TITLE = "Personalausweis"
 
 
 @pytest.fixture
@@ -166,6 +168,40 @@ def _representative_document(session: Session, scene: Scene) -> tuple[Document, 
     document.representative_candidate_id = candidate.id
     session.flush()
     return document, candidate
+
+
+def _split_sources_document(session: Session, scene: Scene) -> tuple[Document, DiscoveryDocumentCandidate]:
+    """Return a document whose representative has a stored English title and two sources, so rung 1 applies."""
+    candidate = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_TITLE})
+    scene.mention(candidate, scene.procedure("Ausweis beantragen"), excerpt=SENTENCE_EXCERPT)
+    scene.mention(candidate, scene.procedure("Ausweis abholen"), excerpt=SECOND_EXCERPT)
+    document = resolved_document(session, scene, "personalausweis", [candidate])
+    document.representative_candidate_id = candidate.id
+    session.flush()
+    return document, candidate
+
+
+def test_document_card_serves_the_english_pair_of_its_representative(db_session: Session, scene: Scene) -> None:
+    """An English reader whose representative has a complete English row gets both in English, and ``en`` names the language."""
+    document, candidate = _representative_document(db_session, scene)
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+
+    (card,) = _cards_of(db_session, [document], "en")
+
+    assert (card.title, card.description) == (ENGLISH_TITLE, ENGLISH_DESCRIPTION)
+    assert card.text_locale == "en"
+
+
+def test_document_card_serves_german_for_a_composed_excerpt(db_session: Session, scene: Scene) -> None:
+    """A composed German excerpt is the description, so the title is German too, and ``de`` names the language."""
+    document, candidate = _split_sources_document(db_session, scene)
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+
+    (card,) = _cards_of(db_session, [document], "en")
+
+    assert card.title == GERMAN_DOCUMENT_TITLE
+    assert card.description in (SENTENCE_EXCERPT, SECOND_EXCERPT)
+    assert card.text_locale == "de"
 
 
 def test_document_detail_reports_the_locale_of_the_served_description(db_session: Session, scene: Scene) -> None:
