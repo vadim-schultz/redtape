@@ -1,15 +1,7 @@
-import { screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 
-import {
-  translationSummaryFixture,
-  translationTextFixture,
-} from "../../../../test/candidateFixtures";
-import {
-  json,
-  stubTranslationApi,
-  translationCalls,
-} from "../../../../test/candidatesApiStub";
+import { translationSummaryFixture } from "../../../../test/candidateFixtures";
 import { renderWithProviders } from "../../../../test/renderWithProviders";
 import type { DocumentSummary } from "../../types";
 import DocumentCard from "./DocumentCard";
@@ -26,23 +18,26 @@ const baseDocument: DocumentSummary = {
   translation: null,
 };
 
-afterEach(() => vi.unstubAllGlobals());
-
-it("card · candidates mode opens the translation through the candidate id", async () => {
-  const fetchMock = stubTranslationApi(() => json(translationTextFixture()));
-  const { user } = renderWithProviders(
+it("card · the served title stays the card link name when a translation exists", async () => {
+  renderWithProviders(
     <DocumentCard
       document={{ ...baseDocument, translation: translationSummaryFixture() }}
     />,
   );
 
-  await user.click(
-    await screen.findByRole("button", { name: "Show translation" }),
+  expect(
+    await screen.findByRole("link", { name: "Residency Registration" }),
+  ).toBeVisible();
+});
+
+it("card · candidates mode renders no translation button for a stored translation", async () => {
+  renderWithProviders(
+    <DocumentCard
+      document={{ ...baseDocument, translation: translationSummaryFixture() }}
+    />,
   );
 
-  await waitFor(() =>
-    expect(translationCalls(fetchMock).map((url) => url.pathname)).toEqual([
-      "/api/v1/candidates/doc-1/translation",
-    ]),
-  );
+  await screen.findByRole("link");
+
+  expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
 });

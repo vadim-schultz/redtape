@@ -39,7 +39,7 @@ it("candidate detail omits an absent description", () => {
   expect(screen.queryByText(/From the source page/)).toBeNull();
 });
 
-it("candidate detail shows the translation trigger beside the title when a translation exists", async () => {
+it("candidate detail keeps the served title as the level-one heading when a translation exists", () => {
   renderWithProviders(
     <CandidateHeader
       candidate={candidateDetailFixture({
@@ -48,13 +48,22 @@ it("candidate detail shows the translation trigger beside the title when a trans
     />,
   );
 
-  const trigger = await screen.findByRole("button", {
-    name: "Show translation",
-  });
-  const heading = screen.getByRole("heading", { level: 1, name: "Passport" });
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).toBeVisible();
+  expect(screen.getByText("Proof of identity.")).toBeVisible();
+});
 
-  expect(heading.contains(trigger)).toBe(false);
-  expect(heading.parentElement).toContainElement(trigger);
+it("candidate detail has no translation button when a translation exists", () => {
+  renderWithProviders(
+    <CandidateHeader
+      candidate={candidateDetailFixture({
+        translation: translationSummaryFixture(),
+      })}
+    />,
+  );
+
+  expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
 });
 
 it("candidate detail has no translation trigger without a translation", () => {
