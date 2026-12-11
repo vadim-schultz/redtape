@@ -1,56 +1,59 @@
-"""Plan the PVOG category backfill: which mentions take a mapped leaf's codes and confidence."""
+"""Plan the PVOG category backfill: which mentions take a path-mapped leaf's codes and confidence."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from uuid import UUID
+from collections import Counter
+from collections.abc import Sequence
 
 from app.shared.taxonomy.category_types import PvogLeafMapping
 
-
-@dataclass(frozen=True, slots=True)
-class MentionLeaf:
-    """One PVOG mention as the backfill reads it: its id, its stored leaf and its current category fields."""
-
-    mention_id: UUID
-    pvog_leaf_code: str | None
-    category_codes: tuple[str, ...] | None
-    direct_category_confidence: float | None
+from scripts.pvog_category_rows import BackfillPlan, MentionLeaf, MentionUpdate, RowStatus
+from scripts.pvog_source_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path
 
 
-@dataclass(frozen=True, slots=True)
-class MentionUpdate:
-    """The category fields one mention takes from its mapped leaf, and the leaf they were planned from."""
-
-    mention_id: UUID
-    pvog_leaf_code: str
-    category_codes: tuple[str, ...]
-    direct_category_confidence: float
-
-
-@dataclass(frozen=True, slots=True)
-class BackfillPlan:
-    """The updates one planning pass produces."""
-
-    updates: tuple[MentionUpdate, ...]
+def plan_updates(rows: Sequence[MentionLeaf], crosswalk: PvogCrosswalk) -> BackfillPlan:
+    """Return one update per row whose path maps to a mapped leaf, and count why every other row plans none."""
+    outcomes = [_plan_row(row, crosswalk) for row in rows]
+    return BackfillPlan(
+        updates=tuple(update for update, _ in outcomes if update is not None),
+        counts=Counter(status for _, status in outcomes),
+    )
 
 
-def plan_updates(rows: Sequence[MentionLeaf], leaves: Mapping[str, PvogLeafMapping]) -> BackfillPlan:
-    """Return one update per row whose leaf is mapped; rows with no leaf or a review leaf plan nothing."""
-    updates = (_row_update(row, leaves) for row in rows)
-    return BackfillPlan(updates=tuple(update for update in updates if update is not None))
-
-
-def _row_update(row: MentionLeaf, leaves: Mapping[str, PvogLeafMapping]) -> MentionUpdate | None:
-    """Return the row's update from its mapped leaf, or ``None`` when no leaf applies or the row already holds it."""
-    leaf = _mapped_leaf(row.pvog_leaf_code, leaves)
+def _plan_row(row: MentionLeaf, crosswalk: PvogCrosswalk) -> tuple[MentionUpdate | None, RowStatus]:
+    """Return the row's update, or ``None`` with the status that says why it plans none."""
+    leaf, status = _mapped_leaf_of_row(row, crosswalk)
     if leaf is None:
-        return None
-    update = MentionUpdate(row.mention_id, leaf.leaf_code, leaf.category_codes, leaf.confidence)
+        return None, status
+    update = MentionUpdate(row, leaf.category_codes, leaf.confidence)
     if _already_set(row, update):
-        return None
-    return update
+        return None, RowStatus.ALREADY_SET
+    return update, RowStatus.PLANNED
+
+
+def _mapped_leaf_of_row(row: MentionLeaf, crosswalk: PvogCrosswalk) -> tuple[PvogLeafMapping | None, RowStatus]:
+    """Return the mapped leaf the row's path names, or ``None`` with the status that says why there is none."""
+    path = row.source_path
+    if path is None:
+        return None, RowStatus.NO_PATH
+    if row.pvog_leaf_code not in (None, path.leaf_code):
+        return None, RowStatus.LEAF_MISMATCH
+    return _mapped_leaf_of_path(path, crosswalk)
+
+
+def _mapped_leaf_of_path(path: PvogPath, crosswalk: PvogCrosswalk) -> tuple[PvogLeafMapping | None, RowStatus]:
+    """Return the path's mapped leaf with status ``PLANNED``, or ``None`` with the status that says why it is not mapped."""
+    leaf = mapped_leaf_for_path(path, crosswalk)
+    if leaf is None:
+        return None, _unmapped_status(path, crosswalk)
+    if leaf.state != "mapped":
+        return None, RowStatus.LEAF_NOT_MAPPED
+    return leaf, RowStatus.PLANNED
+
+
+def _unmapped_status(path: PvogPath, crosswalk: PvogCrosswalk) -> RowStatus:
+    """Return ``PARENT_NOT_SOURCE`` for a known leaf under a non-source parent, otherwise ``LEAF_NOT_MAPPED``."""
+    return RowStatus.PARENT_NOT_SOURCE if path.leaf_code in crosswalk.leaves else RowStatus.LEAF_NOT_MAPPED
 
 
 def _already_set(row: MentionLeaf, update: MentionUpdate) -> bool:
@@ -59,13 +62,3 @@ def _already_set(row: MentionLeaf, update: MentionUpdate) -> bool:
         row.category_codes == update.category_codes
         and row.direct_category_confidence == update.direct_category_confidence
     )
-
-
-def _mapped_leaf(leaf_code: str | None, leaves: Mapping[str, PvogLeafMapping]) -> PvogLeafMapping | None:
-    """Return the mapping of ``leaf_code`` when it is mapped; ``None`` for no leaf, an unknown leaf or a review leaf."""
-    if leaf_code is None:
-        return None
-    leaf = leaves.get(leaf_code)
-    if leaf is None or leaf.state != "mapped":
-        return None
-    return leaf
