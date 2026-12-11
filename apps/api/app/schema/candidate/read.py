@@ -68,13 +68,18 @@ class CandidateListResponse(BaseModel):
 
 
 class CandidateNeighbour(BaseModel):
-    """A document one edge away, merged over the procedures that state the edge."""
+    """A document one edge away, merged over the procedures that state the edge.
+
+    ``title`` and ``description`` are in ``text_locale``: the request locale when one translation supplies both, German
+    otherwise. ``procedure_title`` is localized in the request locale.
+    """
 
     model_config = ConfigDict(from_attributes=False)
 
     id: UUID
     title: str
     description: str | None
+    text_locale: str = DEFAULT_LOCALE
     condition: str | None
     is_optional: bool
     excerpt: str

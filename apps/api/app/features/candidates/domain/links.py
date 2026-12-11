@@ -33,10 +33,12 @@ class NeighbourSide:
 def _merged(group: list[EdgeRow], far: Far, context: CardContext) -> CandidateNeighbour:
     oldest, neighbour = group[0], far(group[0])
     description, _source = context.describe(neighbour.id)
+    served = context.served_text(neighbour, description)
     return CandidateNeighbour(
         id=neighbour.id,
-        title=localized(neighbour.title_i18n, context.locale),
-        description=description,
+        title=served.title,
+        description=served.description,
+        text_locale=served.locale,
         condition=oldest.edge.condition,
         is_optional=all(row.edge.is_optional is True for row in group),
         excerpt=oldest.edge.excerpt,

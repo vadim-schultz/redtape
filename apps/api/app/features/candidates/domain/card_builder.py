@@ -16,7 +16,7 @@ from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.schema.candidate import CandidateCard, CandidateTranslationSummary
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
-from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale, fallback_chain
+from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
 DESCRIPTION_MAX_LENGTH = 300
 
@@ -54,16 +54,17 @@ class CardContext:
         return describe_row(self.descriptions.get(candidate_id), self.locale)
 
     def served_text(self, candidate: Candidate, description: str | None) -> ServedText:
-        """Return the title and description a card serves in the request locale, and the locale they are written in.
+        """Return the title and description a card serves, and the locale both are written in (``text_locale``).
 
-        A stored translation with its card text is served even when it is stale. Without one, the title is the one
-        the stored titles give for the locale, and the description is the German excerpt.
+        A translation row serves the request locale only when it supplies both the title and the description. A stored
+        translation is served even when it is stale. Otherwise the card serves German for both: the German title and
+        the German excerpt.
         """
         row = self.translations.get(candidate.id)
-        if row is None or row.title is None or row.description is None:
-            title, locale = _stored_title(candidate.title_i18n, self.locale)
-            return ServedText(title, description, locale)
-        return ServedText(row.title, row.description, row.locale)
+        served = None if row is None else served_pair(row.title, row.description, row.locale)
+        if served is None:
+            return ServedText(german_title(candidate.title_i18n), description, DEFAULT_LOCALE)
+        return served
 
     def translation_of(self, candidate: Candidate, description: str | None) -> CandidateTranslationSummary | None:
         """Return the translation summary of ``candidate`` shown with ``description``, measured against its German unit."""
@@ -71,12 +72,20 @@ class CardContext:
         return translation_summary(self.translations.get(candidate.id), unit)
 
 
-def _stored_title(values: Mapping[str, str] | None, locale: ResolvedLocale) -> tuple[str, str]:
-    """Return the title ``localized`` picks for ``locale`` and the locale code it is stored under, German when none."""
-    stored = values or {}
-    order = (*fallback_chain(locale.code), *sorted(locale.enabled), *stored)
-    code = next((key for key in order if stored.get(key, "").strip()), DEFAULT_LOCALE)
-    return stored.get(code, ""), code
+def served_pair(title: str | None, description: str | None, locale: str) -> ServedText | None:
+    """Return the title and description written in ``locale`` when both are stored, else ``None``.
+
+    This is the one served-pair rule: a title and a description are served together in one locale, or the German
+    pair stands in, so a card never mixes two languages.
+    """
+    if title is None or description is None or not title.strip() or not description.strip():
+        return None
+    return ServedText(title, description, locale)
+
+
+def german_title(values: Mapping[str, str] | None) -> str:
+    """Return the German title stored in ``values``, or ``""`` when there is none."""
+    return (values or {}).get(DEFAULT_LOCALE, "")
 
 
 def _category_tags(scored: tuple[ScoredCode, ...], names: Mapping[str, str]) -> list[CategoryTagRead]:

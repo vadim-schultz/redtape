@@ -6,20 +6,26 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import card_for
+from app.features.candidates.domain.card_builder import CardContext, card_for, german_title, served_pair
+from app.features.candidates.repositories import CardRow
 from app.features.candidates.services.card_context import CardContextBuilder
-from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts, OwnText, document_only_card
+from app.features.documents.domain.card import (
+    DocumentCardBuilder,
+    DocumentFacts,
+    DocumentText,
+    GermanText,
+    document_only_card,
+)
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.service import TaxonomyService
-from app.i18n_resolution import pick_i18n
 from app.models.document import Document
 from app.models.resolution import DocumentGroup
 from app.models.taxonomy import Category
 from app.schema.candidate import CandidateCard
 from app.schema.document.read import DocumentCard, DocumentGroupRead
 from app.shared.card.rating import RatingWeights
-from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale, fallback_chain
+from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,7 +34,7 @@ class _Page:
 
     members: Mapping[UUID, Sequence[UUID]]
     cards: Mapping[UUID, CandidateCard]
-    sources: Mapping[UUID, str | None]
+    sources: Mapping[UUID, GermanText]
     excerpts: Mapping[UUID, Sequence[MemberExcerpt]]
     links: Mapping[UUID, Sequence[tuple[Category, float]]]
     groups: Mapping[UUID, DocumentGroup]
@@ -78,14 +84,14 @@ class DocumentCardAssembler:
 
     def _member_cards(
         self, candidate_ids: Sequence[UUID], locale: ResolvedLocale, category_codes: Sequence[str]
-    ) -> tuple[dict[UUID, CandidateCard], dict[UUID, str | None]]:
-        """Return the cards of the members and their German descriptions, read in one batch for the page."""
+    ) -> tuple[dict[UUID, CandidateCard], dict[UUID, GermanText]]:
+        """Return the cards of the members and their German texts, read in one batch for the page."""
         if not candidate_ids:
             return {}, {}
         context = self._contexts.for_candidates(candidate_ids, locale)
         rows = self._repo.member_card_rows(candidate_ids, category_codes)
         cards = {row.candidate.id: card_for(row, context) for row in rows}
-        sources = {candidate_id: context.describe(candidate_id)[0] for candidate_id in candidate_ids}
+        sources = {row.candidate.id: _member_german_text(row, context) for row in rows}
         return cards, sources
 
     def _card(self, document: Document, page: _Page) -> DocumentCard:
@@ -137,6 +143,11 @@ def _distinct(members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
     return list(dict.fromkeys(candidate_id for ids in members.values() for candidate_id in ids))
 
 
+def _member_german_text(row: CardRow, context: CardContext) -> GermanText:
+    """Return the German title and excerpt of the member of ``row``, the text its summary is composed from."""
+    return GermanText(german_title(row.candidate.title_i18n), context.describe(row.candidate.id)[0])
+
+
 def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
     """Return the cards of the document's members that the page loaded, in member id order."""
     return [
@@ -144,18 +155,10 @@ def _member_cards_of(document: Document, page: _Page) -> list[CandidateCard]:
     ]
 
 
-def _own_text(document: Document, locale: ResolvedLocale) -> OwnText:
-    """Return the title and description a memberless document shows from its own row, in ``locale``."""
-    title, text_locale = _served_title(document.title_i18n, locale)
-    return OwnText(title, pick_i18n(document.description_i18n, locale) or None, text_locale)
-
-
-def _served_title(values: Mapping[str, str] | None, locale: ResolvedLocale) -> tuple[str, str]:
-    """Return the title ``pick_i18n`` picks for ``locale`` and the locale code it is stored under, German when none.
-
-    The order is the one of ``pick_i18n``: the fallback chain, the enabled locales, then any stored title.
-    """
-    stored = values or {}
-    order = (*fallback_chain(locale.code), *sorted(locale.enabled), *stored)
-    code = next((key for key in order if stored.get(key, "").strip()), DEFAULT_LOCALE)
-    return stored.get(code, ""), code
+def _own_text(document: Document, locale: ResolvedLocale) -> DocumentText:
+    """Return the title and description a memberless document shows: its own pair in ``locale``, else German for both."""
+    titles, descriptions = document.title_i18n or {}, document.description_i18n or {}
+    served = served_pair(titles.get(locale.code), descriptions.get(locale.code), locale.code)
+    if served is None:
+        return DocumentText(german_title(titles), descriptions.get(DEFAULT_LOCALE) or None, DEFAULT_LOCALE)
+    return DocumentText(served.title, served.description, served.locale)

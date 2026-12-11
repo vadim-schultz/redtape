@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypedDict
 
@@ -22,7 +22,7 @@ from app.schema.document.read import (
     RequirementRead,
 )
 from app.schema.taxonomy.read import CategoryTagRead
-from app.shared.locale import ResolvedLocale
+from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
 _FIXED_KIND_LABELS = {
     JurisdictionKind.COUNTRY: "COUNTRY",
@@ -62,6 +62,14 @@ class _StandingFields(TypedDict):
     group: DocumentGroupRead | None
 
 
+def _own_title(values: Mapping[str, str] | None, text_locale: str) -> str:
+    """Return the document's own title in ``text_locale``, German when the document has none in that locale."""
+    stored = values or {}
+    if stored.get(text_locale, "").strip():
+        return stored[text_locale]
+    return stored.get(DEFAULT_LOCALE, "")
+
+
 def _standing_fields(card: DocumentCard) -> _StandingFields:
     """Return the standing fields of ``card`` in the shape the detail stores them."""
     return {
@@ -91,11 +99,10 @@ class DocumentReadMapper:
 
     def detail(self, doc: Document, locale: ResolvedLocale, facts: DetailFacts, card: DocumentCard) -> DocumentDetail:
         """Map a document, its card and the facts its detail reads to the detail view."""
-        summary = self.summary(doc, locale)
         return DocumentDetail(
             id=doc.id,
             slug=doc.slug,
-            title=summary.title,
+            title=_own_title(doc.title_i18n, card.text_locale),
             official_url=doc.official_url,
             jurisdiction_id=doc.jurisdiction_id,
             jurisdiction_path=[self.path_node(j, locale) for j in facts.path],
