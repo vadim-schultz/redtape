@@ -46,7 +46,7 @@ def test_summary_with_an_invented_number_is_rejected() -> None:
         "Der Antrag auf einen Reisepass kostet 45 Euro und wird in Hamburg gestellt.",
         "Der Antrag kostet 45 Euro und wird beim Bürgeramt gestellt. " * 5,
         "Der Antrag costs 45 Euro and is submitted at the Bürgeramt.",
-        "Antrag kostet 45 Euro.",
+        "Der Antrag kostet 45 Euro.",
     ],
     ids=["invented-proper-noun", "too-long", "english-output", "too-short"],
 )
