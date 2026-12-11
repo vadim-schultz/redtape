@@ -10,6 +10,7 @@ from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
 from scripts.pvog_category_plan import MentionLeaf, MentionUpdate
+from scripts.pvog_source_path import path_from_payload
 
 MENTION = sa.table(
     "discovery_candidate_mention",
@@ -21,10 +22,16 @@ MENTION = sa.table(
 
 
 def load_mention_leaves(session: Session) -> list[MentionLeaf]:
-    """Return every PVOG mention with its stored leaf and its current category fields."""
+    """Return every PVOG mention with its stored leaf, its catalogue row's source path and its category fields."""
     mention = DiscoveryCandidateMention
     stmt = (
-        select(mention.id, mention.pvog_leaf_code, mention.category_codes, mention.direct_category_confidence)
+        select(
+            mention.id,
+            mention.pvog_leaf_code,
+            mention.category_codes,
+            mention.direct_category_confidence,
+            CatalogueService.raw_payload["_pvog_source_path"].label("source_path"),
+        )
         .join(CatalogueService, CatalogueService.id == mention.catalogue_service_id)
         .where(CatalogueService.source == DiscoverySource.PVOG)
     )
@@ -38,10 +45,13 @@ def write_updates(session: Session, updates: Sequence[MentionUpdate]) -> int:
 
 
 def _write_one(connection: Connection, update: MentionUpdate) -> int:
-    """Write one update only while its mention stores the leaf it was planned from; return 0 or 1."""
+    """Write one update only while its mention stores the leaf it was planned against; return 0 or 1."""
     result = connection.execute(
         MENTION.update()
-        .where(MENTION.c.id == update.mention_id, MENTION.c.pvog_leaf_code == update.pvog_leaf_code)
+        .where(
+            MENTION.c.id == update.mention_id,
+            MENTION.c.pvog_leaf_code.is_not_distinct_from(update.pvog_leaf_code),
+        )
         .values(
             category_codes=list(update.category_codes), direct_category_confidence=update.direct_category_confidence
         )
@@ -50,6 +60,12 @@ def _write_one(connection: Connection, update: MentionUpdate) -> int:
 
 
 def _leaf_row(row: sa.Row) -> MentionLeaf:
-    """Map one selected row onto a :class:`MentionLeaf`."""
+    """Map one selected row onto a :class:`MentionLeaf`, reading its source path from the catalogue payload."""
     codes = None if row.category_codes is None else tuple(row.category_codes)
-    return MentionLeaf(row.id, row.pvog_leaf_code, codes, row.direct_category_confidence)
+    return MentionLeaf(
+        row.id,
+        row.pvog_leaf_code,
+        codes,
+        row.direct_category_confidence,
+        path_from_payload(row.source_path),
+    )

@@ -14,7 +14,7 @@ from app.db import SessionLocal
 from app.shared.taxonomy.contract_loader import load_contract
 from sqlalchemy.orm import Session
 
-from scripts.pvog_category_plan import BackfillPlan, plan_updates
+from scripts.pvog_category_plan import BackfillPlan, RowStatus, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
 from scripts.pvog_source_path import PvogCrosswalk
 
@@ -25,9 +25,15 @@ class BackfillReport:
 
     applied: bool
     mentions_seen: int
-    mentions_without_leaf: int
+    mentions_with_path: int
+    mapped_by_path: int
+    already_set: int
     planned_updates: int
     written_rows: int
+    skipped_no_path: int
+    skipped_leaf_mismatch: int
+    skipped_leaf_not_mapped: int
+    skipped_parent_not_source: int
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,12 +50,24 @@ def run_backfill(session: Session, *, apply: bool, crosswalk: PvogCrosswalk) -> 
     rows = load_mention_leaves(session)
     plan = plan_updates(rows, crosswalk)
     written = _write_planned(session, plan) if apply else 0
+    return _report(apply=apply, seen=len(rows), plan=plan, written=written)
+
+
+def _report(*, apply: bool, seen: int, plan: BackfillPlan, written: int) -> BackfillReport:
+    """Return the counts of one run from its plan: how many rows each status accounts for."""
+    counts = plan.counts
     return BackfillReport(
         applied=apply,
-        mentions_seen=len(rows),
-        mentions_without_leaf=sum(1 for row in rows if row.pvog_leaf_code is None),
+        mentions_seen=seen,
+        mentions_with_path=seen - counts[RowStatus.NO_PATH],
+        mapped_by_path=counts[RowStatus.PLANNED] + counts[RowStatus.ALREADY_SET],
+        already_set=counts[RowStatus.ALREADY_SET],
         planned_updates=len(plan.updates),
         written_rows=written,
+        skipped_no_path=counts[RowStatus.NO_PATH],
+        skipped_leaf_mismatch=counts[RowStatus.LEAF_MISMATCH],
+        skipped_leaf_not_mapped=counts[RowStatus.LEAF_NOT_MAPPED],
+        skipped_parent_not_source=counts[RowStatus.PARENT_NOT_SOURCE],
     )
 
 
