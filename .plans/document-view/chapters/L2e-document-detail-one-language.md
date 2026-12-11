@@ -3,7 +3,7 @@ name: Chapter L2e - One language in the document detail and card
 overview: "Makes the document card and the document detail choose one language together, from every translated text in the response, so the card and the detail agree. Moves the group label out of the request locale."
 id: L2e
 depends_on: ["L2d"]
-touches: ["apps/api/app/features/documents/services/document_cards.py", "apps/api/app/features/documents/domain/card.py", "apps/api/app/features/documents/services/documents.py", "apps/api/app/features/documents/services/document_read.py", "apps/api/app/schema/document/read.py", "apps/api/tests/features/documents/test_document_one_language.py"]
+touches: ["apps/api/app/features/documents/services/document_cards.py", "apps/api/app/features/documents/domain/card.py", "apps/api/app/features/documents/services/documents.py", "apps/api/app/features/documents/services/document_read.py", "apps/api/app/features/documents/services/document_links.py", "apps/api/app/schema/document/read.py", "apps/api/tests/features/documents/test_document_one_language.py"]
 execution: chapter-implementer
 isProject: false
 ---
