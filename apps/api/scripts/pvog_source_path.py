@@ -7,6 +7,9 @@ from dataclasses import dataclass
 
 from app.shared.taxonomy.category_types import PvogLeafMapping
 
+# The contract lists three-digit source parents; a stored PVOG parent has seven digits, so the gate compares its prefix.
+SOURCE_PARENT_DIGITS = 3
+
 
 @dataclass(frozen=True, slots=True)
 class PvogPath:
@@ -53,4 +56,4 @@ def _parent_is_source(
     parent_code: str, category_codes: tuple[str, ...], source_parents: Mapping[str, tuple[str, ...]]
 ) -> bool:
     """Return whether ``parent_code`` is a source parent of at least one of ``category_codes``."""
-    return any(parent_code in source_parents[code] for code in category_codes)
+    return any(parent_code[:SOURCE_PARENT_DIGITS] in source_parents[code] for code in category_codes)
