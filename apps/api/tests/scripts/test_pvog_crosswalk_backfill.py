@@ -289,3 +289,16 @@ def test_write_skips_a_mention_whose_leaf_changed_after_planning(db_session: Ses
 
     assert written == 0
     assert _stored(db_session, mapped.id) == (None, None)
+
+
+def test_write_skips_a_mention_whose_codes_changed_after_planning(db_session: Session) -> None:
+    """Negative path, data-design DD12: a planned update writes nothing once a re-harvest stores other codes on the mention."""
+    mapped = _mention(db_session, MAPPED_LEAF.leaf_code)
+    plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
+    mapped.category_codes = ["family-and-relationships"]
+    db_session.flush()
+
+    written = write_updates(db_session, plan.updates)
+
+    assert written == 0
+    assert _stored(db_session, mapped.id) == (["family-and-relationships"], None)
