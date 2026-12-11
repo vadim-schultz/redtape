@@ -1220,6 +1220,10 @@
       },
       "role": {
         "$ref": "#/components/schemas/DiscoveryMentionRole"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       }
     },
     "required": [
