@@ -5,7 +5,7 @@ Revises: 20261211_document_summary
 Create Date: 2026-12-11
 
 The table sits in its own schema. Alembic's autogenerate compares only the default schema, so the table is not read as
-a table to drop. The downgrade drops the table and its schema, and with them every backup row.
+a table to drop. The downgrade refuses while the table holds rows, so it never erases the record of an apply run.
 """
 
 from collections.abc import Sequence
@@ -40,6 +40,22 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the backup table and its schema, which removes every backup row."""
+    """Refuse while the backup table holds rows; once it is empty, drop the table and its schema."""
+    _refuse_while_rows_exist()
     op.drop_table(BACKUP_TABLE, schema=BACKUP_SCHEMA)
     op.execute(f"DROP SCHEMA IF EXISTS {BACKUP_SCHEMA}")
+
+
+def _refuse_while_rows_exist() -> None:
+    """Raise in the database when a backup row exists, so a downgrade cannot erase the only record of an apply run."""
+    op.execute(
+        f"""
+        DO $$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM {BACKUP_SCHEMA}.{BACKUP_TABLE}) THEN
+                RAISE EXCEPTION 'pvog backfill backup holds rows; restore each run with the reverse command first';
+            END IF;
+        END
+        $$
+        """
+    )
