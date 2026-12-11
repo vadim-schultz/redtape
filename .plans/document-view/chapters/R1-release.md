@@ -2,7 +2,7 @@
 name: Chapter R1 - Release
 overview: "Opens one pull request from the loop branch into main, watches its remote checks, and merges it after the owner's go. Creates no tag, because the repository has none."
 id: R1
-depends_on: ["D1", "K5"]
+depends_on: ["D1", "K5", "K2c"]
 touches: []
 execution: chief-of-staff
 isProject: false
