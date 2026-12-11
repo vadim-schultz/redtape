@@ -91,7 +91,7 @@ class DocumentCardAssembler:
         context = self._contexts.for_candidates(candidate_ids, locale)
         rows = self._repo.member_card_rows(candidate_ids, category_codes)
         cards = {row.candidate.id: card_for(row, context) for row in rows}
-        sources = {row.candidate.id: _german_of(row, context) for row in rows}
+        sources = {row.candidate.id: _member_german_text(row, context) for row in rows}
         return cards, sources
 
     def _card(self, document: Document, page: _Page) -> DocumentCard:
@@ -143,7 +143,7 @@ def _distinct(members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
     return list(dict.fromkeys(candidate_id for ids in members.values() for candidate_id in ids))
 
 
-def _german_of(row: CardRow, context: CardContext) -> GermanText:
+def _member_german_text(row: CardRow, context: CardContext) -> GermanText:
     """Return the German title and excerpt of the member of ``row``, the text its summary is composed from."""
     return GermanText(german_title(row.candidate.title_i18n), context.describe(row.candidate.id)[0])
 
