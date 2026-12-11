@@ -1853,6 +1853,44 @@
     "title": "ClaimedSnapshotTask",
     "type": "object"
   },
+  "ClaimedSummaryTask": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "excerpts": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "type": "array"
+      },
+      "input_hash": {
+        "maxLength": 64,
+        "minLength": 64,
+        "type": "string"
+      },
+      "lease_expires_at": {
+        "format": "date-time",
+        "type": "string"
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "excerpts",
+      "input_hash",
+      "lease_expires_at",
+      "task_id"
+    ],
+    "title": "ClaimedSummaryTask",
+    "type": "object"
+  },
   "ClaimedTaskRead": {
     "properties": {
       "artifact_id": {
@@ -4331,6 +4369,21 @@
     "title": "ResolutionItemResult",
     "type": "object"
   },
+  "ResolutionSummaryClaimResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ClaimedSummaryTask"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionSummaryClaimResponse",
+    "type": "object"
+  },
   "ResolutionSummaryResponse": {
     "properties": {
       "claimed": {
@@ -5129,6 +5182,85 @@
     ],
     "title": "SuggestionStatus",
     "type": "string"
+  },
+  "SummaryBlocked": {
+    "properties": {
+      "outcome": {
+        "const": "blocked",
+        "type": "string"
+      },
+      "reason": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "reason"
+    ],
+    "title": "SummaryBlocked",
+    "type": "object"
+  },
+  "SummaryCompleteItem": {
+    "properties": {
+      "result": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SummaryText"
+          },
+          {
+            "$ref": "#/components/schemas/SummaryBlocked"
+          }
+        ]
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "result",
+      "task_id"
+    ],
+    "title": "SummaryCompleteItem",
+    "type": "object"
+  },
+  "SummaryCompleteRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/SummaryCompleteItem"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "SummaryCompleteRequest",
+    "type": "object"
+  },
+  "SummaryText": {
+    "properties": {
+      "outcome": {
+        "const": "summary",
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 280,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "text"
+    ],
+    "title": "SummaryText",
+    "type": "object"
   },
   "Tally": {
     "properties": {
