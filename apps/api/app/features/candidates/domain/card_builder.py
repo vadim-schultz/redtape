@@ -53,15 +53,16 @@ class CardContext:
         """Return the German description (cut to 300 characters) and the title of its procedure, or two ``None``."""
         return describe_row(self.descriptions.get(candidate_id), self.locale)
 
-    def served_text(self, candidate: Candidate, description: str | None) -> ServedText:
+    def served_text(self, candidate: Candidate, description: str | None, *companions: str | None) -> ServedText:
         """Return the title and description a card serves, and the locale both are written in (``text_locale``).
 
-        A translation row serves the request locale only when it supplies both the title and the description. A stored
-        translation is served even when it is stale. Otherwise the card serves German for both: the German title and
-        the German excerpt.
+        A translation row serves the request locale only when it supplies both the title and the description, and every
+        ``companions`` text (the other translated texts the same response shows) has a value too. A stored translation
+        is served even when it is stale. Otherwise the card serves German for both: the German title and the German
+        excerpt.
         """
         row = self.translations.get(candidate.id)
-        served = None if row is None else served_pair(row.title, row.description, row.locale)
+        served = None if row is None else served_pair(row.title, row.description, row.locale, *companions)
         if served is None:
             return ServedText(german_title(candidate.title_i18n), description, DEFAULT_LOCALE)
         return served
@@ -72,15 +73,39 @@ class CardContext:
         return translation_summary(self.translations.get(candidate.id), unit)
 
 
-def served_pair(title: str | None, description: str | None, locale: str) -> ServedText | None:
-    """Return the title and description written in ``locale`` when both are stored, else ``None``.
+@dataclass(frozen=True, slots=True)
+class ServedLabel:
+    """A single translated text a response shows, and the locale it is written in."""
 
-    This is the one served-pair rule: a title and a description are served together in one locale, or the German
-    pair stands in, so a card never mixes two languages.
+    text: str
+    locale: str
+
+
+def is_complete(*texts: str | None) -> bool:
+    """Return whether every text has a value: the one test that decides the language of a response (L2c).
+
+    A response is served in the request locale only when each translated text it shows is complete there. Otherwise
+    German stands in for all of them. Every served-text function in this module decides through this test.
     """
-    if title is None or description is None or not title.strip() or not description.strip():
+    return all(text is not None and bool(text.strip()) for text in texts)
+
+
+def served_pair(title: str | None, description: str | None, locale: str, *companions: str | None) -> ServedText | None:
+    """Return the title and description written in ``locale`` when they and every companion are complete, else ``None``.
+
+    This is the one served-pair rule (L2b, extended by L2c): a response is served in one locale, or the German texts
+    stand in, so a response never mixes two languages. ``companions`` are the other translated texts the same response
+    shows, such as a procedure title.
+    """
+    if title is None or description is None or not is_complete(title, description, *companions):
         return None
     return ServedText(title, description, locale)
+
+
+def served_label(values: dict[str, str] | None, locale: ResolvedLocale) -> ServedLabel:
+    """Return the text of ``values`` in ``locale`` when it is complete there, else the German text, and its locale."""
+    code = locale.code if is_complete((values or {}).get(locale.code)) else DEFAULT_LOCALE
+    return ServedLabel(localized(values, ResolvedLocale(code=code, enabled=locale.enabled)), code)
 
 
 def german_title(values: Mapping[str, str] | None) -> str:

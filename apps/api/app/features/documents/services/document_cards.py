@@ -6,7 +6,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import CardContext, card_for, german_title, served_pair
+from app.features.candidates.domain.card_builder import (
+    CardContext,
+    card_for,
+    german_title,
+    served_label,
+    served_pair,
+)
 from app.features.candidates.repositories import CardRow
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.domain.card import (
@@ -110,7 +116,7 @@ class DocumentCardAssembler:
         )
 
     def _facts(self, document: Document, page: _Page) -> DocumentFacts:
-        """Return the stored facts of ``document``, its group and the mention excerpts of its members (the composer input)."""
+        """Return the stored facts of ``document``, its group, its own title's locale and its members' excerpts."""
         return DocumentFacts(
             id=document.id,
             slug=document.slug,
@@ -118,6 +124,7 @@ class DocumentCardAssembler:
             representative_candidate_id=document.representative_candidate_id,
             group=self._group_read(document, page),
             excerpts=tuple(page.excerpts.get(document.id, ())),
+            own_title_locale=served_label(document.title_i18n, page.locale).locale,
         )
 
     @staticmethod
