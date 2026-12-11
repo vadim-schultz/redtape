@@ -174,3 +174,56 @@ def test_group_label_is_german_in_a_german_response(
     detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
 
     assert (detail["text_locale"], detail["group"]) == ("de", {"code": "ausweise", "label": "Ausweise"})
+
+
+def _memberless_document(
+    session: Session, scene: Scene, *, title: dict[str, str], description: dict[str, str]
+) -> Document:
+    """Return a document with no member, so its card shows its own title and description."""
+    document = resolved_document(session, scene, "suchtitel")
+    document.title_i18n = title
+    document.description_i18n = description
+    session.flush()
+    return document
+
+
+def test_memberless_detail_serves_english_when_its_own_pair_and_note_are_english(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A memberless document whose own pair and requirement note all have English values serves English on its detail."""
+    document = _memberless_document(
+        db_session,
+        scene,
+        title={"de": "Suchtitel", "en": ENGLISH_TITLE},
+        description={"de": SENTENCE_EXCERPT, "en": ENGLISH_DESCRIPTION},
+    )
+    _requirement_note(db_session, scene, document, {"de": "Pass mitbringen", "en": "Bring a passport"})
+
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+
+    assert (detail["text_locale"], detail["title"], detail["description"]) == (
+        "en",
+        ENGLISH_TITLE,
+        ENGLISH_DESCRIPTION,
+    )
+
+
+def test_memberless_detail_serves_german_when_one_note_lacks_english(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A memberless document whose own pair is English, but whose requirement note has no English value, serves German."""
+    document = _memberless_document(
+        db_session,
+        scene,
+        title={"de": "Suchtitel", "en": ENGLISH_TITLE},
+        description={"de": SENTENCE_EXCERPT, "en": ENGLISH_DESCRIPTION},
+    )
+    _requirement_note(db_session, scene, document, {"de": "Pass mitbringen"})
+
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+
+    assert (detail["text_locale"], detail["title"], detail["description"]) == (
+        "de",
+        "Suchtitel",
+        SENTENCE_EXCERPT,
+    )
