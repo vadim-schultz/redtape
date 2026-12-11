@@ -29,6 +29,9 @@ const DEFAULT_OPEN = ["ingress", "egress", "flow"];
 /** The German page is the source text, so its translation is not offered in German. */
 const GERMAN = "de";
 
+/** The accordion value of the document contents section. */
+const DOCUMENT_ITEM = "document";
+
 /** The document contents load without a click for every locale but German, which sends no request. */
 function loadsContentsByDefault(locale: string): boolean {
   return locale !== GERMAN;
@@ -37,7 +40,7 @@ function loadsContentsByDefault(locale: string): boolean {
 /** The items open on first render; the document contents join them when they load by default. */
 function defaultOpenItems(locale: string): string[] {
   if (!loadsContentsByDefault(locale)) return DEFAULT_OPEN;
-  return [...DEFAULT_OPEN, "document"];
+  return [...DEFAULT_OPEN, DOCUMENT_ITEM];
 }
 
 /** The sections every locale sees, in display order. */
@@ -92,12 +95,12 @@ function documentSection(
   t: Translate,
 ): AccordionSectionSpec {
   return {
-    value: "document",
+    value: DOCUMENT_ITEM,
     title: t("candidates.document_title"),
     content: (
       <DocumentTranslationSection
         candidateId={candidateId}
-        enabled={openItems.includes("document")}
+        enabled={openItems.includes(DOCUMENT_ITEM)}
       />
     ),
   };
