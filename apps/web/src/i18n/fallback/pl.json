@@ -327,9 +327,7 @@
     "search_label": "Przeszukaj tytuły dokumentów",
     "search_placeholder": "Szukaj według tytułu",
     "search_submit": "Szukaj",
-    "steps_label": "Kroki",
-    "translation_error": "Nie udało się wczytać tłumaczenia.",
-    "translation_open": "Pokaż tłumaczenie"
+    "steps_label": "Kroki"
   },
   "errors": {
     "document_not_found": "Nie znaleziono dokumentu: {id}",

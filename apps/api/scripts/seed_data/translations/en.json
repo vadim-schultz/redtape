@@ -79,8 +79,6 @@
     "keyword_mode_hint": "Semantic matching is unavailable, so results match words only.",
     "result_count_one": "{count} result",
     "result_count_other": "{count} results",
-    "translation_open": "Show translation",
-    "translation_error": "The translation could not be loaded.",
     "rating_aria": "Rating: {band}",
     "rating_poor": "poor",
     "rating_weak": "weak",

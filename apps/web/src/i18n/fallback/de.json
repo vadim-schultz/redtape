@@ -79,8 +79,6 @@
     "keyword_mode_hint": "Die semantische Suche ist nicht verfügbar; die Ergebnisse beruhen nur auf Stichwörtern.",
     "result_count_one": "{count} Ergebnis",
     "result_count_other": "{count} Ergebnisse",
-    "translation_open": "Übersetzung anzeigen",
-    "translation_error": "Die Übersetzung konnte nicht geladen werden.",
     "rating_aria": "Bewertung: {band}",
     "rating_poor": "mangelhaft",
     "rating_weak": "schwach",

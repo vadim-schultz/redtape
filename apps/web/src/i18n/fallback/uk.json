@@ -327,9 +327,7 @@
     "search_label": "Пошук за назвами документів",
     "search_placeholder": "Шукати за назвою",
     "search_submit": "Шукати",
-    "steps_label": "Кроки",
-    "translation_error": "Не вдалося завантажити переклад.",
-    "translation_open": "Показати переклад"
+    "steps_label": "Кроки"
   },
   "errors": {
     "document_not_found": "Документ не знайдено: {id}",

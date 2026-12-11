@@ -324,9 +324,7 @@
     "search_label": "Căutați în titlurile documentelor",
     "search_placeholder": "Căutați după titlu",
     "search_submit": "Căutare",
-    "steps_label": "Pași",
-    "translation_error": "Traducerea nu a putut fi încărcată.",
-    "translation_open": "Afișează traducerea"
+    "steps_label": "Pași"
   },
   "errors": {
     "document_not_found": "Documentul nu a fost găsit: {id}",

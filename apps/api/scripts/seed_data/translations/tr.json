@@ -321,9 +321,7 @@
     "search_label": "Belge başlıklarında ara",
     "search_placeholder": "Başlığa göre ara",
     "search_submit": "Ara",
-    "steps_label": "Adımlar",
-    "translation_error": "Çeviri yüklenemedi.",
-    "translation_open": "Çeviriyi göster"
+    "steps_label": "Adımlar"
   },
   "errors": {
     "document_not_found": "Belge bulunamadı: {id}",
