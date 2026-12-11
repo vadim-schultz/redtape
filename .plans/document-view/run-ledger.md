@@ -23,7 +23,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | V3 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L2b | integrated | `0177b632` on the chapter branch, snapshot `3173b7bb` (additive, 4 lines), merged as `b2c07bda` | baseline `@ 71c53a2d` exit 0; `@ 0177b632` exit 1 (snapshot only); `flock ... ./ci.sh @ 3173b7bb` exit 0 (API 2632 passed, 29 skipped, 2 xfailed; web 1077 passed; discovery-ingest 2780 passed); loop `@ b2c07bda` exit 0 (API 2638 passed, 29 skipped, 2 xfailed; web 1077 passed; discovery-ingest 2780 passed) | not run (policy) | none (integrated locally) |
 | L2 | integrated | `7840a5fa` on the chapter branch (Red at `dcf0c9a9`; snapshot `446ffb19`, additive, 19 lines), merged as `ec4d58b9` | `flock ... ./ci.sh @ 7840a5fa` exit 0 (API 2624 passed, 29 skipped, 2 xfailed; web 1077 passed; discovery-ingest 2780 passed); loop `@ ec4d58b9` exit 0 (same counts) | not run (policy) | none (integrated locally) |
-| S2 | pending | none | not run | not run (policy) | none (integrated locally) |
+| S2 | running (implementer, from `94233ac7`); longest remaining path, so it starts first | none yet | not run yet | not run (policy) | none (integrated locally) |
 | V5 | pending | none | not run | not run (policy) | none (integrated locally) |
 | V6 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L3 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -31,7 +31,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | L5b | integrated, partial: the stale note removed, the popover removed from the headers, Loops 0 and 1 done; Loop 2 and the header `lang` happy path blocked, moved to L5c and L5d | `c45e07ef` on the chapter branch (`115424a3`, `7234517a`, `a07b0ef0`, `3438ef51`), merged as `062aad32` | `flock ... ./ci.sh @ c45e07ef` exit 0 (API 2638 passed, 29 skipped, 2 xfailed; web 1077 passed; discovery-ingest 2780 passed); loop `@ 062aad32` exit 0 (API 2638 passed, 29 skipped, 2 xfailed; web 1077 passed; discovery-ingest 2780 passed) | not run (policy) | none (integrated locally) |
 | L5c | running (implementer, from `b1258b3e`): contents load by default for non-German readers | none yet | not run yet | not run (policy) | none (integrated locally) |
 | L5d | pending: waits for V5, then the header `lang` attribute | none | not run | not run (policy) | none (integrated locally) |
-| L5e | pending: removes the two popover i18n keys from the fallback bundles and the seed mirror; integrate before V5 | none | not run | not run (policy) | none (integrated locally) |
+| L5e | running (implementer, from `94233ac7`): removes the two popover i18n keys from the fallback bundles and the seed mirror; integrate before V5 | none yet | not run yet | not run (policy) | none (integrated locally) |
 | K2c | pending: named rollback for the backfill apply (backup table in the same transaction, reverse command); R1 depends on it | none | not run | not run (policy) | none (integrated locally) |
 | K4 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L4 | pending | none | not run | not run (policy) | none (integrated locally) |
