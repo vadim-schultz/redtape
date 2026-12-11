@@ -32,6 +32,7 @@ ENGLISH_DESCRIPTION = "Please bring your ID"
 STALE_HASH = "0" * 64
 SECOND_EXCERPT = "Die Geburtsurkunde liegt bei."
 GERMAN_DOCUMENT_TITLE = "Personalausweis"
+ENGLISH_DOCUMENT_TITLE = "Identity card"
 
 
 @pytest.fixture
@@ -263,3 +264,31 @@ def test_memberless_document_card_serves_german_without_an_english_description(
 
     assert (card.title, card.description) == (GERMAN_DOCUMENT_TITLE, GERMAN_EXCERPT)
     assert card.text_locale == "de"
+
+
+def test_document_detail_serves_the_english_pair_of_a_complete_representative(db_session: Session, scene: Scene) -> None:
+    """An English detail with a complete English pair shows the English title and description, and ``en`` names the language."""
+    document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
+    _store_english(db_session, candidate, unit_hash(db_session, candidate))
+
+    detail = _detail_of(db_session, document, "en")
+
+    assert (detail.title, detail.description) == (ENGLISH_DOCUMENT_TITLE, ENGLISH_DESCRIPTION)
+    assert detail.text_locale == "en"
+
+
+def test_document_detail_serves_german_when_the_representative_row_has_only_a_title(
+    db_session: Session, scene: Scene
+) -> None:
+    """An English detail whose representative row has only a title shows German for both, and ``de`` names the language."""
+    document, candidate = _representative_document(db_session, scene)
+    document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
+    row = stored_row(db_session, candidate, "en", unit_hash(db_session, candidate))
+    row.title = ENGLISH_TITLE
+    db_session.flush()
+
+    detail = _detail_of(db_session, document, "en")
+
+    assert (detail.title, detail.description) == (GERMAN_DOCUMENT_TITLE, SENTENCE_EXCERPT)
+    assert detail.text_locale == "de"
