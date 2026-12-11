@@ -2666,6 +2666,25 @@
     "title": "DocumentNeighbour",
     "type": "object"
   },
+  "DocumentRelatedResponse": {
+    "properties": {
+      "group_total": {
+        "type": "integer"
+      },
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentCard"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "group_total",
+      "items"
+    ],
+    "title": "DocumentRelatedResponse",
+    "type": "object"
+  },
   "DocumentSummary": {
     "properties": {
       "description": {
