@@ -2607,6 +2607,10 @@
       "slug": {
         "type": "string"
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       }
