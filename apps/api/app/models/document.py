@@ -90,6 +90,10 @@ class Document(Base):
         ForeignKey("discovery_document_candidate.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # The prompt version that wrote the stored German summary; NULL until a summary is stored.
+    summary_origin: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # The hash of the excerpts the stored summary was written from; a changed packet queues a new summary.
+    summary_input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     jurisdiction: Mapped[Jurisdiction] = relationship("Jurisdiction")
     outgoing_requirements: Mapped[list[DocumentRequirement]] = relationship(

@@ -54,10 +54,11 @@ class ResolutionRunStatus(enum.StrEnum):
 
 
 class ResolutionTaskKind(enum.StrEnum):
-    """Whether a resolution task works on one candidate or on one document group."""
+    """Whether a resolution task works on one candidate, on one document group or on one document's summary."""
 
     CANDIDATE = "candidate"
     GROUP = "group"
+    SUMMARY = "summary"
 
 
 def native_enum(enum_cls: type[enum.StrEnum], name: str) -> SAEnum:
