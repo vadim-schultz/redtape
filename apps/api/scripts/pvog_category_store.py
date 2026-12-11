@@ -9,7 +9,7 @@ from app.models.discovery import CatalogueService, DiscoveryCandidateMention, Di
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
-from scripts.pvog_category_plan import MentionLeaf, MentionUpdate
+from scripts.pvog_category_rows import MentionLeaf, MentionUpdate
 from scripts.pvog_source_path import path_from_payload
 
 MENTION = sa.table(
