@@ -153,15 +153,14 @@ class DocumentCardBuilder:
     ) -> DocumentText:
         """Return the card text: German for both when it is composed or the own title differs, else the pair.
 
-        The own title differs when it is not in the representative's language (L2c). The quality check reads the German
+        The own title differs when it is not in the representative's language (L2c). Outside rung EXCERPT the summary text
+        is the German description, so one German outcome serves both cases. The quality check reads the German
         description, so a translation never changes the rung.
         """
         german = _german_of(representative, sources)
         summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
-        if summary.rung is SummaryRung.EXCERPT:
+        if summary.rung is SummaryRung.EXCERPT or facts.own_title_locale != representative.text_locale:
             return DocumentText(german.title, summary.text, DEFAULT_LOCALE)
-        if facts.own_title_locale != representative.text_locale:
-            return DocumentText(german.title, german.description, DEFAULT_LOCALE)
         return DocumentText(representative.title, representative.description, representative.text_locale)
 
 
