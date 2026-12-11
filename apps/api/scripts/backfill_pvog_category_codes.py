@@ -17,7 +17,7 @@ from app.db import SessionLocal
 from app.shared.taxonomy.contract_loader import load_contract
 from sqlalchemy.orm import Session
 
-from scripts.pvog_category_backup import BackupMismatchError, capture_prior_values
+from scripts.pvog_category_backup import capture_prior_values, check_reconciled
 from scripts.pvog_category_plan import BackfillPlan, RowStatus, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
 from scripts.pvog_source_path import PvogCrosswalk
@@ -100,8 +100,7 @@ def _write_planned(session: Session, plan: BackfillPlan) -> WriteOutcome:
     with session.begin_nested():
         backup_rows = capture_prior_values(session.connection(), run_id, plan.updates)
         written = write_updates(session, plan.updates)
-        if backup_rows != written:
-            raise BackupMismatchError(f"run {run_id}: {backup_rows} backup rows for {written} updated rows")
+        check_reconciled(run_id, backup_rows, written)
     session.commit()
     return WriteOutcome(run_id=run_id, backup_rows=backup_rows, written_rows=written)
 
