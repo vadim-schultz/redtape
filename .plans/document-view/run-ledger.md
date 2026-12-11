@@ -32,6 +32,7 @@ The loop is running. The loop bootstrap is done, and batch 1 is starting. No cha
 | L5c | running (implementer, from `b1258b3e`): contents load by default for non-German readers | none yet | not run yet | not run (policy) | none (integrated locally) |
 | L5d | pending: waits for V5, then the header `lang` attribute | none | not run | not run (policy) | none (integrated locally) |
 | L5e | pending: removes the two popover i18n keys from the fallback bundles and the seed mirror; integrate before V5 | none | not run | not run (policy) | none (integrated locally) |
+| K2c | pending: named rollback for the backfill apply (backup table in the same transaction, reverse command); R1 depends on it | none | not run | not run (policy) | none (integrated locally) |
 | K4 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L4 | pending | none | not run | not run (policy) | none (integrated locally) |
 | L6 | pending | none | not run | not run (policy) | none (integrated locally) |
