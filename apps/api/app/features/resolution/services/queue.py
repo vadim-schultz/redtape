@@ -13,7 +13,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.features.discovery.domain.task_retry import FailureKind
-from app.features.resolution.services.documents import SummaryWrite, member_excerpts, write_summary
+from app.features.resolution.services.documents import (
+    SummaryWrite,
+    load_document_for_update,
+    member_excerpts,
+    write_summary,
+)
 from app.features.resolution.services.errors import CandidateRejected
 from app.features.resolution.services.outcomes import (
     Adjudicate,
@@ -308,7 +313,7 @@ class ResolutionQueue:
 
     def _store_summary(self, task: ResolutionTask, text: str) -> ResolutionItemResult:
         """Write ``text`` as the summary when the document's packet still hashes to the claimed one, then complete ``task``."""
-        document = self._summary_document(task)
+        document = self._locked_summary_document(task)
         if document is None:
             return _rejected(task.id, NO_DOCUMENT)
         if self._current_summary_hash(document) != task.text_hash:
@@ -322,6 +327,14 @@ class ResolutionQueue:
     def _summary_document(self, task: ResolutionTask) -> Document | None:
         """Return the document that the summary ``task`` writes: the one whose representative is the task's candidate."""
         return self._session.scalar(select(Document).where(Document.representative_candidate_id == task.candidate_id))
+
+    def _locked_summary_document(self, task: ResolutionTask) -> Document | None:
+        """Return the summary document of ``task`` with its row locked until the transaction ends.
+
+        A member that joins after the hash check waits for the lock, so the summary is never written after an unseen change.
+        """
+        found = self._summary_document(task)
+        return None if found is None else load_document_for_update(self._session, found.id)
 
     def _current_summary_hash(self, document: Document) -> str | None:
         """Return the hash that the current excerpts of ``document`` give, or ``None`` when none is usable."""
