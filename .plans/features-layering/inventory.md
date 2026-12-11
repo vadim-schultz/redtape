@@ -191,6 +191,8 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
 | `documents/domain/summary.py` | domain | `documents/domain/summary.py` | S1 | 154 | yes |
 | `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
+| `documents/services/document_related.py` | service | `documents/services/document_related.py` | V3 | 70 | no |
+| `documents/repositories/related.py` | repository | `documents/repositories/related.py` | V3 | 51 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |
