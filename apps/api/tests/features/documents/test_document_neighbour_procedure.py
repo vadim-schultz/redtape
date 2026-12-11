@@ -26,6 +26,8 @@ def test_ingress_and_egress_neighbours_carry_the_title_of_their_oldest_edges_pro
     far = scene.candidate("far")
     own_document = resolved_document(db_session, scene, "own", [own])
     far_document = resolved_document(db_session, scene, "far", [far])
+    far_document.title_i18n = {"de": "far", "en": "Far"}
+    far_document.description_i18n = {"de": "", "en": "Far description"}
     older = scene.procedure("Aeltere Leistung")
     older.title_i18n = {"de": "Aeltere Leistung", "en": "Older service"}
     newer = scene.procedure("Neuere Leistung")
