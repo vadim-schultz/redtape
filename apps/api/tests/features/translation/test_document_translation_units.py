@@ -1,0 +1,110 @@
+"""Document translation units: a stored rung-2 summary queues one unit per target locale, and a document without one queues none."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Final
+
+from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
+from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
+from app.models.discovery.enums import DiscoveryMentionRole
+from app.models.document import Document
+from app.models.jurisdiction import Jurisdiction
+from app.models.translation import TranslationTask
+from app.schema.resolution import machine as wire
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from features.resolution.controllers.support import make_queue, new_key_id
+from features.resolution.repositories.support import (
+    assign,
+    make_candidate,
+    make_document,
+    make_jurisdiction,
+    make_run,
+    make_service,
+)
+from translation_support import configured_locales
+
+EXCERPTS: Final = (
+    "Der Antrag auf einen Reisepass kostet 45 Euro.",
+    "Der Antrag wird beim Bürgeramt gestellt.",
+)
+"""The member excerpts a document's summary is composed from."""
+SUMMARY: Final = "Der Antrag auf einen Reisepass kostet 45 Euro und wird beim Bürgeramt gestellt."
+"""The German summary the worker returns for :data:`EXCERPTS`."""
+
+
+def _add_member(session: Session, document: Document, excerpt: str) -> DiscoveryDocumentCandidate:
+    """Make a new candidate a member of ``document`` with one required mention that states ``excerpt``."""
+    jurisdiction = session.get(Jurisdiction, document.jurisdiction_id)
+    assert jurisdiction is not None
+    service = make_service(session, jurisdiction)
+    member = make_candidate(session, jurisdiction)
+    assign(session, member, document, make_run(session))
+    session.add(
+        DiscoveryCandidateMention(
+            candidate_id=member.id,
+            catalogue_service_id=service.id,
+            role=DiscoveryMentionRole.REQUIRED,
+            excerpt=excerpt,
+            source_field=f"field-{uuid.uuid4().hex}",
+            extractor="llm",
+            extractor_version="1",
+        )
+    )
+    session.flush()
+    return member
+
+
+def _summarisable_document(session: Session) -> Document:
+    """Return a document with one member per :data:`EXCERPTS` entry and no stored summary."""
+    document = make_document(session, make_jurisdiction(session))
+    first = _add_member(session, document, EXCERPTS[0])
+    document.representative_candidate_id = first.id
+    _add_member(session, document, EXCERPTS[1])
+    session.flush()
+    return document
+
+
+def _store_summary(session: Session, document: Document) -> None:
+    """Store :data:`SUMMARY` as the rung-2 summary of ``document`` through the resolution apply path."""
+    queue, key_id = make_queue(session), new_key_id(session)
+    assert queue.enqueue_summary(document.id)
+    (claimed,) = queue.claim_summaries(key_id, limit=1).items
+    summary = wire.SummaryText(outcome="summary", text=SUMMARY)
+    (answer,) = queue.complete_summaries(
+        key_id, [wire.SummaryCompleteItem(task_id=claimed.task_id, result=summary)]
+    ).items
+    assert (answer.outcome, answer.reason) == ("applied", None)
+
+
+def _document_tasks(session: Session) -> list[TranslationTask]:
+    """Return the translation tasks that have no candidate subject, which is every document unit, by locale."""
+    stmt = select(TranslationTask).where(TranslationTask.candidate_id.is_(None)).order_by(TranslationTask.locale)
+    return list(session.scalars(stmt))
+
+
+def test_changed_summary_enqueues_a_document_unit_per_target_locale(db_session: Session) -> None:
+    """Happy path: a stored rung-2 summary queues one pending document unit for each configured target locale."""
+    document = _summarisable_document(db_session)
+
+    _store_summary(db_session, document)
+
+    tasks = _document_tasks(db_session)
+    assert sorted(task.locale for task in tasks) == sorted(configured_locales())
+    assert {task.document_id for task in tasks} == {document.id}
+
+
+def test_rung_0_document_reuses_the_candidate_translation(db_session: Session) -> None:
+    """Negative path: a document without a stored summary (rung 0) queues no document unit.
+
+    The positive anchor stores the summary of the same document: its units then appear, so the empty result above is
+    not a silent failure of the queue.
+    """
+    document = _summarisable_document(db_session)
+    assert _document_tasks(db_session) == []
+
+    _store_summary(db_session, document)
+
+    assert len(_document_tasks(db_session)) == len(configured_locales())
