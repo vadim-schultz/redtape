@@ -14,6 +14,7 @@ from app.features.translation.domain.translation_index import IndexedObject, Ind
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
+from app.models.document import Document
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationLocaleSummary
@@ -60,15 +61,18 @@ class TranslationRepository(SessionRepository):
         stmt = stmt.order_by(row.candidate_id, row.locale).limit(limit)
         return [(found.candidate_id, found.locale) for found in self._session.execute(stmt)]
 
-    def share_lock_candidate_of(self, task_id: UUID) -> None:
-        """Hold a share lock on the candidate of ``task_id`` until the transaction ends.
+    def share_lock_subject_of(self, task_id: UUID) -> None:
+        """Hold a share lock on the candidate and on the document of ``task_id`` until the transaction ends.
 
-        A rewrite of the German title waits for it, so no change slips in between the hash check and the stored text.
-        Callers take it before the task lock, the order every candidate writer uses (candidate, then task).
+        A rewrite of the German title or summary waits for it, so no change slips in between the hash check and the
+        stored text. The task names one of the two, so the other lock matches no row. Callers take it before the task
+        lock, the order every writer uses (candidate, then document, then task).
         """
         self._session.flush()
-        owner = select(TranslationTask.candidate_id).where(TranslationTask.id == task_id).scalar_subquery()
-        self._session.execute(select(Candidate.id).where(Candidate.id == owner).with_for_update(read=True))
+        candidate = select(TranslationTask.candidate_id).where(TranslationTask.id == task_id).scalar_subquery()
+        document = select(TranslationTask.document_id).where(TranslationTask.id == task_id).scalar_subquery()
+        self._session.execute(select(Candidate.id).where(Candidate.id == candidate).with_for_update(read=True))
+        self._session.execute(select(Document.id).where(Document.id == document).with_for_update(read=True))
 
     def locked_row(self, candidate_id: UUID, locale: str) -> CandidateTranslation | None:
         """Return the index row of ``(candidate, locale)`` and lock it, or ``None`` when there is none."""

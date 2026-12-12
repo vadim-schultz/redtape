@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final, NamedTuple
 from uuid import UUID
@@ -52,6 +53,15 @@ class Subject:
             return cls.of_document(task.document_id)
         assert task.candidate_id is not None
         return cls.of_candidate(task.candidate_id)
+
+    @staticmethod
+    def group(tasks: Iterable[TranslationTask]) -> dict[SubjectKind, list[UUID]]:
+        """Return the subject ids of ``tasks``, grouped by kind; every kind is present, possibly with no ids."""
+        groups: dict[SubjectKind, list[UUID]] = {kind: [] for kind in SubjectKind}
+        for task in tasks:
+            subject = Subject.of_task(task)
+            groups[subject.kind].append(subject.id)
+        return groups
 
     def open_key(self, locale: str) -> OpenKey:
         """Return the key of this subject's open task in ``locale``."""

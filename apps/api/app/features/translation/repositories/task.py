@@ -90,6 +90,18 @@ class TaskRepository(SessionRepository):
             )
         )
 
+    def retire_document_pending(self, slots: Collection[tuple[UUID, str]]) -> None:
+        """Delete the pending tasks of ``(document, locale)`` pairs whose stored translation is current."""
+        if not slots:
+            return
+        self._session.execute(
+            delete(TranslationTask).where(
+                tuple_(TranslationTask.document_id, TranslationTask.locale).in_(list(slots)),
+                TranslationTask.status == WorkTaskStatus.PENDING,
+                TranslationTask.priority < UPGRADE_BASE,
+            )
+        )
+
     def queue_upgrades(self, locales: Sequence[str], now: datetime, limit: int) -> int:
         """Queue an Azure upgrade for up to ``limit`` machine rows of the tail engine in ``locales``; return how many.
 
