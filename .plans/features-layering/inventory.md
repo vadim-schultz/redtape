@@ -392,6 +392,9 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `translation/services/events.py` | service | `translation/services/events.py` | F10 | 39 | no |
 | `translation/repositories/translation.py` | repository | `translation/repositories/translation.py` | F10 | 135 | yes |
 | `translation/repositories/snapshot_enqueue.py` | repository | `translation/repositories/snapshot_enqueue.py` | F10 | 47 | no |
+| `translation/domain/subject.py` | domain | `translation/domain/subject.py` | L3 | 60 | no |
+| `translation/repositories/document_source.py` | repository | `translation/repositories/document_source.py` | L3 | 32 | no |
+| `translation/services/document_enqueue.py` | service | `translation/services/document_enqueue.py` | L3 | 42 | no |
 | `translation/services/snapshot_enqueue.py` | service | `translation/services/snapshot_enqueue.py` | F10 | 83 | no |
 | `translation/repositories/snapshot.py` | repository | `translation/repositories/snapshot.py` | F10 | 143 | yes |
 | `translation/adapters/translation_store.py` | adapter | `translation/adapters/translation_store.py` | F10 | 46 | no |

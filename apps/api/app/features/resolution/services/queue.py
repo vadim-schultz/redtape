@@ -35,6 +35,7 @@ from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
 from app.features.search.repositories.leased_queue import LeasedQueue, ready_clause
 from app.features.search.services.task_settle import complete_task, fail_task
+from app.features.translation.services.document_enqueue import DocumentEnqueuer
 from app.models.document import Document
 from app.models.resolution import (
     AssignmentMethod,
@@ -318,10 +319,12 @@ class ResolutionQueue:
             return _rejected(task.id, NO_DOCUMENT)
         if self._current_summary_hash(document) != task.text_hash:
             return _rejected(task.id, STALE_INPUT)
-        write_summary(
+        written = write_summary(
             self._session, document.id, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
         )
         complete_task(task)
+        if written:
+            DocumentEnqueuer(self._session).enqueue_document(document.id)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 
     def _summary_document(self, task: ResolutionTask) -> Document | None:

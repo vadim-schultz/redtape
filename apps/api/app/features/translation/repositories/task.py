@@ -14,6 +14,7 @@ from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
 from app.features.search.repositories.leased_queue import ready_clause
 from app.features.translation.domain.lanes import TAIL_ENGINE, azure_clause
 from app.features.translation.domain.priority import UPGRADE_BASE
+from app.features.translation.domain.subject import OpenKey, Subject
 from app.models.search import WorkTaskStatus
 from app.models.snapshot_translation import SnapshotTranslationTask
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
@@ -28,15 +29,15 @@ class TaskRepository(SessionRepository):
     def _upsert_open_pending(
         self,
         model: type[TranslationTask] | type[SnapshotTranslationTask],
-        key: dict[str, UUID | str],
+        key: OpenKey,
         source_hash: str,
         priority: int,
     ) -> bool:
         """Insert the pending row of ``key``, or move its open pending row to ``source_hash`` and ``priority``."""
-        insert = pg_insert(model).values(**key, source_hash=source_hash, priority=priority)
+        insert = pg_insert(model).values(**key.values, source_hash=source_hash, priority=priority)
         upsert = insert.on_conflict_do_update(
-            index_elements=list(key),
-            index_where=OPEN_TASK_PREDICATE,
+            index_elements=list(key.conflict),
+            index_where=key.predicate,
             set_={
                 "source_hash": insert.excluded.source_hash,
                 "priority": insert.excluded.priority,
@@ -54,9 +55,11 @@ class TaskRepository(SessionRepository):
 
         A claimed task and a pending task that is already up to date are left untouched, so a repeat changes nothing.
         """
-        return self._upsert_open_pending(
-            TranslationTask, {"candidate_id": candidate_id, "locale": locale}, source_hash, priority
-        )
+        return self.upsert_subject_pending(Subject.of_candidate(candidate_id), locale, source_hash, priority)
+
+    def upsert_subject_pending(self, subject: Subject, locale: str, source_hash: str, priority: int) -> bool:
+        """Queue the unit of ``subject`` in ``locale``, or move its open pending task; ``True`` when a row changed."""
+        return self._upsert_open_pending(TranslationTask, subject.open_key(locale), source_hash, priority)
 
     def upsert_snapshot_pending(self, key: tuple[UUID, str], source_hash: str, priority: int) -> bool:
         """Queue the snapshot of ``key`` (catalogue row, locale), or move its open pending task; ``True`` if a row changed.
@@ -65,12 +68,12 @@ class TaskRepository(SessionRepository):
         a separate pending row, and whether new work is needed at all is decided by the caller.
         """
         catalogue_service_id, locale = key
-        return self._upsert_open_pending(
-            SnapshotTranslationTask,
+        open_key = OpenKey(
             {"catalogue_service_id": catalogue_service_id, "locale": locale},
-            source_hash,
-            priority,
+            ("catalogue_service_id", "locale"),
+            OPEN_TASK_PREDICATE,
         )
+        return self._upsert_open_pending(SnapshotTranslationTask, open_key, source_hash, priority)
 
     def retire_pending(self, slots: Collection[tuple[UUID, str]]) -> None:
         """Delete the pending first and re-translation tasks of ``(candidate, locale)`` pairs that need no work.
