@@ -93,7 +93,7 @@ def test_detail_reports_group_and_aliases_of_its_group(
 
     body = client.get(f"{DOCUMENTS}/{document.id}").json()
 
-    assert body["group"] == {"code": "ausweisdokument", "label": "Ausweisdokument"}
+    assert body["group"] == {"code": "ausweisdokument", "label": "Ausweisdokument", "text_locale": "de"}
     assert body["aliases"] == [{"text": "Ausweis", "text_locale": "de"}]
 
 

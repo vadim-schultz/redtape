@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from typing import Protocol, TypedDict
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import CardContext, card_for, is_complete
+from app.features.candidates.domain.card_builder import CardContext, card_for, german_title, is_complete
 from app.features.candidates.domain.detail import CAPTURE_PATH
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
+from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.documents.repository import DocumentRepository
 from app.i18n_resolution import pick_i18n
@@ -104,17 +105,22 @@ def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale
     return in_locale
 
 
+def listed_title(candidate: DiscoveryDocumentCandidate, translation: MemberTranslation | None, language: str) -> str:
+    """Return the title of a listed member in ``language``: its translated title in that language, else its German title."""
+    if language != DEFAULT_LOCALE and translation is not None and translation.title is not None:
+        return translation.title
+    return german_title(candidate.title_i18n)
+
+
 class DocumentLinkMapper:
     """Build the neighbour and member read models of a document."""
 
-    def member(
-        self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, locale: ResolvedLocale
-    ) -> DocumentMemberRead:
-        """Map one member and its candidate to the member read model, with the candidate's localized title."""
+    def member(self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, title: str) -> DocumentMemberRead:
+        """Map one member and its candidate to the member read model, with the title the response language gives it."""
         return DocumentMemberRead(
             id=candidate.id,
             key=candidate.key,
-            title=pick_i18n(candidate.title_i18n, locale),
+            title=title,
             confidence=member.confidence,
             method=member.method,
         )

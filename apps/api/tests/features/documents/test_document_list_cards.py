@@ -455,7 +455,7 @@ def test_suggestion_card_shows_its_own_text_and_links(
 def test_resolved_card_carries_its_group_label_in_the_locale(
     client: TestClient[Litestar], db_session: Session, scene: Scene
 ) -> None:
-    """A document in a group shows the group code and its label in the request locale (partner added at implementation)."""
+    """A document in a group shows the group code and its label in the response locale, which follows the decision (L2f)."""
     group = DocumentGroup(code="ausweise", label_i18n={"de": "Ausweise", "en": "Identity documents"})
     db_session.add(group)
     db_session.flush()
@@ -465,7 +465,7 @@ def test_resolved_card_carries_its_group_label_in_the_locale(
 
     card = client.get(URL, headers={"Accept-Language": "en"}).json()["items"][0]
 
-    assert card["group"] == {"code": "ausweise", "label": "Identity documents"}
+    assert card["group"] == {"code": "ausweise", "label": "Ausweise", "text_locale": "de"}
 
 
 def test_resolved_card_without_a_group_has_no_group(

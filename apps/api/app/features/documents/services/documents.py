@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from pydantic import JsonValue
-
-from app.features.documents.domain.card import text_in
+from app.features.documents.domain.card import members_complete, response_locale
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
-from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader
+from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader, listed_title
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
-from app.models.document import Document, DocumentRequirement
+from app.models.document import Document
 from app.models.resolution import DocumentGroup
 from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.neighbours import DocumentNeighbour
@@ -72,12 +70,12 @@ class DocumentService:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         group = self._group_of(doc)
-        texts = _companion_texts(group, doc.outgoing_requirements, resolved.code)
-        card = self._cards.detail_card(doc, locale=resolved, companions=texts)
+        card = self._cards.detail_card(doc, locale=resolved)
         detail = self._reader.detail(doc, resolved, self._facts(doc, resolved, group), card)
         if self._members is None:
             return detail
-        return detail.model_copy(update=self._members.fields(doc, resolved))
+        language = ResolvedLocale(code=card.text_locale, enabled=resolved.enabled)
+        return detail.model_copy(update=self._members.fields(doc, language))
 
     def _group_of(self, doc: Document) -> DocumentGroup | None:
         """Return the group of ``doc``, or ``None`` when it has none."""
@@ -93,13 +91,24 @@ class DocumentService:
     def list_members(
         self, *, document_id: UUID, locale: ResolvedLocale
     ) -> DocumentMemberListResponse | DocumentMoved | None:
-        """Return the candidates behind a live document, its survivor's redirect for a tombstone, or ``None``."""
+        """Return the candidates behind a live document, its survivor's redirect for a tombstone, or ``None``.
+
+        The titles are in one language: English only when every member has an English title and description (L2f).
+        """
         if not self._repo.is_live(document_id):
             return self._moved(document_id)
+        rows = self._repo.member_rows(document_id)
+        translations = self._repo.member_translations_in([document_id], locale.code).get(document_id, [])
+        language = response_locale(
+            locale.code,
+            texts=(),
+            members_are_complete=members_complete([candidate.id for _, candidate in rows], translations),
+        )
+        by_candidate = {row.candidate_id: row for row in translations}
         return DocumentMemberListResponse(
             items=[
-                self._links.member(member, candidate, locale)
-                for member, candidate in self._repo.member_rows(document_id)
+                self._links.member(member, candidate, listed_title(candidate, by_candidate.get(candidate.id), language))
+                for member, candidate in rows
             ]
         )
 
@@ -122,12 +131,3 @@ class DocumentService:
         egress = merge_neighbours(self._repo.egress_edges(document_id))
         documents = self._repo.live_documents({fact.document_id for fact in (*ingress, *egress)})
         return self._links.neighbours(ingress, documents, locale), self._links.neighbours(egress, documents, locale)
-
-
-def _companion_texts(
-    group: DocumentGroup | None, requirements: Sequence[DocumentRequirement], code: str
-) -> list[str | None]:
-    """Return the texts in ``code`` that a detail shows beside its card: the group label and each note that has a value."""
-    values: list[Mapping[str, JsonValue] | None] = [] if group is None else [group.label_i18n]
-    values.extend(edge.notes_i18n for edge in requirements if edge.notes_i18n)
-    return [text_in(item, code) for item in values]

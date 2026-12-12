@@ -20,6 +20,7 @@ from app.schema.document.read import (
     DocumentSummary,
     JurisdictionPathNode,
     RequirementRead,
+    text_in_locale,
 )
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.locale import ResolvedLocale
@@ -85,7 +86,7 @@ def _group_in(facts: DetailFacts, card: DocumentCard, language: ResolvedLocale) 
     """Return the group label in the response ``language``, or the card's group when the facts carry no group row."""
     if facts.group is None:
         return card.group
-    return DocumentGroupRead.from_group(facts.group, language)
+    return DocumentGroupRead.from_group(facts.group, language.code)
 
 
 class DocumentReadMapper:
@@ -122,12 +123,13 @@ class DocumentReadMapper:
         )
 
     def requirement(self, edge: DocumentRequirement, locale: ResolvedLocale) -> RequirementRead:
-        """Map a requirement edge to its read model."""
-        notes = pick_i18n(edge.notes_i18n, locale)
+        """Map a requirement edge to its read model, its notes in the response language ``locale`` (L2f)."""
+        notes, text_locale = text_in_locale(edge.notes_i18n, locale.code)
         return RequirementRead(
             id=edge.id,
             required_document=self.summary(edge.required_document, locale),
             notes=notes or None,
+            text_locale=text_locale if notes else locale.code,
         )
 
     def path_node(self, jurisdiction: Jurisdiction, locale: ResolvedLocale) -> JurisdictionPathNode:

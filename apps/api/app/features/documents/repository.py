@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TypeVar
 from uuid import UUID
 
+from pydantic import JsonValue
 from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
@@ -20,6 +21,7 @@ from app.features.discovery.repositories.candidate_completeness import completen
 from app.features.discovery.repositories.candidate_relations import mention_count_of, mention_stats
 from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
+from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
 from app.features.documents.domain.ranking import MemberHit
@@ -33,7 +35,9 @@ from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
+from app.models.translation import CandidateTranslation as Translation
 from app.shared.list_query import SortOrder
+from app.shared.locale import DEFAULT_LOCALE
 
 _T = TypeVar("_T")
 _MEMBER_ORDERS = frozenset(
@@ -654,6 +658,40 @@ class DocumentRepository:
             DocumentRequirement.required_document_id == required_document_id,
         )
         return self._session.scalar(stmt) is not None
+
+    def requirement_notes_of(self, document_ids: Sequence[UUID]) -> dict[UUID, list[Mapping[str, JsonValue]]]:
+        """Return the non-empty requirement notes that each document in ``document_ids`` requires, in one query.
+
+        A document with no note has no entry.
+        """
+        if not document_ids:
+            return {}
+        stmt = select(DocumentRequirement.parent_document_id, DocumentRequirement.notes_i18n).where(
+            DocumentRequirement.parent_document_id.in_(document_ids)
+        )
+        grouped: dict[UUID, list[Mapping[str, JsonValue]]] = {}
+        for document_id, notes in self._session.execute(stmt).tuples():
+            if notes:
+                grouped.setdefault(document_id, []).append(notes)
+        return grouped
+
+    def member_translations_in(self, document_ids: Sequence[UUID], code: str) -> dict[UUID, list[MemberTranslation]]:
+        """Return the translated title and description in ``code`` of each member of each document, in one query.
+
+        A member with no translation row in ``code`` has no entry. German is the source, never a target, so it answers
+        empty without a query.
+        """
+        if not document_ids or code == DEFAULT_LOCALE:
+            return {}
+        stmt = (
+            select(DocumentMember.document_id, Translation.candidate_id, Translation.title, Translation.description)
+            .join(Translation, Translation.candidate_id == DocumentMember.candidate_id)
+            .where(DocumentMember.document_id.in_(document_ids), Translation.locale == code)
+        )
+        grouped: dict[UUID, list[MemberTranslation]] = {}
+        for document_id, candidate_id, title, description in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(MemberTranslation(candidate_id, title, description))
+        return grouped
 
 
 CentroidQuery = Callable[[str], Subquery]

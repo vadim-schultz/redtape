@@ -23,6 +23,40 @@ def text_in(values: Mapping[str, JsonValue] | None, code: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def is_complete(*texts: str | None) -> bool:
+    """Return whether every text has a value; a blank text has none. This test decides the language of a response (L2f)."""
+    return all(text is not None and bool(text.strip()) for text in texts)
+
+
+@dataclass(frozen=True, slots=True)
+class MemberTranslation:
+    """The translated title and description of one member in one locale; a text is ``None`` until it is stored."""
+
+    candidate_id: UUID
+    title: str | None
+    description: str | None
+
+
+def members_complete(member_ids: Sequence[UUID], translations: Sequence[MemberTranslation]) -> bool:
+    """Return whether every member has a complete title and description in the locale of ``translations``.
+
+    A member card serves its translated pair only when both texts are complete. A member without that pair is German.
+    """
+    complete = {row.candidate_id for row in translations if is_complete(row.title, row.description)}
+    return all(candidate_id in complete for candidate_id in member_ids)
+
+
+def response_locale(code: str, *, texts: Sequence[str | None], members_are_complete: bool) -> str:
+    """Return ``code`` when every text and every member pair has a value in it, else German (L2f).
+
+    ``texts`` are the document's own text and the companion texts that its response shows. The list card, the detail
+    card and the member list all decide through this function, so they never disagree on a language.
+    """
+    if members_are_complete and is_complete(*texts):
+        return code
+    return DEFAULT_LOCALE
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentFacts:
     """The stored facts of one document that its card reads, and the mention excerpts of its members.

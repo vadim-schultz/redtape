@@ -162,7 +162,10 @@ def test_group_label_follows_the_response_language(
 
     detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
 
-    assert (detail["text_locale"], detail["group"]) == ("en", {"code": "ausweise", "label": "Identity documents"})
+    assert (detail["text_locale"], detail["group"]) == (
+        "en",
+        {"code": "ausweise", "label": "Identity documents", "text_locale": "en"},
+    )
 
 
 def test_group_label_is_german_in_a_german_response(
@@ -174,7 +177,10 @@ def test_group_label_is_german_in_a_german_response(
 
     detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
 
-    assert (detail["text_locale"], detail["group"]) == ("de", {"code": "ausweise", "label": "Ausweise"})
+    assert (detail["text_locale"], detail["group"]) == (
+        "de",
+        {"code": "ausweise", "label": "Ausweise", "text_locale": "de"},
+    )
 
 
 def _memberless_document(
