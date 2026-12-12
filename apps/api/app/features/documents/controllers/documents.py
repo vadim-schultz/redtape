@@ -2,20 +2,23 @@
 
 from __future__ import annotations
 
-from typing import TypeVar
+from typing import Annotated, TypeVar
 from uuid import UUID
 
 from litestar import Controller, get
 from litestar.exceptions import HTTPException, NotFoundException
+from litestar.params import Parameter
 from litestar.response import Redirect
 from litestar.status_codes import HTTP_307_TEMPORARY_REDIRECT
 
 from app.features.documents.controllers.query import DocumentListQuery
 from app.features.documents.services.document_lists import DocumentListService
+from app.features.documents.services.document_related import DocumentRelatedService
 from app.features.documents.services.documents import DocumentMoved, DocumentService
 from app.features.taxonomy.service import TaxonomyCodeError
 from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.read import DocumentCardListResponse, DocumentDetail
+from app.schema.document.related import DocumentRelatedResponse
 from app.shared.locale import ResolvedLocale
 
 DOCUMENTS_PATH = "/api/v1/documents"
@@ -73,3 +76,17 @@ class DocumentsController(Controller):
     ) -> DocumentMemberListResponse | Redirect:
         """Return the candidates behind a live document; a tombstone redirects to its survivor's members, else 404."""
         return _answer(document_service.list_members(document_id=document_id, locale=locale), suffix="/members")
+
+    @get("/{document_id:uuid}/related", sync_to_thread=True)
+    def list_related(
+        self,
+        document_related_service: DocumentRelatedService,
+        locale: ResolvedLocale,
+        document_id: UUID,
+        limit: Annotated[int, Parameter(ge=1, le=50)] = 6,
+    ) -> DocumentRelatedResponse | Redirect:
+        """Return the siblings of a document as cards, most similar first; a tombstone redirects to its survivor, else 404."""
+        return _answer(
+            document_related_service.related_documents(document_id=document_id, locale=locale, limit=limit),
+            suffix="/related",
+        )

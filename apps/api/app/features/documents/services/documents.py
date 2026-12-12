@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from pydantic import JsonValue
+
+from app.features.documents.domain.card import text_in
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
-from app.models.document import Document
+from app.models.document import Document, DocumentRequirement
+from app.models.resolution import DocumentGroup
 from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
@@ -67,11 +71,19 @@ class DocumentService:
         if doc.merged_into_id is not None:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
-        card = self._cards.cards([doc], locale=resolved, category_codes=())[0]
-        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
+        group = self._group_of(doc)
+        texts = _companion_texts(group, doc.outgoing_requirements, resolved.code)
+        card = self._cards.detail_card(doc, locale=resolved, companions=texts)
+        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved, group), card)
         if self._members is None:
             return detail
         return detail.model_copy(update=self._members.fields(doc, resolved))
+
+    def _group_of(self, doc: Document) -> DocumentGroup | None:
+        """Return the group of ``doc``, or ``None`` when it has none."""
+        if doc.group_id is None:
+            return None
+        return self._repo.groups_of({doc.group_id}).get(doc.group_id)
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""
@@ -91,14 +103,15 @@ class DocumentService:
             ]
         )
 
-    def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
-        """Return what the detail of ``doc`` reads besides its card: the path, the neighbours and the aliases."""
+    def _facts(self, doc: Document, locale: ResolvedLocale, group: DocumentGroup | None) -> DetailFacts:
+        """Return what the detail of ``doc`` reads besides its card: the path, the neighbours, the aliases and the group."""
         ingress, egress = self._neighbours(doc.id, locale)
         return DetailFacts(
             path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),
             ingress=ingress,
             egress=egress,
             aliases=self._repo.aliases_of(doc.id),
+            group=group,
         )
 
     def _neighbours(
@@ -109,3 +122,12 @@ class DocumentService:
         egress = merge_neighbours(self._repo.egress_edges(document_id))
         documents = self._repo.live_documents({fact.document_id for fact in (*ingress, *egress)})
         return self._links.neighbours(ingress, documents, locale), self._links.neighbours(egress, documents, locale)
+
+
+def _companion_texts(
+    group: DocumentGroup | None, requirements: Sequence[DocumentRequirement], code: str
+) -> list[str | None]:
+    """Return the texts in ``code`` that a detail shows beside its card: the group label and each note that has a value."""
+    values: list[Mapping[str, JsonValue] | None] = [] if group is None else [group.label_i18n]
+    values.extend(edge.notes_i18n for edge in requirements if edge.notes_i18n)
+    return [text_in(item, code) for item in values]

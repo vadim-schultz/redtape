@@ -14,14 +14,16 @@ from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
-from app.features.documents.repository import DocumentRepository
+from app.features.documents.repository import DocumentRelatedRepository, DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentMemberReader, MemberReads
 from app.features.documents.services.document_lists import DocumentListService
+from app.features.documents.services.document_related import DocumentRelatedService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.resolution.domain.fragments import is_document_name
+from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
@@ -121,6 +123,20 @@ def provide_document_promotion(
     return DocumentPromotion(document_repository)
 
 
+def provide_document_related_repository(session: Session) -> DocumentRelatedRepository:
+    """Build the related-documents repository on the request's session, with the centroid query and the embedding model."""
+    return DocumentRelatedRepository(session, centroids, settings.embedding_model)
+
+
+def provide_document_related_service(
+    document_repository: DocumentRepository,
+    document_related_repository: DocumentRelatedRepository,
+    document_cards: DocumentCardAssembler,
+) -> DocumentRelatedService:
+    """Build the related-documents service on the document repository, the related repository and the card assembler."""
+    return DocumentRelatedService(document_repository, document_related_repository, document_cards)
+
+
 router_dependencies = {
     **taxonomy_dependencies,
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
@@ -133,4 +149,6 @@ router_dependencies = {
     "document_query": Provide(provide_document_list_query, sync_to_thread=False),
     "query_embedder": Provide(provide_query_embedder, sync_to_thread=False),
     "document_search": Provide(provide_document_search, sync_to_thread=False),
+    "document_related_repository": Provide(provide_document_related_repository, sync_to_thread=False),
+    "document_related_service": Provide(provide_document_related_service, sync_to_thread=False),
 }

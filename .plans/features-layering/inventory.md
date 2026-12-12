@@ -173,11 +173,11 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
 | `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
-| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 69 | no |
+| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 154 | yes |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
 | `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
 | `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
-| `documents/repository.py` | repository | `documents/repository.py` | F06 | 486 | yes |
+| `documents/repository.py` | repository | `documents/repository.py` | F06 | 697 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
 | `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 46 | no |
 | `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 121 | yes |
@@ -191,6 +191,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
 | `documents/domain/summary.py` | domain | `documents/domain/summary.py` | S1 | 154 | yes |
 | `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
+| `documents/services/document_related.py` | service | `documents/services/document_related.py` | V3 | 66 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |

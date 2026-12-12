@@ -22,8 +22,8 @@ def centroid_pairs(session: Session, *, model: str, threshold: float) -> list[Ce
 
     The scan is exact: each centroid meets every other one in the query, with no index that could miss a pair.
     """
-    first = _centroids(model).alias("first_centroid")
-    second = _centroids(model).alias("second_centroid")
+    first = centroids(model).alias("first_centroid")
+    second = centroids(model).alias("second_centroid")
     similarity = 1.0 - first.c.centroid.cosine_distance(second.c.centroid)
     stmt = select(first.c.document_id, second.c.document_id, similarity.label("similarity")).where(
         first.c.document_id < second.c.document_id, similarity >= threshold
@@ -60,7 +60,7 @@ def _dissolve_except(session: Session, kept: Sequence[uuid.UUID]) -> None:
     session.execute(delete(DocumentGroup).where(DocumentGroup.id.not_in(kept)))
 
 
-def _centroids(model: str) -> Subquery:
+def centroids(model: str) -> Subquery:
     """Return one row per live document: the mean of its members' embeddings for ``model`` in the canonical locale."""
     mean = type_coerce(func.avg(CandidateEmbedding.embedding), HALFVEC(EMBEDDING_DIM))
     return (

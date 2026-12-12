@@ -3,7 +3,7 @@ name: Chapter K2d - Match the PVOG parent by its contract prefix
 overview: "Stored PVOG parent codes have seven digits, and the contract lists three-digit source parents. The harvest gate compares the first three digits of the stored parent, so the path-aware backfill can match mentions."
 id: K2d
 depends_on: ["K2b"]
-touches: ["apps/api/scripts/pvog_source_path.py", "apps/api/tests/scripts/test_pvog_source_path.py"]
+touches: ["apps/api/scripts/pvog_source_path.py", "apps/api/tests/scripts/test_pvog_source_path.py", "apps/discovery-ingest/discovery_ingest/pvog/category_mapping.py", "apps/discovery-ingest/tests/test_machine_crosswalk.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -88,3 +88,9 @@ _To be written by the implementer after the refactor pass. State what changed, o
 - Run the narrow command, then the local gate. Report the gate result.
 - Do not push and do not open a pull request. Do not change lock files.
 - The chief of staff merges the branch into the loop branch with `git merge --no-ff`.
+
+## Chief decisions (2026-12-12)
+
+- The harvest gate in discovery-ingest, `MachineCrosswalk._parent_is_source` in `pvog/category_mapping.py`, has the same bug. It compares the full seven-digit parent with the three-digit source parents. The owner's rule applies to both sides, so the harvest gate gets the same three-digit comparison. Backfill and harvest then agree.
+- The discovery-ingest change is a second loop, Loop 2, with its own red and green tests in `apps/discovery-ingest/tests/test_machine_crosswalk.py`. Use seven-digit parents in the tests. Keep the existing oracle parity test.
+- The two added touches are the discovery-ingest gate and its test. Nothing else is in scope.
