@@ -3,7 +3,7 @@ name: Chapter V5 - Document page rebuild
 overview: "Rebuilds the document page in candidate order, with the document's own sections and the member accordion, and removes the requirements section."
 id: V5
 depends_on: ["V1", "V2", "V4"]
-touches: ["apps/web/src/features/documents/components/DocumentDetailView/", "apps/web/src/features/documents/containers/DocumentDetailPage.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts", "apps/web/src/components/data-display/DocumentTranslationSection/", "apps/web/src/i18n/fallback/", "apps/web/src/features/documents/containers/DocumentDetailPage.sections.test.tsx"]
+touches: ["apps/web/src/features/documents/components/DocumentDetailView/", "apps/web/src/features/documents/containers/DocumentDetailPage.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts", "apps/web/src/components/data-display/DocumentTranslationSection/", "apps/web/src/i18n/fallback/", "apps/web/src/features/documents/containers/DocumentDetailPage.sections.test.tsx", "apps/api/scripts/seed_data/translations/"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -89,3 +89,9 @@ _To be written by the implementer after the refactor pass. State what changed, o
 - Run the narrow command, then the local gate. Report the gate result.
 - Do not push and do not open a pull request. Do not change lock files.
 - The chief of staff merges the branch into the loop branch with `git merge --no-ff`.
+
+## Chief decisions (2026-12-12)
+
+- The seed mirror is in the touches. Copy the seven web bundles (de, en, pl, ro, ru, tr, uk) into `apps/api/scripts/seed_data/translations/`, byte for byte, so the fallback tests pass. The API code is not touched.
+- The header rating badge, the steps, and the breadcrumb placement are not in Loop 1, so they are not part of this pass. They become a follow-up chapter, V5b. Do not implement them here.
+- The seven new label translations are unreviewed by a native speaker. The owner is told in the ledger.
