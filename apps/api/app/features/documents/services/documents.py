@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.documents.domain.card import members_complete, response_locale
+from app.features.documents.domain.card import MemberTranslation, members_complete, response_locale
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
@@ -14,7 +14,7 @@ from app.features.documents.services.document_links import DocumentLinkMapper, D
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.models.document import Document
 from app.models.resolution import DocumentGroup
-from app.schema.document.members import DocumentMemberListResponse
+from app.schema.document.members import DocumentMemberListResponse, DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
 from app.shared.locale import ResolvedLocale
@@ -97,20 +97,24 @@ class DocumentService:
         """
         if not self._repo.is_live(document_id):
             return self._moved(document_id)
-        rows = self._repo.member_rows(document_id)
         translations = self._repo.member_translations_in([document_id], locale.code).get(document_id, [])
+        return DocumentMemberListResponse(items=self._listed(document_id, locale.code, translations))
+
+    def _listed(
+        self, document_id: UUID, code: str, translations: Sequence[MemberTranslation]
+    ) -> list[DocumentMemberRead]:
+        """Return the members of ``document_id`` with their titles in one language, English only when all members have it."""
+        rows = self._repo.member_rows(document_id)
         language = response_locale(
-            locale.code,
+            code,
             texts=(),
             members_are_complete=members_complete([candidate.id for _, candidate in rows], translations),
         )
         by_candidate = {row.candidate_id: row for row in translations}
-        return DocumentMemberListResponse(
-            items=[
-                self._links.member(member, candidate, listed_title(candidate, by_candidate.get(candidate.id), language))
-                for member, candidate in rows
-            ]
-        )
+        return [
+            self._links.member(member, candidate, listed_title(candidate, by_candidate.get(candidate.id), language))
+            for member, candidate in rows
+        ]
 
     def _facts(self, doc: Document, locale: ResolvedLocale, group: DocumentGroup | None) -> DetailFacts:
         """Return what the detail of ``doc`` reads besides its card: the path, the neighbours, the aliases and the group."""

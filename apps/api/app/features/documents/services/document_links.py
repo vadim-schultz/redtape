@@ -107,9 +107,9 @@ def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale
 
 def listed_title(candidate: DiscoveryDocumentCandidate, translation: MemberTranslation | None, language: str) -> str:
     """Return the title of a listed member in ``language``: its translated title in that language, else its German title."""
-    if language != DEFAULT_LOCALE and translation is not None and translation.title is not None:
-        return translation.title
-    return german_title(candidate.title_i18n)
+    if language == DEFAULT_LOCALE or translation is None or translation.title is None:
+        return german_title(candidate.title_i18n)
+    return translation.title
 
 
 class DocumentLinkMapper:
