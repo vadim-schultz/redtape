@@ -5,16 +5,25 @@ from __future__ import annotations
 import uuid
 from typing import Final
 
+from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.resolution.services.packet import SUMMARY_ORIGIN
+from app.features.translation.repositories.document_source import DocumentSourceRepository
+from app.features.translation.services.document_enqueue import DocumentEnqueuer
+from app.features.translation.services.queue import TranslationQueue
+from app.features.translation.services.translation import TranslationCompletion
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.discovery.enums import DiscoveryMentionRole
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
-from app.models.translation import TranslationTask
+from app.models.translation import DocumentTranslation, TranslationSource, TranslationTask
 from app.schema.resolution import machine as wire
+from app.schema.translation.machine import TranslationCompleteItem, TranslationOutcome
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from embedding_support import make_key
 from features.resolution.controllers.support import make_queue, new_key_id
 from features.resolution.repositories.support import (
     assign,
@@ -24,7 +33,7 @@ from features.resolution.repositories.support import (
     make_run,
     make_service,
 )
-from translation_support import configured_locales
+from translation_support import NOW, configured_locales
 
 EXCERPTS: Final = (
     "Der Antrag auf einen Reisepass kostet 45 Euro.",
@@ -108,3 +117,86 @@ def test_rung_0_document_reuses_the_candidate_translation(db_session: Session) -
     _store_summary(db_session, document)
 
     assert len(_document_tasks(db_session)) == len(configured_locales())
+
+
+def _document_unit_hash(session: Session, document: Document) -> str:
+    """Return the current source hash of the stored summary of ``document``."""
+    return DocumentSourceRepository(session).summary_units([document.id])[document.id].source_hash
+
+
+def _document_with_summary(session: Session) -> Document:
+    """Return a document whose rung-2 summary is stored, without the enqueue hook, so no task exists yet."""
+    document = make_document(session, make_jurisdiction(session))
+    document.description_i18n = {"de": SUMMARY}
+    document.summary_origin = SUMMARY_ORIGIN
+    document.summary_input_hash = "b" * 64
+    session.flush()
+    return document
+
+
+def _mark_translated(session: Session, document: Document) -> None:
+    """Store an index row at the current hash of ``document`` for every configured target locale."""
+    source_hash = _document_unit_hash(session, document)
+    for locale in configured_locales():
+        session.add(
+            DocumentTranslation(
+                document_id=document.id,
+                locale=locale,
+                source_hash=source_hash,
+                source=TranslationSource.MT,
+                engine="llm",
+                model="qwen",
+            )
+        )
+    session.flush()
+
+
+def _translated_text(locale: str) -> str:
+    """Return the text a worker posts for ``locale`` in these tests."""
+    return f"Reisepass-Antrag ({locale})"
+
+
+def test_drain_writes_description_i18n_for_the_locale(db_session: Session) -> None:
+    """Partner, added at conversion: a drained document unit writes its translation to ``description_i18n[locale]``."""
+    document = _summarisable_document(db_session)
+    _store_summary(db_session, document)
+    key = make_key(db_session)
+
+    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(key.id, 50).items
+    assert len(claimed) == len(configured_locales())
+
+    items = [
+        TranslationCompleteItem(
+            task_id=task.task_id,
+            source_hash=task.source_hash,
+            title="Reisepass",
+            description=_translated_text(task.locale),
+            engine="llm",
+            model="qwen",
+        )
+        for task in claimed
+    ]
+    completion = TranslationCompletion(
+        db_session, InMemoryObjectStore(), clock=lambda: NOW, pages=ProcedurePageReads.for_session(db_session)
+    )
+    results = completion.complete(key.id, items)
+
+    assert {result.outcome for result in results} == {TranslationOutcome.STORED}
+    db_session.refresh(document)
+    for task in claimed:
+        assert document.description_i18n[task.locale] == _translated_text(task.locale)
+
+
+def test_unchanged_summary_enqueues_nothing(db_session: Session) -> None:
+    """Negative path: a document whose stored translations match its summary hash queues no unit.
+
+    The positive anchor is a second document whose summary has no stored translation: it queues one unit per locale,
+    so the zero result for the first document is not a silent failure of the enqueuer.
+    """
+    current, changed = _document_with_summary(db_session), _document_with_summary(db_session)
+    _mark_translated(db_session, current)
+    enqueuer = DocumentEnqueuer(db_session)
+
+    assert enqueuer.enqueue_document(current.id) == 0
+    assert _document_tasks(db_session) == []
+    assert enqueuer.enqueue_document(changed.id) == len(configured_locales())
