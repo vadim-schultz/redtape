@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import Select, and_, delete, func, literal, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
@@ -80,23 +81,19 @@ class TaskRepository(SessionRepository):
 
         An upgrade is not retired: its row is current by design, and it waits for idle Azure capacity.
         """
-        if not slots:
-            return
-        self._session.execute(
-            delete(TranslationTask).where(
-                tuple_(TranslationTask.candidate_id, TranslationTask.locale).in_(list(slots)),
-                TranslationTask.status == WorkTaskStatus.PENDING,
-                TranslationTask.priority < UPGRADE_BASE,
-            )
-        )
+        self._retire_pending(TranslationTask.candidate_id, slots)
 
     def retire_document_pending(self, slots: Collection[tuple[UUID, str]]) -> None:
         """Delete the pending tasks of ``(document, locale)`` pairs whose stored translation is current."""
+        self._retire_pending(TranslationTask.document_id, slots)
+
+    def _retire_pending(self, owner: InstrumentedAttribute[UUID | None], slots: Collection[tuple[UUID, str]]) -> None:
+        """Delete the pending tasks of ``owner`` and locale in ``slots``, leaving upgrades and claimed tasks alone."""
         if not slots:
             return
         self._session.execute(
             delete(TranslationTask).where(
-                tuple_(TranslationTask.document_id, TranslationTask.locale).in_(list(slots)),
+                tuple_(owner, TranslationTask.locale).in_(list(slots)),
                 TranslationTask.status == WorkTaskStatus.PENDING,
                 TranslationTask.priority < UPGRADE_BASE,
             )
