@@ -9,6 +9,8 @@ from typing import Literal
 from discovery_ingest.pvog.models import PvogSourcePath
 
 CategoryEvidenceState = Literal["mapped", "review"]
+# Mirrors SOURCE_PARENT_DIGITS in apps/api/scripts/pvog_source_path.py. The two apps do not import each other.
+SOURCE_PARENT_DIGITS = 3
 
 
 class CrosswalkError(RuntimeError):
@@ -68,5 +70,6 @@ class MachineCrosswalk:
         )
 
     def _parent_is_source(self, parent_code: str | None, category_codes: tuple[str, ...]) -> bool:
-        """Return whether ``parent_code`` is a PVOG source parent of at least one of ``category_codes``."""
-        return any(parent_code in self.source_parents[code] for code in category_codes)
+        """Return whether the first digits of ``parent_code`` are a PVOG source parent of one of ``category_codes``."""
+        source_parent = None if parent_code is None else parent_code[:SOURCE_PARENT_DIGITS]
+        return any(source_parent in self.source_parents[code] for code in category_codes)
