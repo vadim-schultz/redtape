@@ -15,7 +15,7 @@ from app.models.translation import TranslationTask
 TaskModel: TypeAlias = type[TranslationTask] | type[EmbeddingTask] | type[DiscoveryTask] | type[SnapshotTranslationTask]
 
 # Pipeline key -> (task model, entity-id column). The keys are the names fair_selection_state rows carry.
-PIPELINE_TASKS: dict[str, tuple[TaskModel, InstrumentedAttribute[UUID]]] = {
+PIPELINE_TASKS: dict[str, tuple[TaskModel, InstrumentedAttribute[UUID | None]]] = {
     "translation": (TranslationTask, TranslationTask.candidate_id),
     "embedding": (EmbeddingTask, EmbeddingTask.candidate_id),
     "discovery": (DiscoveryTask, DiscoveryTask.catalogue_service_id),
