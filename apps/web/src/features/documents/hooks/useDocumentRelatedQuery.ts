@@ -1,0 +1,19 @@
+import { queryKeys } from "../../../app/queryKeys";
+import { useLocale } from "../../../contexts/LocaleContext";
+import { useApiQuery } from "../../../hooks/useApiQuery";
+import {
+  fetchDocumentRelated,
+  type DocumentRelatedResponse,
+} from "../services/documentsApi";
+import { documentDetailAvailable } from "../services/documentSource";
+
+/** The group siblings of a document; idle outside the resolved source, so candidates mode sends no request. */
+export function useDocumentRelatedQuery(id?: string) {
+  const { locale } = useLocale();
+
+  return useApiQuery<DocumentRelatedResponse>(
+    [...queryKeys.documents.detail(id), "related", locale],
+    () => fetchDocumentRelated({ locale, id: id as string }),
+    { enabled: !!id && documentDetailAvailable },
+  );
+}

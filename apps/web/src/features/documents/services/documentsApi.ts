@@ -2,6 +2,7 @@ import { apiRequest } from "../../../services/api";
 import { toListParams } from "../../../services/listQuery";
 import type { CandidateListResponse } from "../../candidates/types";
 import type {
+  DocumentCard,
   DocumentCardListResponse,
   DocumentDetail,
   DocumentListRequest,
@@ -73,4 +74,30 @@ export async function fetchDocumentDetail(params: {
     locale,
     method: "GET",
   });
+}
+
+/** The siblings of a document in its group, as `GET /api/v1/documents/:id/related` sends them. */
+export type DocumentRelatedResponse = {
+  items: DocumentCard[];
+  group_total: number;
+};
+
+/** How many related cards the page asks for; the API's own default is the same. */
+const RELATED_LIMIT = 6;
+
+/** The group siblings of one document, most similar first, at most ``RELATED_LIMIT`` cards. */
+export async function fetchDocumentRelated(params: {
+  locale: string;
+  id: string;
+}): Promise<DocumentRelatedResponse> {
+  const { locale, id } = params;
+
+  return apiRequest<DocumentRelatedResponse>(
+    `/api/v1/documents/${id}/related`,
+    {
+      locale,
+      method: "GET",
+      query: { limit: RELATED_LIMIT },
+    },
+  );
 }

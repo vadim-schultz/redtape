@@ -10,6 +10,7 @@ import type {
 } from "./documentDetailViewModel";
 import DocumentSummaryCard from "./DocumentSummaryCard";
 import OfficialSourceSection from "./OfficialSourceSection";
+import RelatedDocumentsSection from "./RelatedDocumentsSection";
 
 export interface DocumentDetailContentProps {
   viewModel: DocumentDetailViewModel;
@@ -36,6 +37,7 @@ export default function DocumentDetailContent({
         defaultOpen={DEFAULT_OPEN}
         onOpenChange={setOpenItems}
       />
+      <RelatedDocumentsSection documentId={document.id} />
       {document.official_url ? (
         <OfficialSourceSection
           url={document.official_url}
