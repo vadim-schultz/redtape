@@ -157,6 +157,8 @@ export type DocumentDetail = {
   jurisdiction_id: string;
   jurisdiction_path: JurisdictionPathNode[];
   requirements: RequirementRead[];
+  /** Other names of the document; the page shows those that differ from the title. */
+  aliases: DocumentAlias[];
   categories?: CategoryTag[];
   ingress: DocumentNeighbour[];
   egress: DocumentNeighbour[];

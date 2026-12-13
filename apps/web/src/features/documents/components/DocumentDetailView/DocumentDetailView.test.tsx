@@ -25,6 +25,7 @@ const document: DocumentDetail = {
   jurisdiction_id: "de-by-m",
   jurisdiction_path: [],
   requirements: [],
+  aliases: [],
   ingress: [],
   egress: [],
   members: [],
