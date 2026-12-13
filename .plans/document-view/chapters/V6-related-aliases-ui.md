@@ -3,7 +3,7 @@ name: Chapter V6 - Related documents and aliases UI
 overview: "Shows up to six related document cards with a link to the whole group, and an Also called line for the aliases."
 id: V6
 depends_on: ["V3", "V5"]
-touches: ["apps/web/src/features/documents/components/DocumentDetailView/RelatedDocumentsSection.tsx", "apps/web/src/features/documents/components/DocumentDetailView/AliasChips.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailContent.tsx", "apps/web/src/features/documents/hooks/useDocumentRelatedQuery.ts", "apps/web/src/features/documents/services/documentsApi.ts", "apps/web/src/i18n/fallback/"]
+touches: ["apps/web/src/features/documents/components/DocumentDetailView/RelatedDocumentsSection.tsx", "apps/web/src/features/documents/components/DocumentDetailView/AliasChips.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailContent.tsx", "apps/web/src/features/documents/hooks/useDocumentRelatedQuery.ts", "apps/web/src/features/documents/services/documentsApi.ts", "apps/web/src/i18n/fallback/", "apps/api/scripts/seed_data/translations/"]
 execution: chapter-implementer
 isProject: false
 ---
