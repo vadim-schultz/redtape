@@ -79,7 +79,9 @@ Expected: the narrow run passes. The gate exits 0. Report `local gate: ./ci.sh @
 
 ## Refactor report
 
-_To be written by the implementer after the refactor pass. State what changed, or "no refactor needed" with the reason._
+- Loop 1 (API parent gate in `pvog_source_path.py`): refactor `c3a1a34e` named the source-parent prefix helper. The module is 63 lines, with no branch chains and no boolean parameters.
+- Loop 2 (harvest gate in `category_mapping.py`): refactor `2c855db9` extracted `_evidence` and `_source_parent_of`.
+- Left open, for the chief: `_evidence` takes `leaf_code` separately from `path.leaf_code`, which is redundant, and it is kept for type narrowing. `SOURCE_PARENT_DIGITS = 3` is a literal, not derived from the contract. Deriving it needs the contract loader in a pure module, so it stays a literal.
 
 ## Git workflow
 

@@ -9,6 +9,8 @@ from typing import Literal
 from discovery_ingest.pvog.models import PvogSourcePath
 
 CategoryEvidenceState = Literal["mapped", "review"]
+# Mirrors SOURCE_PARENT_DIGITS in apps/api/scripts/pvog_source_path.py. The two apps do not import each other.
+SOURCE_PARENT_DIGITS = 3
 
 
 class CrosswalkError(RuntimeError):
@@ -57,8 +59,12 @@ class MachineCrosswalk:
         entry = self.leaves.get(path.leaf_code)
         if entry is None or not self._parent_is_source(path.parent_code, entry.category_codes):
             return None
+        return self._evidence(path, path.leaf_code, entry)
+
+    def _evidence(self, path: PvogSourcePath, leaf_code: str, entry: LeafEntry) -> PvogCategoryEvidence:
+        """Return the canonical evidence that ``entry`` gives ``path``, stamped with this crosswalk's version."""
         return PvogCategoryEvidence(
-            leaf_code=path.leaf_code,
+            leaf_code=leaf_code,
             category_codes=entry.category_codes,
             confidence=entry.confidence,
             state=entry.state,
@@ -68,5 +74,11 @@ class MachineCrosswalk:
         )
 
     def _parent_is_source(self, parent_code: str | None, category_codes: tuple[str, ...]) -> bool:
-        """Return whether ``parent_code`` is a PVOG source parent of at least one of ``category_codes``."""
-        return any(parent_code in self.source_parents[code] for code in category_codes)
+        """Return whether the first digits of ``parent_code`` are a PVOG source parent of one of ``category_codes``."""
+        source_parent = _source_parent_of(parent_code)
+        return any(source_parent in self.source_parents[code] for code in category_codes)
+
+
+def _source_parent_of(parent_code: str | None) -> str | None:
+    """Return the contract source-parent code that a stored PVOG parent names, or ``None`` when it has none."""
+    return None if parent_code is None else parent_code[:SOURCE_PARENT_DIGITS]
