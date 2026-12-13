@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 export interface EntityHeaderProps {
   /** Page title, rendered as the level-one heading. */
   title: string;
+  /** BCP 47 language of the title; omitted when the response names none, so no language is guessed. */
+  lang?: string;
   /** Control shown beside the title, such as a translation trigger. */
   action?: ReactNode;
   /** Quoted description below the title row. */
@@ -15,11 +17,12 @@ export interface EntityHeaderProps {
 /** The title and the action beside it, on one wrapping row. */
 function TitleRow({
   title,
+  lang,
   action,
-}: Pick<EntityHeaderProps, "title" | "action">) {
+}: Pick<EntityHeaderProps, "title" | "lang" | "action">) {
   return (
     <Flex align="center" gap={2} wrap="wrap">
-      <Heading as="h1" textStyle="pageTitle">
+      <Heading as="h1" textStyle="pageTitle" lang={lang}>
         {title}
       </Heading>
       {action}
@@ -39,13 +42,14 @@ function MetaRow({ children }: { children: ReactNode }) {
 /** Page header: a title row with its action, then the description, then the meta row when one is given. */
 export default function EntityHeader({
   title,
+  lang,
   action,
   description,
   meta,
 }: EntityHeaderProps) {
   return (
     <VStack align="stretch" gap={3}>
-      <TitleRow title={title} action={action} />
+      <TitleRow title={title} lang={lang} action={action} />
       {description}
       {meta ? <MetaRow>{meta}</MetaRow> : null}
     </VStack>
