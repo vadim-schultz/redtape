@@ -1,7 +1,7 @@
 import { Card, Flex } from "@chakra-ui/react";
 
+import { RatingBadge } from "../../../../components/data-display/RatingBadge";
 import type { DocumentSummary } from "../../types";
-import { RatingBadge } from "../RatingBadgeView";
 
 export interface DocumentCardHeaderProps {
   document: DocumentSummary;
