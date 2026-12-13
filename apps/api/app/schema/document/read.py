@@ -8,13 +8,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.i18n_resolution import pick_i18n
 from app.schema.candidate.read import CandidateFlags, CandidateScreenshot, CandidateSource
 from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.document.members import DocumentMemberCard
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
-from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
+from app.shared.locale import DEFAULT_LOCALE
 
 
 class DocumentListQuery(BaseModel):
@@ -37,13 +36,14 @@ class DocumentSummary(BaseModel):
 
 
 class RequirementRead(BaseModel):
-    """Requirement edge with resolved required document."""
+    """Requirement edge with resolved required document; ``notes`` are in ``text_locale``, the response language (L2f)."""
 
     model_config = ConfigDict(from_attributes=False)
 
     id: UUID
     required_document: DocumentSummary
     notes: str | None
+    text_locale: str = DEFAULT_LOCALE
 
 
 def _no_flags() -> CandidateFlags:
@@ -131,18 +131,33 @@ class GroupLabelSource(Protocol):
         ...
 
 
+def text_in_locale(values: Mapping[str, object] | None, language: str) -> tuple[str, str]:
+    """Return a text of ``values`` and the locale it is written in: ``language``, else German, else any stored locale.
+
+    The locale names the text that is returned, so a label or a note never claims a language it is not written in.
+    """
+    stored = values or {}
+    for code in (language, DEFAULT_LOCALE, *stored):
+        value = stored.get(code)
+        if isinstance(value, str) and value.strip():
+            return value, code
+    return "", DEFAULT_LOCALE
+
+
 class DocumentGroupRead(BaseModel):
-    """The group of sibling documents that a document belongs to, with its localized label."""
+    """The group of sibling documents that a document belongs to, with its label and the locale the label is in (L2f)."""
 
     model_config = ConfigDict(from_attributes=False)
 
     code: str
     label: str
+    text_locale: str = DEFAULT_LOCALE
 
     @classmethod
-    def from_group(cls, group: GroupLabelSource, locale: ResolvedLocale) -> DocumentGroupRead:
-        """Return the read model of ``group``, its label picked in ``locale``."""
-        return cls(code=group.code, label=pick_i18n(group.label_i18n, locale))
+    def from_group(cls, group: GroupLabelSource, language: str) -> DocumentGroupRead:
+        """Return the read model of ``group`` with its label in ``language``, the response language of its document."""
+        label, locale = text_in_locale(group.label_i18n, language)
+        return cls(code=group.code, label=label, text_locale=locale)
 
 
 class DocumentCard(BaseModel):
