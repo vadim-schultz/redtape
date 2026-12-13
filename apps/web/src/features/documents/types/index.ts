@@ -68,6 +68,18 @@ export type DocumentCardListResponse = {
   limit: number;
 };
 
+/** The group siblings of a document as `GET /api/v1/documents/:id/related` sends them. */
+export type DocumentRelatedResponse = {
+  items: DocumentCard[];
+  group_total: number;
+};
+
+/** One other name of a document and the locale that the name is written in. */
+export type DocumentAlias = {
+  text: string;
+  text_locale: string;
+};
+
 /** Search and page of the documents list (results are always best first, so there is no sort); the taxonomy chips travel beside it. */
 export type DocumentListQuery = ListQueryState<never, never>;
 
@@ -149,6 +161,8 @@ export type DocumentDetail = {
   jurisdiction_id: string;
   jurisdiction_path: JurisdictionPathNode[];
   requirements: RequirementRead[];
+  /** Other names of the document; the page shows those that differ from the title. Absent on older APIs. */
+  aliases?: DocumentAlias[];
   categories?: CategoryTag[];
   ingress: DocumentNeighbour[];
   egress: DocumentNeighbour[];

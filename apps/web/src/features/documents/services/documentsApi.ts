@@ -6,8 +6,10 @@ import type {
   DocumentDetail,
   DocumentListRequest,
   DocumentListResponse,
+  DocumentRelatedResponse,
 } from "../types";
 import {
+  toDocumentAliases,
   toDocumentCardListResponse,
   toDocumentListResponse,
 } from "./documentMapper";
@@ -69,8 +71,29 @@ export async function fetchDocumentDetail(params: {
 }): Promise<DocumentDetail> {
   const { locale, id } = params;
 
-  return apiRequest<DocumentDetail>(`/api/v1/documents/${id}`, {
+  const detail = await apiRequest<DocumentDetail>(`/api/v1/documents/${id}`, {
     locale,
     method: "GET",
   });
+  return { ...detail, aliases: toDocumentAliases(detail.aliases) };
+}
+
+/** How many related cards the page asks for; the API's own default is the same. */
+const RELATED_LIMIT = 6;
+
+/** The group siblings of one document, most similar first, at most ``RELATED_LIMIT`` cards. */
+export async function fetchDocumentRelated(params: {
+  locale: string;
+  id: string;
+}): Promise<DocumentRelatedResponse> {
+  const { locale, id } = params;
+
+  return apiRequest<DocumentRelatedResponse>(
+    `/api/v1/documents/${id}/related`,
+    {
+      locale,
+      method: "GET",
+      query: { limit: RELATED_LIMIT },
+    },
+  );
 }

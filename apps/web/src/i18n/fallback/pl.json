@@ -313,6 +313,8 @@
     "match_weak": "Słabe dopasowanie",
     "not_found": "Nie znaleziono dokumentu",
     "official_source": "Źródło urzędowe",
+    "related": "Powiązane dokumenty",
+    "also_called": "Znane też jako",
     "prerequisites": "Wymagania wstępne",
     "leads_to": "Prowadzi do",
     "contents": "Treść",

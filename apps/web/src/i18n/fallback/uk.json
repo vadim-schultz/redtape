@@ -313,6 +313,8 @@
     "match_weak": "Слабка відповідність",
     "not_found": "Документ не знайдено",
     "official_source": "Офіційне джерело",
+    "related": "Пов'язані документи",
+    "also_called": "Також відомий як",
     "prerequisites": "Передумови",
     "leads_to": "Веде до",
     "contents": "Зміст",

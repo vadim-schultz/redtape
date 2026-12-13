@@ -30,6 +30,7 @@ const document: DocumentDetail = {
   jurisdiction_id: "de-by-m",
   jurisdiction_path: [{ code: "de", name: "Germany", kind: "country" }],
   requirements: [],
+  aliases: [],
   ingress: [],
   egress: [],
   members: [],

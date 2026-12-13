@@ -64,6 +64,8 @@
     "list_title": "Documents",
     "detail_title": "Document Details",
     "official_source": "Official Source",
+    "related": "Related documents",
+    "also_called": "Also called",
     "prerequisites": "Prerequisites",
     "leads_to": "Leads to",
     "contents": "Contents",
