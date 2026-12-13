@@ -8,6 +8,7 @@ from typing import Final
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.resolution.services.packet import SUMMARY_ORIGIN
 from app.features.translation.repositories.document_source import DocumentSourceRepository
+from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.services.document_enqueue import DocumentEnqueuer
 from app.features.translation.services.queue import TranslationQueue
 from app.features.translation.services.translation import TranslationCompletion
@@ -200,3 +201,40 @@ def test_unchanged_summary_enqueues_nothing(db_session: Session) -> None:
     assert enqueuer.enqueue_document(current.id) == 0
     assert _document_tasks(db_session) == []
     assert enqueuer.enqueue_document(changed.id) == len(configured_locales())
+
+
+def _pending_for(session: Session, locale: str) -> list[TranslationTask]:
+    """Return the pending document tasks of ``locale``."""
+    return [task for task in _document_tasks(session) if task.locale == locale]
+
+
+def test_retirement_deletes_the_pending_task_at_the_settled_hash(db_session: Session) -> None:
+    """Happy path: a pending document task at the hash an enqueue judged settled is deleted.
+
+    The other locales keep their tasks, so only the settled locale changes.
+    """
+    document = _document_with_summary(db_session)
+    DocumentEnqueuer(db_session).enqueue_document(document.id)
+    settled_locale, *others = configured_locales()
+    (pending,) = _pending_for(db_session, settled_locale)
+
+    TaskRepository(db_session).retire_document_pending([(document.id, settled_locale, pending.source_hash)])
+
+    assert _pending_for(db_session, settled_locale) == []
+    assert len(_document_tasks(db_session)) == len(others)
+
+
+def test_retirement_keeps_a_pending_task_at_a_newer_hash(db_session: Session) -> None:
+    """Negative path: a pending document task at a newer hash survives the retirement of an older settled hash.
+
+    A summary change can queue the newer hash while an enqueue judged the older hash settled. Retiring at the older hash
+    must keep the newer task, or the new summary would stay untranslated with no task left to drain it.
+    """
+    document = _document_with_summary(db_session)
+    DocumentEnqueuer(db_session).enqueue_document(document.id)
+    locale = configured_locales()[0]
+    (pending,) = _pending_for(db_session, locale)
+
+    TaskRepository(db_session).retire_document_pending([(document.id, locale, "0" * 64)])
+
+    assert _pending_for(db_session, locale) == [pending]
