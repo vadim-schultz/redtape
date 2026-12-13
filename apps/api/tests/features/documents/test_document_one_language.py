@@ -426,6 +426,70 @@ def test_members_endpoint_serves_german_titles_when_one_member_lacks_english(
     assert sorted(item["title"] for item in body["items"]) == ["Personalausweis", "Reisepass"]
 
 
+def test_member_cards_and_rows_carry_english_when_every_member_has_english(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """An English response labels each member card and member row "en", the locale of its title (happy path)."""
+    procedure = scene.procedure("Ausweis beantragen")
+    first = _mentioned_candidate(scene, procedure, "personalausweis", "Personalausweis")
+    second = _mentioned_candidate(scene, procedure, "reisepass", "Reisepass")
+    _store_english(db_session, first, title="Identity card")
+    _store_english(db_session, second, title="Passport")
+    document = resolved_document(db_session, scene, "ausweise", [first, second])
+    document.representative_candidate_id = first.id
+    document.title_i18n = {"de": "Personalausweis", "en": ENGLISH_TITLE}
+    db_session.flush()
+
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+    rows = client.get(f"{DOCUMENTS}/{document.id}/members", headers={"Accept-Language": "en"}).json()["items"]
+
+    assert (detail["text_locale"], {member["text_locale"] for member in detail["members"]}) == ("en", {"en"})
+    assert {row["text_locale"] for row in rows} == {"en"}
+
+
+def test_member_cards_and_rows_carry_german_when_the_response_is_german(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A German response labels each member card and member row "de", the locale of its German title (happy path)."""
+    procedure = scene.procedure("Ausweis beantragen")
+    first = _mentioned_candidate(scene, procedure, "personalausweis", "Personalausweis")
+    second = _mentioned_candidate(scene, procedure, "reisepass", "Reisepass")
+    document = resolved_document(db_session, scene, "ausweise", [first, second])
+    document.representative_candidate_id = first.id
+    document.title_i18n = {"de": "Personalausweis", "en": ENGLISH_TITLE}
+    db_session.flush()
+
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+    rows = client.get(f"{DOCUMENTS}/{document.id}/members", headers={"Accept-Language": "en"}).json()["items"]
+
+    assert (detail["text_locale"], {member["text_locale"] for member in detail["members"]}) == ("de", {"de"})
+    assert {row["text_locale"] for row in rows} == {"de"}
+
+
+def test_member_without_english_is_labelled_german_in_a_german_response(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """In a German response a member with no English title is labelled "de", never "en" (negative path).
+
+    The other member has an English title, but the response is German, so its title is German and labelled "de" too.
+    """
+    procedure = scene.procedure("Ausweis beantragen")
+    first = _mentioned_candidate(scene, procedure, "personalausweis", "Personalausweis")
+    second = _mentioned_candidate(scene, procedure, "reisepass", "Reisepass")
+    _store_english(db_session, first, title="Identity card")
+    document = resolved_document(db_session, scene, "ausweise", [first, second])
+    document.representative_candidate_id = first.id
+    document.title_i18n = {"de": "Personalausweis", "en": ENGLISH_TITLE}
+    db_session.flush()
+
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+    rows = client.get(f"{DOCUMENTS}/{document.id}/members", headers={"Accept-Language": "en"}).json()["items"]
+
+    expected = {"Personalausweis": "de", "Reisepass": "de"}
+    assert {member["title"]: member["text_locale"] for member in detail["members"]} == expected
+    assert {row["title"]: row["text_locale"] for row in rows} == expected
+
+
 def test_group_label_and_requirement_notes_carry_text_locale(
     client: TestClient[Litestar], db_session: Session, scene: Scene
 ) -> None:
