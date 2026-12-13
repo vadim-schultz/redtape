@@ -50,8 +50,8 @@ function detailCalls(): unknown[] {
 beforeEach(() => {
   locale.current = "de";
   vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockImplementation(
-    async (_url: string, init?: RequestInit) => suggestionResponse(init),
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+    suggestionResponse(init),
   );
 });
 afterEach(() => {
@@ -65,7 +65,10 @@ it("useSuggestionDetailQuery · the cache key holds the locale", async () => {
 
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-  const keys = client.getQueryCache().getAll().map((query) => query.queryKey);
+  const keys = client
+    .getQueryCache()
+    .getAll()
+    .map((query) => query.queryKey);
   expect(keys).toContainEqual(["suggestions", "detail", "s1", "de"]);
 });
 

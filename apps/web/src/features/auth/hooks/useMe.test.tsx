@@ -68,8 +68,8 @@ function renderMe(client: QueryClient) {
 beforeEach(() => {
   locale.current = "de";
   vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockImplementation(
-    async (_url: string, init?: RequestInit) => meResponse(init),
+  fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+    meResponse(init),
   );
 });
 afterEach(() => {
@@ -100,7 +100,10 @@ it("useMe · the cache key holds the locale", async () => {
 
   await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-  const keys = client.getQueryCache().getAll().map((query) => query.queryKey);
+  const keys = client
+    .getQueryCache()
+    .getAll()
+    .map((query) => query.queryKey);
   expect(keys).toContainEqual(["me", "user-1", "de"]);
 });
 
