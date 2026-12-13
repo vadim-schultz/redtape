@@ -13,7 +13,11 @@ export default function DocumentCardHeader({
 }: DocumentCardHeaderProps) {
   return (
     <Flex align="flex-start" gap={3} wrap="wrap">
-      <Card.Title textStyle="subsectionHeader" flex="1 1 12rem">
+      <Card.Title
+        textStyle="subsectionHeader"
+        flex="1 1 12rem"
+        lang={document.text_locale}
+      >
         {document.title}
       </Card.Title>
       {/* The badge reads the API's rating, which the API derives from the discounted confidence
