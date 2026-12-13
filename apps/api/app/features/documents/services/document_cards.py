@@ -29,7 +29,7 @@ from app.models.document import Document
 from app.models.resolution import DocumentGroup
 from app.models.taxonomy import Category
 from app.schema.candidate import CandidateCard
-from app.schema.document.read import DocumentCard, DocumentGroupRead
+from app.schema.document.read import DocumentCard
 from app.shared.card.rating import RatingWeights
 from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
@@ -126,13 +126,13 @@ class DocumentCardAssembler:
         )
 
     def _facts(self, document: Document, page: _Page, language: str) -> DocumentFacts:
-        """Return the stored facts of ``document``, its group in ``language``, its response language and its excerpts."""
+        """Return the stored facts of ``document``: its group row, its response language and its excerpts."""
         return DocumentFacts(
             id=document.id,
             slug=document.slug,
             resolution_confidence=document.resolution_confidence,
             representative_candidate_id=document.representative_candidate_id,
-            group=_group_read(document, page, language),
+            group=_group_of(document, page),
             excerpts=tuple(page.excerpts.get(document.id, ())),
             response_locale=language,
         )
@@ -166,12 +166,6 @@ def _companions_of(document: Document, page: _Page, code: str) -> list[str | Non
 def _group_of(document: Document, page: _Page) -> DocumentGroup | None:
     """Return the group row of ``document``, or ``None`` when it has no group or the page did not read it."""
     return None if document.group_id is None else page.groups.get(document.group_id)
-
-
-def _group_read(document: Document, page: _Page, language: str) -> DocumentGroupRead | None:
-    """Return the group of ``document`` with its label in ``language``, or ``None`` when it has no group."""
-    group = _group_of(document, page)
-    return None if group is None else DocumentGroupRead.from_group(group, language)
 
 
 def _memberless_ids(documents: Sequence[Document], members: Mapping[UUID, Sequence[UUID]]) -> list[UUID]:
