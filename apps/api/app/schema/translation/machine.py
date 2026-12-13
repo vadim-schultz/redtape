@@ -38,16 +38,27 @@ class TranslationClaimRequest(BaseModel):
 
 
 class ClaimedTranslationTask(BaseModel):
-    """One leased task with the German unit to translate and the hash that identifies it."""
+    """One leased task with the German unit to translate and the hash that identifies it.
+
+    A task names exactly one subject: a candidate, or a document whose stored summary is the unit.
+    """
 
     task_id: UUID
-    candidate_id: UUID
+    candidate_id: UUID | None = None
+    document_id: UUID | None = None
     locale: str
     source_locale: Literal["de"] = "de"
     title: str
     description: str
     source_hash: str
     lease_expires_at: datetime
+
+    @model_validator(mode="after")
+    def _one_subject(self) -> ClaimedTranslationTask:
+        """Refuse a claim that names no subject or both a candidate and a document."""
+        if (self.candidate_id is None) == (self.document_id is None):
+            raise ValueError("a claimed task names exactly one subject: a candidate or a document")
+        return self
 
 
 class TranslationClaimResponse(BaseModel):

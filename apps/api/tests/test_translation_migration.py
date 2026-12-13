@@ -16,7 +16,11 @@ from test_search_migration import _alembic, _index_definitions, _present, _scala
 
 PARENT = "20261110_search_schema"
 TABLES = ("candidate_translation", "translation_task")
-INDEXES = ("uq_translation_task_open", "ix_translation_task_status_priority_created_at")
+INDEXES = (
+    "uq_translation_task_open",
+    "uq_translation_task_open_document",
+    "ix_translation_task_status_priority_created_at",
+)
 
 
 @pytest.fixture

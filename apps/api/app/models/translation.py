@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, Uuid, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, Uuid, text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,11 +23,25 @@ from app.models.search import WorkTaskStatus
 
 TRANSLATION_SOURCE_ENUM: Final = "translation_source"
 """Name of the native PostgreSQL enum; the migration creates the same type."""
+OPEN_DOCUMENT_TASK_PREDICATE: Final = text("status in ('pending', 'claimed') and document_id is not null")
+"""Predicate of the partial unique index over open document tasks; ``ON CONFLICT`` must repeat it to infer the index."""
+SUBJECT_CHECK: Final = (
+    "(subject_kind = 'candidate' AND candidate_id IS NOT NULL AND document_id IS NULL) "
+    "OR (subject_kind = 'document' AND document_id IS NOT NULL AND candidate_id IS NULL)"
+)
+"""A task names exactly one subject: a candidate, or a document with no candidate."""
 
 
 def _candidate_fk() -> ForeignKey:
     """Return a new foreign key to the candidate; rows disappear with their candidate."""
     return ForeignKey("discovery_document_candidate.id", ondelete="CASCADE")
+
+
+class SubjectKind(enum.StrEnum):
+    """What a translation task translates: a candidate's card unit, or a document's stored summary."""
+
+    CANDIDATE = "candidate"
+    DOCUMENT = "document"
 
 
 class TranslationSource(enum.StrEnum):
@@ -72,11 +86,28 @@ class TranslationTask(TimestampMixin, Base):
             unique=True,
             postgresql_where=text("status in ('pending', 'claimed')"),
         ),
+        Index(
+            "uq_translation_task_open_document",
+            "document_id",
+            "locale",
+            unique=True,
+            postgresql_where=OPEN_DOCUMENT_TASK_PREDICATE,
+        ),
         Index("ix_translation_task_status_priority_created_at", "status", "priority", "created_at"),
+        CheckConstraint(SUBJECT_CHECK, name="ck_translation_task_subject"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    candidate_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), _candidate_fk(), nullable=False)
+    subject_kind: Mapped[SubjectKind] = mapped_column(
+        SAEnum(SubjectKind, native_enum=False, length=20, values_callable=enum_values),
+        nullable=False,
+        default=SubjectKind.CANDIDATE,
+        server_default=text("'candidate'"),
+    )
+    candidate_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), _candidate_fk(), nullable=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("document.id", ondelete="CASCADE"), nullable=True
+    )
     locale: Mapped[str] = mapped_column(String(16), nullable=False)
     source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[WorkTaskStatus] = mapped_column(
@@ -95,3 +126,27 @@ class TranslationTask(TimestampMixin, Base):
     )
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class DocumentTranslation(TimestampMixin, Base):
+    """The index row of one document summary translation, keyed ``(document, locale)``; the text is ``description_i18n``.
+
+    It mirrors :class:`CandidateTranslation` for the hash and the provenance. A document has no object to store, so the
+    row has no storage key.
+    """
+
+    __tablename__ = "document_translation"
+
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("document.id", ondelete="CASCADE"), primary_key=True
+    )
+    locale: Mapped[str] = mapped_column(String(16), primary_key=True)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    source: Mapped[TranslationSource] = mapped_column(
+        SAEnum(TranslationSource, name=TRANSLATION_SOURCE_ENUM, native_enum=True, values_callable=enum_values),
+        nullable=False,
+        default=TranslationSource.MT,
+        server_default=text("'mt'"),
+    )
+    engine: Mapped[str] = mapped_column(String(50), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)

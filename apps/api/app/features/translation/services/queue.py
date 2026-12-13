@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -14,10 +15,12 @@ from app.features.search.repositories.leased_queue import LeasedQueue
 from app.features.search.services.leased_settle import fail_owned, release_owned
 from app.features.search.services.task_settle import fail_task
 from app.features.translation.domain.lanes import ClaimScope, scope_clauses
+from app.features.translation.domain.subject import Subject
 from app.features.translation.domain.unit import TranslationUnit
+from app.features.translation.repositories.document_source import DocumentSourceRepository
 from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.repositories.translation import TranslationRepository
-from app.models.translation import TranslationTask
+from app.models.translation import SubjectKind, TranslationTask
 from app.schema.translation.machine import (
     ClaimedTranslationTask,
     TranslationClaimResponse,
@@ -37,6 +40,7 @@ def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslat
     return ClaimedTranslationTask(
         task_id=task.id,
         candidate_id=task.candidate_id,
+        document_id=task.document_id,
         locale=task.locale,
         title=unit.title,
         description=unit.description,
@@ -52,6 +56,7 @@ class TranslationQueue:
         """Bind the queue to ``session``; ``clock`` supplies the current time."""
         self._leased = LeasedQueue(session, TranslationTask)
         self._source = SourceRepository(session)
+        self._documents = DocumentSourceRepository(session)
         self._index = TranslationRepository(session)
         self._clock = clock
 
@@ -75,7 +80,7 @@ class TranslationQueue:
             grouping=(TranslationTask.candidate_id,),
             phase_field=TranslationTask.phase,
         )
-        units = self._source.units_for(list({task.candidate_id for task in tasks}))
+        units = self._units_of(tasks)
         return TranslationClaimResponse(items=[item for task in tasks if (item := self._serve(task, units, now))])
 
     def fail(self, api_key_id: UUID, request: TranslationFailRequest) -> TranslationFailResponse:
@@ -95,10 +100,20 @@ class TranslationQueue:
             locales=self._index.summary(settings.translation_target_locale_codes, self._clock())
         )
 
+    def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[UUID, TranslationUnit]:
+        """Return the unit of each subject of ``tasks``, candidates from their rows and documents from their summaries."""
+        readers: dict[SubjectKind, Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]]] = {
+            SubjectKind.CANDIDATE: self._source.units_for,
+            SubjectKind.DOCUMENT: self._documents.summary_units,
+        }
+        return {
+            unit_id: unit for kind, ids in Subject.group(tasks).items() for unit_id, unit in readers[kind](ids).items()
+        }
+
     def _serve(
         self, task: TranslationTask, units: dict[UUID, TranslationUnit], now: datetime
     ) -> ClaimedTranslationTask | None:
-        unit = units.get(task.candidate_id)
+        unit = units.get(Subject.of_task(task).id)
         if unit is None:
             fail_task(task, SOURCE_MISSING, FailureKind.PERMANENT, now)
             return None
