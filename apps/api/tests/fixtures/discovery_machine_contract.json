@@ -5753,16 +5753,37 @@
   "translation_machine.ClaimedTranslationTask": {
    "mode": "serialization",
    "schema": {
-    "description": "One leased task with the German unit to translate and the hash that identifies it.",
+    "description": "One leased task with the German unit to translate and the hash that identifies it.\n\nA task names exactly one subject: a candidate, or a document whose stored summary is the unit.",
     "properties": {
      "candidate_id": {
-      "format": "uuid",
-      "title": "Candidate Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Candidate Id"
      },
      "description": {
       "title": "Description",
       "type": "string"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Document Id"
      },
      "lease_expires_at": {
       "format": "date-time",
@@ -5796,6 +5817,7 @@
     "required": [
      "candidate_id",
      "description",
+     "document_id",
      "lease_expires_at",
      "locale",
      "source_hash",
@@ -5862,16 +5884,37 @@
    "schema": {
     "$defs": {
      "ClaimedTranslationTask": {
-      "description": "One leased task with the German unit to translate and the hash that identifies it.",
+      "description": "One leased task with the German unit to translate and the hash that identifies it.\n\nA task names exactly one subject: a candidate, or a document whose stored summary is the unit.",
       "properties": {
        "candidate_id": {
-        "format": "uuid",
-        "title": "Candidate Id",
-        "type": "string"
+        "anyOf": [
+         {
+          "format": "uuid",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Candidate Id"
        },
        "description": {
         "title": "Description",
         "type": "string"
+       },
+       "document_id": {
+        "anyOf": [
+         {
+          "format": "uuid",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Document Id"
        },
        "lease_expires_at": {
         "format": "date-time",
@@ -5904,7 +5947,6 @@
       },
       "required": [
        "task_id",
-       "candidate_id",
        "locale",
        "title",
        "description",
