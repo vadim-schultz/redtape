@@ -12,8 +12,8 @@ export const queryKeys = {
     all: ["documents"] as const,
     list: (request: object, locale: string) =>
       [...queryKeys.documents.all, "list", request, locale] as const,
-    detail: (id: string | undefined) =>
-      [...queryKeys.documents.all, "detail", id] as const,
+    detail: (id: string | undefined, locale: string) =>
+      [...queryKeys.documents.all, "detail", id, locale] as const,
   },
   candidates: {
     all: ["candidates"] as const,

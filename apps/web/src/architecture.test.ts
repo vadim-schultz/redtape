@@ -397,9 +397,39 @@ describe("the measured baseline (T3)", () => {
   });
 });
 
+/** Every `useApiQuery(...)` call node in `sf`. */
+function apiQueryCalls(sf: ts.SourceFile): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = [];
+  const visit = (node: ts.Node): void => {
+    if (isApiQueryCall(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return calls;
+}
+
+function isApiQueryCall(node: ts.Node): node is ts.CallExpression {
+  return (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === "useApiQuery"
+  );
+}
+
+/** True when the source text of `node` names `locale`. */
+function namesLocale(node: ts.Node, sf: ts.SourceFile): boolean {
+  return /\blocale\b/.test(node.getText(sf));
+}
+
 /** Keys of `useApiQuery` calls in `source` that omit the locale while their query function sends it (I3). */
-export function localeKeyOmissions(_file: string, _source: string): string[] {
-  throw new Error("localeKeyOmissions is not implemented");
+export function localeKeyOmissions(file: string, source: string): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  return apiQueryCalls(sf).flatMap((call) => {
+    const [key, queryFn] = call.arguments;
+    if (key === undefined || queryFn === undefined) return [];
+    const omits = namesLocale(queryFn, sf) && !namesLocale(key, sf);
+    return omits ? [key.getText(sf)] : [];
+  });
 }
 
 describe("a query that sends a locale holds it in its key (I3)", () => {
