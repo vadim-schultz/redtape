@@ -10,7 +10,7 @@ export function useDocumentDetailQuery(id?: string) {
   const { locale } = useLocale();
 
   return useApiQuery<DocumentDetail>(
-    queryKeys.documents.detail(id),
+    queryKeys.documents.detail(id, locale),
     () => fetchDocumentDetail({ locale, id: id as string }),
     { enabled: !!id && documentDetailAvailable },
   );

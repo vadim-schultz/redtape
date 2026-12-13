@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const SRC = __dirname;
@@ -393,5 +394,78 @@ describe("the measured baseline (T3)", () => {
   it("eslint config and test share the public surfaces", () => {
     const config = readFileSync(ESLINT_CONFIG_FILE, "utf8");
     expect(config).toContain(PUBLIC_SURFACES);
+  });
+});
+
+/** Every `useApiQuery(...)` call node in `sf`. */
+function apiQueryCalls(sf: ts.SourceFile): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = [];
+  const visit = (node: ts.Node): void => {
+    if (isApiQueryCall(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return calls;
+}
+
+function isApiQueryCall(node: ts.Node): node is ts.CallExpression {
+  return (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === "useApiQuery"
+  );
+}
+
+/** True when the source text of `node` names `locale`. */
+function namesLocale(node: ts.Node, sf: ts.SourceFile): boolean {
+  return /\blocale\b/.test(node.getText(sf));
+}
+
+/** True when a `useApiQuery` call sends a locale but its key does not hold it. */
+function omitsLocale(call: ts.CallExpression, sf: ts.SourceFile): boolean {
+  const [key, queryFn] = call.arguments;
+  if (key === undefined || queryFn === undefined) return false;
+  return namesLocale(queryFn, sf) && !namesLocale(key, sf);
+}
+
+/** Keys of `useApiQuery` calls in `source` that omit the locale while their query function sends it (I3). */
+export function localeKeyOmissions(file: string, source: string): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  return apiQueryCalls(sf)
+    .filter((call) => omitsLocale(call, sf))
+    .map((call) => call.arguments[0].getText(sf));
+}
+
+describe("a query that sends a locale holds it in its key (I3)", () => {
+  it("holds for every useApiQuery call on the web tree", () => {
+    const offenders = walk(SRC)
+      .filter(isSource)
+      .filter(
+        (file) =>
+          localeKeyOmissions(file, readFileSync(file, "utf8")).length > 0,
+      )
+      .map((file) => path.relative(SRC, file))
+      .sort();
+    expect(offenders).toEqual([]);
+  });
+
+  it("flags a query whose key omits the locale", () => {
+    const file = path.join(FEATURES, "documents", "hooks", "X.ts");
+    const source = `
+      const { locale } = useLocale();
+      return useApiQuery(queryKeys.documents.detail(id), () => fetchDocumentDetail({ locale, id }));
+    `;
+    expect(localeKeyOmissions(file, source)).toEqual([
+      "queryKeys.documents.detail(id)",
+    ]);
+  });
+
+  it("accepts a query whose key holds the locale", () => {
+    const file = path.join(FEATURES, "documents", "hooks", "X.ts");
+    const source = `
+      const { locale } = useLocale();
+      return useApiQuery(queryKeys.documents.detail(id, locale), () => fetchDocumentDetail({ locale, id }));
+    `;
+    expect(localeKeyOmissions(file, source)).toEqual([]);
   });
 });
