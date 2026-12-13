@@ -105,22 +105,35 @@ def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale
     return in_locale
 
 
-def listed_title(candidate: DiscoveryDocumentCandidate, translation: MemberTranslation | None, language: str) -> str:
+@dataclass(frozen=True, slots=True)
+class ListedTitle:
+    """The title of a listed member and the locale it is written in (I3)."""
+
+    text: str
+    locale: str
+
+
+def listed_title(
+    candidate: DiscoveryDocumentCandidate, translation: MemberTranslation | None, language: str
+) -> ListedTitle:
     """Return the title of a listed member in ``language``: its translated title in that language, else its German title."""
     if language == DEFAULT_LOCALE or translation is None or translation.title is None:
-        return german_title(candidate.title_i18n)
-    return translation.title
+        return ListedTitle(german_title(candidate.title_i18n), DEFAULT_LOCALE)
+    return ListedTitle(translation.title, language)
 
 
 class DocumentLinkMapper:
     """Build the neighbour and member read models of a document."""
 
-    def member(self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, title: str) -> DocumentMemberRead:
+    def member(
+        self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, title: ListedTitle
+    ) -> DocumentMemberRead:
         """Map one member and its candidate to the member read model, with the title the response language gives it."""
         return DocumentMemberRead(
             id=candidate.id,
             key=candidate.key,
-            title=title,
+            title=title.text,
+            text_locale=title.locale,
             confidence=member.confidence,
             method=member.method,
         )
@@ -139,6 +152,7 @@ class DocumentLinkMapper:
             key=card.key,
             title=card.title,
             description=card.description,
+            text_locale=card.text_locale,
             categories=card.categories,
             flags=card.flags,
             rating=card.rating,
