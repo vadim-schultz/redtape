@@ -421,15 +421,19 @@ function namesLocale(node: ts.Node, sf: ts.SourceFile): boolean {
   return /\blocale\b/.test(node.getText(sf));
 }
 
+/** True when a `useApiQuery` call sends a locale but its key does not hold it. */
+function omitsLocale(call: ts.CallExpression, sf: ts.SourceFile): boolean {
+  const [key, queryFn] = call.arguments;
+  if (key === undefined || queryFn === undefined) return false;
+  return namesLocale(queryFn, sf) && !namesLocale(key, sf);
+}
+
 /** Keys of `useApiQuery` calls in `source` that omit the locale while their query function sends it (I3). */
 export function localeKeyOmissions(file: string, source: string): string[] {
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  return apiQueryCalls(sf).flatMap((call) => {
-    const [key, queryFn] = call.arguments;
-    if (key === undefined || queryFn === undefined) return [];
-    const omits = namesLocale(queryFn, sf) && !namesLocale(key, sf);
-    return omits ? [key.getText(sf)] : [];
-  });
+  return apiQueryCalls(sf)
+    .filter((call) => omitsLocale(call, sf))
+    .map((call) => call.arguments[0].getText(sf));
 }
 
 describe("a query that sends a locale holds it in its key (I3)", () => {
