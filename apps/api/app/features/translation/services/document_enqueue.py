@@ -45,7 +45,7 @@ class DocumentEnqueuer:
         if unit is None:
             return 0
         kinds = self._kinds(document_id, unit.source_hash)
-        self._retire_settled(document_id, kinds)
+        self._retire_settled(document_id, unit.source_hash, kinds)
         return self._queue_needed(document_id, unit.source_hash, kinds)
 
     def _kinds(self, document_id: UUID, source_hash: str) -> dict[str, Classification]:
@@ -53,9 +53,9 @@ class DocumentEnqueuer:
         states = self._index.index_states([document_id], self._locales)
         return {locale: classify(source_hash, states.get((document_id, locale))) for locale in self._locales}
 
-    def _retire_settled(self, document_id: UUID, kinds: Mapping[str, Classification]) -> None:
-        """Delete the pending tasks of the locales that need no work."""
-        settled = [(document_id, locale) for locale, kind in kinds.items() if kind not in _NEEDS_WORK]
+    def _retire_settled(self, document_id: UUID, source_hash: str, kinds: Mapping[str, Classification]) -> None:
+        """Delete the pending tasks at ``source_hash`` of the locales that need no work."""
+        settled = [(document_id, locale, source_hash) for locale, kind in kinds.items() if kind not in _NEEDS_WORK]
         self._tasks.retire_document_pending(settled)
 
     def _queue_needed(self, document_id: UUID, source_hash: str, kinds: Mapping[str, Classification]) -> int:
