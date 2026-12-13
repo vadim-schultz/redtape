@@ -8,7 +8,7 @@ export function useSuggestionDetailQuery(id?: string) {
   const { locale } = useLocale();
 
   return useApiQuery<SuggestionRead>(
-    queryKeys.suggestions.detail(id),
+    queryKeys.suggestions.detail(id, locale),
     () => fetchSuggestionDetail({ locale, id: id as string }),
     { enabled: !!id },
   );

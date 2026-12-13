@@ -5,8 +5,8 @@ export const queryKeys = {
   },
   me: {
     all: ["me"] as const,
-    detail: (userId: string | undefined) =>
-      [...queryKeys.me.all, userId] as const,
+    detail: (userId: string | undefined, locale: string) =>
+      [...queryKeys.me.all, userId, locale] as const,
   },
   documents: {
     all: ["documents"] as const,
@@ -47,8 +47,8 @@ export const queryKeys = {
         filters.jurisdictionId,
         locale,
       ] as const,
-    detail: (id: string | undefined) =>
-      [...queryKeys.suggestions.all, "detail", id] as const,
+    detail: (id: string | undefined, locale: string) =>
+      [...queryKeys.suggestions.all, "detail", id, locale] as const,
   },
   locations: {
     all: ["locations"] as const,
