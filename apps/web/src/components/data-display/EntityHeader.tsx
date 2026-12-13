@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 export interface EntityHeaderProps {
   /** Page title, rendered as the level-one heading. */
   title: string;
+  /** BCP 47 language of the title; omitted when the response names none, so no language is guessed. */
+  lang?: string;
   /** Control shown beside the title, such as a translation trigger. */
   action?: ReactNode;
   /** Quoted description below the title row. */

@@ -20,3 +20,19 @@ it("test_entity_header_without_meta_omits_the_meta_row", () => {
 
   expect(container.querySelector("[data-entity-header-meta]")).toBeNull();
 });
+
+it("test_header_title_carries_the_text_locale", () => {
+  renderWithProviders(<EntityHeader title="Passport" lang="en" />);
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).toHaveAttribute("lang", "en");
+});
+
+it("test_header_without_text_locale_sets_no_lang", () => {
+  renderWithProviders(<EntityHeader title="Passport" />);
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).not.toHaveAttribute("lang");
+});

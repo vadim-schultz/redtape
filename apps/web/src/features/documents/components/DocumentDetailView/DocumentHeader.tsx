@@ -5,6 +5,8 @@ import { DocumentTags } from "../DocumentTagsView";
 
 export interface DocumentHeaderProps {
   title: string;
+  /** BCP 47 language of the title; omitted when the response names none. */
+  lang?: string;
   description?: string | null;
   categories?: CategoryTag[];
 }

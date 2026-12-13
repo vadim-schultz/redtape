@@ -12,6 +12,34 @@ import {
 } from "./documentMapper";
 import { documentCardFixture } from "../documentCardFixture";
 
+describe("text locale", () => {
+  it("test_mapper_carries_the_text_locale_of_each_card", () => {
+    const resolved = toDocumentCardListResponse({
+      items: [documentCardFixture({ text_locale: "ru" })],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(resolved.items[0].text_locale).toBe("ru");
+    expect(
+      toDocumentSummary(candidateFixture({ text_locale: "pl" })).text_locale,
+    ).toBe("pl");
+  });
+
+  it("test_mapper_without_text_locale_maps_none", () => {
+    const resolved = toDocumentCardListResponse({
+      items: [documentCardFixture()],
+      total: 1,
+      offset: 0,
+      limit: 20,
+    });
+
+    expect(resolved.items[0].text_locale).toBeUndefined();
+    expect(toDocumentSummary(candidateFixture()).text_locale).toBeUndefined();
+  });
+});
+
 describe("mapper", () => {
   it("maps similarity and search_mode", () => {
     const page = toDocumentListResponse({

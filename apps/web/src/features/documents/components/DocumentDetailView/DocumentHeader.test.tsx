@@ -66,3 +66,19 @@ it("DocumentHeader · unchanged when the API omits the fields", async () => {
 
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
+
+it("test_document_header_title_carries_the_text_locale", async () => {
+  renderWithProviders(<DocumentHeader title="Passport" lang="en" />);
+
+  expect(
+    await screen.findByRole("heading", { name: "Passport" }),
+  ).toHaveAttribute("lang", "en");
+});
+
+it("test_document_header_without_text_locale_sets_no_lang", async () => {
+  renderWithProviders(<DocumentHeader title="Passport" />);
+
+  expect(
+    await screen.findByRole("heading", { name: "Passport" }),
+  ).not.toHaveAttribute("lang");
+});

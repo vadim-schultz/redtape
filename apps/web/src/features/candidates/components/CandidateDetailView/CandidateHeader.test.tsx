@@ -75,3 +75,21 @@ it("candidate detail has no translation trigger without a translation", () => {
 
   expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
 });
+
+it("test_candidate_header_title_carries_the_text_locale", () => {
+  renderWithProviders(
+    <CandidateHeader candidate={candidateDetailFixture({ text_locale: "en" })} />,
+  );
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).toHaveAttribute("lang", "en");
+});
+
+it("test_candidate_header_without_text_locale_sets_no_lang", () => {
+  renderWithProviders(<CandidateHeader candidate={candidateDetailFixture()} />);
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).not.toHaveAttribute("lang");
+});
