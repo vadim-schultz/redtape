@@ -128,7 +128,7 @@ class DocumentLinkMapper:
     def member(
         self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, title: ListedTitle
     ) -> DocumentMemberRead:
-        """Map one member and its candidate to the member read model, with the title the response language gives it."""
+        """Map one member and its candidate to the member read model, with the title and the locale it is written in (I3)."""
         return DocumentMemberRead(
             id=candidate.id,
             key=candidate.key,
