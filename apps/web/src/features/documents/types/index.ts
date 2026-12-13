@@ -23,6 +23,8 @@ export type DocumentSummary = {
   translation: TranslationSummary | null;
   /** The item page the card links to; a summary without one links to its candidate page. */
   detailPath?: string;
+  /** The language of the title, such as "de" or "pl"; absent when the response names none. */
+  text_locale?: string;
 };
 
 export type DocumentListResponse = {
@@ -55,6 +57,8 @@ export type DocumentCard = {
   rating: number;
   translation?: TranslationSummary | null;
   group?: DocumentGroup | null;
+  /** The language of title and description; absent on older APIs. */
+  text_locale?: string;
 };
 
 export type DocumentCardListResponse = {
@@ -153,4 +157,6 @@ export type DocumentDetail = {
   sources: DocumentSource[];
   screenshots: DocumentScreenshot[];
   representative_candidate_id: string | null;
+  /** The language of the title and the description, such as "de" or "pl"; absent on older APIs. */
+  text_locale?: string;
 };

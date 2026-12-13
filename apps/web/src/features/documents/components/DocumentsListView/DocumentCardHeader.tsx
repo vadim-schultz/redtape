@@ -1,7 +1,7 @@
 import { Card, Flex } from "@chakra-ui/react";
 
+import { RatingBadge } from "../../../../components/data-display/RatingBadge";
 import type { DocumentSummary } from "../../types";
-import { RatingBadge } from "../RatingBadgeView";
 
 export interface DocumentCardHeaderProps {
   document: DocumentSummary;
@@ -13,7 +13,11 @@ export default function DocumentCardHeader({
 }: DocumentCardHeaderProps) {
   return (
     <Flex align="flex-start" gap={3} wrap="wrap">
-      <Card.Title textStyle="subsectionHeader" flex="1 1 12rem">
+      <Card.Title
+        textStyle="subsectionHeader"
+        flex="1 1 12rem"
+        lang={document.text_locale}
+      >
         {document.title}
       </Card.Title>
       {/* The badge reads the API's rating, which the API derives from the discounted confidence

@@ -3,7 +3,7 @@ name: Chapter L5d - Headers carry the text's language
 overview: "Sets the lang attribute on the candidate and document headers and cards from the served text_locale, so each title reads in its own language. Waits for V5, which adds the document fields."
 id: L5d
 depends_on: ["L5b", "V5"]
-touches: ["apps/web/src/components/data-display/EntityHeader.tsx", "apps/web/src/features/candidates/components/CandidateDetailView/CandidateHeader.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentHeader.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentSummaryCard.tsx", "apps/web/src/features/documents/components/DocumentsListView/DocumentCardHeader.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts"]
+touches: ["apps/web/src/components/data-display/EntityHeader.tsx", "apps/web/src/features/candidates/components/CandidateDetailView/CandidateHeader.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentHeader.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentSummaryCard.tsx", "apps/web/src/features/documents/components/DocumentsListView/DocumentCardHeader.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts", "apps/web/src/features/documents/components/RatingBadgeView/index.ts", "apps/web/src/features/documents/components/DocumentsListView/DocumentCardHeader.test.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentSummaryCard.test.tsx"]
 execution: chapter-implementer
 isProject: false
 ---
