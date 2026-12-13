@@ -19,6 +19,7 @@ from translation_support import stored_row, unit_hash
 
 DOCUMENTS = "/api/v1/documents"
 SENTENCE_EXCERPT = "Bitte bringen Sie Ihren Personalausweis und eine Geburtsurkunde mit."
+PASSPORT_EXCERPT = "Der Reisepass gilt zehn Jahre und wird bei der Behörde gegen eine Gebühr ausgestellt."
 ENGLISH_TITLE = "Identity card"
 ENGLISH_DESCRIPTION = "Please bring your ID"
 
@@ -282,6 +283,42 @@ def test_list_card_serves_english_when_every_text_is_english(
 
     assert card["group"]["label"] == "Identity documents"
     assert (card["title"], card["text_locale"]) == (ENGLISH_TITLE, "en")
+
+
+def test_list_group_label_agrees_with_the_detail_when_the_summary_is_composed(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A two-source document composes its summary from German excerpts, so its card is German; its list group label agrees."""
+    group = _group(db_session, {"de": "Ausweise", "en": "Identity documents"})
+    first = _mentioned_candidate(scene, scene.procedure("Ausweis beantragen"), "personalausweis", "Personalausweis")
+    second = scene.candidate("reisepass", title={"de": "Reisepass"})
+    scene.mention(second, scene.procedure("Reisepass beantragen"), excerpt=PASSPORT_EXCERPT)
+    _store_english(db_session, first)
+    _store_english(db_session, second, title="Passport")
+    document = resolved_document(db_session, scene, "ausweise", [first, second])
+    document.representative_candidate_id = first.id
+    document.title_i18n = {"de": "Personalausweis", "en": ENGLISH_TITLE}
+    document.group_id = group.id
+    db_session.flush()
+
+    card = _list_card(client, document)
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+
+    assert card["group"] == detail["group"]
+    assert card["group"]["text_locale"] == card["text_locale"] == detail["text_locale"]
+
+
+def test_list_group_label_stays_english_for_a_single_source_document(
+    client: TestClient[Litestar], db_session: Session, scene: Scene
+) -> None:
+    """A single-source document keeps its English text, so its list group label is English, as its detail's is (anchor)."""
+    group = _group(db_session, {"de": "Ausweise", "en": "Identity documents"})
+    document = _member_document(db_session, scene, title={"de": "Personalausweis", "en": ENGLISH_TITLE}, group=group)
+
+    card = _list_card(client, document)
+    detail = client.get(f"{DOCUMENTS}/{document.id}", headers={"Accept-Language": "en"}).json()
+
+    assert card["group"] == detail["group"] == {"code": "ausweise", "label": "Identity documents", "text_locale": "en"}
 
 
 def test_detail_serves_german_throughout_when_a_member_lacks_english(
