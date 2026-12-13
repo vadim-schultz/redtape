@@ -18,6 +18,7 @@ export default function DocumentSummaryCard({
       <VStack align="stretch" gap={3}>
         <DocumentHeader
           title={document.title}
+          lang={document.text_locale}
           description={document.description}
           categories={document.categories}
         />

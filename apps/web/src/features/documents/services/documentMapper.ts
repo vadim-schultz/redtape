@@ -53,6 +53,7 @@ export function toDocumentSummary(
     similarity: similarityIn(card, mode),
     translation: card.translation ?? null,
     detailPath: `/candidates/${card.id}`,
+    text_locale: card.text_locale,
   };
 }
 
@@ -86,6 +87,7 @@ function toCardSummary(card: DocumentCard): DocumentSummary {
     similarity: null,
     translation: null,
     detailPath: `/documents/${card.id}`,
+    text_locale: card.text_locale,
   };
 }
 

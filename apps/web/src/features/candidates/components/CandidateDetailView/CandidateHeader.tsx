@@ -8,7 +8,11 @@ import { CandidateTagBadges } from "../CandidateTagBadges";
 export interface CandidateHeaderProps {
   candidate: Pick<
     CandidateDetail,
-    "title" | "description" | "description_source" | "categories"
+    | "title"
+    | "text_locale"
+    | "description"
+    | "description_source"
+    | "categories"
   >;
 }
 
@@ -35,11 +39,13 @@ function Description({
 
 /** The title, the quoted description with its attribution (omitted when absent), and the tags. */
 export default function CandidateHeader({ candidate }: CandidateHeaderProps) {
-  const { title, description, description_source, categories } = candidate;
+  const { title, text_locale, description, description_source, categories } =
+    candidate;
 
   return (
     <EntityHeader
       title={title}
+      lang={text_locale}
       description={
         description ? (
           <Description text={description} source={description_source} />
