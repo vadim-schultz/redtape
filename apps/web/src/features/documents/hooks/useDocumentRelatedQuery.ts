@@ -10,7 +10,7 @@ export function useDocumentRelatedQuery(id?: string) {
   const { locale } = useLocale();
 
   return useApiQuery<DocumentRelatedResponse>(
-    [...queryKeys.documents.detail(id), "related", locale],
+    [...queryKeys.documents.detail(id, locale), "related"],
     () => fetchDocumentRelated({ locale, id: id as string }),
     { enabled: !!id && documentDetailAvailable },
   );
