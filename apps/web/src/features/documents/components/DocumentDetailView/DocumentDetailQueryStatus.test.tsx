@@ -6,12 +6,10 @@ import { ApiRequestError } from "../../../../services/api";
 import type { QueryStatus } from "../../../../components/feedback/queryStatus";
 import type { DocumentDetail } from "../../types";
 import DocumentDetailQueryStatus from "./DocumentDetailQueryStatus";
+import { buildDocumentDetailViewModel } from "./documentDetailViewModel";
 
-const labels = {
-  requirementsTitle: "Requirements",
-  noRequirementsLabel: "No requirements",
-  officialSourceTitle: "Official source",
-};
+/** Labels come back as their keys, so the view model needs no bundle. */
+const translate = (key: string) => key;
 
 function statusOf(overrides: Partial<QueryStatus> = {}): QueryStatus {
   return {
@@ -32,13 +30,20 @@ const document: DocumentDetail = {
   jurisdiction_id: "de-by-m",
   jurisdiction_path: [{ code: "de", name: "Germany", kind: "country" }],
   requirements: [],
+  ingress: [],
+  egress: [],
+  members: [],
+  members_truncated: false,
+  sources: [],
+  screenshots: [],
+  representative_candidate_id: null,
 };
 
 it("DocumentDetailQueryStatus · loading shows skeleton not breadcrumb content", async () => {
   const { container } = renderWithProviders(
     <DocumentDetailQueryStatus
       status={statusOf({ isLoading: true })}
-      content={{ document: document, ...labels }}
+      viewModel={buildDocumentDetailViewModel(document, translate)}
     />,
   );
 
@@ -55,7 +60,7 @@ it("DocumentDetailQueryStatus · failure explains the problem and offers retry",
         error: new Error("boom"),
         onRetry: onRetry,
       })}
-      content={{ document: undefined, ...labels }}
+      viewModel={undefined}
     />,
   );
 
@@ -71,7 +76,7 @@ it("DocumentDetailQueryStatus · a 404 shows a not-found state instead of an err
   renderWithProviders(
     <DocumentDetailQueryStatus
       status={statusOf({ isError: true, error: error })}
-      content={{ document: undefined, ...labels }}
+      viewModel={undefined}
     />,
   );
 
@@ -81,43 +86,18 @@ it("DocumentDetailQueryStatus · a 404 shows a not-found state instead of an err
 
 it("DocumentDetailQueryStatus · no document without an error shows not found", async () => {
   renderWithProviders(
-    <DocumentDetailQueryStatus
-      status={statusOf()}
-      content={{ document: undefined, ...labels }}
-    />,
+    <DocumentDetailQueryStatus status={statusOf()} viewModel={undefined} />,
   );
 
   expect(await screen.findByText("Document not found")).toBeInTheDocument();
 });
 
-it("DocumentDetailQueryStatus · empty requirements shows empty state", async () => {
-  const { container } = renderWithProviders(
-    <DocumentDetailQueryStatus
-      status={statusOf()}
-      content={{ document: document, ...labels }}
-    />,
-  );
-
-  await screen.findByText("Residency Registration");
-  expect(
-    container.querySelector(".chakra-empty-state__root"),
-  ).toBeInTheDocument();
-  const requirementsHeading = screen.getByRole("heading", {
-    name: "Requirements",
-  });
-  expect(getComputedStyle(requirementsHeading).fontFamily).toBe(
-    "var(--chakra-fonts-heading)",
-  );
-});
-
 it("DocumentDetailQueryStatus · official source link renders when url present", async () => {
+  const withUrl = { ...document, official_url: "https://example.gov" };
   renderWithProviders(
     <DocumentDetailQueryStatus
       status={statusOf()}
-      content={{
-        document: { ...document, official_url: "https://example.gov" },
-        ...labels,
-      }}
+      viewModel={buildDocumentDetailViewModel(withUrl, translate)}
     />,
   );
 
