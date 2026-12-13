@@ -78,7 +78,9 @@ it("candidate detail has no translation trigger without a translation", () => {
 
 it("test_candidate_header_title_carries_the_text_locale", () => {
   renderWithProviders(
-    <CandidateHeader candidate={candidateDetailFixture({ text_locale: "en" })} />,
+    <CandidateHeader
+      candidate={candidateDetailFixture({ text_locale: "en" })}
+    />,
   );
 
   expect(
