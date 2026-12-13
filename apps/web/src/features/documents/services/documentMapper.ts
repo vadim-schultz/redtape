@@ -4,12 +4,23 @@ import type {
   SearchMode,
 } from "../../candidates/types";
 import type {
+  DocumentAlias,
   DocumentCard,
   DocumentCardListResponse,
   DocumentListResponse,
   DocumentSummary,
   DocumentTag,
 } from "../types";
+
+/** The other names of a document as the page reads them; a response that omits them gives none. */
+export function toDocumentAliases(
+  aliases: readonly DocumentAlias[] | undefined,
+): DocumentAlias[] {
+  return (aliases ?? []).map(({ text, text_locale }) => ({
+    text,
+    text_locale,
+  }));
+}
 
 /** Canonical category tags in the API's confidence order. */
 function sortedTags(categories: DocumentTag[]): DocumentTag[] {

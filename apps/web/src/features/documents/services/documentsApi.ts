@@ -9,6 +9,7 @@ import type {
   DocumentRelatedResponse,
 } from "../types";
 import {
+  toDocumentAliases,
   toDocumentCardListResponse,
   toDocumentListResponse,
 } from "./documentMapper";
@@ -70,10 +71,11 @@ export async function fetchDocumentDetail(params: {
 }): Promise<DocumentDetail> {
   const { locale, id } = params;
 
-  return apiRequest<DocumentDetail>(`/api/v1/documents/${id}`, {
+  const detail = await apiRequest<DocumentDetail>(`/api/v1/documents/${id}`, {
     locale,
     method: "GET",
   });
+  return { ...detail, aliases: toDocumentAliases(detail.aliases) };
 }
 
 /** How many related cards the page asks for; the API's own default is the same. */
