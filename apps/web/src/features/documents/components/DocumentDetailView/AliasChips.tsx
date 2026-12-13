@@ -1,12 +1,7 @@
 import { Badge, Text, Wrap } from "@chakra-ui/react";
 
 import { useLocale } from "../../../../contexts/LocaleContext";
-
-/** One other name of a document and the locale that the name is written in. */
-export interface DocumentAlias {
-  text: string;
-  text_locale: string;
-}
+import type { DocumentAlias } from "../../types";
 
 export interface AliasChipsProps {
   /** The document title; an alias equal to it is not shown. */

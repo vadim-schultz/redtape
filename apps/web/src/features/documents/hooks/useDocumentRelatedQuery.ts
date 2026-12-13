@@ -1,10 +1,8 @@
 import { queryKeys } from "../../../app/queryKeys";
 import { useLocale } from "../../../contexts/LocaleContext";
 import { useApiQuery } from "../../../hooks/useApiQuery";
-import {
-  fetchDocumentRelated,
-  type DocumentRelatedResponse,
-} from "../services/documentsApi";
+import type { DocumentRelatedResponse } from "../types";
+import { fetchDocumentRelated } from "../services/documentsApi";
 import { documentDetailAvailable } from "../services/documentSource";
 
 /** The group siblings of a document; idle outside the resolved source, so candidates mode sends no request. */

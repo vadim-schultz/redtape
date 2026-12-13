@@ -2,11 +2,11 @@ import { apiRequest } from "../../../services/api";
 import { toListParams } from "../../../services/listQuery";
 import type { CandidateListResponse } from "../../candidates/types";
 import type {
-  DocumentCard,
   DocumentCardListResponse,
   DocumentDetail,
   DocumentListRequest,
   DocumentListResponse,
+  DocumentRelatedResponse,
 } from "../types";
 import {
   toDocumentCardListResponse,
@@ -75,12 +75,6 @@ export async function fetchDocumentDetail(params: {
     method: "GET",
   });
 }
-
-/** The siblings of a document in its group, as `GET /api/v1/documents/:id/related` sends them. */
-export type DocumentRelatedResponse = {
-  items: DocumentCard[];
-  group_total: number;
-};
 
 /** How many related cards the page asks for; the API's own default is the same. */
 const RELATED_LIMIT = 6;
