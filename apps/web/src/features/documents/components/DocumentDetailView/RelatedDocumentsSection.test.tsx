@@ -54,8 +54,8 @@ function stubRelated(body: unknown) {
 
 /** The requests that went to the related route, so the locale bundle request does not count. */
 function relatedCalls(fetchMock: ReturnType<typeof stubRelated>) {
-  return fetchMock.mock.calls.filter(
-    ([input]) => new URL(String(input)).pathname.endsWith("/related"),
+  return fetchMock.mock.calls.filter(([input]) =>
+    new URL(String(input)).pathname.endsWith("/related"),
   );
 }
 
