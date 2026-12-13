@@ -13,7 +13,6 @@ from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader, listed_title
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.models.document import Document
-from app.models.resolution import DocumentGroup
 from app.schema.document.members import DocumentMemberListResponse, DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
@@ -69,19 +68,12 @@ class DocumentService:
         if doc.merged_into_id is not None:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
-        group = self._group_of(doc)
         card = self._cards.detail_card(doc, locale=resolved)
-        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved, group), card)
+        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
         if self._members is None:
             return detail
         language = ResolvedLocale(code=card.text_locale, enabled=resolved.enabled)
         return detail.model_copy(update=self._members.fields(doc, language))
-
-    def _group_of(self, doc: Document) -> DocumentGroup | None:
-        """Return the group of ``doc``, or ``None`` when it has none."""
-        if doc.group_id is None:
-            return None
-        return self._repo.groups_of({doc.group_id}).get(doc.group_id)
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""
@@ -116,15 +108,14 @@ class DocumentService:
             for member, candidate in rows
         ]
 
-    def _facts(self, doc: Document, locale: ResolvedLocale, group: DocumentGroup | None) -> DetailFacts:
-        """Return what the detail of ``doc`` reads besides its card: the path, the neighbours, the aliases and the group."""
+    def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
+        """Return what the detail of ``doc`` reads besides its card: the jurisdiction path, the neighbours and the aliases."""
         ingress, egress = self._neighbours(doc.id, locale)
         return DetailFacts(
             path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),
             ingress=ingress,
             egress=egress,
             aliases=self._repo.aliases_of(doc.id),
-            group=group,
         )
 
     def _neighbours(

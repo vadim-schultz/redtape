@@ -9,7 +9,7 @@ from typing import TypedDict
 from app.i18n_resolution import pick_i18n
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.resolution import DocumentAlias, DocumentGroup
+from app.models.resolution import DocumentAlias
 from app.schema.candidate import CandidateFlags
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import (
@@ -41,16 +41,12 @@ def jurisdiction_kind_label(jurisdiction: Jurisdiction) -> str:
 
 @dataclass(frozen=True, slots=True)
 class DetailFacts:
-    """What a document detail reads besides its card: the jurisdiction path, both neighbour sides, its aliases and its group.
-
-    ``group`` is the group row. When it is absent the detail keeps the card's group label.
-    """
+    """What a document detail reads besides its card: the jurisdiction path, both neighbour sides and its aliases."""
 
     path: Sequence[Jurisdiction]
     ingress: list[DocumentNeighbour]
     egress: list[DocumentNeighbour]
     aliases: Sequence[DocumentAlias]
-    group: DocumentGroup | None = None
 
 
 class _StandingFields(TypedDict):
@@ -67,8 +63,8 @@ class _StandingFields(TypedDict):
     group: DocumentGroupRead | None
 
 
-def _standing_fields(card: DocumentCard, group: DocumentGroupRead | None) -> _StandingFields:
-    """Return the standing fields of ``card`` in the shape the detail stores them, with ``group`` as its group."""
+def _standing_fields(card: DocumentCard) -> _StandingFields:
+    """Return the standing fields of ``card`` in the shape the detail stores them; its group label is already in its language."""
     return {
         "categories": card.categories,
         "flags": card.flags,
@@ -78,15 +74,8 @@ def _standing_fields(card: DocumentCard, group: DocumentGroupRead | None) -> _St
         "description": card.description or "",
         "text_locale": card.text_locale,
         "description_source": card.description_source,
-        "group": group,
+        "group": card.group,
     }
-
-
-def _group_in(facts: DetailFacts, card: DocumentCard, language: ResolvedLocale) -> DocumentGroupRead | None:
-    """Return the group label in the response ``language``, or the card's group when the facts carry no group row."""
-    if facts.group is None:
-        return card.group
-    return DocumentGroupRead.from_group(facts.group, language.code)
 
 
 class DocumentReadMapper:
@@ -119,7 +108,7 @@ class DocumentReadMapper:
             egress=facts.egress,
             representative_candidate_id=doc.representative_candidate_id,
             aliases=[DocumentAliasRead(text=row.text, text_locale=row.locale) for row in facts.aliases],
-            **_standing_fields(card, _group_in(facts, card, language)),
+            **_standing_fields(card),
         )
 
     def requirement(self, edge: DocumentRequirement, locale: ResolvedLocale) -> RequirementRead:
