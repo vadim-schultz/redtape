@@ -98,8 +98,11 @@ class TranslationTask(TimestampMixin, Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    subject_kind: Mapped[str] = mapped_column(
-        String(20), nullable=False, default=SubjectKind.CANDIDATE.value, server_default=text("'candidate'")
+    subject_kind: Mapped[SubjectKind] = mapped_column(
+        SAEnum(SubjectKind, native_enum=False, length=20, values_callable=enum_values),
+        nullable=False,
+        default=SubjectKind.CANDIDATE,
+        server_default=text("'candidate'"),
     )
     candidate_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), _candidate_fk(), nullable=True)
     document_id: Mapped[uuid.UUID | None] = mapped_column(
