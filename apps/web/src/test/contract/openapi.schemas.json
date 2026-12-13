@@ -1954,11 +1954,29 @@
   "ClaimedTranslationTask": {
     "properties": {
       "candidate_id": {
-        "format": "uuid",
-        "type": "string"
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "description": {
         "type": "string"
+      },
+      "document_id": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "lease_expires_at": {
         "format": "date-time",
@@ -1984,7 +2002,6 @@
       }
     },
     "required": [
-      "candidate_id",
       "description",
       "lease_expires_at",
       "locale",

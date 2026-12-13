@@ -66,7 +66,7 @@ class LeasedQueue(Generic[TaskT]):
         now: datetime,
         limit: int,
         scope: Sequence[ColumnElement[bool]],
-        grouping: Sequence[InstrumentedAttribute[UUID]] = (),
+        grouping: Sequence[InstrumentedAttribute[UUID | None]] = (),
         phase_field: InstrumentedAttribute[int] | None = None,
     ) -> list[TaskT]:
         """Reclaim expired leases, then lease up to ``limit`` ready tasks matching ``scope`` to ``api_key_id``.
@@ -106,7 +106,7 @@ class LeasedQueue(Generic[TaskT]):
     def _order_clauses(
         self,
         phase_field: InstrumentedAttribute[int] | None,
-        grouping: Sequence[InstrumentedAttribute[UUID]],
+        grouping: Sequence[InstrumentedAttribute[UUID | None]],
     ) -> list[ColumnElement]:
         """Return the sort keys of a claim: phase when given, then priority, grouping, then age and id."""
         model = self._model

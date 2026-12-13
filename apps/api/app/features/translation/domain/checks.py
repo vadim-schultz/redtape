@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, Protocol
 
 from app.features.translation.domain.text import InvalidTextError, clean
-from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
+from app.models.translation import TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationOutcome
 
 HUMAN_EXISTS: Final = "human_exists"
@@ -31,6 +31,14 @@ class Refusal:
     settlement: Settlement
 
 
+class StoredRow(Protocol):
+    """An index row as the checks see it: only who made the stored translation matters."""
+
+    @property
+    def source(self) -> TranslationSource:
+        """Return who made the stored translation."""
+
+
 @dataclass(frozen=True, slots=True)
 class Facts:
     """What the checks read: the claimed task, the posted item, the current source hash and the stored row."""
@@ -38,7 +46,7 @@ class Facts:
     task: TranslationTask
     item: TranslationCompleteItem
     current_hash: str | None
-    existing: CandidateTranslation | None
+    existing: StoredRow | None
 
 
 def _bounds(facts: Facts) -> Refusal | None:
