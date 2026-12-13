@@ -7,10 +7,11 @@ from dataclasses import dataclass
 from typing import Protocol, TypedDict
 from uuid import UUID
 
-from app.features.candidates.domain.card_builder import CardContext, card_for, is_complete
+from app.features.candidates.domain.card_builder import CardContext, card_for, german_title, is_complete
 from app.features.candidates.domain.detail import CAPTURE_PATH
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
+from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.documents.repository import DocumentRepository
 from app.i18n_resolution import pick_i18n
@@ -104,17 +105,35 @@ def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale
     return in_locale
 
 
+@dataclass(frozen=True, slots=True)
+class ListedTitle:
+    """The title of a listed member and the locale it is written in (I3)."""
+
+    text: str
+    locale: str
+
+
+def listed_title(
+    candidate: DiscoveryDocumentCandidate, translation: MemberTranslation | None, language: str
+) -> ListedTitle:
+    """Return the title of a listed member in ``language``: its translated title in that language, else its German title."""
+    if language == DEFAULT_LOCALE or translation is None or translation.title is None:
+        return ListedTitle(german_title(candidate.title_i18n), DEFAULT_LOCALE)
+    return ListedTitle(translation.title, language)
+
+
 class DocumentLinkMapper:
     """Build the neighbour and member read models of a document."""
 
     def member(
-        self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, locale: ResolvedLocale
+        self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, title: ListedTitle
     ) -> DocumentMemberRead:
-        """Map one member and its candidate to the member read model, with the candidate's localized title."""
+        """Map one member and its candidate to the member read model, with the title and the locale it is written in (I3)."""
         return DocumentMemberRead(
             id=candidate.id,
             key=candidate.key,
-            title=pick_i18n(candidate.title_i18n, locale),
+            title=title.text,
+            text_locale=title.locale,
             confidence=member.confidence,
             method=member.method,
         )
@@ -133,6 +152,7 @@ class DocumentLinkMapper:
             key=card.key,
             title=card.title,
             description=card.description,
+            text_locale=card.text_locale,
             categories=card.categories,
             flags=card.flags,
             rating=card.rating,

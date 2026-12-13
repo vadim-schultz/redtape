@@ -2521,6 +2521,10 @@
       },
       "label": {
         "type": "string"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       }
     },
     "required": [
@@ -2566,6 +2570,10 @@
       },
       "rating": {
         "type": "number"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       },
       "title": {
         "type": "string"
@@ -2613,6 +2621,10 @@
       },
       "method": {
         "$ref": "#/components/schemas/AssignmentMethod"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       },
       "title": {
         "type": "string"
@@ -4271,6 +4283,10 @@
       },
       "required_document": {
         "$ref": "#/components/schemas/DocumentSummary"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       }
     },
     "required": [

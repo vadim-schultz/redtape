@@ -56,7 +56,7 @@ def test_cards_and_filter_expose_the_group(client: TestClient[Litestar], db_sess
     assert response.status_code == 200
     cards = response.json()["items"]
     assert [card["slug"] for card in cards] == ["grouped"]
-    assert cards[0]["group"] == {"code": "ausweise", "label": "Ausweise"}
+    assert cards[0]["group"] == {"code": "ausweise", "label": "Ausweise", "text_locale": "de"}
 
 
 def test_grouping_never_changes_membership(client: TestClient[Litestar], db_session: Session, scene: Scene) -> None:

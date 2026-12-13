@@ -12,7 +12,18 @@ from candidates_public_world import Scene
 from features.documents.support import assign, resolved_document
 
 DOCUMENTS = "/api/v1/documents"
-MEMBER_CARD_FIELDS = {"id", "key", "title", "description", "categories", "flags", "rating", "method", "confidence"}
+MEMBER_CARD_FIELDS = {
+    "id",
+    "key",
+    "title",
+    "description",
+    "text_locale",
+    "categories",
+    "flags",
+    "rating",
+    "method",
+    "confidence",
+}
 MEMBER_CAP = 50
 
 

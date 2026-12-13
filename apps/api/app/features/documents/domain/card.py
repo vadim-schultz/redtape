@@ -11,7 +11,7 @@ from pydantic import JsonValue
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, SummaryRung, compose_summary
 from app.features.resolution.domain.confidence import discount_confidence
 from app.schema.candidate import CandidateCard, CandidateFlags
-from app.schema.document.read import DocumentCard, DocumentGroupRead
+from app.schema.document.read import DocumentCard, DocumentGroupRead, GroupLabelSource
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
 from app.shared.locale import DEFAULT_LOCALE
@@ -23,20 +23,55 @@ def text_in(values: Mapping[str, JsonValue] | None, code: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def is_complete(*texts: str | None) -> bool:
+    """Return whether every text has a value; a blank text has none. This test decides the language of a response (L2f)."""
+    return all(text is not None and bool(text.strip()) for text in texts)
+
+
+@dataclass(frozen=True, slots=True)
+class MemberTranslation:
+    """The translated title and description of one member in one locale; a text is ``None`` until it is stored."""
+
+    candidate_id: UUID
+    title: str | None
+    description: str | None
+
+
+def members_complete(member_ids: Sequence[UUID], translations: Sequence[MemberTranslation]) -> bool:
+    """Return whether every member has a complete title and description in the locale of ``translations``.
+
+    A member card serves its translated pair only when both texts are complete. A member without that pair is German.
+    """
+    complete = {row.candidate_id for row in translations if is_complete(row.title, row.description)}
+    return all(candidate_id in complete for candidate_id in member_ids)
+
+
+def response_locale(code: str, *, texts: Sequence[str | None], members_are_complete: bool) -> str:
+    """Return ``code`` when every text and every member pair has a value in it, else German (L2f).
+
+    ``texts`` are the document's own text and the companion texts that its response shows. The list card, the detail
+    card and the member list all decide through this function, so they never disagree on a language.
+    """
+    if members_are_complete and is_complete(*texts):
+        return code
+    return DEFAULT_LOCALE
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentFacts:
     """The stored facts of one document that its card reads, and the mention excerpts of its members.
 
     ``response_locale`` is the language the response serves: the request locale when the document's own title and every
     other text the response shows have a value in it, else German. The service decides it, so this module does not read
-    candidate code. A member card is English only when the response is English too.
+    candidate code. A member card is English only when the response is English too. ``group`` is the group row; the card
+    labels it in its own ``text_locale``, so the group label and the card always name the same language (L2f).
     """
 
     id: UUID
     slug: str
     resolution_confidence: float
     representative_candidate_id: UUID | None
-    group: DocumentGroupRead | None
+    group: GroupLabelSource | None
     excerpts: tuple[MemberExcerpt, ...] = ()
     response_locale: str = DEFAULT_LOCALE
 
@@ -91,6 +126,11 @@ def _representative(stored: UUID | None, members: Sequence[CandidateCard]) -> Ca
     return min(members, key=lambda member: (-member.rating, -member.mention_count, str(member.id)))
 
 
+def _group_label(group: GroupLabelSource | None, locale: str) -> DocumentGroupRead | None:
+    """Return the group of a card with its label in ``locale``, the language of the card's own text (L2f)."""
+    return None if group is None else DocumentGroupRead.from_group(group, locale)
+
+
 def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], standing: _Standing) -> DocumentCard:
     """Return the card that shows the representative's text, the union of the members' categories and their mentions."""
     representative = standing.representative
@@ -107,7 +147,7 @@ def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], stand
         flags=representative.flags,
         rating=standing.rating,
         translation=representative.translation,
-        group=facts.group,
+        group=_group_label(facts.group, standing.text.locale),
     )
 
 
@@ -200,5 +240,5 @@ def document_only_card(
         flags=flags,
         rating=rating_of(rating_inputs(flags, confidence), weights),
         translation=None,
-        group=facts.group,
+        group=_group_label(facts.group, text.locale),
     )
