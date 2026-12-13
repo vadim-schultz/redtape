@@ -115,14 +115,16 @@ class DocumentCardAssembler:
         facts = self._facts(document, page, language)
         if members:
             return self._builder.build(facts, members, sources=page.sources)
+        return self._memberless_card(document, page, facts, language)
+
+    def _memberless_card(self, document: Document, page: _Page, facts: DocumentFacts, language: str) -> DocumentCard:
+        """Return the card of a document without members: its own text in ``language`` and its category links."""
+        categories = [
+            self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
+            for category, confidence in page.links.get(document.id, ())
+        ]
         return document_only_card(
-            facts,
-            text=_own_text(document, language),
-            categories=[
-                self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
-                for category, confidence in page.links.get(document.id, ())
-            ],
-            weights=self._weights,
+            facts, text=_own_text(document, language), categories=categories, weights=self._weights
         )
 
     def _facts(self, document: Document, page: _Page, language: str) -> DocumentFacts:
