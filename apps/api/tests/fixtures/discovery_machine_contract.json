@@ -6572,6 +6572,14 @@
   },
   {
    "method": "POST",
+   "path": "/api/v1/discovery/machine/resolution/summary/claim"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/discovery/machine/resolution/summary/complete"
+  },
+  {
+   "method": "POST",
    "path": "/api/v1/discovery/machine/retention/prune"
   },
   {

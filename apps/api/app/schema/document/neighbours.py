@@ -7,13 +7,15 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from app.models.discovery import DiscoveryEdgeBasis
+from app.shared.locale import DEFAULT_LOCALE
 
 
 class DocumentNeighbour(BaseModel):
     """A document that another document requires (ingress) or that requires it (egress).
 
     The evidence is that of the oldest candidate edge between the two documents. ``is_optional`` is true only when
-    every candidate edge between them is optional.
+    every candidate edge between them is optional. ``title``, ``description`` and ``procedure_title`` are in
+    ``text_locale``: the request locale when all three have a value there, German for all three otherwise (L2d).
     """
 
     model_config = ConfigDict(from_attributes=False)
@@ -27,3 +29,4 @@ class DocumentNeighbour(BaseModel):
     excerpt: str
     basis: DiscoveryEdgeBasis
     procedure_title: str
+    text_locale: str = DEFAULT_LOCALE

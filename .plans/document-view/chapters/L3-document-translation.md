@@ -3,7 +3,7 @@ name: Chapter L3 - Document-level translation
 overview: "Translates a document summary that is not the representative's text, as a document unit in the translation queue, and writes the result to description_i18n."
 id: L3
 depends_on: ["L1", "S2"]
-touches: ["apps/api/app/features/translation/", "apps/api/app/models/translation.py", "apps/api/alembic/versions/", "apps/discovery-ingest/discovery_ingest/translation/", "apps/api/tests/features/translation/test_document_translation_units.py", "apps/discovery-ingest/tests/test_translation_document_unit.py", ".plans/features-layering/inventory.md"]
+touches: ["apps/api/app/features/translation/", "apps/api/app/models/translation.py", "apps/api/alembic/versions/", "apps/discovery-ingest/discovery_ingest/translation/", "apps/api/tests/features/translation/test_document_translation_units.py", "apps/discovery-ingest/tests/test_translation_document_unit.py", ".plans/features-layering/inventory.md", "apps/api/app/schema/translation/machine.py", "apps/discovery-ingest/discovery_ingest/translation_models.py", "apps/api/tests/fixtures/discovery_machine_contract.json", "apps/api/app/features/resolution/services/queue.py", "apps/api/app/features/resolution/services/documents.py", "apps/discovery-ingest/discovery_ingest/worker/translate_group.py", "apps/discovery-ingest/discovery_ingest/worker/translate_settle.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -95,3 +95,12 @@ _To be written by the implementer after the refactor pass. State what changed, o
 - Run the narrow commands, then the local gate. Report the gate result.
 - Do not push and do not open a pull request. Do not change lock files.
 - The chief of staff merges the branch into the loop branch with `git merge --no-ff`.
+
+## Chief decisions (2026-12-12)
+
+- Rung 1 is not translated. The owner chose rung 2 only: a stored summary triggers the document translation, and rung 1 stays German for now.
+- The source hash is stored in a new index table, `document_translation`, keyed by (document_id, locale). It holds the source hash and the translation outcome, and mirrors `candidate_translation`. The owner chose this option.
+- The task table takes a document subject. `candidate_id` becomes nullable, and a check constraint requires exactly one subject, a candidate or a document. The candidate open index stays as it is. A new partial open index covers document tasks.
+- The wire gains a document subject on the claimed task, and the worker mirror follows it. The contract fixture `apps/api/tests/fixtures/discovery_machine_contract.json` is a chief step. Do not hand-edit it. The chief regenerates it after your Green change.
+- The enqueue hook is on a rung-2 write, in `resolution/services/queue.py` `_apply_summary`, which calls `resolution/services/documents.py` `write_summary`. It enqueues only when the source hash changes.
+- Touches added: the wire schema, the worker mirror, the fixture, the two resolution service files for the hook, and the two worker drain modules, if they need a document subject.

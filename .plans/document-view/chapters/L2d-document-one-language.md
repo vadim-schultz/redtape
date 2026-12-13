@@ -3,7 +3,7 @@ name: Chapter L2d - One language in the document detail and neighbours
 overview: "Applies the L2c rule to the parts of the document detail and the document neighbours that still choose a language per field: the group label, jurisdiction paths, requirement titles and notes, member titles, and the neighbour title, description and procedure title."
 id: L2d
 depends_on: ["L2c"]
-touches: ["apps/api/app/features/documents/services/document_read.py", "apps/api/app/features/documents/services/document_links.py", "apps/api/app/features/documents/domain/neighbours.py", "apps/api/app/schema/document/read.py", "apps/api/app/schema/document/neighbours.py", "apps/api/tests/features/documents/test_document_one_language.py"]
+touches: ["apps/api/app/features/documents/services/document_read.py", "apps/api/app/features/documents/services/document_links.py", "apps/api/app/features/documents/domain/neighbours.py", "apps/api/app/schema/document/read.py", "apps/api/app/schema/document/neighbours.py", "apps/api/tests/features/documents/test_document_one_language.py", "apps/api/tests/features/documents/test_document_neighbour_procedure.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -45,11 +45,7 @@ After L2d, each of these two areas serves one language. Each response carries `t
    - Red, negative: `test_neighbour_serves_german_for_all_three_when_any_text_lacks_english` asserts that a neighbour whose procedure title has no English value serves German for all three, with `text_locale` `de`.
    - Green: decide the neighbour's language once, from its three texts, and serve all three in that language.
    - Refactor: remove the per-field `pick_i18n` calls in `document_links.py` for the neighbour. Walk the audit.
-2. **Loop 2: the document detail serves one language.**
-   - Red, happy: `test_detail_serves_english_when_every_translated_text_is_english` asserts that a detail whose group label, jurisdiction names, requirement titles and notes, and member titles all have English values serves English, with `text_locale` `en`.
-   - Red, negative: `test_detail_serves_german_throughout_when_one_text_lacks_english` asserts that one requirement note without an English value makes the whole detail German, with `text_locale` `de`.
-   - Green: decide the detail's language once, from every translated text in it, and serve every part in that language.
-   - Refactor: one function decides the language for a response. The detail and the neighbour both call it. Walk the audit over `document_read.py`.
+2. **Loop 2: moved to L2e.** The detail's work needs the card builder, the card service and the document service, which are outside this chapter's touches. L2e carries it. Nothing for the detail is done in L2d.
 
 ## Tests or document checks
 

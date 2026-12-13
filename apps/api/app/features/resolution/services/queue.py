@@ -13,6 +13,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.features.discovery.domain.task_retry import FailureKind
+from app.features.resolution.services.documents import (
+    SummaryWrite,
+    load_document_for_update,
+    member_excerpts,
+    write_summary,
+)
 from app.features.resolution.services.errors import CandidateRejected
 from app.features.resolution.services.outcomes import (
     Adjudicate,
@@ -23,6 +29,7 @@ from app.features.resolution.services.outcomes import (
     Outcome,
     ResolutionPlan,
 )
+from app.features.resolution.services.packet import SUMMARY_ORIGIN, SummaryPacket, build_summary_packet
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.domain.task_states import OPEN_TASK_PREDICATE
@@ -42,14 +49,19 @@ from app.schema.resolution.machine import (
     AbstainVerdict,
     AcceptVerdict,
     ClaimedResolutionTask,
+    ClaimedSummaryTask,
     NewVerdict,
     PacketDocument,
     ResolutionClaimResponse,
     ResolutionCompleteItem,
     ResolutionCompleteResponse,
     ResolutionItemResult,
+    ResolutionSummaryClaimResponse,
     ResolutionSummaryResponse,
     ResolutionVerdictOutcome,
+    SummaryBlocked,
+    SummaryCompleteItem,
+    SummaryText,
 )
 
 NOT_OWNED: Final = "task is not claimed by this key"
@@ -57,8 +69,12 @@ LEASE_EXPIRED: Final = "lease expired"
 INVALID_VERDICT: Final = "invalid verdict"
 NO_PACKET: Final = "no adjudication is pending"
 OUTSIDE_PACKET: Final = "the document is outside the packet"
+NOT_A_SUMMARY: Final = "task is not a summary"
+NO_DOCUMENT: Final = "no document is represented by the candidate"
+STALE_INPUT: Final = "stale input hash"
 DEFAULT_PRIORITY: Final = 100
 _CANDIDATE_SCOPE: Final = (ResolutionTask.kind == ResolutionTaskKind.CANDIDATE,)
+_SUMMARY_SCOPE: Final = (ResolutionTask.kind == ResolutionTaskKind.SUMMARY,)
 
 
 def _candidate_task(candidate_id: UUID) -> tuple[ColumnElement[bool], ...]:
@@ -82,6 +98,10 @@ class CandidatePlanner(Protocol):
 
 class VerdictRefused(ValueError):
     """A verdict that the packet does not support; its message is the reason the item reports."""
+
+
+class ClaimRefused(ValueError):
+    """A settle step on a task that the key does not hold under a live lease; its message is the reason the item reports."""
 
 
 class ResolutionPass:
@@ -197,6 +217,142 @@ class ResolutionQueue:
             pending=pending, claimed=claimed, completed=completed, failed=failed, ready=ready
         )
 
+    def enqueue_summary(self, document_id: UUID) -> bool:
+        """Queue a summary of ``document_id`` when its packet hash differs from the stored one; return whether an open summary carries that hash.
+
+        An unchanged packet, and a packet that a summary task already settled, queue nothing and write nothing.
+        """
+        target = self._summary_target(document_id)
+        if target is None:
+            return False
+        candidate_id, input_hash = target
+        return self._upsert_open(candidate_id, SUMMARY_ORIGIN, input_hash, ResolutionTaskKind.SUMMARY)
+
+    def claim_summaries(self, api_key_id: UUID, limit: int) -> ResolutionSummaryClaimResponse:
+        """Lease up to ``limit`` summary tasks to ``api_key_id``; each one whose document still needs a summary comes back with its excerpts."""
+        now = self._clock()
+        tasks = self._leased.claim(api_key_id, now, limit, scope=_SUMMARY_SCOPE)
+        items = [item for task in tasks if (item := self._serve_summary(task)) is not None]
+        return ResolutionSummaryClaimResponse(items=items)
+
+    def complete_summaries(self, api_key_id: UUID, items: Sequence[SummaryCompleteItem]) -> ResolutionCompleteResponse:
+        """Settle the summary results ``api_key_id`` posts; a current summary is stored in one write, and a blocked one fails its task."""
+        now = self._clock()
+        results = [self._settle_summary(api_key_id, item, now) for item in items]
+        self._session.flush()
+        return ResolutionCompleteResponse(items=results)
+
+    def _summary_target(self, document_id: UUID) -> tuple[UUID, str] | None:
+        """Return the representative candidate and packet hash to queue for ``document_id``, or ``None`` when nothing is due."""
+        document = self._session.get(Document, document_id)
+        if document is None or document.representative_candidate_id is None:
+            return None
+        due = self._due_summary(document)
+        if due is None or self._summary_settled_at(document.representative_candidate_id, due.input_hash):
+            return None
+        return document.representative_candidate_id, due.input_hash
+
+    def _serve_summary(self, task: ResolutionTask) -> ClaimedSummaryTask | None:
+        """Return the packet of the summary ``task``, or settle the task when its document has no summary due."""
+        document = self._summary_document(task)
+        if document is None:
+            fail_task(task, NO_DOCUMENT, FailureKind.PERMANENT, self._clock())
+            return None
+        due = self._due_summary(document)
+        if due is None:
+            complete_task(task)
+            return None
+        task.text_hash = due.input_hash
+        assert task.lease_expires_at is not None
+        return ClaimedSummaryTask(
+            task_id=task.id,
+            document_id=document.id,
+            input_hash=due.input_hash,
+            lease_expires_at=task.lease_expires_at,
+            excerpts=list(due.excerpts),
+        )
+
+    def _due_summary(self, document: Document) -> SummaryPacket | None:
+        """Return the packet of ``document`` when its excerpts hash differently from the stored summary, else ``None``."""
+        built = build_summary_packet(member_excerpts(self._session, document.id))
+        if built is None or built.input_hash == document.summary_input_hash:
+            return None
+        return built
+
+    def _settle_summary(self, api_key_id: UUID, item: SummaryCompleteItem, now: datetime) -> ResolutionItemResult:
+        """Check the claim and the lease of the summary task, then apply its result; a rejection changes nothing."""
+        try:
+            task = self._claimed_task(item.task_id, api_key_id, now)
+        except ClaimRefused as refusal:
+            return _rejected(item.task_id, str(refusal))
+        if task.kind != ResolutionTaskKind.SUMMARY:
+            return _rejected(item.task_id, NOT_A_SUMMARY)
+        return self._apply_summary(task, item.result)
+
+    def _claimed_task(self, task_id: UUID, api_key_id: UUID, now: datetime) -> ResolutionTask:
+        """Return the task of ``task_id`` when ``api_key_id`` holds it under a lease that runs at ``now``; refuse it otherwise."""
+        task = self._leased.owned(task_id, api_key_id)
+        if task is None:
+            raise ClaimRefused(NOT_OWNED)
+        if not _lease_is_live(task, now):
+            raise ClaimRefused(LEASE_EXPIRED)
+        return task
+
+    def _apply_summary(self, task: ResolutionTask, result: SummaryText | SummaryBlocked) -> ResolutionItemResult:
+        """Route a summary result to its write: a blocked result fails the task, and a text is stored when its inputs are current."""
+        match result:
+            case SummaryBlocked():
+                return self._block_summary(task, result.reason)
+            case SummaryText():
+                return self._store_summary(task, result.text)
+
+    def _block_summary(self, task: ResolutionTask, reason: str) -> ResolutionItemResult:
+        """Fail ``task`` as blocked for ``reason``; the document keeps its current text and no summary is written."""
+        fail_task(task, f"blocked: {reason}", FailureKind.PERMANENT, self._clock())
+        return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
+
+    def _store_summary(self, task: ResolutionTask, text: str) -> ResolutionItemResult:
+        """Write ``text`` as the summary when the document's packet still hashes to the claimed one, then complete ``task``."""
+        document = self._locked_summary_document(task)
+        if document is None:
+            return _rejected(task.id, NO_DOCUMENT)
+        if self._current_summary_hash(document) != task.text_hash:
+            return _rejected(task.id, STALE_INPUT)
+        write_summary(
+            self._session, document.id, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
+        )
+        complete_task(task)
+        return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
+
+    def _summary_document(self, task: ResolutionTask) -> Document | None:
+        """Return the document that the summary ``task`` writes: the one whose representative is the task's candidate."""
+        return self._session.scalar(select(Document).where(Document.representative_candidate_id == task.candidate_id))
+
+    def _locked_summary_document(self, task: ResolutionTask) -> Document | None:
+        """Return the summary document of ``task`` with its row locked until the transaction ends.
+
+        A member that joins after the hash check waits for the lock, so the summary is never written after an unseen change.
+        """
+        found = self._summary_document(task)
+        return None if found is None else load_document_for_update(self._session, found.id)
+
+    def _current_summary_hash(self, document: Document) -> str | None:
+        """Return the hash that the current excerpts of ``document`` give, or ``None`` when none is usable."""
+        built = build_summary_packet(member_excerpts(self._session, document.id))
+        return None if built is None else built.input_hash
+
+    def _summary_settled_at(self, candidate_id: UUID, text_hash: str) -> bool:
+        """Return whether a summary task of ``candidate_id`` already completed or failed at ``text_hash``."""
+        stmt = select(
+            exists().where(
+                ResolutionTask.candidate_id == candidate_id,
+                ResolutionTask.kind == ResolutionTaskKind.SUMMARY,
+                ResolutionTask.text_hash == text_hash,
+                ResolutionTask.status.in_((WorkTaskStatus.COMPLETED, WorkTaskStatus.FAILED)),
+            )
+        )
+        return bool(self._session.scalar(stmt))
+
     def _serve(self, task: ResolutionTask, resolver_pass: ResolutionPass) -> ClaimedResolutionTask | None:
         """Return the packet of ``task``, or settle the task on its own when the resolver decides without a verdict."""
         try:
@@ -243,14 +399,10 @@ class ResolutionQueue:
             verdict = VERDICT_ADAPTER.validate_python(item.verdict)
         except ValidationError:
             return _rejected(item.task_id, INVALID_VERDICT)
-        task = self._leased.owned(item.task_id, api_key_id)
-        if task is None:
-            return _rejected(item.task_id, NOT_OWNED)
-        if not _lease_is_live(task, resolver_pass.now):
-            return _rejected(item.task_id, LEASE_EXPIRED)
         try:
+            task = self._claimed_task(item.task_id, api_key_id, resolver_pass.now)
             plan = self._verdict_plan(task, verdict)
-        except (VerdictRefused, CandidateRejected) as error:
+        except (ClaimRefused, VerdictRefused, CandidateRejected) as error:
             return _rejected(item.task_id, str(error))
         resolver_pass.apply(plan)
         self._complete(task)
@@ -309,12 +461,14 @@ class ResolutionQueue:
             )
         )
 
-    def _upsert_open(self, candidate_id: UUID, model: str, text_hash: str) -> bool:
-        """Insert the open task of ``candidate_id``, or move a pending one to ``text_hash``; a claimed one stays."""
+    def _upsert_open(
+        self, candidate_id: UUID, model: str, text_hash: str, kind: ResolutionTaskKind = ResolutionTaskKind.CANDIDATE
+    ) -> bool:
+        """Insert the open task of ``kind`` for ``candidate_id``, or move a pending one to ``text_hash``; a claimed one stays."""
         insert = pg_insert(ResolutionTask).values(
             id=uuid4(),
             candidate_id=candidate_id,
-            kind=ResolutionTaskKind.CANDIDATE,
+            kind=kind,
             model=model,
             locale=CANONICAL_LOCALE,
             text_hash=text_hash,
