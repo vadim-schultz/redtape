@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime
+from functools import partial
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -31,6 +32,14 @@ from app.schema.translation.machine import (
 )
 
 SOURCE_MISSING = "german source missing"
+
+
+def _units_by_row(
+    reader: Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]], subjects: Sequence[Subject]
+) -> dict[SubjectKey, TranslationUnit]:
+    """Return the units ``reader`` finds for the row ids of ``subjects``, keyed by the subject key, which is the row id."""
+    units = reader([subject.row_id for subject in subjects])
+    return {row_id: unit for row_id, unit in units.items()}
 
 
 def _evidence_units(subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
@@ -109,8 +118,8 @@ class TranslationQueue:
     def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
         """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""
         readers: dict[SubjectKind, Callable[[Sequence[Subject]], dict[SubjectKey, TranslationUnit]]] = {
-            SubjectKind.CANDIDATE: self._candidate_units,
-            SubjectKind.DOCUMENT: self._document_units,
+            SubjectKind.CANDIDATE: partial(_units_by_row, self._source.units_for),
+            SubjectKind.DOCUMENT: partial(_units_by_row, self._documents.summary_units),
             SubjectKind.EVIDENCE: _evidence_units,
         }
         return {
@@ -118,16 +127,6 @@ class TranslationQueue:
             for kind, subjects in Subject.by_kind(tasks).items()
             for key, unit in readers[kind](subjects).items()
         }
-
-    def _candidate_units(self, subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
-        """Return the card unit of each candidate subject, read from its row."""
-        units = self._source.units_for([subject.row_id for subject in subjects])
-        return {candidate_id: unit for candidate_id, unit in units.items()}
-
-    def _document_units(self, subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
-        """Return the summary unit of each document subject, read from its stored summary."""
-        units = self._documents.summary_units([subject.row_id for subject in subjects])
-        return {document_id: unit for document_id, unit in units.items()}
 
     def _serve(
         self, task: TranslationTask, units: dict[SubjectKey, TranslationUnit], now: datetime
