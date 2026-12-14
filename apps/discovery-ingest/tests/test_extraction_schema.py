@@ -90,20 +90,16 @@ def test_the_json_schema_lists_the_taxonomy_codes_as_enums() -> None:
     assert schema["properties"]["category_codes"]["maxItems"] == 5
 
 
-def test_the_json_schema_requires_every_top_level_field_except_category_codes() -> None:
+def test_the_json_schema_requires_every_top_level_field_including_category_codes() -> None:
+    """The model always answers the codes field; an empty list is the answer for a page with no category."""
     schema = build_json_schema(taxonomy())
-    assert "category_codes" not in schema["required"]
+    assert "category_codes" in schema["required"]
     assert schema["additionalProperties"] is False
 
 
 def test_category_codes_omitted_from_the_payload_still_parses() -> None:
     payload = {key: value for key, value in BASE.items() if key != "category_codes"}
     assert PageExtraction.model_validate(payload).category_codes == []
-
-
-def test_the_json_schema_does_not_require_category_codes() -> None:
-    schema = build_json_schema(taxonomy())
-    assert "category_codes" not in schema["required"]
 
 
 def test_an_empty_vocabulary_allows_no_codes_instead_of_an_empty_enum() -> None:

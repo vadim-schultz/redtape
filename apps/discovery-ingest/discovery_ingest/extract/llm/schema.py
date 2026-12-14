@@ -118,7 +118,21 @@ def _definition(schema: JsonObject, name: str) -> JsonObject:
 
 
 def build_json_schema(taxonomy: Taxonomy) -> JsonSchema:
-    """Return the JSON schema for ``response_format`` with the vocabulary as vote code enums (a hint; grounding decides)."""
+    """Return the JSON schema for ``response_format``: the vocabulary as vote code enums, and the codes always answered.
+
+    The codes are required in the schema the model sees, so the model always answers the field; an empty list is a
+    valid answer. The parser still accepts a missing field as an empty list.
+    """
     schema = TypeAdapter(JsonSchema).validate_python(PageExtraction.model_json_schema())
     _restrict_codes(schema, taxonomy.category_codes)
+    _require(schema, "category_codes")
     return schema
+
+
+def _require(schema: JsonObject, name: str) -> None:
+    """Add ``name`` to the top-level required fields of ``schema``, once."""
+    required = schema.get("required")
+    if not isinstance(required, list):
+        raise ValueError("generated schema has no required list")
+    if name not in required:
+        required.append(name)

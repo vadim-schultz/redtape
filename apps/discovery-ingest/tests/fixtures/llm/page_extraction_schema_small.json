@@ -177,7 +177,8 @@
     "required": [
         "page_kind",
         "documents",
-        "dependencies"
+        "dependencies",
+        "category_codes"
     ],
     "title": "PageExtraction",
     "type": "object"
