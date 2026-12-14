@@ -3,7 +3,7 @@ name: Chapter N1 - No hard daily neuron ceiling
 overview: "Removes the daily neuron cap from the budget ledger and from the translation drain's stop, so spending is governed by the owner's monitoring, not by an application limit."
 id: N1
 depends_on: []
-touches: ["apps/api/app/config.py", "apps/api/app/features/discovery/domain/budget_resources.py", "apps/api/app/features/discovery/domain/budget_status.py", "apps/api/app/features/discovery/services/budgets.py", "apps/api/app/features/discovery/repositories/", "apps/api/tests/features/discovery/", "apps/discovery-ingest/discovery_ingest/budget.py", "apps/discovery-ingest/discovery_ingest/budget_models.py", "apps/discovery-ingest/discovery_ingest/operations/translate_ui.py", "apps/discovery-ingest/discovery_ingest/translation/meter.py", "apps/discovery-ingest/tests/"]
+touches: ["apps/api/app/config.py", "apps/api/app/features/discovery/domain/budget_resources.py", "apps/api/app/features/discovery/domain/budget_status.py", "apps/api/app/features/discovery/services/budgets.py", "apps/api/app/features/discovery/repositories/", "apps/api/tests/features/discovery/", "apps/discovery-ingest/discovery_ingest/budget.py", "apps/discovery-ingest/discovery_ingest/budget_models.py", "apps/discovery-ingest/discovery_ingest/operations/translate_ui.py", "apps/discovery-ingest/discovery_ingest/translation/meter.py", "apps/discovery-ingest/tests/", "apps/api/app/schema/discovery/budgets.py", "apps/api/app/schema/discovery/flow.py", "apps/api/app/features/discovery/services/budget_access.py", "apps/api/app/features/discovery/flow/domain/facts.py", "apps/api/tests/test_discovery_budgets.py", "apps/api/tests/test_discovery_budgets_api.py", "apps/api/tests/test_budget_caps_ratio.py", "apps/discovery-ingest/discovery_ingest/worker/translate_meter.py", "apps/discovery-ingest/tests/test_translate_drain.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -78,6 +78,7 @@ After N1, no application limit stops Workers AI neuron spending. The owner monit
 ```bash
 cd apps/api && uv run pytest tests/features/discovery -q -k "budget or neuron"
 cd apps/discovery-ingest && uv run pytest tests -q -k "budget or meter or translate_ui"
+cd apps/discovery-ingest && uv run pytest tests/test_translate_drain.py -q
 flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./ci.sh
 ```
 
