@@ -3,7 +3,7 @@ name: Chapter L4b - Evidence write path
 overview: "Enqueues each German evidence text for translation, and writes the drained translation to the evidence table. L4 left this out, so no evidence is translated until L4b integrates."
 id: L4b
 depends_on: ["L4"]
-touches: ["apps/api/app/features/translation/domain/subject.py", "apps/api/app/features/translation/services/", "apps/api/app/features/translation/controllers/", "apps/api/app/features/translation/repositories/", "apps/api/app/models/translation.py", "apps/api/alembic/versions/", "apps/api/app/schema/translation/machine.py", "apps/discovery-ingest/discovery_ingest/translation/", "apps/discovery-ingest/discovery_ingest/translation_models.py", "apps/api/tests/features/translation/test_evidence_write.py", "apps/discovery-ingest/tests/test_translation_evidence_unit.py", "apps/api/tests/fixtures/discovery_machine_contract.json", "apps/api/scripts/export_machine_contract.py"]
+touches: ["apps/api/app/features/translation/domain/subject.py", "apps/api/app/features/translation/services/", "apps/api/app/features/translation/controllers/", "apps/api/app/features/translation/repositories/", "apps/api/app/models/translation.py", "apps/api/alembic/versions/", "apps/api/app/schema/translation/machine.py", "apps/discovery-ingest/discovery_ingest/translation/", "apps/discovery-ingest/discovery_ingest/translation_models.py", "apps/api/tests/features/translation/test_evidence_write.py", "apps/discovery-ingest/tests/test_translation_evidence_unit.py", "apps/api/tests/test_translation_migration.py", "apps/api/tests/fixtures/discovery_machine_contract.json", "apps/api/scripts/export_machine_contract.py"]
 execution: chapter-implementer
 isProject: false
 ---

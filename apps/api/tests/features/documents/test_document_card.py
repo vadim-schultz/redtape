@@ -8,7 +8,8 @@ import pytest
 from app.features.candidates.domain.card_builder import CardContext, card_for
 from app.features.candidates.domain.rating import RatingWeights
 from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
-from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts
+from app.features.documents.domain.card import DocumentFacts
+from app.features.documents.domain.card_builder import DocumentCardBuilder
 from app.features.documents.domain.summary import MemberExcerpt
 from app.models.discovery import DiscoveryCandidateStatus, DiscoveryDocumentCandidate
 from app.models.translation import TranslationSource
