@@ -27,7 +27,7 @@ def run_body(messages: Sequence[ChatMessage], schema: JsonSchema, max_tokens: in
 
 
 def chat_body(model: str, messages: Sequence[ChatMessage], schema: JsonSchema, max_tokens: int) -> Body:
-    """Return the OpenAI-compatible ``/ai/v1/chat/completions`` body (probe only; the schema is named and wrapped)."""
+    """Return the OpenAI-compatible ``/ai/v1/chat/completions`` body; the schema is named and wrapped."""
     wrapped: JsonObject = {"name": SCHEMA_NAME, "schema": schema}
     return {
         "model": model,

@@ -30,14 +30,15 @@ def _result(response: httpx.Response) -> dict[str, JsonValue]:
 def _answer_text(result: dict[str, JsonValue]) -> str:
     answer = result.get("response")
     if isinstance(answer, str):
-        _require_json(answer)
+        require_json(answer)
         return answer
     if isinstance(answer, dict | list):
         return json.dumps(answer, ensure_ascii=False)
     raise LlmInvalidOutput("the model answer is missing from the response")
 
 
-def _require_json(text: str) -> None:
+def require_json(text: str) -> None:
+    """Raise :class:`LlmInvalidOutput` unless ``text`` is a JSON document; the parse step both model families share."""
     try:
         json.loads(text)
     except json.JSONDecodeError as err:
