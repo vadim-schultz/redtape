@@ -79,7 +79,7 @@ class TranslationCompletion:
         return self._by_kind[Subject.of_task(task).kind](task, item)
 
     def _complete_candidate(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
-        candidate_id = Subject.of_task(task).id
+        candidate_id = Subject.of_task(task).row_id
         existing = self._index.locked_row(candidate_id, task.locale)
         facts = Facts(task, item, self._current_hash(candidate_id), existing)
         refusal = first_refusal(facts)
@@ -93,12 +93,14 @@ class TranslationCompletion:
 
     def _requeue(self, task: TranslationTask) -> None:
         self._session.flush()
-        TranslationEnqueuer(self._session, [task.locale], pages=self._pages).enqueue_many([Subject.of_task(task).id])
+        TranslationEnqueuer(self._session, [task.locale], pages=self._pages).enqueue_many(
+            [Subject.of_task(task).row_id]
+        )
 
     def _store_text(self, facts: Facts, existing: CandidateTranslation | None) -> TranslationItemResult:
         task, payload = facts.task, self._payload(facts)
         try:
-            stored = TranslationStore(self._store).write(Subject.of_task(task).id, payload)
+            stored = TranslationStore(self._store).write(Subject.of_task(task).row_id, payload)
         except ObjectStoreUnavailableError as err:
             return self._hand_back(task, err)
         self._move_index_row(task, payload, stored, existing)
@@ -116,7 +118,7 @@ class TranslationCompletion:
         stored: StoredObject,
         existing: CandidateTranslation | None,
     ) -> None:
-        candidate_id = Subject.of_task(task).id
+        candidate_id = Subject.of_task(task).row_id
         replaced_key = existing.storage_key if existing else None
         self._index.upsert_row(candidate_id, payload, stored, existing)
         complete_task(task)

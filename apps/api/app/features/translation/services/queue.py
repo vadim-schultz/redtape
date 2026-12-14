@@ -15,7 +15,7 @@ from app.features.search.repositories.leased_queue import LeasedQueue
 from app.features.search.services.leased_settle import fail_owned, release_owned
 from app.features.search.services.task_settle import fail_task
 from app.features.translation.domain.lanes import ClaimScope, scope_clauses
-from app.features.translation.domain.subject import Subject
+from app.features.translation.domain.subject import Subject, SubjectKey
 from app.features.translation.domain.unit import TranslationUnit
 from app.features.translation.repositories.document_source import DocumentSourceRepository
 from app.features.translation.repositories.source import SourceRepository
@@ -100,7 +100,7 @@ class TranslationQueue:
             locales=self._index.summary(settings.translation_target_locale_codes, self._clock())
         )
 
-    def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[UUID, TranslationUnit]:
+    def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
         """Return the unit of each subject of ``tasks``, candidates from their rows and documents from their summaries."""
         readers: dict[SubjectKind, Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]]] = {
             SubjectKind.CANDIDATE: self._source.units_for,
@@ -111,9 +111,9 @@ class TranslationQueue:
         }
 
     def _serve(
-        self, task: TranslationTask, units: dict[UUID, TranslationUnit], now: datetime
+        self, task: TranslationTask, units: dict[SubjectKey, TranslationUnit], now: datetime
     ) -> ClaimedTranslationTask | None:
-        unit = units.get(Subject.of_task(task).id)
+        unit = units.get(Subject.of_task(task).key)
         if unit is None:
             fail_task(task, SOURCE_MISSING, FailureKind.PERMANENT, now)
             return None
