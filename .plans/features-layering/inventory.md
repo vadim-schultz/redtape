@@ -192,7 +192,8 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
 | `documents/domain/sentence.py` | domain | `documents/domain/sentence.py` | S1e | 67 | no |
 | `documents/domain/summary_verbs.py` | domain | `documents/domain/summary_verbs.py` | S1d | 66 | no |
-| `documents/domain/summary.py` | domain | `documents/domain/summary.py` | S1 | 111 | yes |
+| `documents/domain/summary.py` | domain | `documents/domain/summary.py` | S1 | 90 | no |
+| `documents/domain/summary_overlap.py` | domain | `documents/domain/summary_overlap.py` | S1d | 31 | no |
 | `documents/domain/summary_text.py` | domain | `documents/domain/summary_text.py` | S1d | 62 | no |
 | `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
 | `documents/services/document_related.py` | service | `documents/services/document_related.py` | V3 | 66 | no |

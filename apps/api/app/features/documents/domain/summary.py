@@ -9,17 +9,15 @@ text. The fragment check is a parameter, so this module imports nothing from the
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Final
 from uuid import UUID
 
+from app.features.documents.domain.summary_overlap import distinct_by_text
 from app.features.documents.domain.summary_text import FragmentCheck, passes_quality, usable
 
-_TOKEN: Final = re.compile(r"\w+")
-NEAR_DUPLICATE_OVERLAP: Final = 0.8
 MULTI_SOURCE_COUNT: Final = 2
 
 
@@ -88,24 +86,5 @@ def _in_role_order(excerpts: Sequence[MemberExcerpt]) -> list[MemberExcerpt]:
 
 def _distinct_sources(excerpts: Sequence[MemberExcerpt]) -> int:
     """Return how many sources hold an excerpt that is not a near-duplicate of a better-ranked one."""
-    return len({excerpt.source for excerpt in _distinct_texts(_in_role_order(excerpts))})
-
-
-def _distinct_texts(ordered: Sequence[MemberExcerpt]) -> list[MemberExcerpt]:
-    """Return the excerpts of ``ordered`` that do not near-duplicate an earlier one."""
-    kept: list[MemberExcerpt] = []
-    for excerpt in ordered:
-        if not any(_near_duplicate(excerpt.text, earlier.text) for earlier in kept):
-            kept.append(excerpt)
-    return kept
-
-
-def _near_duplicate(first: str, second: str) -> bool:
-    """Return whether the word tokens of two texts overlap at ``NEAR_DUPLICATE_OVERLAP`` or more (Jaccard)."""
-    left, right = _tokens(first), _tokens(second)
-    return len(left & right) >= NEAR_DUPLICATE_OVERLAP * len(left | right)
-
-
-def _tokens(text: str) -> frozenset[str]:
-    """Return the lowercased word tokens of ``text``."""
-    return frozenset(token.lower() for token in _TOKEN.findall(text))
+    kept = distinct_by_text(_in_role_order(excerpts), lambda excerpt: excerpt.text)
+    return len({excerpt.source for excerpt in kept})
