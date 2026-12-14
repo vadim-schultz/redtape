@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Final
 
 from litestar.di import Provide
 from litestar.params import Dependency
@@ -14,6 +14,7 @@ from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
+from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
 from app.features.documents.repository import DocumentRelatedRepository, DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentMemberReader, MemberReads
@@ -22,7 +23,7 @@ from app.features.documents.services.document_related import DocumentRelatedServ
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
-from app.features.resolution.domain.fragments import is_document_name
+from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS, FINITE_VERBS
 from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
@@ -34,9 +35,13 @@ InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validatio
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
 
 
+SENTENCE_WORDS: Final = SentenceWords(finite_verbs=FINITE_VERBS, clause_openers=CLAUSE_OPENERS)
+"""The German word lists of the sentence rule. They come from resolution here, so the documents domain imports none (I7)."""
+
+
 def _is_fragment(text: str) -> bool:
-    """Return whether ``text`` reads as a sentence fragment: the resolution rule finds no document name in it (I7)."""
-    return not is_document_name(text)
+    """Return whether ``text`` reads as a sentence fragment, by the sentence rule with the resolution word lists."""
+    return is_sentence_fragment(text, SENTENCE_WORDS)
 
 
 def _card_contexts(
