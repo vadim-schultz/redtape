@@ -7,8 +7,9 @@ from uuid import UUID
 import pytest
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.documents.dependencies import _is_fragment, provide_document_cards
-from app.features.documents.domain.sentence import SUMMARY_FINITE_VERBS, SentenceWords, is_sentence_fragment
+from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
 from app.features.documents.domain.summary import MemberExcerpt, SummaryRung, compose_summary
+from app.features.documents.domain.summary_verbs import SUMMARY_FINITE_VERBS
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService

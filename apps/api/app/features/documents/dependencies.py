@@ -14,7 +14,8 @@ from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
-from app.features.documents.domain.sentence import SUMMARY_FINITE_VERBS, SentenceWords, is_sentence_fragment
+from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
+from app.features.documents.domain.summary_verbs import SUMMARY_FINITE_VERBS
 from app.features.documents.repository import DocumentRelatedRepository, DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentMemberReader, MemberReads

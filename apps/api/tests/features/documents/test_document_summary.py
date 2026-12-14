@@ -6,12 +6,12 @@ from uuid import UUID
 
 import pytest
 from app.features.documents.domain.summary import (
-    FragmentCheck,
     MemberExcerpt,
     Summary,
     SummaryRung,
     compose_summary,
 )
+from app.features.documents.domain.summary_text import FragmentCheck
 
 REPRESENTATIVE = "Der Personalausweis wird beim Bürgeramt beantragt. Die Gebühr beträgt 37 Euro."
 LIST_TEXT = "- Passbild vorlegen.\n- Alten Ausweis mitbringen.\n- Gebühr bezahlen."
