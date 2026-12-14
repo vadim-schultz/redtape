@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from uuid import UUID
 
 import pytest
 from app.features.translation.domain.source_hash import evidence_key
 from app.main import create_app
-from app.models.discovery import CatalogueService
+from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.translation import EvidenceTranslation
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -58,7 +59,7 @@ def _store(session: Session, german: str, translated: str) -> None:
     session.flush()
 
 
-def _detail(client: TestClient[Litestar], candidate_id: object, locale: str) -> dict[str, object]:
+def _detail(client: TestClient[Litestar], candidate_id: UUID, locale: str) -> dict[str, object]:
     """Return the public detail of a candidate for a reader of ``locale``, as the API serves it."""
     response = client.get(f"{URL}/{candidate_id}", params={"locale": locale})
     assert response.status_code == 200
@@ -66,7 +67,14 @@ def _detail(client: TestClient[Litestar], candidate_id: object, locale: str) -> 
     return body
 
 
-def _first_source(client: TestClient[Litestar], candidate_id: object, locale: str) -> dict[str, object]:
+def _ingress(client: TestClient[Litestar], candidate_id: UUID, locale: str) -> list[dict[str, object]]:
+    """Return the ingress neighbours of the candidate ``candidate_id``, for a reader of ``locale``."""
+    ingress = _detail(client, candidate_id, locale)["ingress"]
+    assert isinstance(ingress, list)
+    return [neighbour for neighbour in ingress if isinstance(neighbour, dict)]
+
+
+def _first_source(client: TestClient[Litestar], candidate_id: UUID, locale: str) -> dict[str, object]:
     """Return the one source of the candidate ``candidate_id``, for a reader of ``locale``."""
     sources = _detail(client, candidate_id, locale)["sources"]
     assert isinstance(sources, list)
@@ -75,9 +83,9 @@ def _first_source(client: TestClient[Litestar], candidate_id: object, locale: st
     return source
 
 
-def _english_neighbour_row(session: Session, needed: object) -> None:
+def _english_neighbour_row(session: Session, needed: DiscoveryDocumentCandidate) -> None:
     """Give the candidate ``needed`` a complete English card pair, so the neighbour is served in English when its evidence is."""
-    row = stored_row(session, needed, "en", unit_hash(session, needed))  # type: ignore[arg-type]
+    row = stored_row(session, needed, "en", unit_hash(session, needed))
     row.title, row.description = ENGLISH_NEEDED_TITLE, ENGLISH_NEEDED_DESCRIPTION
     session.flush()
 
@@ -133,7 +141,7 @@ def test_neighbour_excerpt_and_condition_are_served_in_the_request_locale(
     _store(db_session, GERMAN_EXCERPT, ENGLISH_EXCERPT)
     _store(db_session, GERMAN_CONDITION, ENGLISH_CONDITION)
 
-    [neighbour] = _detail(client, needs.id, "en")["ingress"]  # type: ignore[misc]
+    [neighbour] = _ingress(client, needs.id, "en")
 
     assert (neighbour["excerpt"], neighbour["condition"], neighbour["text_locale"]) == (
         ENGLISH_EXCERPT,
@@ -159,7 +167,7 @@ def test_neighbour_with_an_untranslated_condition_falls_back_to_german(
     _english_neighbour_row(db_session, needed)
     _store(db_session, GERMAN_EXCERPT, ENGLISH_EXCERPT)
 
-    [neighbour] = _detail(client, needs.id, "en")["ingress"]  # type: ignore[misc]
+    [neighbour] = _ingress(client, needs.id, "en")
 
     assert (neighbour["excerpt"], neighbour["condition"], neighbour["title"], neighbour["text_locale"]) == (
         GERMAN_EXCERPT,
@@ -167,3 +175,13 @@ def test_neighbour_with_an_untranslated_condition_falls_back_to_german(
         GERMAN_NEEDED_TITLE,
         "de",
     )
+
+
+def test_a_blank_excerpt_is_served_as_stored_in_an_english_response(client: TestClient[Litestar], scene: Scene) -> None:
+    """A blank excerpt has no translation to find, so an English reader still gets the source, with the blank excerpt as stored."""
+    candidate = scene.candidate("kindergeld", title={"de": GERMAN_TITLE})
+    scene.mention(candidate, _english_procedure(scene, GERMAN_PROCEDURE, ENGLISH_PROCEDURE), excerpt="")
+
+    source = _first_source(client, candidate.id, "en")
+
+    assert (source["excerpt"], source["procedure_title"], source["text_locale"]) == ("", ENGLISH_PROCEDURE, "en")

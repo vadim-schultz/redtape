@@ -32,6 +32,18 @@ class NeighbourSide:
 
 
 @dataclass(frozen=True, slots=True)
+class EvidenceText:
+    """The German excerpt of one evidence row and its condition, when the row has one."""
+
+    excerpt: str
+    condition: str | None
+
+    def present(self) -> tuple[str, ...]:
+        """Return the German texts that have a value: the excerpt, and the condition when it has one."""
+        return tuple(text for text in (self.excerpt, self.condition) if text is not None and text.strip())
+
+
+@dataclass(frozen=True, slots=True)
 class ServedEvidence:
     """The excerpt and condition of one evidence row, and the locale both are written in (``text_locale``)."""
 
@@ -40,62 +52,70 @@ class ServedEvidence:
     locale: str
 
 
-def served_locale(locale: ResolvedLocale, *texts: str | None) -> str:
+def _served_locale(locale: ResolvedLocale, *texts: str | None) -> str:
     """Return the request locale when every text has a value there, else German: one language per response (L2c)."""
     return locale.code if is_complete(*texts) else DEFAULT_LOCALE
 
 
 def evidence_keys(mentions: Sequence[CandidateMentionRow] = (), edges: Sequence[EdgeRow] = ()) -> list[str]:
     """Return the distinct, sorted keys of the excerpts and conditions of ``mentions`` and ``edges``, for one batch read."""
-    texts = [text for row in mentions for text in (row.mention.excerpt, row.mention.condition)]
-    texts += [text for row in edges for text in (row.edge.excerpt, row.edge.condition)]
-    return sorted({evidence_key(text) for text in texts if text is not None and text.strip()})
+    texts = [text for row in mentions for text in _mention_evidence(row).present()]
+    texts += [text for row in edges for text in _edge_evidence(row).present()]
+    return sorted({evidence_key(text) for text in texts})
 
 
-def _evidence_companions(
-    excerpt: str, condition: str | None, translations: Mapping[str, str]
-) -> tuple[str | None, ...]:
-    """Return the translations a response showing this evidence needs: the excerpt's, and the condition's when present."""
-    texts = (excerpt, condition)
-    return tuple(translations.get(evidence_key(text)) for text in texts if text is not None and text.strip())
+def _mention_evidence(row: CandidateMentionRow) -> EvidenceText:
+    return EvidenceText(row.mention.excerpt, row.mention.condition)
+
+
+def _edge_evidence(row: EdgeRow) -> EvidenceText:
+    return EvidenceText(row.edge.excerpt, row.edge.condition)
+
+
+def _companions(evidence: EvidenceText, translations: Mapping[str, str]) -> tuple[str | None, ...]:
+    """Return the translations a response showing ``evidence`` needs: one for each text that has a value."""
+    return tuple(translations.get(evidence_key(text)) for text in evidence.present())
+
+
+def _translated(text: str, translations: Mapping[str, str]) -> str:
+    """Return the stored translation of ``text``, or ``text`` itself when none is stored."""
+    return translations.get(evidence_key(text), text)
 
 
 def served_evidence(
-    excerpt: str, condition: str | None, translations: Mapping[str, str], code: str
+    evidence: EvidenceText, translations: Mapping[str, str], locale: ResolvedLocale, *companions: str | None
 ) -> ServedEvidence:
-    """Return the excerpt and condition in ``code``, read from ``translations``, or the German texts for German.
+    """Return the excerpt and condition, and the locale they are written in, for a response in ``locale``.
 
-    The caller picks ``code`` with :func:`served_locale` over every companion translation, so each text read here is stored.
+    The response is in ``locale`` only when every ``companions`` text and every evidence text has a stored translation
+    there; otherwise the German texts are served (L2c). Read the stored translations from ``translations``.
     """
+    code = _served_locale(locale, *companions, *_companions(evidence, translations))
     if code == DEFAULT_LOCALE:
-        return ServedEvidence(excerpt, condition, DEFAULT_LOCALE)
-    return ServedEvidence(translations[evidence_key(excerpt)], _translated(condition, translations), code)
+        return ServedEvidence(evidence.excerpt, evidence.condition, DEFAULT_LOCALE)
+    condition = None if evidence.condition is None else _translated(evidence.condition, translations)
+    return ServedEvidence(_translated(evidence.excerpt, translations), condition, code)
 
 
-def _translated(text: str | None, translations: Mapping[str, str]) -> str | None:
-    """Return the translation of ``text``; an absent or blank text stays as it is."""
-    if text is None or not text.strip():
-        return text
-    return translations[evidence_key(text)]
-
-
-def _merged(group: list[EdgeRow], far: Far, context: CardContext, translations: Mapping[str, str]) -> CandidateNeighbour:
+def _merged(
+    group: list[EdgeRow], far: Far, context: CardContext, translations: Mapping[str, str]
+) -> CandidateNeighbour:
     oldest, neighbour = group[0], far(group[0])
-    edge = oldest.edge
+    evidence = _edge_evidence(oldest)
     description, _source = context.describe(neighbour.id)
     titles = oldest.procedure.title_i18n
-    companions = _evidence_companions(edge.excerpt, edge.condition, translations)
+    companions = _companions(evidence, translations)
     served = context.served_text(neighbour, description, titles.get(context.locale.code), *companions)
-    evidence = served_evidence(edge.excerpt, edge.condition, translations, served.locale)
+    text = served_evidence(evidence, translations, ResolvedLocale(served.locale, context.locale.enabled))
     return CandidateNeighbour(
         id=neighbour.id,
         title=served.title,
         description=served.description,
-        text_locale=evidence.locale,
-        condition=evidence.condition,
+        text_locale=text.locale,
+        condition=text.condition,
         is_optional=all(row.edge.is_optional is True for row in group),
-        excerpt=evidence.excerpt,
-        basis=edge.basis,
+        excerpt=text.excerpt,
+        basis=oldest.edge.basis,
         procedure_title=localized(titles, ResolvedLocale(code=served.locale, enabled=context.locale.enabled)),
     )
 
@@ -124,16 +144,14 @@ def public_url(url: str | None) -> str | None:
 def _source(row: CandidateMentionRow, locale: ResolvedLocale, translations: Mapping[str, str]) -> CandidateSource:
     mention = row.mention
     titles = row.procedure.title_i18n
-    companions = _evidence_companions(mention.excerpt, mention.condition, translations)
-    code = served_locale(locale, (titles or {}).get(locale.code), *companions)
-    evidence = served_evidence(mention.excerpt, mention.condition, translations, code)
+    text = served_evidence(_mention_evidence(row), translations, locale, (titles or {}).get(locale.code))
     return CandidateSource(
-        procedure_title=localized(titles, ResolvedLocale(code=code, enabled=locale.enabled)),
-        text_locale=evidence.locale,
+        procedure_title=localized(titles, ResolvedLocale(code=text.locale, enabled=locale.enabled)),
+        text_locale=text.locale,
         portal_url=public_url(row.procedure.portal_url),
         role=mention.role,
-        excerpt=evidence.excerpt,
-        condition=evidence.condition,
+        excerpt=text.excerpt,
+        condition=text.condition,
         is_optional=mention.is_optional is True,
     )
 
