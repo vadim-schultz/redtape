@@ -17,6 +17,7 @@ TEXT = (
     "Die Anmeldung erfolgt online oder im Bürgerbüro."
 )
 CODE = "home-and-housing"
+LEAF = "taxes-and-duties"
 
 
 def _extraction(votes: list[dict[str, Any]]) -> PageExtraction:
@@ -56,11 +57,12 @@ def test_the_schema_offers_the_vocabulary_as_the_code_of_each_vote() -> None:
 
 
 def test_calibrated_confidence_equals_the_table_value() -> None:
-    """Loop 1 happy · a raw confidence maps to the measured precision of its bin in the shipped table."""
+    """Loop 1 happy · a raw confidence maps to the measured precision of its bin, at the top and the leaf level."""
     table = load_calibration(PROMPT_VERSION)
-    for measured in table.bins:
-        raw = (measured.lower + measured.upper) / 2
-        assert calibrated_precision(CODE, raw) == pytest.approx(measured.precision)
+    for code, level in ((CODE, table.levels.top), (LEAF, table.levels.leaf)):
+        for measured in level.bins:
+            raw = (measured.lower + measured.upper) / 2
+            assert calibrated_precision(code, raw) == pytest.approx(measured.precision)
 
 
 def test_uncalibrated_extractor_version_is_rejected() -> None:
