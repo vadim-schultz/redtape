@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from uuid import UUID
 
-from app.features.documents.domain.card import DocumentFacts, DocumentText, GermanText, group_label, union_categories
+from app.features.documents.domain.card import DocumentFacts, DocumentText, GermanText, group_label
+from app.features.documents.domain.card_categories import union_categories
 from app.features.documents.domain.card_standing import (
     Shown,
     Standing,

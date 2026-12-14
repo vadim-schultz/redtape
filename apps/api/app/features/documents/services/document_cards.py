@@ -16,12 +16,12 @@ from app.features.documents.domain.card import (
     DocumentText,
     GermanText,
     MemberTranslation,
-    document_only_card,
     members_complete,
     response_locale,
     text_in,
 )
 from app.features.documents.domain.card_builder import DocumentCardBuilder
+from app.features.documents.domain.card_categories import document_only_card
 from app.features.documents.domain.summary import MemberExcerpt
 from app.features.documents.domain.summary_text import FragmentCheck
 from app.features.documents.repository import DocumentRepository

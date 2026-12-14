@@ -185,9 +185,10 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
 | `documents/services/document_search.py` | service | `documents/services/document_search.py` | D10 | 34 | no |
 | `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
-| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 137 | yes |
-| `documents/domain/card_builder.py` | domain | `documents/domain/card_builder.py` | S1d | 107 | yes |
+| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 94 | no |
+| `documents/domain/card_builder.py` | domain | `documents/domain/card_builder.py` | S1d | 108 | yes |
 | `documents/domain/card_standing.py` | domain | `documents/domain/card_standing.py` | S1d | 51 | no |
+| `documents/domain/card_categories.py` | domain | `documents/domain/card_categories.py` | S1d | 51 | no |
 | `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
 | `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
 | `documents/domain/ranking.py` | domain | `documents/domain/ranking.py` | D10 | 23 | no |
