@@ -86,3 +86,8 @@ def calibrated_precision(code: str, raw: float) -> float:
     level = table.levels.top if code in table.top_level_codes else table.levels.leaf
     index = min(int(raw * len(level.bins)), len(level.bins) - 1)
     return level.bins[index].precision
+
+
+def meets_target(code: str, raw: float) -> bool:
+    """Return whether the calibrated precision of ``code`` at ``raw`` reaches the shipped target precision."""
+    return calibrated_precision(code, raw) >= shipped_calibration().target_precision

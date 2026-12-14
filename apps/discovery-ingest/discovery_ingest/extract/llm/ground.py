@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from discovery_ingest.extract.clean import CleanPage
+from discovery_ingest.extract.llm.ground_codes import keep_codes
 from discovery_ingest.extract.llm.ground_names import keep_names
 from discovery_ingest.extract.llm.ground_repair import repair_all
-from discovery_ingest.extract.llm.ground_rules import ground_url, keep_codes, keep_dependencies, keep_quoted
+from discovery_ingest.extract.llm.ground_rules import ground_url, keep_dependencies, keep_quoted
 from discovery_ingest.extract.llm.ground_state import Diagnostics, Grounded, Tally
 from discovery_ingest.extract.llm.normalise import normalise
 from discovery_ingest.extract.llm.schema import MAX_CATEGORY_CODES, DocumentItem, PageExtraction
@@ -26,8 +27,7 @@ def _page_categories(extraction: PageExtraction, vocab: Taxonomy, tally: Tally) 
     """Return the canonical codes a procedure page states; any other page kind states none."""
     if extraction.page_kind not in PROCEDURE_KINDS:
         return ()
-    codes = [vote.code for vote in extraction.category_codes]
-    return keep_codes(codes, vocab.category_codes, MAX_CATEGORY_CODES, tally)
+    return keep_codes(extraction.category_codes, vocab.category_codes, MAX_CATEGORY_CODES, tally)
 
 
 def _mention_categories(page_codes: tuple[str, ...], documents: list[DocumentItem]) -> tuple[str, ...]:

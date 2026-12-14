@@ -165,8 +165,8 @@ def test_a_repeated_dependency_is_kept_once() -> None:
 
 
 def test_codes_are_kept_in_order_without_duplicates() -> None:
-    grounded = run([doc("Personalausweis")], category_codes=["home-and-housing", "moving-house", "home-and-housing"])
-    assert grounded.category_codes == ("home-and-housing", "moving-house")
+    grounded = run([doc("Personalausweis")], category_codes=["moving-house", "birth-and-parenthood", "moving-house"])
+    assert grounded.category_codes == ("moving-house", "birth-and-parenthood")
 
 
 def test_unknown_codes_are_dropped_and_counted_and_counts_are_capped() -> None:

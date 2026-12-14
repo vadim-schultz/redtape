@@ -32,10 +32,10 @@ SHELL_HTML = "<html lang='de'><body><div id='app'></div></body></html>"
 def answer(
     *documents: dict[str, str], page_kind: str = "service", dependencies: Sequence[dict[str, str]] = ()
 ) -> dict[str, Any]:
-    """A model answer that tags the page ``home-and-housing`` and lists ``documents`` and ``dependencies``."""
+    """A model answer that tags the page ``moving-house`` (a leaf the threshold keeps) and lists ``documents``."""
     return {
         "page_kind": page_kind,
-        "category_codes": [{"code": "home-and-housing", "confidence": 0.9}],
+        "category_codes": [{"code": "moving-house", "confidence": 0.9}],
         "documents": list(documents),
         "dependencies": list(dependencies),
     }

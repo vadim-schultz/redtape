@@ -94,4 +94,4 @@ def test_a_code_below_the_threshold_is_not_kept_by_grounding() -> None:
     """Loop 2 negative · a leaf code below the threshold is not kept and is counted as below_threshold."""
     grounded = ground(_extraction([{"code": FAKE_LEAF, "confidence": 0.6}]), page(TEXT), taxonomy())
     assert grounded.page_category_codes == ()
-    assert grounded.diagnostics.dropped["below_threshold"] == 1
+    assert grounded.diagnostics.below_threshold == 1
