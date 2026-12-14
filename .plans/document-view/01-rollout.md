@@ -64,6 +64,7 @@ The chief of staff runs these steps once, before batch 1.
 | L6 | [Locale-switch completeness](chapters/L6-locale-switch.md) | V5, L5b | 5 | `apps/web/src/app/queryKeys.ts`, `apps/web/src/architecture.test.ts`, `apps/web/src/features/documents/hooks/useDocumentDetailQuery.ts`, `apps/web/src/features/candidates/hooks/`, `apps/web/src/features/auth/hooks/useMe.ts` and `apps/web/src/features/suggestions/hooks/useSuggestionDetailQuery.ts` (locale in their keys, 2026-12-13) |
 | K5 | [Prompt or model change (conditional)](chapters/K5-prompt-or-model.md) | K4 | 5 | `apps/discovery-ingest/discovery_ingest/extract/llm/`, `apps/discovery-ingest/tests/test_category_model_choice.py` |
 | D1 | [Operations docs](chapters/D1-operations-docs.md) | V5, V6, S2, L4, L5b, L6, K2, K4 | 6 | `docs/operations/candidate-view.md`, `docs/operations/document-resolution.md`, `docs/operations/translation-engines.md`, `docs/operations/locales.md`, `.plans/README.md` |
+| N1 | [No hard daily neuron ceiling](chapters/N1-neuron-ceiling.md) | none (starts after L4 and K4 integrate: shared touches in `translation/` and `features/discovery/domain/`) | 6a | see the chapter |
 | R1 | [Release](chapters/R1-release.md) | D1, K5, K2c | 7 | none |
 | P1 | [Post-release live steps](chapters/P1-post-release-live.md) | R1 | 8 | none |
 
