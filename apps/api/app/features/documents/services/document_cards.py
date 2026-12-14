@@ -2,28 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-
-from pydantic import JsonValue
+from collections.abc import Sequence
 
 from app.features.candidates.domain.card_builder import german_title
 from app.features.candidates.services.card_context import CardContextBuilder
-from app.features.documents.domain.card import (
-    DocumentFacts,
-    DocumentText,
-    members_complete,
-    response_locale,
-    text_in,
-)
+from app.features.documents.domain.card import DocumentFacts, DocumentText, text_in
 from app.features.documents.domain.card_builder import DocumentCardBuilder
 from app.features.documents.domain.card_categories import document_only_card
 from app.features.documents.domain.summary_text import FragmentCheck
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.document_language import language_of
 from app.features.documents.services.document_page import DocumentPage
 from app.features.documents.services.document_page_reader import DocumentPageReader
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
-from app.schema.candidate import CandidateCard
 from app.schema.document.read import DocumentCard
 from app.shared.card.rating import RatingWeights
 from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
@@ -62,7 +54,7 @@ class DocumentCardAssembler:
 
     def _card(self, document: Document, page: DocumentPage) -> DocumentCard:
         members = page.member_cards_of(document)
-        language = _language_of(document, page, members)
+        language = language_of(document, page, members)
         facts = self._facts(document, page, language)
         if members:
             return self._builder.build(facts, members, sources=page.sources)
@@ -91,31 +83,6 @@ class DocumentCardAssembler:
             excerpts=tuple(page.excerpts.get(document.id, ())),
             response_locale=language,
         )
-
-
-def _language_of(document: Document, page: DocumentPage, members: Sequence[CandidateCard]) -> str:
-    """Return the language of the response of ``document``, decided once from its own texts, its companions and its members.
-
-    A memberless document decides on its own description too, because its card shows that text. A document with members
-    shows its representative's text, so only its own title counts. The list and the detail call this one decision (L2f).
-    """
-    code = page.locale.code
-    own: list[str | None] = [text_in(document.title_i18n, code)]
-    if not members:
-        own.append(text_in(document.description_i18n, code))
-    return response_locale(
-        code,
-        texts=[*own, *_companions_of(document, page, code)],
-        members_are_complete=members_complete([card.id for card in members], page.translations.get(document.id, ())),
-    )
-
-
-def _companions_of(document: Document, page: DocumentPage, code: str) -> list[str | None]:
-    """Return the texts in ``code`` that the response of ``document`` shows beside its own text: the group label and each note."""
-    group = page.group_of(document)
-    labels: list[Mapping[str, JsonValue]] = [] if group is None else [group.label_i18n]
-    labels.extend(page.notes.get(document.id, ()))
-    return [text_in(values, code) for values in labels]
 
 
 def _own_text(document: Document, language: str) -> DocumentText:
