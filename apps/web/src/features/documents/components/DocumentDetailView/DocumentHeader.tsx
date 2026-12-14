@@ -1,5 +1,6 @@
 import { Heading, Text, VStack } from "@chakra-ui/react";
 
+import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips";
 import type { CategoryTag } from "../../../taxonomy/types";
 import { DocumentTags } from "../DocumentTagsView";
 
@@ -9,6 +10,10 @@ export interface DocumentHeaderProps {
   lang?: string;
   description?: string | null;
   categories?: CategoryTag[];
+  /** The display rating in 0..1; the badge is omitted when absent. */
+  rating?: number | null;
+  /** The four completeness steps, shown in the badge's pop-over. */
+  steps?: CompletenessFlags | null;
 }
 
 export default function DocumentHeader({
