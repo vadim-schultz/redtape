@@ -10,7 +10,7 @@ from uuid import UUID
 from app.config import settings
 from app.features.candidates.domain.card_builder import card_for
 from app.features.candidates.domain.detail import Evidence, detail_of
-from app.features.candidates.domain.links import public_url
+from app.features.candidates.domain.links import evidence_keys, public_url
 from app.features.candidates.domain.search_plan import SearchPlanner
 from app.features.candidates.repositories import CardRow, PublicCandidateFilter, PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
@@ -82,7 +82,7 @@ class CandidateReadService:
         row = self._require_row(candidate_id)
         edges = self._repo.list_candidate_edges(candidate_id)
         context = self._contexts.for_candidates([candidate_id, *_ends(edges, candidate_id)], locale)
-        return detail_of(card_for(row, context), self._evidence(candidate_id, edges), context)
+        return detail_of(card_for(row, context), self._evidence(candidate_id, edges, locale), context)
 
     def best_mention(self, candidate_id: UUID) -> BestMention | None:
         """Return the page of the mention whose excerpt the card shows, or ``None`` when there is none; 404 when unknown."""
@@ -96,10 +96,11 @@ class CandidateReadService:
             raise CandidateNotFoundError()
         return row
 
-    def _evidence(self, candidate_id: UUID, edges: Sequence[EdgeRow]) -> Evidence:
+    def _evidence(self, candidate_id: UUID, edges: Sequence[EdgeRow], locale: ResolvedLocale) -> Evidence:
         mentions = self._repo.list_candidate_mentions(candidate_id)
         screenshots = self._repo.list_screenshots(candidate_id, settings.screenshot_keep_per_page)
-        return Evidence(edges, mentions, screenshots)
+        translations = self._repo.evidence_translations_for(evidence_keys(mentions, edges), locale.code)
+        return Evidence(edges, mentions, screenshots, translations)
 
     def _resolve_filter(self, card_filter: PublicCandidateFilter) -> PublicCandidateFilter:
         """Reject unknown category codes, then expand each selected category to its active descendants."""
