@@ -72,10 +72,18 @@ def stage_facts(reading: StageReading, thresholds: FlowThresholds) -> StageFacts
 
 
 def _has_headroom(allotment: BudgetStatus | None, thresholds: FlowThresholds) -> bool:
-    if allotment is None or allotment.cap <= 0:
+    """Return whether the allotment has room left; an unlimited one has room until an explicit exhaust."""
+    if allotment is None:
+        return False
+    if allotment.cap is None:
+        return not allotment.exhausted
+    if allotment.cap <= 0 or allotment.remaining is None:
         return False
     return float(allotment.remaining) / allotment.cap > thresholds.unused_headroom_share
 
 
 def _is_full(allotment: BudgetStatus | None) -> bool:
-    return allotment is not None and (allotment.exhausted or allotment.remaining <= 0)
+    """Return whether the allotment is exhausted or has nothing left; an unlimited one is full only when exhausted."""
+    if allotment is None:
+        return False
+    return allotment.exhausted or (allotment.remaining is not None and allotment.remaining <= 0)
