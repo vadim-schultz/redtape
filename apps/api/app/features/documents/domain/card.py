@@ -8,7 +8,8 @@ from uuid import UUID
 
 from pydantic import JsonValue
 
-from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, SummaryRung, compose_summary
+from app.features.documents.domain.summary import MemberExcerpt, SummaryRung, compose_summary
+from app.features.documents.domain.summary_text import FragmentCheck
 from app.features.resolution.domain.confidence import discount_confidence
 from app.schema.candidate import CandidateCard, CandidateFlags, CandidateTranslationSummary
 from app.schema.document.read import DocumentCard, DocumentGroupRead, GroupLabelSource

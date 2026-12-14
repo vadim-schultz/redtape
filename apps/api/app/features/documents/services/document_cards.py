@@ -22,7 +22,8 @@ from app.features.documents.domain.card import (
     response_locale,
     text_in,
 )
-from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt
+from app.features.documents.domain.summary import MemberExcerpt
+from app.features.documents.domain.summary_text import FragmentCheck
 from app.features.documents.repository import DocumentRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
