@@ -28,6 +28,15 @@ class ModelComparison:
     candidates: tuple[GoldResult, ...]
 
 
+def meets_gate(candidate: GoldResult, baseline: GoldResult) -> bool:
+    """Return whether ``candidate`` keeps the grounded rate and the category tag agreement at or above ``baseline``."""
+    return (
+        candidate.grounded_rate >= baseline.grounded_rate
+        and candidate.category_tag_agreement >= baseline.category_tag_agreement
+    )
+
+
 def select_model(comparison: ModelComparison) -> GoldResult | None:
     """Return the candidate that meets the gate with the best tag agreement, or ``None`` when none does."""
-    raise NotImplementedError("K5 loop 1: the selection rule is not written yet")
+    passing = [each for each in comparison.candidates if meets_gate(each, comparison.baseline)]
+    return max(passing, key=lambda each: each.category_tag_agreement, default=None)
