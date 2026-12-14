@@ -54,8 +54,9 @@ class ReportedUsage:
     neurons: float | None
 
 
-def _usage_fields(result: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    usage = result.get("usage")
+def usage_fields(body: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """Return the ``usage`` object of ``body``, or an empty mapping when it is absent; shared by both model families."""
+    usage = body.get("usage")
     return usage if isinstance(usage, dict) else {}
 
 
@@ -78,7 +79,7 @@ def _tokens(fields: dict[str, JsonValue]) -> tuple[int | None, int | None]:
 
 def read_usage(response: httpx.Response) -> ReportedUsage:
     """Return the usage of a 2xx ``response``, whether or not its answer is usable; raise when there is no result."""
-    fields = _usage_fields(_result(response))
+    fields = usage_fields(_result(response))
     return ReportedUsage(*_tokens(fields), reported_neurons(fields.get("neurons")))
 
 

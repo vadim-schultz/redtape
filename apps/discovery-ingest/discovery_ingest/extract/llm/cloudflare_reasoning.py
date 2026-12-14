@@ -10,7 +10,7 @@ from pydantic import JsonValue
 from discovery_ingest.browser.throttle import Throttle
 from discovery_ingest.extract.llm.classify import json_payload
 from discovery_ingest.extract.llm.client import ChatMessage, LlmResult
-from discovery_ingest.extract.llm.envelope import reported_neurons, require_json, token_count
+from discovery_ingest.extract.llm.envelope import reported_neurons, require_json, token_count, usage_fields
 from discovery_ingest.extract.llm.errors import LlmInvalidOutput
 from discovery_ingest.extract.llm.payloads import chat_body
 from discovery_ingest.extract.llm.schema_prep import prepare_schema
@@ -46,12 +46,10 @@ class CloudflareReasoningClient:
 
 def _read_answer(response: httpx.Response, model: str) -> LlmResult:
     """Return the :class:`LlmResult` of a 2xx chat response, or raise :class:`LlmInvalidOutput`."""
-    payload = json_payload(response)
-    if payload is None:
-        raise LlmInvalidOutput("Cloudflare answered 200 without a JSON body")
+    payload = _json_body(response)
     content = _message_content(payload)
     require_json(content)
-    fields = _usage_fields(payload)
+    fields = usage_fields(payload)
     return LlmResult(
         content,
         token_count(fields.get("prompt_tokens")),
@@ -61,16 +59,29 @@ def _read_answer(response: httpx.Response, model: str) -> LlmResult:
     )
 
 
-def _usage_fields(payload: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    usage = payload.get("usage")
-    return usage if isinstance(usage, dict) else {}
+def _json_body(response: httpx.Response) -> dict[str, JsonValue]:
+    """Return the body of ``response`` as a JSON object; raise :class:`LlmInvalidOutput` when it is not one."""
+    payload = json_payload(response)
+    if payload is None:
+        raise LlmInvalidOutput("Cloudflare answered 200 without a JSON body")
+    return payload
 
 
 def _message_content(payload: dict[str, JsonValue]) -> str:
     """Return ``message.content`` of the first choice; raise when the answer was cut at the token limit or is missing."""
     choice = _first_choice(payload)
+    _reject_truncated(choice)
+    return _content_of(choice)
+
+
+def _reject_truncated(choice: dict[str, JsonValue]) -> None:
+    """Raise when the reasoning used the whole token limit, so no answer was written."""
     if choice.get("finish_reason") == "length":
         raise LlmInvalidOutput("the reasoning answer reached the token limit before the answer was written")
+
+
+def _content_of(choice: dict[str, JsonValue]) -> str:
+    """Return the non-empty string at ``message.content`` of ``choice``; raise when it is absent."""
     message = choice.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str) or not content.strip():
