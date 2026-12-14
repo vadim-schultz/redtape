@@ -173,4 +173,8 @@ export type DocumentDetail = {
   representative_candidate_id: string | null;
   /** The language of the title and the description, such as "de" or "pl"; absent on older APIs. */
   text_locale?: string;
+  /** The display rating in 0..1 that the header badge shows; absent on older APIs. */
+  rating?: number;
+  /** The four completeness flags that the badge's steps show; absent on older APIs. */
+  flags?: CompletenessFlags;
 };

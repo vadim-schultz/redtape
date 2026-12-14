@@ -21,6 +21,8 @@ export default function DocumentSummaryCard({
           lang={document.text_locale}
           description={document.description}
           categories={document.categories}
+          rating={document.rating}
+          steps={document.flags}
         />
         <DocumentBreadcrumb nodes={document.jurisdiction_path ?? []} />
       </VStack>
