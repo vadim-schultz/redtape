@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Final, NamedTuple, TypeAlias
 from uuid import UUID
@@ -72,14 +72,8 @@ class Subject:
 
     @classmethod
     def of_task(cls, task: TranslationTask) -> Subject:
-        """Return the subject that ``task`` names; a task names exactly one, as the table's check requires."""
-        if task.document_id is not None:
-            return cls.of_document(task.document_id)
-        if task.evidence_sha256 is not None:
-            assert task.evidence_text is not None
-            return cls(SubjectKind.EVIDENCE, task.evidence_sha256, task.evidence_text)
-        assert task.candidate_id is not None
-        return cls.of_candidate(task.candidate_id)
+        """Return the subject that ``task`` names, by the task's kind; the table's check keeps the kind and its key in step."""
+        return _FROM_TASK[task.subject_kind](task)
 
     @property
     def row_id(self) -> UUID:
@@ -105,3 +99,29 @@ class Subject:
         if self.kind is SubjectKind.EVIDENCE:
             values["evidence_text"] = self.text
         return OpenKey(values, (column, "locale"), _OPEN_PREDICATE[self.kind])
+
+
+def _candidate_of(task: TranslationTask) -> Subject:
+    """Return the subject of a candidate task, which names a candidate."""
+    assert task.candidate_id is not None
+    return Subject.of_candidate(task.candidate_id)
+
+
+def _document_of(task: TranslationTask) -> Subject:
+    """Return the subject of a document task, which names a document."""
+    assert task.document_id is not None
+    return Subject.of_document(task.document_id)
+
+
+def _evidence_of(task: TranslationTask) -> Subject:
+    """Return the subject of an evidence task, keyed by the hash and carrying the German text it stores."""
+    assert task.evidence_sha256 is not None and task.evidence_text is not None
+    return Subject(SubjectKind.EVIDENCE, task.evidence_sha256, task.evidence_text)
+
+
+_FROM_TASK: Final[Mapping[SubjectKind, Callable[[TranslationTask], Subject]]] = {
+    SubjectKind.CANDIDATE: _candidate_of,
+    SubjectKind.DOCUMENT: _document_of,
+    SubjectKind.EVIDENCE: _evidence_of,
+}
+"""The subject each kind of task names: one constructor per kind, chosen by the task's ``subject_kind``."""
