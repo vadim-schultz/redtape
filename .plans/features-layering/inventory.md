@@ -174,7 +174,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
 | `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
-| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 154 | yes |
+| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 160 | yes |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
 | `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
 | `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
@@ -190,7 +190,8 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
 | `documents/domain/ranking.py` | domain | `documents/domain/ranking.py` | D10 | 23 | no |
 | `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
-| `documents/domain/sentence.py` | domain | `documents/domain/sentence.py` | S1e | 126 | yes |
+| `documents/domain/sentence.py` | domain | `documents/domain/sentence.py` | S1e | 67 | no |
+| `documents/domain/summary_verbs.py` | domain | `documents/domain/summary_verbs.py` | S1d | 66 | no |
 | `documents/domain/summary.py` | domain | `documents/domain/summary.py` | S1 | 154 | yes |
 | `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
 | `documents/services/document_related.py` | service | `documents/services/document_related.py` | V3 | 66 | no |
