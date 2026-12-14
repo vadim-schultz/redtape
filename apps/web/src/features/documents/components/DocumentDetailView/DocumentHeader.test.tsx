@@ -1,8 +1,43 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { it, expect } from "vitest";
 
 import { renderWithProviders } from "../../../../test/renderWithProviders";
 import DocumentHeader from "./DocumentHeader";
+
+const STEPS = {
+  has_category: true,
+  has_edges: false,
+  has_snapshot: true,
+  has_screenshot: true,
+};
+
+it("test_document_header_shows_the_rating_badge_and_the_steps", async () => {
+  window.localStorage.setItem("locale", "en");
+  const { user } = renderWithProviders(
+    <DocumentHeader title="Passport" rating={0.6} steps={STEPS} />,
+  );
+
+  expect(
+    await screen.findByRole("heading", { name: "Passport" }),
+  ).toBeVisible();
+  const badge = screen.getByRole("button", { name: "Rating: fair" });
+  await user.hover(badge);
+  const table = await screen.findByRole("table", { name: "Steps" });
+
+  // The first row is the table header; the four step rows follow it.
+  expect(within(table).getAllByRole("row").slice(1)).toHaveLength(4);
+});
+
+it("test_document_header_without_a_rating_shows_no_badge", async () => {
+  window.localStorage.setItem("locale", "en");
+  renderWithProviders(<DocumentHeader title="Passport" steps={STEPS} />);
+
+  expect(
+    await screen.findByRole("heading", { name: "Passport" }),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: /^Rating:/ })).toBeNull();
+  expect(screen.queryByRole("table", { name: "Steps" })).toBeNull();
+});
 
 it("DocumentHeader · renders title and description", async () => {
   renderWithProviders(
