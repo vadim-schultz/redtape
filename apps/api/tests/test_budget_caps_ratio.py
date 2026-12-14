@@ -12,7 +12,6 @@ ALLOWANCES: dict[str, int] = {
     "budget_r2_class_a_monthly": 1_000_000,  # R2 Class A operations a month
     "budget_r2_class_b_monthly": 10_000_000,  # R2 Class B operations a month
     "budget_browser_seconds_daily": 600,  # Browser Run seconds a day
-    "budget_neurons_daily": 10_000,  # Workers AI neurons a day
     "budget_azure_translator_chars_monthly": 2_000_000,  # Azure AI Translator F0 characters a month
     "db_soft_limit_bytes": 500_000_000,  # Supabase read-only above 500 MB
 }
