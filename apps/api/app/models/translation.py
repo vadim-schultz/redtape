@@ -150,3 +150,17 @@ class DocumentTranslation(TimestampMixin, Base):
     )
     engine: Mapped[str] = mapped_column(String(50), nullable=False)
     model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+
+class EvidenceTranslation(TimestampMixin, Base):
+    """The translation of one German evidence text into one locale, keyed ``(text_sha256, locale)``.
+
+    The key is the SHA-256 of the exact German text (an excerpt or a condition). A changed German text gets a new key, so a
+    stored row never goes stale. The translated text is stored in full, in the row.
+    """
+
+    __tablename__ = "evidence_translation"
+
+    text_sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    locale: Mapped[str] = mapped_column(String(16), primary_key=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from app.features.candidates.domain.card_builder import CardContext
@@ -18,11 +18,12 @@ CAPTURE_PATH = "/api/v1/candidates/{candidate_id}/screenshots/{artifact_id}"
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
-    """The rows behind a detail: its edges, its mentions and its screenshots, newest first."""
+    """The rows behind a detail: its edges, its mentions, its screenshots, newest first, and the translations of its evidence."""
 
     edges: Sequence[EdgeRow]
     mentions: Sequence[CandidateMentionRow]
     screenshots: Sequence[DiscoveryArtifact]
+    translations: Mapping[str, str]
 
 
 def capture_ref(card: CandidateCard, artifact: DiscoveryArtifact) -> CandidateScreenshot:
@@ -45,8 +46,8 @@ def detail_of(card: CandidateCard, evidence: Evidence, context: CardContext) -> 
     """Extend ``card`` with ingress (edges it is the parent of), egress, sources and the screenshot fields."""
     into = [row for row in evidence.edges if row.parent.id == card.id]
     out = [row for row in evidence.edges if row.required.id == card.id]
-    ingress = merged_neighbours(into, lambda row: row.required, context)
-    egress = merged_neighbours(out, lambda row: row.parent, context)
+    ingress = merged_neighbours(into, lambda row: row.required, context, evidence.translations)
+    egress = merged_neighbours(out, lambda row: row.parent, context, evidence.translations)
     screenshot, screenshots = screenshot_fields(card, evidence.screenshots)
     return CandidateDetail(
         **card.model_dump(),
@@ -54,7 +55,7 @@ def detail_of(card: CandidateCard, evidence: Evidence, context: CardContext) -> 
         ingress_truncated=ingress.truncated,
         egress=egress.items,
         egress_truncated=egress.truncated,
-        sources=sources_of(evidence.mentions, context.locale),
+        sources=sources_of(evidence.mentions, context.locale, evidence.translations),
         screenshot=screenshot,
         screenshots=screenshots,
     )

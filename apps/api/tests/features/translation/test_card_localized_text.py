@@ -8,7 +8,7 @@ import pytest
 from app.config import settings
 from app.features.candidates.domain.card_builder import CardContext, card_for
 from app.features.candidates.domain.detail import Evidence, detail_of
-from app.features.candidates.domain.links import merged_neighbours, sources_of
+from app.features.candidates.domain.links import evidence_keys, merged_neighbours, sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.dependencies import provide_document_cards
@@ -17,8 +17,10 @@ from app.features.documents.services.document_read import DetailFacts, DocumentR
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
+from app.features.translation.domain.source_hash import evidence_key
 from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.document import Document
+from app.models.translation import EvidenceTranslation
 from app.schema.candidate import CandidateCard, CandidateNeighbour, CandidateSource
 from app.schema.document.read import DocumentCard, DocumentDetail
 from app.shared.locale import ResolvedLocale
@@ -33,6 +35,7 @@ GERMAN_EXCERPT = "Bitte Ausweis mitbringen"
 SENTENCE_EXCERPT = "Bitte bringen Sie Ihren Personalausweis und eine Geburtsurkunde mit."
 ENGLISH_TITLE = "Child benefit application"
 ENGLISH_DESCRIPTION = "Please bring your ID"
+ENGLISH_EXCERPT = "Bring your ID card"
 STALE_HASH = "0" * 64
 SECOND_EXCERPT = "Die Geburtsurkunde liegt bei."
 GERMAN_DOCUMENT_TITLE = "Personalausweis"
@@ -356,18 +359,28 @@ def test_candidate_card_and_detail_report_the_same_english_locale(db_session: Se
     mentions = PublicCandidateRepository(db_session).list_candidate_mentions(candidate.id)
 
     detail = detail_of(
-        card, Evidence(edges=(), mentions=mentions, screenshots=()), _context(db_session, [candidate.id], "en")
+        card,
+        Evidence(edges=(), mentions=mentions, screenshots=(), translations={}),
+        _context(db_session, [candidate.id], "en"),
     )
 
     assert (card.text_locale, detail.text_locale) == ("en", "en")
 
 
+def _store_evidence(session: Session, german: str, translated: str) -> None:
+    """Store the English translation of the German evidence text ``german``."""
+    session.add(EvidenceTranslation(text_sha256=evidence_key(german), locale="en", text=translated))
+    session.flush()
+
+
 def _ingress_of(session: Session, parent: DiscoveryDocumentCandidate, code: str) -> list[CandidateNeighbour]:
     """Return the ingress neighbours of ``parent`` for a reader of locale ``code``, merged as the detail merges them."""
-    edges = PublicCandidateRepository(session).list_candidate_edges(parent.id)
+    repository = PublicCandidateRepository(session)
+    edges = repository.list_candidate_edges(parent.id)
     context = _context(session, [parent.id, *(row.required.id for row in edges)], code)
     ingress = [row for row in edges if row.parent.id == parent.id]
-    return merged_neighbours(ingress, lambda row: row.required, context).items
+    translations = repository.evidence_translations_for(evidence_keys(edges=ingress), code)
+    return merged_neighbours(ingress, lambda row: row.required, context, translations).items
 
 
 def _english_procedure(scene: Scene, german: str, english: str) -> CatalogueService:
@@ -382,8 +395,9 @@ def test_neighbour_serves_the_english_pair_of_a_complete_row(db_session: Session
     needs = scene.candidate("needs")
     needed = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE})
     scene.mention(needed, scene.procedure("Ausweis"), excerpt=GERMAN_EXCERPT)
-    scene.edge(needs, needed, _english_procedure(scene, "Ausweis", "Identity document"))
+    scene.edge(needs, needed, _english_procedure(scene, "Ausweis", "Identity document"), excerpt=GERMAN_EXCERPT)
     _store_english(db_session, needed, unit_hash(db_session, needed))
+    _store_evidence(db_session, GERMAN_EXCERPT, ENGLISH_EXCERPT)
 
     [neighbour] = _ingress_of(db_session, needs, "en")
 
@@ -435,13 +449,16 @@ def _source_of(session: Session, scene: Scene, procedure: CatalogueService, code
     """Return the one source of a candidate with a mention on ``procedure``, read for a reader of locale ``code``."""
     candidate = scene.candidate("kindergeld", title={"de": GERMAN_TITLE})
     scene.mention(candidate, procedure, excerpt=GERMAN_EXCERPT)
-    mentions = PublicCandidateRepository(session).list_candidate_mentions(candidate.id)
-    [source] = sources_of(mentions, ResolvedLocale(code=code, enabled={"de", "en"}))
+    repository = PublicCandidateRepository(session)
+    mentions = repository.list_candidate_mentions(candidate.id)
+    translations = repository.evidence_translations_for(evidence_keys(mentions), code)
+    [source] = sources_of(mentions, ResolvedLocale(code=code, enabled={"de", "en"}), translations)
     return source
 
 
 def test_source_names_english_when_its_procedure_title_has_an_english_value(db_session: Session, scene: Scene) -> None:
-    """A source whose procedure title has an English value shows it in English, and ``en`` names the language."""
+    """A source whose procedure title and excerpt have an English value shows them in English, and ``en`` names the language."""
+    _store_evidence(db_session, GERMAN_EXCERPT, ENGLISH_EXCERPT)
     source = _source_of(db_session, scene, _english_procedure(scene, "Antrag", "Application"), "en")
 
     assert source.procedure_title == "Application"
