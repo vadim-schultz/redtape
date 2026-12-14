@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from functools import cache
 from importlib import resources
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from discovery_ingest.extract.llm.calibration_table import CalibrationTable
 
 _CALIBRATION_FILE = "calibration.json"
 
@@ -19,55 +18,9 @@ class UncalibratedExtractorError(Exception):
     """An extractor version has no calibration table in the shipped calibration file."""
 
 
-class MeasuredBin(BaseModel):
-    """One confidence bin and the precision measured at or above its lower bound."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    lower: float = Field(ge=0, le=1)
-    upper: float = Field(ge=0, le=1)
-    predicted: int = Field(ge=1)
-    correct: int = Field(ge=0)
-    precision: float = Field(ge=0, le=1)
-
-
-class LevelTable(BaseModel):
-    """The bins of one level and the lowest raw confidence that reaches the target precision."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    threshold: float | None = Field(ge=0, le=1)
-    bins: tuple[MeasuredBin, ...] = Field(min_length=1)
-
-
-class CalibrationLevels(BaseModel):
-    """The top-level and leaf tables of the calibration."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    top: LevelTable
-    leaf: LevelTable
-
-
-class CalibrationTable(BaseModel):
-    """The shipped calibration: the extractor version it measures and its two level tables."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    extractor_version: str
-    census: str
-    census_pages: int
-    census_pages_judged: int
-    census_labels: str
-    target_precision: float = Field(ge=0, le=1)
-    precision_basis: Literal["at_or_above"]
-    top_level_codes: frozenset[str]
-    levels: CalibrationLevels
-
-
 @cache
 def shipped_calibration() -> CalibrationTable:
-    """Return the shipped calibration table, parsed once per process."""
+    """Return the shipped calibration table, parsed and checked once per process."""
     text = resources.files(__package__).joinpath(_CALIBRATION_FILE).read_text(encoding="utf-8")
     return CalibrationTable.model_validate_json(text)
 

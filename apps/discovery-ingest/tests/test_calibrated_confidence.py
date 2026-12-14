@@ -6,12 +6,12 @@ from typing import Any
 
 import pytest
 from discovery_ingest.extract.llm.calibration import (
-    CalibrationTable,
     UncalibratedExtractorError,
     calibrated_precision,
     load_calibration,
     shipped_calibration,
 )
+from discovery_ingest.extract.llm.calibration_table import CalibrationTable
 from discovery_ingest.extract.llm.ground import ground
 from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 from discovery_ingest.extract.llm.schema import PageExtraction, build_json_schema
