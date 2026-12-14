@@ -11,8 +11,8 @@ from discovery_ingest.extract.clean import DEFAULT_MAX_CHARS
 DEFAULT_MAX_TOKENS = 4000
 """The output limit of one model call; enough for a long answer, and the one number the handler imports too."""
 
-DEFAULT_LLM_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
-"""The choice of decision X16 (Qwen3-30B, 2026-10-30); ``LLM_MODEL`` overrides it and an empty ``LLM_MODEL`` means no model."""
+DEFAULT_LLM_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+"""The production translation model (``TRANSLATION_LLM_MODEL``, D-18); ``LLM_MODEL`` overrides it and an empty ``LLM_MODEL`` means no model."""
 
 DEFAULT_EMBEDDING_MODEL = "@cf/qwen/qwen3-embedding-0.6b"
 """The embedding model of the search-first suite; ``EMBEDDING_MODEL`` overrides it and must match the API's setting."""
