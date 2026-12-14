@@ -539,7 +539,7 @@ def test_drain_does_not_stop_when_the_day_has_no_neuron_ceiling() -> None:
 
     report = _drain(api, ScriptedEngine(), reserve=900.0)
 
-    assert (report.stop_reason, report.ledger_unavailable, report.completed) == (None, False, 3)
+    assert (report.stop_reason, report.ledger_unavailable, report.completed) == ("queue_empty", False, 3)
     assert api.ledger.spent > 9_600.0
 
 
