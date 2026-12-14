@@ -58,9 +58,7 @@ def test_claim_naming_a_candidate_and_an_evidence_text_is_refused() -> None:
 
 def test_evidence_unit_with_a_faithful_translation_passes_validation() -> None:
     """Characterization, no production change: an evidence unit with an empty title validates a faithful description."""
-    findings = validate_unit(
-        TranslationUnit(KEY, "", GERMAN_TEXT), TranslationUnit(KEY, "", ENGLISH_TEXT), Glossary()
-    )
+    findings = validate_unit(TranslationUnit(KEY, "", GERMAN_TEXT), TranslationUnit(KEY, "", ENGLISH_TEXT), Glossary())
 
     assert findings == []
 
