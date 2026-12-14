@@ -77,7 +77,7 @@ Expected: pytest passes. The gate exits 0. Report `local gate: ./ci.sh @ <sha>`.
 
 ## Refactor report
 
-_To be written by the implementer after the refactor pass. State what changed, or "no refactor needed" with the reason._
+_Filled by the chief from the implementer's report, 2026-12-14. Refactor on `links.py`, one step at a time with the narrow suite green after each step. Data clump: the excerpt and its condition travelled together through six helpers, so `EvidenceText` now carries them (introduce parameter object). Duplication: the presence check appeared three times, and `_edge_evidence` was computed twice in `_merged`. The check now lives in `EvidenceText.present()`, and `_merged` binds the evidence once. Locale branch: `served_evidence` decides the locale and returns text and locale, and `_source` and `_merged` both call it. Behaviour fix found in the pass: a blank excerpt in an English response raised `KeyError` (a 500). The lookup now falls back to the text itself, with a regression test. Audit: no function over about 20 lines, one nesting level, no boolean parameters. The module is about 150 lines, over the guideline; the split needs an inventory row outside the touches, so it is recorded as a residual._
 
 ## Git workflow
 
