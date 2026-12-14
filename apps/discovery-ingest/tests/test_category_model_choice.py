@@ -16,7 +16,12 @@ from discovery_ingest.extract.llm.errors import LlmInvalidOutput
 from discovery_ingest.extract.llm.evaluation.gold import GoldPage, load_gold
 from discovery_ingest.extract.llm.meter import Denied, NeuronMeter, Reservation
 from discovery_ingest.extract.llm.model_choice import GoldResult, ModelComparison, select_model
-from discovery_ingest.extract.llm.model_comparison import client_for, compare_on_gold
+from discovery_ingest.extract.llm.model_comparison import (
+    ComparisonSetup,
+    ComparisonStopped,
+    client_for,
+    compare_on_gold,
+)
 from discovery_ingest.extract.llm.prices import UnknownModelError
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
 
@@ -144,13 +149,9 @@ def test_model_without_a_price_is_refused_before_any_call(tmp_path: Path) -> Non
 
     with pytest.raises(UnknownModelError):
         compare_on_gold(
-            "@cf/unpriced/model",
             fake,
             _gold_pages(1),
-            _taxonomy(),
-            settings=settings(),
-            cache_dir=tmp_path,
-            neuron_budget=1000.0,
+            ComparisonSetup("@cf/unpriced/model", _taxonomy(), settings(), tmp_path, 1000.0),
         )
     assert fake.calls == 0
 
@@ -160,16 +161,19 @@ def test_comparison_scores_every_gold_page_with_the_candidate(tmp_path: Path) ->
     pages = _gold_pages(2)
 
     summary = compare_on_gold(
-        CANDIDATE_GPT,
-        _Canned(),
-        pages,
-        _taxonomy(),
-        settings=settings(),
-        cache_dir=tmp_path,
-        neuron_budget=1000.0,
+        _Canned(), pages, ComparisonSetup(CANDIDATE_GPT, _taxonomy(), settings(), tmp_path, 1000.0)
     )
 
     assert (summary.pages_run, summary.failed_pages) == (len(pages), 0)
+
+
+def test_comparison_with_no_budget_stops_before_any_call_and_raises(tmp_path: Path) -> None:
+    """compare_on_gold · a run budget of zero stops the run before the first call and raises, so no partial summary is taken."""
+    fake = _Canned()
+
+    with pytest.raises(ComparisonStopped, match="budget"):
+        compare_on_gold(fake, _gold_pages(1), ComparisonSetup(CANDIDATE_GPT, _taxonomy(), settings(), tmp_path, 0.0))
+    assert fake.calls == 0
 
 
 def test_comparison_meter_grants_a_call_with_no_ledger() -> None:
