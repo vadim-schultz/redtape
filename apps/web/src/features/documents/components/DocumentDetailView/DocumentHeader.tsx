@@ -1,6 +1,8 @@
-import { Heading, Text, VStack } from "@chakra-ui/react";
+import { Flex, Text } from "@chakra-ui/react";
 
+import EntityHeader from "../../../../components/data-display/EntityHeader";
 import type { CompletenessFlags } from "../../../../components/data-display/CompletenessChips";
+import { RatingBadge } from "../../../../components/data-display/RatingBadge";
 import type { CategoryTag } from "../../../taxonomy/types";
 import { DocumentTags } from "../DocumentTagsView";
 
@@ -16,19 +18,44 @@ export interface DocumentHeaderProps {
   steps?: CompletenessFlags | null;
 }
 
+type HeaderMetaProps = Pick<
+  DocumentHeaderProps,
+  "rating" | "steps" | "categories"
+> & { categories: CategoryTag[] };
+
+/** The rating badge, then the tags; nothing when neither is present, so the header keeps no gap. */
+function HeaderMeta({ rating, steps, categories }: HeaderMetaProps) {
+  if (rating == null && categories.length === 0) return null;
+
+  return (
+    <Flex align="center" gap={2} wrap="wrap">
+      {rating == null ? null : (
+        <RatingBadge rating={rating} flags={steps ?? null} similarity={null} />
+      )}
+      <DocumentTags categories={categories} />
+    </Flex>
+  );
+}
+
+/** The title, the description when present, then the rating badge and the tags. */
 export default function DocumentHeader({
   title,
   lang,
   description,
   categories = [],
+  rating,
+  steps,
 }: DocumentHeaderProps) {
   return (
-    <VStack align="stretch" gap={1}>
-      <Heading textStyle="pageTitle" lang={lang}>
-        {title}
-      </Heading>
-      {description && <Text color="text.secondary">{description}</Text>}
-      <DocumentTags categories={categories} />
-    </VStack>
+    <EntityHeader
+      title={title}
+      lang={lang}
+      description={
+        description ? <Text color="text.secondary">{description}</Text> : null
+      }
+      meta={
+        <HeaderMeta rating={rating} steps={steps} categories={categories} />
+      }
+    />
   );
 }
