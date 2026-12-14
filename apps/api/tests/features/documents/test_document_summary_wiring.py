@@ -23,7 +23,8 @@ from features.documents.support import resolved_document
 
 LOCALE = ResolvedLocale(code="de", enabled={"de"})
 REPRESENTATIVE_TEXT = "Ausweis."
-FRAGMENT_REPRESENTATIVE = "Wenn die Frist abläuft, dann muss man die Gebühr erneut zahlen."
+SENTENCE_REPRESENTATIVE = "Wenn die Frist abläuft, dann muss man die Gebühr erneut zahlen."
+FRAGMENT_REPRESENTATIVE = "Wenn die Frist für die Verlängerung abläuft."
 WEAK_MEMBER_TEXT = "Kurz."
 EXCERPT_SENTENCE = "Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis."
 LONG_EXCERPT = EXCERPT_SENTENCE + " " + "Die Unterlagen werden danach vollständig geprüft " * 8
@@ -68,11 +69,20 @@ def test_document_card_keeps_its_description_when_no_member_excerpt_passes(db_se
     assert card.description == REPRESENTATIVE_TEXT
 
 
-def test_fragment_check_is_injected_by_the_provider(db_session: Session, scene: Scene) -> None:
-    """The provider's fragment check rejects a fragment representative, so the card shows the member excerpt."""
-    card = _card_of(db_session, scene, member_text=EXCERPT_SENTENCE, representative_text=FRAGMENT_REPRESENTATIVE)
+@pytest.mark.parametrize(
+    ("representative", "shown"),
+    [
+        pytest.param(SENTENCE_REPRESENTATIVE, SENTENCE_REPRESENTATIVE, id="complete-sentence-is-shown"),
+        pytest.param(FRAGMENT_REPRESENTATIVE, EXCERPT_SENTENCE, id="fragment-gives-way-to-the-excerpt"),
+    ],
+)
+def test_fragment_check_is_injected_by_the_provider(
+    db_session: Session, scene: Scene, representative: str, shown: str
+) -> None:
+    """The provider's check keeps a complete sentence and rejects a fragment, so the card shows the right text."""
+    card = _card_of(db_session, scene, member_text=EXCERPT_SENTENCE, representative_text=representative)
 
-    assert card.description == EXCERPT_SENTENCE
+    assert card.description == shown
 
 
 def test_assembler_without_a_fragment_check_is_rejected(db_session: Session) -> None:
