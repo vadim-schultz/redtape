@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from app.features.discovery.domain.budget_status import BudgetStatus
 from app.features.discovery.flow.domain.queue_figures import QueueFigures
@@ -77,9 +78,14 @@ def _has_headroom(allotment: BudgetStatus | None, thresholds: FlowThresholds) ->
         return False
     if allotment.cap is None:
         return not allotment.exhausted
-    if allotment.cap <= 0 or allotment.remaining is None:
+    return _capped_has_headroom(allotment.cap, allotment.remaining, thresholds)
+
+
+def _capped_has_headroom(cap: int, remaining: Decimal | None, thresholds: FlowThresholds) -> bool:
+    """Return whether more than the unused-headroom share of a capped allotment is left."""
+    if cap <= 0 or remaining is None:
         return False
-    return float(allotment.remaining) / allotment.cap > thresholds.unused_headroom_share
+    return float(remaining) / cap > thresholds.unused_headroom_share
 
 
 def _is_full(allotment: BudgetStatus | None) -> bool:
