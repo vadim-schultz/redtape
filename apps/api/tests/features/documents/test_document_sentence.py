@@ -97,6 +97,13 @@ def _card_of_one_source(session: Session, scene: Scene, *, representative_text: 
     return card
 
 
+def test_summary_accepts_a_complete_sentence_as_rung_0(db_session: Session, scene: Scene) -> None:
+    """A one-source document whose representative is a complete sentence keeps that sentence, not a member excerpt."""
+    card = _card_of_one_source(db_session, scene, representative_text=MAIN_CLAUSE, member_text=EXCERPT)
+
+    assert card.description == MAIN_CLAUSE
+
+
 def test_summary_shows_a_sentence_with_brauchen_not_the_member_excerpt(db_session: Session, scene: Scene) -> None:
     """A one-source document whose representative is a complete sentence with brauchen keeps the sentence at rung 0."""
     card = _card_of_one_source(db_session, scene, representative_text=EXCERPT, member_text=PASSPORT_PHOTO)
