@@ -8,7 +8,12 @@ from pathlib import Path
 from app.features.discovery.domain.calibrated_threshold import CalibratedCode, codes_at_threshold
 
 CALIBRATION = (
-    Path(__file__).resolve().parents[4] / "discovery-ingest" / "discovery_ingest" / "extract" / "llm" / "calibration.json"
+    Path(__file__).resolve().parents[4]
+    / "discovery-ingest"
+    / "discovery_ingest"
+    / "extract"
+    / "llm"
+    / "calibration.json"
 )
 
 
