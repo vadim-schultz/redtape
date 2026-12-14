@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -36,6 +37,11 @@ def _check_level(level: LevelTable, target: float) -> None:
     reached = [measured.lower for measured in level.bins if measured.precision >= target]
     if level.threshold != (reached[0] if reached else None):
         raise ValueError("threshold is not the lowest bin that reaches the target")
+
+
+def choose_threshold(pass_through: Mapping[float, float], target: float) -> float:
+    """Return the candidate threshold whose pass-through is closest to ``target``; a tie goes to the higher one."""
+    raise NotImplementedError(f"threshold choice for target {target} is not written yet")
 
 
 class CalibrationLevels(BaseModel):

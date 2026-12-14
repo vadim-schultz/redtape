@@ -17,22 +17,26 @@ CALIBRATION = (
 )
 
 
-def _target_precision() -> float:
-    """Return the target precision the ingest calibration file ships."""
-    return float(json.loads(CALIBRATION.read_text(encoding="utf-8"))["target_precision"])
+def _leaf_threshold() -> float:
+    """Return the leaf threshold the ingest calibration file ships."""
+    threshold = json.loads(CALIBRATION.read_text(encoding="utf-8"))["levels"]["leaf"]["threshold"]
+    assert threshold is not None
+    return float(threshold)
 
 
 def test_code_at_the_threshold_is_kept() -> None:
-    """Happy partner · a code whose calibrated precision equals the shipped target stays in the list."""
-    target = _target_precision()
-    assert codes_at_threshold([CalibratedCode("taxes-and-duties", target)], target) == ["taxes-and-duties"]
+    """Happy partner · a code whose confidence equals the shipped leaf threshold stays in the list."""
+    threshold = _leaf_threshold()
+    assert codes_at_threshold([CalibratedCode("taxes-and-duties", confidence=threshold)], threshold) == [
+        "taxes-and-duties"
+    ]
 
 
 def test_code_below_threshold_is_not_kept() -> None:
-    """Negative · in one list, the code below the target is dropped and the code at or above it is kept."""
-    target = _target_precision()
+    """Negative · in one list, the code below the threshold is dropped and the code at or above it is kept."""
+    threshold = _leaf_threshold()
     codes = [
-        CalibratedCode("taxes-and-duties", 0.92),
-        CalibratedCode("moving-house", target - 0.01),
+        CalibratedCode("taxes-and-duties", confidence=0.9),
+        CalibratedCode("moving-house", confidence=threshold - 0.1),
     ]
-    assert codes_at_threshold(codes, target) == ["taxes-and-duties"]
+    assert codes_at_threshold(codes, threshold) == ["taxes-and-duties"]

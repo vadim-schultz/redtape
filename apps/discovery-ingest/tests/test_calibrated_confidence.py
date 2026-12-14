@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,13 +12,15 @@ from discovery_ingest.extract.llm.calibration import (
     load_calibration,
     shipped_calibration,
 )
-from discovery_ingest.extract.llm.calibration_table import CalibrationTable
+from discovery_ingest.extract.llm.calibration_table import CalibrationTable, choose_threshold
 from discovery_ingest.extract.llm.ground import ground
 from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 from discovery_ingest.extract.llm.schema import PageExtraction, build_json_schema
 from pydantic import ValidationError
 
 from llm_fakes import page, taxonomy
+
+TOP_FAKE = "home-and-housing"
 
 TEXT = (
     "Bitte bringen Sie Ihren Personalausweis und die Meldebescheinigung zum Termin mit. "
@@ -91,9 +94,19 @@ def test_a_leaf_code_at_the_threshold_is_kept_by_grounding() -> None:
     assert grounded.page_category_codes == (FAKE_LEAF,)
 
 
-def test_a_code_below_the_threshold_is_not_kept_by_grounding() -> None:
-    """Loop 2 negative · a leaf code below the threshold is not kept and is counted as below_threshold."""
-    grounded = ground(_extraction([{"code": FAKE_LEAF, "confidence": 0.6}]), page(TEXT), taxonomy())
+def test_a_top_level_code_at_the_top_threshold_is_kept_by_grounding() -> None:
+    """Loop 4 happy · a top-level code at the shipped top threshold stays on the procedure page."""
+    threshold = shipped_calibration().levels.top.threshold
+    assert threshold is not None
+    grounded = ground(_extraction([{"code": TOP_FAKE, "confidence": threshold}]), page(TEXT), taxonomy())
+    assert grounded.page_category_codes == (TOP_FAKE,)
+
+
+def test_a_top_level_code_below_the_top_threshold_is_not_kept_by_grounding() -> None:
+    """Loop 4 negative · a top-level code below the top threshold is not kept and counts as below_threshold."""
+    threshold = shipped_calibration().levels.top.threshold
+    assert threshold is not None
+    grounded = ground(_extraction([{"code": TOP_FAKE, "confidence": threshold - 0.1}]), page(TEXT), taxonomy())
     assert grounded.page_category_codes == ()
     assert grounded.diagnostics.below_threshold == 1
 
@@ -116,9 +129,35 @@ def test_a_precision_that_falls_as_confidence_rises_is_rejected() -> None:
         CalibrationTable.model_validate(payload)
 
 
-def test_a_threshold_that_is_not_the_first_bin_at_the_target_is_rejected() -> None:
-    """Loop 3 negative · a threshold that is not the lowest bin reaching the target fails at load."""
+def test_a_threshold_that_is_not_the_pass_through_choice_is_rejected() -> None:
+    """Loop 4 negative · a threshold other than the candidate whose pass-through is closest to the target fails at load."""
     payload = shipped_calibration().model_dump(mode="json")
     payload["levels"]["leaf"]["threshold"] = 0.9
-    with pytest.raises(ValidationError, match="not the lowest bin that reaches the target"):
+    with pytest.raises(ValidationError, match="not the candidate whose pass-through is closest to the target"):
         CalibrationTable.model_validate(payload)
+
+
+# Loop 4: the threshold of each level is the candidate whose page pass-through is closest to the target (0.80).
+
+
+def test_the_chosen_threshold_has_the_pass_through_closest_to_the_target() -> None:
+    """Loop 4 happy · of the candidates, the threshold whose pass-through is closest to the target is chosen."""
+    assert choose_threshold({0.0: 0.30, 0.3: 0.55, 0.5: 0.79, 0.7: 0.85}, 0.8) == 0.5
+
+
+def test_a_tie_on_the_target_goes_to_the_higher_threshold() -> None:
+    """Loop 4 negative · two candidates equally close to the target: the higher threshold is chosen."""
+    assert choose_threshold({0.2: 0.25, 0.4: 0.75}, 0.5) == 0.4
+
+
+def test_the_shipped_table_is_rebuilt_from_the_committed_votes_and_labels() -> None:
+    """Loop 4 happy · the shipped levels are what the builder gives on the committed votes and the current labels."""
+    from discovery_ingest.extract.llm.calibrate import build_calibration
+
+    root = Path(__file__).resolve().parents[3]
+    rebuilt = build_calibration(
+        root / "apps/discovery-ingest/calibration/census-votes-ext-7.json",
+        root / ".plans/document-view/probes/category-gold-v1.json",
+        root / "apps/api/app/shared/taxonomy/category_contract_v1.json",
+    )
+    assert rebuilt["levels"] == shipped_calibration().model_dump(mode="json")["levels"]
