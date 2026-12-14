@@ -43,11 +43,11 @@ class NeuronMeter:
     the run budget. The lock is never held across a model call.
     """
 
-    def __init__(self, guard: BudgetGuard, run_limit: float, *, use_ledger: bool = True) -> None:
-        """Set the run budget in neurons; ``use_ledger`` is false when the ledger was unreachable at the start."""
+    def __init__(self, guard: BudgetGuard | None, run_limit: float, *, use_ledger: bool = True) -> None:
+        """Set the run budget in neurons. ``guard`` is ``None`` for a run with no ledger, such as a local comparison."""
         self._guard = guard
         self._limit = run_limit
-        self._use_ledger = use_ledger
+        self._use_ledger = use_ledger and guard is not None
         self._used = 0.0
         self._granted = 0
         self._lock = threading.Lock()
@@ -70,7 +70,7 @@ class NeuronMeter:
     @property
     def ledger_unavailable(self) -> bool:
         """Whether the ledger has failed to answer at any point of this run."""
-        return self._guard.ledger_unavailable
+        return self._guard is not None and self._guard.ledger_unavailable
 
     def reserve(self, model: str, input_chars: int, max_tokens: int) -> Reservation | Denied | LedgerUnavailable:
         """Reserve the estimate for one call; raises :class:`UnknownModelError` for a model without a price."""
@@ -105,7 +105,7 @@ class NeuronMeter:
 
     def exhaust(self) -> None:
         """Tell the ledger the day's neurons are gone (a provider quota error)."""
-        if self._use_ledger:
+        if self._guard is not None and self._use_ledger:
             self._guard.exhaust(RESOURCE)
 
     def _run_budget_reached(self) -> bool:
@@ -115,12 +115,12 @@ class NeuronMeter:
     def _correct(self, reservation: Reservation, delta: float) -> None:
         with self._lock:
             self._used += delta
-            if reservation.ledgered:
+            if reservation.ledgered and self._guard is not None:
                 self._guard.adjust(RESOURCE, delta)
 
     def _ledger_grant(self, neurons: int) -> float | Denied | LedgerUnavailable:
         """Return the neurons the ledger grants (the estimate, or what is left of the day), or why it did not."""
-        if not self._use_ledger:
+        if self._guard is None or not self._use_ledger:
             return neurons
         grant = reserve_up_to(self._guard, RESOURCE, neurons)
         if grant.ledger_unavailable:
