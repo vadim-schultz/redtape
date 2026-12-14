@@ -54,10 +54,14 @@ class MemberExcerpt:
 
 @dataclass(frozen=True, slots=True)
 class Summary:
-    """The summary text and the rung it came from. At rung 2 the text is the representative's, until synthesis."""
+    """The summary text and the rung it came from, with the procedure title of a rung 1 excerpt.
+
+    At rung 2 the text is the representative's, until synthesis. ``source_title`` is set only at rung 1.
+    """
 
     text: str | None
     rung: SummaryRung
+    source_title: str | None = None
 
 
 def compose_summary(
@@ -72,7 +76,7 @@ def compose_summary(
     excerpt = _best_excerpt(excerpts, is_fragment)
     if excerpt is None:
         return Summary(representative, SummaryRung.NEEDS_SYNTHESIS)
-    return Summary(excerpt, SummaryRung.EXCERPT)
+    return excerpt
 
 
 def _passes_quality(text: str | None, is_fragment: FragmentCheck) -> bool:
@@ -92,10 +96,13 @@ def _has_list(text: str) -> bool:
     return any(_LIST_MARK.match(line) for line in text.splitlines())
 
 
-def _best_excerpt(excerpts: Sequence[MemberExcerpt], is_fragment: FragmentCheck) -> str | None:
-    """Return the trimmed text of the first usable excerpt in role order, or None when none is usable."""
-    usable = (_usable(excerpt.text, is_fragment) for excerpt in _in_role_order(excerpts))
-    return next((text for text in usable if text is not None), None)
+def _best_excerpt(excerpts: Sequence[MemberExcerpt], is_fragment: FragmentCheck) -> Summary | None:
+    """Return the rung 1 summary of the first usable excerpt in role order, or None when none is usable."""
+    for excerpt in _in_role_order(excerpts):
+        trimmed = _usable(excerpt.text, is_fragment)
+        if trimmed is not None:
+            return Summary(trimmed, SummaryRung.EXCERPT, excerpt.source_title)
+    return None
 
 
 def _in_role_order(excerpts: Sequence[MemberExcerpt]) -> list[MemberExcerpt]:

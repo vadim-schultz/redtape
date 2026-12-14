@@ -48,6 +48,11 @@ _COMPLETENESS_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.COMPLETE
 _LINK_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.CONFIDENCE})
 
 
+def _german_title(values: Mapping[str, str]) -> str | None:
+    """Return the German title of a procedure, or ``None`` when it is missing or empty."""
+    return values.get(DEFAULT_LOCALE) or None
+
+
 def _required(part: _T | None) -> _T:
     """Return a grouped read the request needs; the derivation builds every read the request uses."""
     if part is None:
@@ -604,19 +609,26 @@ class DocumentRepository:
     def member_excerpts(self, document_ids: Sequence[UUID]) -> dict[UUID, list[MemberExcerpt]]:
         """Return the mention excerpts of the members of each document, best role first, in one query.
 
-        A document with no member mention has no entry.
+        Each excerpt carries the German title of its procedure. A document with no member mention has no entry.
         """
         if not document_ids:
             return {}
         stmt = (
-            select(DocumentMember.document_id, Mention.excerpt, role_rank_column(), Mention.catalogue_service_id)
+            select(
+                DocumentMember.document_id,
+                Mention.excerpt,
+                role_rank_column(),
+                Mention.catalogue_service_id,
+                CatalogueService.title_i18n,
+            )
             .join(Mention, Mention.candidate_id == DocumentMember.candidate_id)
+            .join(CatalogueService, CatalogueService.id == Mention.catalogue_service_id)
             .where(DocumentMember.document_id.in_(document_ids))
             .order_by(role_rank_column(), Mention.created_at, Mention.id)
         )
         grouped: dict[UUID, list[MemberExcerpt]] = {}
-        for document_id, excerpt, rank, source in self._session.execute(stmt).tuples():
-            grouped.setdefault(document_id, []).append(MemberExcerpt(excerpt, rank, source))
+        for document_id, excerpt, rank, source, title_i18n in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(MemberExcerpt(excerpt, rank, source, _german_title(title_i18n)))
         return grouped
 
     def member_card_rows(self, candidate_ids: Sequence[UUID], category_codes: Sequence[str]) -> list[CardRow]:
