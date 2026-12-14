@@ -173,10 +173,10 @@ def test_the_non_document_and_code_rules_take_no_earlier_rule_away() -> None:
         assert kept in system
 
 
-def test_the_prompt_version_is_ext_6() -> None:
-    """prompt · the wording changed to category codes, so recorded ext-5 answers are not reused."""
-    assert PROMPT_VERSION == "ext-6"
-    assert extractor_version(page(TEXT), taxonomy()).startswith("ext-6+clean-4+tax:")
+def test_the_prompt_version_is_ext_7() -> None:
+    """prompt · the answer carries a confidence per code, so recorded ext-6 answers are not reused."""
+    assert PROMPT_VERSION == "ext-7"
+    assert extractor_version(page(TEXT), taxonomy()).startswith("ext-7+clean-4+tax:")
 
 
 def test_page_text_never_reaches_the_system_message() -> None:
