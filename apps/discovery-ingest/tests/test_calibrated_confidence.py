@@ -5,12 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from discovery_ingest.extract.llm.calibration import UncalibratedExtractorError, calibrated_precision, load_calibration
+from discovery_ingest.extract.llm.calibration import (
+    UncalibratedExtractorError,
+    calibrated_precision,
+    load_calibration,
+    shipped_calibration,
+)
+from discovery_ingest.extract.llm.ground import ground
 from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 from discovery_ingest.extract.llm.schema import PageExtraction, build_json_schema
 from pydantic import ValidationError
 
-from llm_fakes import taxonomy
+from llm_fakes import page, taxonomy
 
 TEXT = (
     "Bitte bringen Sie Ihren Personalausweis und die Meldebescheinigung zum Termin mit. "
@@ -69,3 +75,23 @@ def test_uncalibrated_extractor_version_is_rejected() -> None:
     """Loop 1 negative · an extractor version with no calibration table fails at load, naming the version."""
     with pytest.raises(UncalibratedExtractorError, match="no calibration table for extractor version ext-6"):
         load_calibration("ext-6")
+
+
+# Loop 2: a code is kept at or above the shipped threshold, and a code below it is counted as lost.
+
+FAKE_LEAF = "moving-house"
+
+
+def test_a_leaf_code_at_the_threshold_is_kept_by_grounding() -> None:
+    """Loop 2 happy partner · a leaf code at the shipped leaf threshold stays on the procedure page."""
+    threshold = shipped_calibration().levels.leaf.threshold
+    assert threshold is not None
+    grounded = ground(_extraction([{"code": FAKE_LEAF, "confidence": threshold}]), page(TEXT), taxonomy())
+    assert grounded.page_category_codes == (FAKE_LEAF,)
+
+
+def test_a_code_below_the_threshold_is_not_kept_by_grounding() -> None:
+    """Loop 2 negative · a leaf code below the threshold is not kept and is counted as below_threshold."""
+    grounded = ground(_extraction([{"code": FAKE_LEAF, "confidence": 0.6}]), page(TEXT), taxonomy())
+    assert grounded.page_category_codes == ()
+    assert grounded.diagnostics.dropped["below_threshold"] == 1
