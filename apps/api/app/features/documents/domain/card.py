@@ -1,4 +1,4 @@
-"""The card of a document: its discounted confidence, the union of its member categories and its representative's text."""
+"""The card of a document: its stored facts, the locale of its response and the group label it shows."""
 
 from __future__ import annotations
 
@@ -8,10 +8,8 @@ from uuid import UUID
 
 from pydantic import JsonValue
 
-from app.features.documents.domain.summary import MemberExcerpt, SummaryRung, compose_summary
-from app.features.documents.domain.summary_text import FragmentCheck
-from app.features.resolution.domain.confidence import discount_confidence
-from app.schema.candidate import CandidateCard, CandidateFlags, CandidateTranslationSummary
+from app.features.documents.domain.summary import MemberExcerpt
+from app.schema.candidate import CandidateCard, CandidateFlags
 from app.schema.document.read import DocumentCard, DocumentGroupRead, GroupLabelSource
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
@@ -94,29 +92,9 @@ class GermanText:
     description: str | None
 
 
-@dataclass(frozen=True, slots=True)
-class _Shown:
-    """The text a card shows, the procedure its description names and the translation that stands behind the text."""
-
-    text: DocumentText
-    description_source: str | None
-    translation: CandidateTranslationSummary | None
-
-
-@dataclass(frozen=True, slots=True)
-class _Standing:
-    """The representative of a document, the discounted confidence and rating, and what the card shows."""
-
-    representative: CandidateCard
-    confidence: float
-    rating: float
-    shown: _Shown
-
-
-def _check_resolution(resolution: float) -> None:
-    """Reject a resolution confidence outside 0 to 1; the table's check constraint says the same."""
-    if not 0 <= resolution <= 1:
-        raise ValueError("resolution_confidence must be between 0 and 1")
+def group_label(group: GroupLabelSource | None, locale: str) -> DocumentGroupRead | None:
+    """Return the group of a card with its label in ``locale``, the language of the card's own text (L2f)."""
+    return None if group is None else DocumentGroupRead.from_group(group, locale)
 
 
 def union_categories(members: Sequence[CandidateCard]) -> list[CategoryTagRead]:
@@ -126,112 +104,6 @@ def union_categories(members: Sequence[CandidateCard]) -> list[CategoryTagRead]:
     for tag in sorted(tags, key=lambda item: -item.confidence):
         best.setdefault(tag.code, tag)
     return sorted(best.values(), key=lambda tag: (-tag.confidence, tag.code))
-
-
-def _representative(stored: UUID | None, members: Sequence[CandidateCard]) -> CandidateCard:
-    """Return the stored representative when it is a member, else the best-rated member: rating, then mentions, then id."""
-    stored_member = next((member for member in members if member.id == stored), None)
-    if stored_member is not None:
-        return stored_member
-    return min(members, key=lambda member: (-member.rating, -member.mention_count, str(member.id)))
-
-
-def _group_label(group: GroupLabelSource | None, locale: str) -> DocumentGroupRead | None:
-    """Return the group of a card with its label in ``locale``, the language of the card's own text (L2f)."""
-    return None if group is None else DocumentGroupRead.from_group(group, locale)
-
-
-def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], standing: _Standing) -> DocumentCard:
-    """Return the card of the standing's text and provenance, with the members' categories and mentions."""
-    shown = standing.shown
-    return DocumentCard(
-        id=facts.id,
-        slug=facts.slug,
-        title=shown.text.title,
-        description=shown.text.description,
-        text_locale=shown.text.locale,
-        description_source=shown.description_source,
-        categories=union_categories(members),
-        mention_count=sum(member.mention_count for member in members),
-        confidence=standing.confidence,
-        flags=standing.representative.flags,
-        rating=standing.rating,
-        translation=shown.translation,
-        group=_group_label(facts.group, shown.text.locale),
-    )
-
-
-def _german_of(representative: CandidateCard, sources: Mapping[UUID, GermanText] | None) -> GermanText:
-    """Return the German text of ``representative``; its served text stands in when the page did not read it."""
-    if sources is None or representative.id not in sources:
-        return GermanText(representative.title, representative.description)
-    return sources[representative.id]
-
-
-def _representative_text(representative: CandidateCard, german: DocumentText, response_locale: str) -> DocumentText:
-    """Return the representative's text, or its German text when the response is not in its language."""
-    if response_locale != representative.text_locale:
-        return german
-    return DocumentText(representative.title, representative.description, representative.text_locale)
-
-
-class DocumentCardBuilder:
-    """Build the card of a document from the candidate cards of its members."""
-
-    def __init__(self, weights: RatingWeights, is_fragment: FragmentCheck) -> None:
-        """Bind the builder to the rating weights the cards use and the fragment check the summary composer needs."""
-        self._weights = weights
-        self._is_fragment = is_fragment
-
-    def build(
-        self,
-        facts: DocumentFacts,
-        members: Sequence[CandidateCard],
-        *,
-        sources: Mapping[UUID, GermanText] | None = None,
-    ) -> DocumentCard:
-        """Return the card of the document with ``facts`` and ``members``, discounted by its resolution confidence.
-
-        ``sources`` maps a member to its German title and excerpt, which the summary reads.
-        """
-        _check_resolution(facts.resolution_confidence)
-        if not members:
-            raise ValueError("a document with no members has no card")
-        return _document_card(facts, members, self._standing(facts, members, sources))
-
-    def _standing(
-        self,
-        facts: DocumentFacts,
-        members: Sequence[CandidateCard],
-        sources: Mapping[UUID, GermanText] | None,
-    ) -> _Standing:
-        """Return the representative, the discounted confidence, the rating and the text the card shows."""
-        confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
-        representative = _representative(facts.representative_candidate_id, members)
-        rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        return _Standing(representative, confidence, rating, self._shown_of(facts, representative, sources))
-
-    def _shown_of(
-        self,
-        facts: DocumentFacts,
-        representative: CandidateCard,
-        sources: Mapping[UUID, GermanText] | None,
-    ) -> _Shown:
-        """Return what the card shows, decided by the summary rung (D-4).
-
-        At rung EXCERPT the card shows the German excerpt and names its procedure. A German excerpt has no
-        translation, so the card has none (rung 1 provenance). Rung 0 and rung 2 keep the representative's description
-        source and translation. The response is in the representative's language only when the service found every text
-        of the response complete in it (L2e). The quality check reads the German description, so a translation never
-        changes the rung.
-        """
-        german = _german_of(representative, sources)
-        summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
-        german_text = DocumentText(german.title, summary.text, DEFAULT_LOCALE)
-        if summary.rung is SummaryRung.EXCERPT:
-            return _Shown(german_text, summary.source_title, None)
-        text = _representative_text(representative, german_text, facts.response_locale)
-        return _Shown(text, representative.description_source, representative.translation)
 
 
 def document_only_card(
@@ -261,5 +133,5 @@ def document_only_card(
         flags=flags,
         rating=rating_of(rating_inputs(flags, confidence), weights),
         translation=None,
-        group=_group_label(facts.group, text.locale),
+        group=group_label(facts.group, text.locale),
     )

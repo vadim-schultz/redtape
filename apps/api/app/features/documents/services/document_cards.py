@@ -12,7 +12,6 @@ from app.features.candidates.domain.card_builder import CardContext, card_for, g
 from app.features.candidates.repositories import CardRow
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.domain.card import (
-    DocumentCardBuilder,
     DocumentFacts,
     DocumentText,
     GermanText,
@@ -22,6 +21,7 @@ from app.features.documents.domain.card import (
     response_locale,
     text_in,
 )
+from app.features.documents.domain.card_builder import DocumentCardBuilder
 from app.features.documents.domain.summary import MemberExcerpt
 from app.features.documents.domain.summary_text import FragmentCheck
 from app.features.documents.repository import DocumentRepository
