@@ -7,6 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import and_, distinct, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
@@ -16,7 +17,7 @@ from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document
 from app.models.search import WorkTaskStatus
-from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
+from app.models.translation import CandidateTranslation, EvidenceTranslation, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationLocaleSummary
 from app.shared.locale import DEFAULT_LOCALE
 from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
@@ -25,6 +26,25 @@ from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
 def write_card_text(row: CandidateTranslation, payload: TranslationPayload) -> None:
     """Set the title and description columns of ``row`` to the translated text of ``payload``."""
     row.title, row.description = payload.title, payload.description
+
+
+class EvidenceTranslationRepository(SessionRepository):
+    """Read the stored translations of German evidence texts, keyed by the SHA-256 of the text and the locale."""
+
+    def stored_locales(self, keys: Sequence[str], locales: Sequence[str]) -> set[tuple[str, str]]:
+        """Return the ``(text_sha256, locale)`` pairs of ``keys`` that have a stored translation in ``locales``."""
+        row = EvidenceTranslation
+        stmt = select(row.text_sha256, row.locale).where(row.text_sha256.in_(keys), row.locale.in_(locales))
+        return {(r.text_sha256, r.locale) for r in self._session.execute(stmt)}
+
+    def upsert(self, text_sha256: str, locale: str, text: str) -> None:
+        """Set the stored translation of the German text ``text_sha256`` in ``locale`` to ``text``."""
+        insert = pg_insert(EvidenceTranslation).values(text_sha256=text_sha256, locale=locale, text=text)
+        upsert = insert.on_conflict_do_update(
+            index_elements=[EvidenceTranslation.text_sha256, EvidenceTranslation.locale],
+            set_={"text": insert.excluded.text, "updated_at": func.now()},
+        )
+        self._session.execute(upsert)
 
 
 class TranslationRepository(SessionRepository):

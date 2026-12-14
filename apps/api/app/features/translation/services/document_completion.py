@@ -36,14 +36,14 @@ class DocumentCompletion:
         return settle_refusal(task, refusal, self._clock, lambda: self._requeue(task))
 
     def _facts(self, task: TranslationTask, item: TranslationCompleteItem) -> Facts:
-        document_id = Subject.of_task(task).id
+        document_id = Subject.of_task(task).row_id
         unit = self._source.summary_units([document_id]).get(document_id)
         existing = self._index.locked_row(document_id, task.locale)
         return Facts(task, item, unit.source_hash if unit else None, existing)
 
     def _store(self, facts: Facts) -> TranslationItemResult:
         task, item = facts.task, facts.item
-        document_id = Subject.of_task(task).id
+        document_id = Subject.of_task(task).row_id
         self._index.write_description(document_id, task.locale, clean(item).description)
         self._index.upsert_row(document_id, task.locale, item.source_hash, item.engine, item.model)
         complete_task(task)
@@ -51,4 +51,4 @@ class DocumentCompletion:
 
     def _requeue(self, task: TranslationTask) -> None:
         self._session.flush()
-        DocumentEnqueuer(self._session).enqueue_document(Subject.of_task(task).id)
+        DocumentEnqueuer(self._session).enqueue_document(Subject.of_task(task).row_id)

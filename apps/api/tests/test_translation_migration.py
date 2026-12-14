@@ -19,6 +19,7 @@ TABLES = ("candidate_translation", "translation_task")
 INDEXES = (
     "uq_translation_task_open",
     "uq_translation_task_open_document",
+    "uq_translation_task_open_evidence",
     "ix_translation_task_status_priority_created_at",
 )
 

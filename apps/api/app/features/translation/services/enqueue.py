@@ -13,13 +13,19 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.translation.domain.plan import Classification, EnqueueTotals, Slot, slots_for
 from app.features.translation.domain.priority import first_priority, retranslation_priority
+from app.features.translation.domain.source_hash import evidence_key
+from app.features.translation.domain.subject import Subject
 from app.features.translation.repositories.source import SourceRepository, get_phases_for_candidates
 from app.features.translation.repositories.task import TaskRepository
-from app.features.translation.repositories.translation import TranslationRepository
+from app.features.translation.repositories.translation import EvidenceTranslationRepository, TranslationRepository
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer, SnapshotPageReads
 
 UPGRADE_SWEEP_LIMIT: Final = 200
 """Most tail rows one upgrade sweep queues; a sweep is bounded like a backfill, and the next run takes the rest."""
+EVIDENCE_CONFIDENCE: Final = 0.0
+"""The rank of an evidence text: it has no confidence of its own, so it ranks behind every scored first translation."""
+EVIDENCE_PRIORITY: Final = first_priority(EVIDENCE_CONFIDENCE)
+"""The claim priority of a new evidence translation, the same first-translation band as a document summary."""
 
 
 class TranslationEnqueuer:
@@ -31,8 +37,24 @@ class TranslationEnqueuer:
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
         self._source = SourceRepository(session)
         self._index = TranslationRepository(session)
+        self._evidence = EvidenceTranslationRepository(session)
         self._tasks = TaskRepository(session)
         self._snapshots = SnapshotEnqueuer(session, self._locales, pages=pages)
+
+    def enqueue_evidence(self, texts: Sequence[str]) -> int:
+        """Queue each distinct German evidence text for each target locale that stores no translation of it.
+
+        Return how many tasks changed. A text is keyed by the SHA-256 of its German text, so a stored translation never
+        goes stale and a repeat with nothing new writes nothing.
+        """
+        german = {evidence_key(text): text for text in texts}
+        stored = self._evidence.stored_locales(list(german), self._locales)
+        return sum(
+            self._tasks.upsert_subject_pending(Subject.of_evidence(text), locale, key, EVIDENCE_PRIORITY)
+            for key, text in german.items()
+            for locale in self._locales
+            if (key, locale) not in stored
+        )
 
     def enqueue_many(self, candidate_ids: Sequence[UUID], pages: Sequence[UUID] = ()) -> EnqueueTotals:
         """Queue every missing or stale translation of ``candidate_ids`` and report what each slot needed.

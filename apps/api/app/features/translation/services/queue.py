@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime
+from functools import partial
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from app.features.search.repositories.leased_queue import LeasedQueue
 from app.features.search.services.leased_settle import fail_owned, release_owned
 from app.features.search.services.task_settle import fail_task
 from app.features.translation.domain.lanes import ClaimScope, scope_clauses
-from app.features.translation.domain.subject import Subject
+from app.features.translation.domain.subject import Subject, SubjectKey
 from app.features.translation.domain.unit import TranslationUnit
 from app.features.translation.repositories.document_source import DocumentSourceRepository
 from app.features.translation.repositories.source import SourceRepository
@@ -33,6 +34,19 @@ from app.schema.translation.machine import (
 SOURCE_MISSING = "german source missing"
 
 
+def _units_by_row(
+    reader: Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]], subjects: Sequence[Subject]
+) -> dict[SubjectKey, TranslationUnit]:
+    """Return the units ``reader`` finds for the row ids of ``subjects``, keyed by the subject key, which is the row id."""
+    units = reader([subject.row_id for subject in subjects])
+    return {row_id: unit for row_id, unit in units.items()}
+
+
+def _evidence_units(subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
+    """Return the unit of each evidence subject: its German text, keyed by the text's SHA-256."""
+    return {subject.key: TranslationUnit.of_evidence(subject.text) for subject in subjects}
+
+
 def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslationTask:
     """Return the claim item for ``task``; the task takes the hash of the unit it serves."""
     task.source_hash = unit.source_hash
@@ -41,6 +55,7 @@ def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslat
         task_id=task.id,
         candidate_id=task.candidate_id,
         document_id=task.document_id,
+        evidence_sha256=task.evidence_sha256,
         locale=task.locale,
         title=unit.title,
         description=unit.description,
@@ -100,20 +115,23 @@ class TranslationQueue:
             locales=self._index.summary(settings.translation_target_locale_codes, self._clock())
         )
 
-    def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[UUID, TranslationUnit]:
-        """Return the unit of each subject of ``tasks``, candidates from their rows and documents from their summaries."""
-        readers: dict[SubjectKind, Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]]] = {
-            SubjectKind.CANDIDATE: self._source.units_for,
-            SubjectKind.DOCUMENT: self._documents.summary_units,
+    def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
+        """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""
+        readers: dict[SubjectKind, Callable[[Sequence[Subject]], dict[SubjectKey, TranslationUnit]]] = {
+            SubjectKind.CANDIDATE: partial(_units_by_row, self._source.units_for),
+            SubjectKind.DOCUMENT: partial(_units_by_row, self._documents.summary_units),
+            SubjectKind.EVIDENCE: _evidence_units,
         }
         return {
-            unit_id: unit for kind, ids in Subject.group(tasks).items() for unit_id, unit in readers[kind](ids).items()
+            key: unit
+            for kind, subjects in Subject.by_kind(tasks).items()
+            for key, unit in readers[kind](subjects).items()
         }
 
     def _serve(
-        self, task: TranslationTask, units: dict[UUID, TranslationUnit], now: datetime
+        self, task: TranslationTask, units: dict[SubjectKey, TranslationUnit], now: datetime
     ) -> ClaimedTranslationTask | None:
-        unit = units.get(Subject.of_task(task).id)
+        unit = units.get(Subject.of_task(task).key)
         if unit is None:
             fail_task(task, SOURCE_MISSING, FailureKind.PERMANENT, now)
             return None
