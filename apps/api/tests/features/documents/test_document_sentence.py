@@ -34,6 +34,7 @@ FRAGMENT = "Wenn die Frist für die Verlängerung abläuft."
 EXCERPT = "Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis."
 PASSPORT_PHOTO = "Die Gebühr beträgt 37 Euro und das Passbild wird vorgelegt."
 NOUN_PHRASE_REPRESENTATIVE = "Antrag auf Verlängerung der Frist beim Bürgeramt."
+IMPERATIVE_SENTENCE = "Bitte bringen Sie Ihren Personalausweis und eine Geburtsurkunde mit."
 LOCALE = ResolvedLocale(code="de", enabled={"de"})
 SOURCE = UUID("00000000-0000-0000-0000-00000000000a")
 REQUIRED = 0
@@ -65,6 +66,11 @@ def test_subordinate_clause_alone_is_a_fragment(text: str) -> None:
 def test_summary_list_accepts_a_sentence_with_brauchen() -> None:
     """A complete sentence whose finite verb is brauchen is not a fragment under the summary list."""
     assert is_sentence_fragment(EXCERPT, SUMMARY_WORDS) is False
+
+
+def test_summary_list_accepts_a_sie_form_imperative_with_bringen() -> None:
+    """A complete sentence in the Sie form, with bringen as its finite verb, is not a fragment."""
+    assert is_sentence_fragment(IMPERATIVE_SENTENCE, SUMMARY_WORDS) is False
 
 
 def test_summary_list_rejects_a_noun_phrase_without_a_finite_verb() -> None:
