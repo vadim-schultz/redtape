@@ -60,6 +60,22 @@ SUMMARY_FINITE_VERBS: Final = frozenset(
         "liegt",
         "liegen",
         "lag",
+        # S1e additions: finite forms that complete summary sentences carry.
+        "brauchen",
+        "braucht",
+        "brauchst",
+        "brauche",
+        "beträgt",
+        "läuft",
+        "endet",
+        "steigt",
+        "erhält",
+        "benötigt",
+        "prüft",
+        "stellt",
+        "zahlt",
+        "bleibt",
+        "reicht",
     }
 )
 """The finite verb forms of summary sentences, in lowercase. The documents domain owns this list; the resolution
