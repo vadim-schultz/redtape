@@ -17,6 +17,7 @@ from app.features.documents.services.document_page_reader import DocumentPageRea
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
 from app.schema.document.read import DocumentCard
+from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights
 from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
 
@@ -64,13 +65,17 @@ class DocumentCardAssembler:
         self, document: Document, page: DocumentPage, facts: DocumentFacts, language: str
     ) -> DocumentCard:
         """Return the card of a document without members: its own text in ``language`` and its category links."""
-        categories = [
-            self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
-            for category, confidence in page.links.get(document.id, ())
-        ]
+        categories = self._category_tags(document, page)
         return document_only_card(
             facts, text=_own_text(document, language), categories=categories, weights=self._weights
         )
+
+    def _category_tags(self, document: Document, page: DocumentPage) -> list[CategoryTagRead]:
+        """Return the category links of ``document`` from the page, each as a tag in the locale of the page."""
+        return [
+            self._taxonomy.to_category_tag(category, locale=page.locale, confidence=confidence)
+            for category, confidence in page.links.get(document.id, ())
+        ]
 
     def _facts(self, document: Document, page: DocumentPage, language: str) -> DocumentFacts:
         """Return the stored facts of ``document``: its group row, its response language and its excerpts."""
