@@ -5753,7 +5753,7 @@
   "translation_machine.ClaimedTranslationTask": {
    "mode": "serialization",
    "schema": {
-    "description": "One leased task with the German unit to translate and the hash that identifies it.\n\nA task names exactly one subject: a candidate, or a document whose stored summary is the unit.",
+    "description": "One leased task with the German unit to translate and the hash that identifies it.\n\nA task names exactly one subject: a candidate, a document whose stored summary is the unit, or an evidence text, whose\nunit has no title and whose hash is the SHA-256 of the text.",
     "properties": {
      "candidate_id": {
       "anyOf": [
@@ -5784,6 +5784,18 @@
       ],
       "default": null,
       "title": "Document Id"
+     },
+     "evidence_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Evidence Sha256"
      },
      "lease_expires_at": {
       "format": "date-time",
@@ -5818,6 +5830,7 @@
      "candidate_id",
      "description",
      "document_id",
+     "evidence_sha256",
      "lease_expires_at",
      "locale",
      "source_hash",
@@ -5884,7 +5897,7 @@
    "schema": {
     "$defs": {
      "ClaimedTranslationTask": {
-      "description": "One leased task with the German unit to translate and the hash that identifies it.\n\nA task names exactly one subject: a candidate, or a document whose stored summary is the unit.",
+      "description": "One leased task with the German unit to translate and the hash that identifies it.\n\nA task names exactly one subject: a candidate, a document whose stored summary is the unit, or an evidence text, whose\nunit has no title and whose hash is the SHA-256 of the text.",
       "properties": {
        "candidate_id": {
         "anyOf": [
@@ -5915,6 +5928,18 @@
         ],
         "default": null,
         "title": "Document Id"
+       },
+       "evidence_sha256": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Evidence Sha256"
        },
        "lease_expires_at": {
         "format": "date-time",

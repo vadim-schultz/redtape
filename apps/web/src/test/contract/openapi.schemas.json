@@ -1978,6 +1978,16 @@
           }
         ]
       },
+      "evidence_sha256": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "lease_expires_at": {
         "format": "date-time",
         "type": "string"
