@@ -13,7 +13,6 @@ from discovery_ingest.worker.llm_runtime import LlmResources
 
 ACCOUNT_ID = "acc0123456789abcdef0123456789abc"
 TOKEN = "ai-tok-SECRET-0123456789"
-PRODUCTION_TRANSLATION_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 NAMES = (
     "CLOUDFLARE_ACCOUNT_ID",
     "CLOUDFLARE_AI_API_TOKEN",
@@ -46,19 +45,12 @@ def test_settings_default_the_limits_and_read_the_credentials(monkeypatch: pytes
     assert TOKEN not in repr(settings)
 
 
-def test_llm_model_defaults_to_the_production_translation_model() -> None:
-    """settings · with LLM_MODEL unset, the default is the production translation model, which has a price row."""
+def test_the_default_model_is_the_provisional_x16_choice_and_has_a_price() -> None:
+    """settings · LLM_MODEL defaults to the Qwen3-30B-A3B-FP8 id, which has a neuron price row."""
     settings = load_llm_settings()
 
-    assert DEFAULT_LLM_MODEL == PRODUCTION_TRANSLATION_MODEL
-    assert settings.llm_model == PRODUCTION_TRANSLATION_MODEL and PRODUCTION_TRANSLATION_MODEL in known_models()
-
-
-def test_blank_llm_model_means_no_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """settings · an empty LLM_MODEL stays empty; the default never fills a blank value."""
-    monkeypatch.setenv("LLM_MODEL", "")
-
-    assert load_llm_settings().llm_model == ""
+    assert DEFAULT_LLM_MODEL == "@cf/qwen/qwen3-30b-a3b-fp8"
+    assert settings.llm_model == DEFAULT_LLM_MODEL and DEFAULT_LLM_MODEL in known_models()
 
 
 def test_an_explicit_model_wins_and_an_explicit_empty_one_means_no_model(monkeypatch: pytest.MonkeyPatch) -> None:
