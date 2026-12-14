@@ -24,6 +24,48 @@ class SentenceWords:
     clause_openers: frozenset[str]
 
 
+SUMMARY_FINITE_VERBS: Final = frozenset(
+    {
+        "ist",
+        "sind",
+        "bin",
+        "bist",
+        "seid",
+        "war",
+        "waren",
+        "wäre",
+        "wären",
+        "wird",
+        "werden",
+        "wurde",
+        "wurden",
+        "hat",
+        "haben",
+        "habe",
+        "hatte",
+        "hatten",
+        "kann",
+        "können",
+        "muss",
+        "müssen",
+        "soll",
+        "sollen",
+        "sollte",
+        "sollten",
+        "darf",
+        "dürfen",
+        "gilt",
+        "gelten",
+        "gibt",
+        "liegt",
+        "liegen",
+        "lag",
+    }
+)
+"""The finite verb forms of summary sentences, in lowercase. The documents domain owns this list; the resolution
+list in ``fragment_words`` and the title rule stay as they are."""
+
+
 Words: TypeAlias = tuple[str, ...]
 Clauses: TypeAlias = tuple[Words, ...]
 SentenceRule: TypeAlias = Callable[[Clauses, SentenceWords], bool]
