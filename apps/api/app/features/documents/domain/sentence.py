@@ -76,6 +76,7 @@ SUMMARY_FINITE_VERBS: Final = frozenset(
         "zahlt",
         "bleibt",
         "reicht",
+        "bringen",
     }
 )
 """The finite verb forms of summary sentences, in lowercase. The documents domain owns this list; the resolution
