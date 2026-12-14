@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import cache
 from importlib import resources
 
-from discovery_ingest.extract.llm.calibration_table import CalibrationTable
+from discovery_ingest.extract.llm.calibration_table import CalibrationTable, LevelTable
 
 _CALIBRATION_FILE = "calibration.json"
 
@@ -33,14 +33,18 @@ def load_calibration(extractor_version: str) -> CalibrationTable:
     return table
 
 
+def _level_of(code: str) -> LevelTable:
+    """Return the shipped table of the level that ``code`` belongs to: top-level or leaf."""
+    table = shipped_calibration()
+    return table.levels.top if code in table.top_level_codes else table.levels.leaf
+
+
 def calibrated_precision(code: str, raw: float) -> float:
     """Return the precision measured for ``raw`` at the level of ``code``; ``raw`` is in [0, 1]."""
-    table = shipped_calibration()
-    level = table.levels.top if code in table.top_level_codes else table.levels.leaf
-    index = min(int(raw * len(level.bins)), len(level.bins) - 1)
-    return level.bins[index].precision
+    bins = _level_of(code).bins
+    return bins[min(int(raw * len(bins)), len(bins) - 1)].precision
 
 
-def meets_target(code: str, raw: float) -> bool:
-    """Return whether the calibrated precision of ``code`` at ``raw`` reaches the shipped target precision."""
-    return calibrated_precision(code, raw) >= shipped_calibration().target_precision
+def meets_threshold(code: str, raw: float) -> bool:
+    """Return whether ``raw`` reaches the shipped threshold of the level of ``code``."""
+    return raw >= _level_of(code).threshold

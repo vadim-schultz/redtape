@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 
-from discovery_ingest.extract.llm.calibration import meets_target
+from discovery_ingest.extract.llm.calibration import meets_threshold
 from discovery_ingest.extract.llm.ground_state import Tally
 from discovery_ingest.extract.llm.schema import CategoryVote
 
@@ -26,7 +26,7 @@ def _known_votes(votes: Sequence[CategoryVote], vocabulary: Collection[str], tal
 
 def _confident_codes(votes: Sequence[CategoryVote], tally: Tally) -> list[str]:
     """Return the codes whose calibrated precision reaches the target; count the others as below threshold."""
-    confident = [vote.code for vote in votes if meets_target(vote.code, vote.confidence)]
+    confident = [vote.code for vote in votes if meets_threshold(vote.code, vote.confidence)]
     tally.below_threshold += len(votes) - len(confident)
     return confident
 
