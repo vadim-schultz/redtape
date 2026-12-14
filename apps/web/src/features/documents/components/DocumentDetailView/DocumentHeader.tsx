@@ -18,10 +18,11 @@ export interface DocumentHeaderProps {
   steps?: CompletenessFlags | null;
 }
 
-type HeaderMetaProps = Pick<
-  DocumentHeaderProps,
-  "rating" | "steps" | "categories"
-> & { categories: CategoryTag[] };
+interface HeaderMetaProps {
+  rating: number | null | undefined;
+  steps: CompletenessFlags | null | undefined;
+  categories: CategoryTag[];
+}
 
 /** The rating badge, then the tags; nothing when neither is present, so the header keeps no gap. */
 function HeaderMeta({ rating, steps, categories }: HeaderMetaProps) {
