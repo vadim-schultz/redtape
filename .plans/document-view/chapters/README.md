@@ -34,7 +34,7 @@ Each chapter is one executable plan. Read the scheduling matrix in [01-rollout.m
 | S1e | Sentence fragment rule for summaries | S1b | S1e-sentence-fragment-rule.md |
 | S1d | Split the size-heavy document modules | S1c, S1e | S1d-document-module-split.md |
 | V5b | Document header parity | V5 | V5b-document-header-parity.md |
-| O9 | Default LLM model is the production translation model | none | O9-default-llm-model.md |
+| O9 | Translation model default is the production translation model (narrow scope) | none | O9-default-llm-model.md |
 | P1 | Post-release live steps | R1 | P1-post-release-live.md |
 
 ## Dependency graph
