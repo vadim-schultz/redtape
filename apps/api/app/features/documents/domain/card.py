@@ -10,7 +10,7 @@ from pydantic import JsonValue
 
 from app.features.documents.domain.summary import FragmentCheck, MemberExcerpt, SummaryRung, compose_summary
 from app.features.resolution.domain.confidence import discount_confidence
-from app.schema.candidate import CandidateCard, CandidateFlags
+from app.schema.candidate import CandidateCard, CandidateFlags, CandidateTranslationSummary
 from app.schema.document.read import DocumentCard, DocumentGroupRead, GroupLabelSource
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights, rating_inputs, rating_of
@@ -94,13 +94,22 @@ class GermanText:
 
 
 @dataclass(frozen=True, slots=True)
+class _Shown:
+    """The text a card shows, the procedure its description names and the translation that stands behind the text."""
+
+    text: DocumentText
+    description_source: str | None
+    translation: CandidateTranslationSummary | None
+
+
+@dataclass(frozen=True, slots=True)
 class _Standing:
-    """The representative of a document, the discounted confidence and rating, and the text the card shows."""
+    """The representative of a document, the discounted confidence and rating, and what the card shows."""
 
     representative: CandidateCard
     confidence: float
     rating: float
-    text: DocumentText
+    shown: _Shown
 
 
 def _check_resolution(resolution: float) -> None:
@@ -132,22 +141,22 @@ def _group_label(group: GroupLabelSource | None, locale: str) -> DocumentGroupRe
 
 
 def _document_card(facts: DocumentFacts, members: Sequence[CandidateCard], standing: _Standing) -> DocumentCard:
-    """Return the card that shows the representative's text, the union of the members' categories and their mentions."""
-    representative = standing.representative
+    """Return the card of the standing's text and provenance, with the members' categories and mentions."""
+    shown = standing.shown
     return DocumentCard(
         id=facts.id,
         slug=facts.slug,
-        title=standing.text.title,
-        description=standing.text.description,
-        text_locale=standing.text.locale,
-        description_source=representative.description_source,
+        title=shown.text.title,
+        description=shown.text.description,
+        text_locale=shown.text.locale,
+        description_source=shown.description_source,
         categories=union_categories(members),
         mention_count=sum(member.mention_count for member in members),
         confidence=standing.confidence,
-        flags=representative.flags,
+        flags=standing.representative.flags,
         rating=standing.rating,
-        translation=representative.translation,
-        group=_group_label(facts.group, standing.text.locale),
+        translation=shown.translation,
+        group=_group_label(facts.group, shown.text.locale),
     )
 
 
@@ -156,6 +165,13 @@ def _german_of(representative: CandidateCard, sources: Mapping[UUID, GermanText]
     if sources is None or representative.id not in sources:
         return GermanText(representative.title, representative.description)
     return sources[representative.id]
+
+
+def _representative_text(representative: CandidateCard, german: DocumentText, response_locale: str) -> DocumentText:
+    """Return the representative's text, or its German text when the response is not in its language."""
+    if response_locale != representative.text_locale:
+        return german
+    return DocumentText(representative.title, representative.description, representative.text_locale)
 
 
 class DocumentCardBuilder:
@@ -192,25 +208,29 @@ class DocumentCardBuilder:
         confidence = discount_confidence(max(member.confidence for member in members), facts.resolution_confidence)
         representative = _representative(facts.representative_candidate_id, members)
         rating = rating_of(rating_inputs(representative.flags, confidence), self._weights)
-        return _Standing(representative, confidence, rating, self._summary_of(facts, representative, sources))
+        return _Standing(representative, confidence, rating, self._shown_of(facts, representative, sources))
 
-    def _summary_of(
+    def _shown_of(
         self,
         facts: DocumentFacts,
         representative: CandidateCard,
         sources: Mapping[UUID, GermanText] | None,
-    ) -> DocumentText:
-        """Return the card text: German for both when it is composed or the response is not in the representative's language.
+    ) -> _Shown:
+        """Return what the card shows, decided by the summary rung (D-4).
 
-        The response is in the representative's language only when the service found every text of the response complete
-        in it (L2e). Outside rung EXCERPT the summary text is the German description, so one German outcome serves both
-        cases. The quality check reads the German description, so a translation never changes the rung.
+        At rung EXCERPT the card shows the German excerpt and names its procedure. A German excerpt has no
+        translation, so the card has none (rung 1 provenance). Rung 0 and rung 2 keep the representative's description
+        source and translation. The response is in the representative's language only when the service found every text
+        of the response complete in it (L2e). The quality check reads the German description, so a translation never
+        changes the rung.
         """
         german = _german_of(representative, sources)
         summary = compose_summary(german.description, facts.excerpts, is_fragment=self._is_fragment)
-        if summary.rung is SummaryRung.EXCERPT or facts.response_locale != representative.text_locale:
-            return DocumentText(german.title, summary.text, DEFAULT_LOCALE)
-        return DocumentText(representative.title, representative.description, representative.text_locale)
+        german_text = DocumentText(german.title, summary.text, DEFAULT_LOCALE)
+        if summary.rung is SummaryRung.EXCERPT:
+            return _Shown(german_text, summary.source_title, None)
+        text = _representative_text(representative, german_text, facts.response_locale)
+        return _Shown(text, representative.description_source, representative.translation)
 
 
 def document_only_card(
