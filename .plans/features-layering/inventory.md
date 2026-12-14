@@ -181,7 +181,9 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/repository.py` | repository | `documents/repository.py` | F06 | 697 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
 | `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 46 | no |
-| `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 206 | yes |
+| `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 126 | yes |
+| `documents/services/document_page.py` | service | `documents/services/document_page.py` | S1d | 42 | no |
+| `documents/services/document_page_reader.py` | service | `documents/services/document_page_reader.py` | S1d | 76 | no |
 | `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
 | `documents/services/document_search.py` | service | `documents/services/document_search.py` | D10 | 34 | no |
 | `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
