@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from discovery_ingest.extract.llm.calibration import UncalibratedExtractorError, calibrated_precision, load_calibration
+from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 from discovery_ingest.extract.llm.schema import PageExtraction, build_json_schema
 from pydantic import ValidationError
 
@@ -48,3 +50,20 @@ def test_the_schema_offers_the_vocabulary_as_the_code_of_each_vote() -> None:
     vote = build_json_schema(taxonomy())["$defs"]["CategoryVote"]
     assert vote["properties"]["code"]["enum"] == list(taxonomy().category_codes)
     assert vote["properties"]["confidence"]["type"] == "number"
+
+
+# Loop 1: the calibrated value, and the version that has no table.
+
+
+def test_calibrated_confidence_equals_the_table_value() -> None:
+    """Loop 1 happy · a raw confidence maps to the measured precision of its bin in the shipped table."""
+    table = load_calibration(PROMPT_VERSION)
+    for measured in table.bins:
+        raw = (measured.lower + measured.upper) / 2
+        assert calibrated_precision(CODE, raw) == pytest.approx(measured.precision)
+
+
+def test_uncalibrated_extractor_version_is_rejected() -> None:
+    """Loop 1 negative · an extractor version with no calibration table fails at load, naming the version."""
+    with pytest.raises(UncalibratedExtractorError, match="no calibration table for extractor version ext-6"):
+        load_calibration("ext-6")
