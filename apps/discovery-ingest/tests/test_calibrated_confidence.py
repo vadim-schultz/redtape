@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from discovery_ingest.extract.llm.calibration import (
+    CalibrationTable,
     UncalibratedExtractorError,
     calibrated_precision,
     load_calibration,
@@ -95,3 +96,29 @@ def test_a_code_below_the_threshold_is_not_kept_by_grounding() -> None:
     grounded = ground(_extraction([{"code": FAKE_LEAF, "confidence": 0.6}]), page(TEXT), taxonomy())
     assert grounded.page_category_codes == ()
     assert grounded.diagnostics.below_threshold == 1
+
+
+# Loop 3: the shipped table must be consistent, so a threshold that drifts from its bins fails at load.
+
+
+def test_a_consistent_table_is_accepted_at_load() -> None:
+    """Loop 3 happy · the shipped table, as a plain mapping, validates with its threshold and monotone precision."""
+    payload = shipped_calibration().model_dump(mode="json")
+    assert CalibrationTable.model_validate(payload).extractor_version == PROMPT_VERSION
+
+
+def test_a_precision_that_falls_as_confidence_rises_is_rejected() -> None:
+    """Loop 3 negative · a table whose precision falls as the confidence rises fails at load."""
+    payload = shipped_calibration().model_dump(mode="json")
+    bins = payload["levels"]["leaf"]["bins"]
+    bins[8]["precision"], bins[9]["precision"] = 0.95, 0.5
+    with pytest.raises(ValidationError, match="falls as the confidence rises"):
+        CalibrationTable.model_validate(payload)
+
+
+def test_a_threshold_that_is_not_the_first_bin_at_the_target_is_rejected() -> None:
+    """Loop 3 negative · a threshold that is not the lowest bin reaching the target fails at load."""
+    payload = shipped_calibration().model_dump(mode="json")
+    payload["levels"]["leaf"]["threshold"] = 0.9
+    with pytest.raises(ValidationError, match="not the lowest bin that reaches the target"):
+        CalibrationTable.model_validate(payload)
