@@ -32,8 +32,6 @@ _OPEN_PREDICATE: Final = {
     SubjectKind.EVIDENCE: OPEN_EVIDENCE_TASK_PREDICATE,
 }
 """The predicate of each kind's partial unique index over open tasks."""
-_ROW_KINDS: Final = (SubjectKind.CANDIDATE, SubjectKind.DOCUMENT)
-"""The kinds whose subject is a row, so the key is a row id."""
 
 
 class OpenKey(NamedTuple):
@@ -83,13 +81,12 @@ class Subject:
         return self.key
 
     @staticmethod
-    def group(tasks: Iterable[TranslationTask]) -> dict[SubjectKind, list[UUID]]:
-        """Return the row ids of the candidate and document subjects of ``tasks``, by kind; an evidence text has no row."""
-        groups: dict[SubjectKind, list[UUID]] = {kind: [] for kind in _ROW_KINDS}
+    def by_kind(tasks: Iterable[TranslationTask]) -> dict[SubjectKind, list[Subject]]:
+        """Return the subjects of ``tasks``, grouped by kind; every kind is present, possibly with no subjects."""
+        groups: dict[SubjectKind, list[Subject]] = {kind: [] for kind in SubjectKind}
         for task in tasks:
             subject = Subject.of_task(task)
-            if subject.kind in _ROW_KINDS:
-                groups[subject.kind].append(subject.row_id)
+            groups[subject.kind].append(subject)
         return groups
 
     def open_key(self, locale: str) -> OpenKey:

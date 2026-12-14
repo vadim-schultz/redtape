@@ -33,6 +33,11 @@ from app.schema.translation.machine import (
 SOURCE_MISSING = "german source missing"
 
 
+def _evidence_units(subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
+    """Return the unit of each evidence subject: its German text, keyed by the text's SHA-256."""
+    return {subject.key: TranslationUnit.of_evidence(subject.text) for subject in subjects}
+
+
 def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslationTask:
     """Return the claim item for ``task``; the task takes the hash of the unit it serves."""
     task.source_hash = unit.source_hash
@@ -41,6 +46,7 @@ def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslat
         task_id=task.id,
         candidate_id=task.candidate_id,
         document_id=task.document_id,
+        evidence_sha256=task.evidence_sha256,
         locale=task.locale,
         title=unit.title,
         description=unit.description,
@@ -101,14 +107,27 @@ class TranslationQueue:
         )
 
     def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
-        """Return the unit of each subject of ``tasks``, candidates from their rows and documents from their summaries."""
-        readers: dict[SubjectKind, Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]]] = {
-            SubjectKind.CANDIDATE: self._source.units_for,
-            SubjectKind.DOCUMENT: self._documents.summary_units,
+        """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""
+        readers: dict[SubjectKind, Callable[[Sequence[Subject]], dict[SubjectKey, TranslationUnit]]] = {
+            SubjectKind.CANDIDATE: self._candidate_units,
+            SubjectKind.DOCUMENT: self._document_units,
+            SubjectKind.EVIDENCE: _evidence_units,
         }
         return {
-            unit_id: unit for kind, ids in Subject.group(tasks).items() for unit_id, unit in readers[kind](ids).items()
+            key: unit
+            for kind, subjects in Subject.by_kind(tasks).items()
+            for key, unit in readers[kind](subjects).items()
         }
+
+    def _candidate_units(self, subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
+        """Return the card unit of each candidate subject, read from its row."""
+        units = self._source.units_for([subject.row_id for subject in subjects])
+        return {candidate_id: unit for candidate_id, unit in units.items()}
+
+    def _document_units(self, subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
+        """Return the summary unit of each document subject, read from its stored summary."""
+        units = self._documents.summary_units([subject.row_id for subject in subjects])
+        return {document_id: unit for document_id, unit in units.items()}
 
     def _serve(
         self, task: TranslationTask, units: dict[SubjectKey, TranslationUnit], now: datetime

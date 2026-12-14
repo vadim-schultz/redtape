@@ -7,6 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import and_, distinct, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
@@ -35,6 +36,15 @@ class EvidenceTranslationRepository(SessionRepository):
         row = EvidenceTranslation
         stmt = select(row.text_sha256, row.locale).where(row.text_sha256.in_(keys), row.locale.in_(locales))
         return {(r.text_sha256, r.locale) for r in self._session.execute(stmt)}
+
+    def upsert(self, text_sha256: str, locale: str, text: str) -> None:
+        """Set the stored translation of the German text ``text_sha256`` in ``locale`` to ``text``."""
+        insert = pg_insert(EvidenceTranslation).values(text_sha256=text_sha256, locale=locale, text=text)
+        upsert = insert.on_conflict_do_update(
+            index_elements=[EvidenceTranslation.text_sha256, EvidenceTranslation.locale],
+            set_={"text": insert.excluded.text, "updated_at": func.now()},
+        )
+        self._session.execute(upsert)
 
 
 class TranslationRepository(SessionRepository):

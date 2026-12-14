@@ -36,3 +36,14 @@ def clean(item: TranslationCompleteItem) -> CleanText:
     if not title:
         raise InvalidTextError("title: value must not be empty")
     return CleanText(title, _field("description", item.description, MAX_DESCRIPTION_LENGTH))
+
+
+def clean_evidence(item: TranslationCompleteItem) -> str:
+    """Return the trimmed translated evidence text of ``item``; raise :exc:`InvalidTextError` when it is empty or too long.
+
+    An evidence text has no title, so only the description is checked, with the description's bound of 4000 characters.
+    """
+    description = _field("description", item.description, MAX_DESCRIPTION_LENGTH)
+    if not description:
+        raise InvalidTextError("description: value must not be empty")
+    return description

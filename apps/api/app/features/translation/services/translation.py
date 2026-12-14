@@ -12,13 +12,14 @@ from app.features.search.repositories.leased_queue import LeasedQueue
 from app.features.search.services.task_settle import complete_task, release_task
 from app.features.translation.adapters.deferred import AfterCommitDeletes
 from app.features.translation.adapters.translation_store import TranslationStore
-from app.features.translation.domain.checks import Facts, first_refusal
+from app.features.translation.domain.checks import EVIDENCE_CHECKS, Facts, first_refusal
 from app.features.translation.domain.events import StoredSubscriber
+from app.features.translation.domain.source_hash import evidence_key
 from app.features.translation.domain.subject import Subject
-from app.features.translation.domain.text import clean
+from app.features.translation.domain.text import clean, clean_evidence
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.features.translation.repositories.source import SourceRepository
-from app.features.translation.repositories.translation import TranslationRepository
+from app.features.translation.repositories.translation import EvidenceTranslationRepository, TranslationRepository
 from app.features.translation.services.document_completion import DocumentCompletion
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.events import TranslationStoredEvents
@@ -56,6 +57,7 @@ class TranslationCompletion:
         self._pages = pages
         self._leased = LeasedQueue(session, TranslationTask)
         self._index = TranslationRepository(session)
+        self._evidence = EvidenceTranslationRepository(session)
         self._source = SourceRepository(session)
         self._events = TranslationStoredEvents(session, subscribers)
         self._replaced = AfterCommitDeletes(session, store)
@@ -63,6 +65,7 @@ class TranslationCompletion:
         self._by_kind: dict[SubjectKind, Handler] = {
             SubjectKind.CANDIDATE: self._complete_candidate,
             SubjectKind.DOCUMENT: self._documents.complete,
+            SubjectKind.EVIDENCE: self._complete_evidence,
         }
 
     def complete(self, api_key_id: UUID, items: Sequence[TranslationCompleteItem]) -> list[TranslationItemResult]:
@@ -86,6 +89,21 @@ class TranslationCompletion:
         if refusal is None:
             return self._store_text(facts, existing)
         return settle_refusal(task, refusal, self._clock, lambda: self._requeue(task))
+
+    def _complete_evidence(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
+        """Store the translation of an evidence text, or refuse it when its hash is not the hash of the stored German text."""
+        facts = Facts(task, item, evidence_key(Subject.of_task(task).text), None)
+        refusal = first_refusal(facts, EVIDENCE_CHECKS)
+        if refusal is None:
+            return self._store_evidence(task, item)
+        return settle_refusal(task, refusal, self._clock)
+
+    def _store_evidence(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
+        """Write the evidence row of the task's text and locale, then complete the task."""
+        assert task.evidence_sha256 is not None
+        self._evidence.upsert(task.evidence_sha256, task.locale, clean_evidence(item))
+        complete_task(task)
+        return _result(task.id, TranslationOutcome.STORED)
 
     def _current_hash(self, candidate_id: UUID) -> str | None:
         unit = self._source.units_for([candidate_id]).get(candidate_id)

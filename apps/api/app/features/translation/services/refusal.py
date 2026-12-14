@@ -12,8 +12,15 @@ from app.models.translation import TranslationTask
 from app.schema.translation.machine import TranslationItemResult
 
 
+def _no_requeue() -> None:
+    """Hand nothing back: an evidence text is never re-translated by a refusal, its key does not change."""
+
+
 def settle_refusal(
-    task: TranslationTask, refusal: Refusal, clock: Clock, requeue: Callable[[], None]
+    task: TranslationTask,
+    refusal: Refusal,
+    clock: Clock,
+    requeue: Callable[[], None] = _no_requeue,
 ) -> TranslationItemResult:
     """Settle ``task`` as ``refusal`` says and return the item result; ``requeue`` runs only for a requeue settlement."""
     if refusal.settlement is Settlement.FAIL:
