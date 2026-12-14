@@ -68,7 +68,7 @@ The chief of staff runs these steps once, before batch 1.
 | S1c | [Rung 1 provenance](chapters/S1c-rung-1-provenance.md) | S1b | 6b | `apps/api/app/features/documents/domain/card.py`, `domain/summary.py`, `repository.py`, `tests/features/documents/test_document_card.py`, `test_document_summary.py` |
 | S1e | [Sentence fragment rule](chapters/S1e-sentence-fragment-rule.md) | S1b | 6b | `apps/api/app/features/documents/domain/sentence.py` (new), `dependencies.py`, `tests/features/documents/test_document_sentence.py` (new) |
 | V5b | [Document header parity](chapters/V5b-document-header-parity.md) | V5 | 6b | `apps/web/src/features/documents/components/DocumentDetailView/`, `containers/DocumentDetailPage.tsx`, `apps/web/src/i18n/fallback/` |
-| O9 | [Default LLM model](chapters/O9-default-llm-model.md) | none | 6b | `apps/discovery-ingest/discovery_ingest/llm_settings.py`, `tests/test_llm_settings.py` |
+| O9 | [Translation model default](chapters/O9-default-llm-model.md) | none | 6b | `apps/discovery-ingest/discovery_ingest/translation/adapters/cloudflare_llm.py`, `apps/discovery-ingest/discovery_ingest/translation/settings.py`, `apps/discovery-ingest/tests/test_translation_model_default.py` |
 | S1d | [Split the size-heavy document modules](chapters/S1d-document-module-split.md) | S1c, S1e | 6c | `apps/api/app/features/documents/domain/`, `services/document_cards.py`, `dependencies.py`, `tests/features/documents/`, inventory |
 | R1 | [Release](chapters/R1-release.md) | D1, K5, K2c | 7 | none |
 | P1 | [Post-release live steps](chapters/P1-post-release-live.md) | R1 | 8 | none |
