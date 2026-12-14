@@ -1,8 +1,19 @@
-"""Sentence: the fragment rule for summary text, read as a sentence and not as a title (S1e)."""
+"""Sentence: the fragment rule for summary text, read as a sentence and not as a title (S1e).
+
+A text is a fragment when it has no word, or when one rule in :data:`SENTENCE_RULES` flags it. The rules read the
+clauses of the text, split at commas, and the word lists that the provider passes in, so this module imports nothing
+from the resolution feature (I7). A finite verb is required in a sentence. Its presence is never a fragment signal, as
+it is in the title rule.
+"""
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Final, TypeAlias
+
+_WORD: Final = re.compile(r"[^\W\d_]+")
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,6 +24,44 @@ class SentenceWords:
     clause_openers: frozenset[str]
 
 
+Words: TypeAlias = tuple[str, ...]
+Clauses: TypeAlias = tuple[Words, ...]
+SentenceRule: TypeAlias = Callable[[Clauses, SentenceWords], bool]
+
+
 def is_sentence_fragment(text: str, words: SentenceWords) -> bool:
-    """Return whether ``text`` reads as a sentence fragment rather than a complete sentence."""
-    raise NotImplementedError("S1e loop 1: the sentence fragment rule is not implemented yet")
+    """Return whether ``text`` is a fragment: it has no word, or one rule in ``SENTENCE_RULES`` flags it."""
+    clauses = _clauses(text)
+    return not clauses or any(rule(clauses, words) for rule in SENTENCE_RULES)
+
+
+def has_no_finite_verb(clauses: Clauses, words: SentenceWords) -> bool:
+    """Return whether no clause of the text carries a finite verb."""
+    return not any(_has_finite_verb(clause, words) for clause in clauses)
+
+
+def opens_without_main_clause(clauses: Clauses, words: SentenceWords) -> bool:
+    """Return whether the first clause opens with a subordinating word and no later clause has a finite verb."""
+    opens_subordinate = clauses[0][0].lower() in words.clause_openers
+    return opens_subordinate and not any(_has_finite_verb(clause, words) for clause in clauses[1:])
+
+
+SENTENCE_RULES: Final[tuple[SentenceRule, ...]] = (
+    has_no_finite_verb,
+    opens_without_main_clause,
+)
+"""The fragment rules in the order they are tried. A text that one of them flags is a fragment.
+
+Each rule expects the non-empty clauses of one text. :func:`is_sentence_fragment` checks that before it calls a rule.
+"""
+
+
+def _clauses(text: str) -> Clauses:
+    """Return the words of each comma-separated clause of ``text``, leaving out clauses with no word."""
+    parts = (tuple(_WORD.findall(part)) for part in text.split(","))
+    return tuple(part for part in parts if part)
+
+
+def _has_finite_verb(clause: Words, words: SentenceWords) -> bool:
+    """Return whether one word of ``clause`` is a finite verb."""
+    return any(word.lower() in words.finite_verbs for word in clause)
