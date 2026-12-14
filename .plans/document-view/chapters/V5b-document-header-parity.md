@@ -3,7 +3,7 @@ name: Chapter V5b - Document header parity
 overview: "Brings the document header to parity with the candidate header: the rating badge and the completeness steps, the breadcrumb in the candidate position, and no requirement cards in the loading outline."
 id: V5b
 depends_on: ["V5"]
-touches: ["apps/web/src/features/documents/components/DocumentDetailView/DocumentHeader.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentHeader.test.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailView.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentBreadcrumb.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailSkeleton.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailSkeleton.test.tsx", "apps/web/src/features/documents/containers/DocumentDetailPage.tsx", "apps/web/src/i18n/fallback/"]
+touches: ["apps/web/src/features/documents/components/DocumentDetailView/DocumentHeader.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentSummaryCard.tsx", "apps/web/src/features/documents/types/index.ts", "apps/web/src/features/documents/services/documentMapper.ts", "apps/web/src/features/documents/components/DocumentDetailView/DocumentHeader.test.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailView.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentBreadcrumb.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailSkeleton.tsx", "apps/web/src/features/documents/components/DocumentDetailView/DocumentDetailSkeleton.test.tsx", "apps/web/src/features/documents/containers/DocumentDetailPage.tsx", "apps/web/src/i18n/fallback/"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -14,7 +14,7 @@ isProject: false
 
 ## Goal
 
-After V5b, the document header shows what the candidate header shows: the title, the quoted summary, the tags, the rating badge and the four completeness steps. It uses the shared `EntityHeader` and the shared rating components in `components/data-display/`. The breadcrumb sits where the candidate page puts it. The loading outline shows the summary card and the section headings, and no requirement cards (D-11). This chapter finishes what V5 deferred.
+After V5b, the document header shows the rating badge and the four completeness steps, as the V5 goal sets them. It uses the shared `EntityHeader` and the shared rating components in `components/data-display/`. The breadcrumb stays where V5 put it. The loading outline shows the summary card and the section headings, and no requirement cards (D-11). The description stays plain text. This chapter finishes what V5 deferred.
 
 ## Read first
 
@@ -56,13 +56,7 @@ After V5b, the document header shows what the candidate header shows: the title,
    - Both tests fail on the current header, which renders no badge and no steps.
    - Green: move the header onto `EntityHeader`. The tags and the badge go in `meta`. The steps are passed through `StepsTable`, with the same props the candidate header uses.
    - Refactor: walk the audit over `DocumentHeader.tsx`. If the header takes more than one prop shape for the rating, use one view type for it.
-2. **Loop 2: breadcrumb position.**
-   - First, a read-only step with no test: read the candidate detail page and record where the breadcrumb sits in the DOM order. Record it in the commit message.
-   - Red, happy: `test_document_breadcrumb_sits_before_the_title_as_on_the_candidate_page`. It finds the breadcrumb before the title heading in DOM order.
-   - Red, negative: `test_document_breadcrumb_is_absent_while_the_detail_loads`. It renders the loading state and finds no breadcrumb with a document title.
-   - Both tests fail on the current page if the breadcrumb sits in another position. If the happy test passes on the current page, the implementer stops and reports, because the position already matches.
-   - Green: move the breadcrumb to the candidate position.
-   - Refactor: walk the audit over `DocumentDetailView.tsx`.
+2. **Loop 2: breadcrumb position. Dropped on 2026-12-14.** The candidate page has no breadcrumb, so it gives no position to copy. The breadcrumb stays where V5 put it. No test is written for it.
 3. **Loop 3: loading outline without requirements.**
    - Red, happy: `test_document_skeleton_outlines_the_summary_card_and_section_headings`. It fails now, because the skeleton outlines requirement cards.
    - Red, negative: `test_document_skeleton_outlines_no_requirement_cards`. It fails now for the same reason.
@@ -113,3 +107,12 @@ _To be written by the implementer after the refactor pass. State what changed, o
 - Run the narrow command, then the local gate. Report the gate result.
 - Do not push and do not open a pull request. Do not change lock files.
 - The chief of staff merges the branch into the loop branch with `git merge --no-ff`.
+
+## Chief decisions (2026-12-14)
+
+- Loop 1 stays. The candidate header is not the reference for the rating and the steps. The V5 goal sets them for the document header, so the chapter follows V5.
+- Added touches, because Loop 1 cannot run without them: `DocumentSummaryCard.tsx` (the only caller of `DocumentHeader`, so it passes the rating and the steps), `types/index.ts` and `services/documentMapper.ts`. `DocumentDetail` gains `rating` and `flags`, mirroring `apps/api/app/schema/document/read.py`. The change is additive.
+- The Loop 1 negative test must keep a positive anchor. It also asserts that the title still renders, so it cannot pass on an empty header.
+- Loop 2 is dropped (see above).
+- Loop 3 is done on this branch (`d6920130` red, `04ac116a` green). Its commits stay.
+- The description stays plain text. The earlier "quoted summary" wording is dropped.
