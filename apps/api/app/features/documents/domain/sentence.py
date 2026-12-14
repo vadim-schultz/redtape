@@ -37,13 +37,13 @@ def is_sentence_fragment(text: str, words: SentenceWords) -> bool:
 
 def has_no_finite_verb(clauses: Clauses, words: SentenceWords) -> bool:
     """Return whether no clause of the text carries a finite verb."""
-    return not any(_has_finite_verb(clause, words) for clause in clauses)
+    return not _any_finite_verb(clauses, words)
 
 
 def opens_without_main_clause(clauses: Clauses, words: SentenceWords) -> bool:
     """Return whether the first clause opens with a subordinating word and no later clause has a finite verb."""
     opens_subordinate = clauses[0][0].lower() in words.clause_openers
-    return opens_subordinate and not any(_has_finite_verb(clause, words) for clause in clauses[1:])
+    return opens_subordinate and not _any_finite_verb(clauses[1:], words)
 
 
 SENTENCE_RULES: Final[tuple[SentenceRule, ...]] = (
@@ -62,6 +62,6 @@ def _clauses(text: str) -> Clauses:
     return tuple(part for part in parts if part)
 
 
-def _has_finite_verb(clause: Words, words: SentenceWords) -> bool:
-    """Return whether one word of ``clause`` is a finite verb."""
-    return any(word.lower() in words.finite_verbs for word in clause)
+def _any_finite_verb(clauses: Clauses, words: SentenceWords) -> bool:
+    """Return whether one word of one clause in ``clauses`` is a finite verb."""
+    return any(word.lower() in words.finite_verbs for clause in clauses for word in clause)
