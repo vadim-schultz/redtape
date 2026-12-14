@@ -9,6 +9,7 @@ from uuid import UUID
 
 from app.features.candidates.domain.card_builder import CardContext, card_for, german_title, is_complete
 from app.features.candidates.domain.detail import CAPTURE_PATH
+from app.features.candidates.domain.links import evidence_keys
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
 from app.features.documents.domain.card import MemberTranslation
@@ -36,8 +37,8 @@ class CardContexts(Protocol):
         ...
 
 
-SourcesOf = Callable[[Sequence[CandidateMentionRow], ResolvedLocale], list[CandidateSource]]
-"""The candidate domain rule that reduces mentions to one source per procedure, injected by the provider."""
+SourcesOf = Callable[[Sequence[CandidateMentionRow], ResolvedLocale, Mapping[str, str]], list[CandidateSource]]
+"""The candidate domain rule that reduces mentions to one source per procedure, given the evidence translations."""
 MemberRow = tuple[DocumentMember, DiscoveryDocumentCandidate]
 """One member of a document: its assignment and its candidate."""
 
@@ -221,7 +222,8 @@ class DocumentMemberReader:
         mentions = [
             mention for _, candidate in rows for mention in self._reads.candidates.list_candidate_mentions(candidate.id)
         ]
-        return self._reads.sources_of(mentions, locale)
+        translations = self._reads.candidates.evidence_translations_for(evidence_keys(mentions), locale.code)
+        return self._reads.sources_of(mentions, locale, translations)
 
     def _captures(self, representative_id: UUID | None) -> list[CandidateScreenshot]:
         if representative_id is None:

@@ -54,6 +54,7 @@ from app.models.taxonomy import (
 from app.models.translation import (
     CandidateTranslation,
     DocumentTranslation,
+    EvidenceTranslation,
     SubjectKind,
     TranslationSource,
     TranslationTask,
@@ -68,6 +69,7 @@ __all__ = [
     "CandidateEmbedding",
     "CandidateSearchText",
     "CandidateTranslation",
+    "EvidenceTranslation",
     "DocumentTranslation",
     "CatalogueService",
     "Category",

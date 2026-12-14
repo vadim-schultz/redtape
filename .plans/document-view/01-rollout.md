@@ -1,6 +1,6 @@
 # Document view - rollout
 
-The chief of staff schedules the 25 chapters by their `depends_on` and `touches`. It integrates each chapter into `feat/document-view` with `git merge --no-ff`, in the integration order below. Batch order is a plan, not a queue: a chapter starts when its dependencies are integrated.
+The chief of staff schedules the chapters by their `depends_on` and `touches`. It integrates each chapter into `feat/document-view` with `git merge --no-ff`, in the integration order below. Batch order is a plan, not a queue: a chapter starts when its dependencies are integrated.
 
 **Loop settings**
 
@@ -63,7 +63,13 @@ The chief of staff runs these steps once, before batch 1.
 | L5e | [Remove the popover's i18n keys](chapters/L5e-remove-popover-keys.md) | L5b | follow-up | `apps/web/src/i18n/fallback/`, `apps/api/scripts/seed_data/translations/` |
 | L6 | [Locale-switch completeness](chapters/L6-locale-switch.md) | V5, L5b | 5 | `apps/web/src/app/queryKeys.ts`, `apps/web/src/architecture.test.ts`, `apps/web/src/features/documents/hooks/useDocumentDetailQuery.ts`, `apps/web/src/features/candidates/hooks/`, `apps/web/src/features/auth/hooks/useMe.ts` and `apps/web/src/features/suggestions/hooks/useSuggestionDetailQuery.ts` (locale in their keys, 2026-12-13) |
 | K5 | [Prompt or model change (conditional)](chapters/K5-prompt-or-model.md) | K4 | 5 | `apps/discovery-ingest/discovery_ingest/extract/llm/`, `apps/discovery-ingest/tests/test_category_model_choice.py` |
-| D1 | [Operations docs](chapters/D1-operations-docs.md) | V5, V6, S2, L4, L5b, L6, K2, K4 | 6 | `docs/operations/candidate-view.md`, `docs/operations/document-resolution.md`, `docs/operations/translation-engines.md`, `docs/operations/locales.md`, `.plans/README.md` |
+| D1 | [Operations docs](chapters/D1-operations-docs.md) | V5, V6, S2, L4, L5b, L6, K2, K4, V5b, S1d, O9 | 6 | `docs/operations/candidate-view.md`, `docs/operations/document-resolution.md`, `docs/operations/translation-engines.md`, `docs/operations/locales.md`, `.plans/README.md` |
+| N1 | [No hard daily neuron ceiling](chapters/N1-neuron-ceiling.md) | none (starts after L4 and K4 integrate: shared touches in `translation/` and `features/discovery/domain/`) | 6a | see the chapter |
+| S1c | [Rung 1 provenance](chapters/S1c-rung-1-provenance.md) | S1b | 6b | `apps/api/app/features/documents/domain/card.py`, `domain/summary.py`, `repository.py`, `tests/features/documents/test_document_card.py`, `test_document_summary.py` |
+| S1e | [Sentence fragment rule](chapters/S1e-sentence-fragment-rule.md) | S1b | 6b | `apps/api/app/features/documents/domain/sentence.py` (new), `dependencies.py`, `tests/features/documents/test_document_sentence.py` (new) |
+| V5b | [Document header parity](chapters/V5b-document-header-parity.md) | V5 | 6b | `apps/web/src/features/documents/components/DocumentDetailView/`, `containers/DocumentDetailPage.tsx`, `apps/web/src/i18n/fallback/` |
+| O9 | [Default LLM model](chapters/O9-default-llm-model.md) | none | 6b | `apps/discovery-ingest/discovery_ingest/llm_settings.py`, `tests/test_llm_settings.py` |
+| S1d | [Split the size-heavy document modules](chapters/S1d-document-module-split.md) | S1c, S1e | 6c | `apps/api/app/features/documents/domain/`, `services/document_cards.py`, `dependencies.py`, `tests/features/documents/`, inventory |
 | R1 | [Release](chapters/R1-release.md) | D1, K5, K2c | 7 | none |
 | P1 | [Post-release live steps](chapters/P1-post-release-live.md) | R1 | 8 | none |
 
@@ -76,7 +82,10 @@ Each batch holds chapters whose `Touches` paths do not overlap. Three kinds of s
 - Batch 3: S1b, V3, L2, S2, V5. S1b runs first and alone, after S1 integrates, because it overlaps L2 (`document_cards.py` and `card.py`) and V3 (`dependencies.py`). L2 and V3 start after S1b integrates. V3 writes new files and the documents controller. L2 writes the card builders and `schema/document/read.py`. S2 writes resolution and its migration. V5 writes the web. V3 and L2 split `schema/document/` by file (C-8). No path is shared.
 - Batch 4: V6, L3, L5b, K4. V6 writes the document detail content and its new components. L3 writes the translation feature and its migration. L5b writes the headers and removes the popover. K4 writes extraction and the discovery domain. V6 and L5b split the document page by file (C-7). No path is shared.
 - Batch 5: L4, L6, K5. L4 writes the translation feature and the candidate links. L6 writes the query keys and the architecture test. K5 writes extraction. No path is shared.
-- Batch 6: D1. Runs alone. It writes docs and the README index.
+- Batch 6b (added 2026-12-14): S1c, S1e, V5b and O9 touch disjoint paths, and none of them touches the paths of L4 or K4. S1c and V5b start first, because L4 and K4 hold two of the four slots. S1e and O9 start when a slot frees. S1c and S1e both come after S1b, which is integrated.
+- Batch 6c (added 2026-12-14): S1d runs alone, after S1c and S1e integrate. It moves the modules they edit. It is a refactor with no new test.
+- Batch 6a (N1): starts after L4 and K4 integrate, because its touches overlap theirs. K5 starts once K4 integrates (D-20).
+- Batch 6: D1. Runs alone. It writes docs and the README index. D1 also waits for V5b, S1d and O9.
 - Batch 7: R1. Runs alone. Chief of staff only.
 - Batch 8: P1. Runs alone. Chief of staff only, with live steps.
 
@@ -111,6 +120,8 @@ Each batch holds chapters whose `Touches` paths do not overlap. Three kinds of s
 25. P1 - Post-release live steps (chief of staff)
 
 Deploy order (K1, data-design finding 4): the API route `POST /candidates/procedure-categories` ships before any ingest worker that posts to it. A 404 from the route fails the task permanently, because only 5xx is retryable. R1 and P1 deploy the API first.
+
+Added 2026-12-14. These chapters integrate before D1, in this order: S1c, S1e, S1d, V5b, O9. Then N1 (after L4 and K4) and K5 (after K4). The owner's answers are in D-19 to D-23 of `gaps-and-decisions.md`.
 
 Integration may be serial even when implementation ran in parallel. The chief of staff merges each chapter with `git merge --no-ff`, runs the loop gate after each merge, and regenerates the OpenAPI snapshot when the merged API changed (C-6, O-5).
 
