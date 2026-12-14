@@ -70,8 +70,8 @@ class CandidateListResponse(BaseModel):
 class CandidateNeighbour(BaseModel):
     """A document one edge away, merged over the procedures that state the edge.
 
-    ``title``, ``description`` and ``procedure_title`` are in ``text_locale``: the request locale when one translation
-    supplies both and the procedure title has a value there too, German for all three otherwise.
+    ``title``, ``description``, ``procedure_title``, ``excerpt`` and ``condition`` are in ``text_locale``: the request locale
+    when every one of them has a value there, German for all of them otherwise.
     """
 
     model_config = ConfigDict(from_attributes=False)
@@ -90,7 +90,8 @@ class CandidateNeighbour(BaseModel):
 class CandidateSource(BaseModel):
     """The best mention of the candidate on one procedure; ``portal_url`` is only ever http or https.
 
-    ``procedure_title`` is in ``text_locale``: the request locale when the procedure has a title there, German otherwise.
+    ``procedure_title``, ``excerpt`` and ``condition`` are in ``text_locale``: the request locale when every one of them has
+    a value there, German for all of them otherwise.
     """
 
     model_config = ConfigDict(from_attributes=False)
