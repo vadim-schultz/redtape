@@ -69,6 +69,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/services/candidate_admin.py` | service | `discovery/services/candidate_admin.py` | F13 | 52 | no |
 | `discovery/services/candidate_codes.py` | service | `discovery/services/candidate_codes.py` | F14 | 41 | no |
 | `discovery/services/candidate_emit.py` | service | `discovery/services/candidate_emit.py` | F13 | 102 | yes |
+| `discovery/domain/calibrated_threshold.py` | domain | `discovery/domain/calibrated_threshold.py` | K4 | 18 | no |
 | `discovery/domain/candidate_emit_payload.py` | domain | `discovery/domain/candidate_emit_payload.py` | F14 | 42 | no |
 | `discovery/domain/candidate_emit_request.py` | domain | `discovery/domain/candidate_emit_request.py` | F14 | 47 | no |
 | `discovery/domain/candidate_emit_results.py` | domain | `discovery/domain/candidate_emit_results.py` | F14 | 29 | no |

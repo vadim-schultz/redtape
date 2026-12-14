@@ -6,13 +6,13 @@ import pytest
 
 from test_extraction_grounding import doc, run
 
-CODES = {"category_codes": ["home-and-housing", "moving-house"]}
+CODES = {"category_codes": ["moving-house", "birth-and-parenthood"]}
 
 
 def test_a_service_page_with_a_kept_document_keeps_its_codes() -> None:
     """guard · the happy path: documents and codes survive together."""
     grounded = run([doc("Personalausweis")], **CODES)
-    assert grounded.category_codes == ("home-and-housing", "moving-house")
+    assert grounded.category_codes == ("moving-house", "birth-and-parenthood")
 
 
 def test_a_service_page_that_kept_no_document_yields_no_codes() -> None:
@@ -32,7 +32,7 @@ def test_a_service_page_whose_documents_were_all_dropped_yields_no_codes() -> No
 def test_one_surviving_document_among_dropped_ones_keeps_the_codes() -> None:
     """guard · negative: the guard looks at what is kept, not at what was returned."""
     grounded = run([doc("Bekanntmachung"), doc("Personalausweis")], **CODES)
-    assert grounded.category_codes == ("home-and-housing", "moving-house")
+    assert grounded.category_codes == ("moving-house", "birth-and-parenthood")
 
 
 @pytest.mark.parametrize("kind", ["login_or_error", "other"])

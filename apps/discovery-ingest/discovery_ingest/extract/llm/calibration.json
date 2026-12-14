@@ -1,0 +1,215 @@
+{
+  "extractor_version": "ext-7",
+  "census": "category-gold-v1.json",
+  "census_pages": 192,
+  "census_pages_judged": 191,
+  "census_labels": "unverified (O-3)",
+  "target_pass_through": 0.8,
+  "precision_basis": "at_or_above",
+  "top_level_codes": [
+    "education-and-training",
+    "family-and-relationships",
+    "health-and-care",
+    "home-and-housing",
+    "identity-and-documents",
+    "law-and-justice",
+    "mobility-and-vehicles",
+    "residence-and-migration",
+    "retirement-and-old-age",
+    "social-benefits",
+    "taxes-and-finance",
+    "work-and-employment"
+  ],
+  "levels": {
+    "top": {
+      "threshold": 0.3,
+      "bins": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "predicted": 124,
+          "correct": 63,
+          "precision": 0.5081,
+          "pages_passed": 78,
+          "pass_through": 0.4083769633507853
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "predicted": 124,
+          "correct": 63,
+          "precision": 0.5081,
+          "pages_passed": 78,
+          "pass_through": 0.4083769633507853
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "predicted": 124,
+          "correct": 63,
+          "precision": 0.5081,
+          "pages_passed": 78,
+          "pass_through": 0.4083769633507853
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "predicted": 111,
+          "correct": 63,
+          "precision": 0.5676,
+          "pages_passed": 78,
+          "pass_through": 0.4083769633507853
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "predicted": 110,
+          "correct": 63,
+          "precision": 0.5727,
+          "pages_passed": 77,
+          "pass_through": 0.4031413612565445
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "predicted": 107,
+          "correct": 63,
+          "precision": 0.5888,
+          "pages_passed": 77,
+          "pass_through": 0.4031413612565445
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "predicted": 106,
+          "correct": 63,
+          "precision": 0.5943,
+          "pages_passed": 77,
+          "pass_through": 0.4031413612565445
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "predicted": 102,
+          "correct": 63,
+          "precision": 0.6176,
+          "pages_passed": 76,
+          "pass_through": 0.39790575916230364
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "predicted": 94,
+          "correct": 60,
+          "precision": 0.6383,
+          "pages_passed": 70,
+          "pass_through": 0.36649214659685864
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "predicted": 67,
+          "correct": 44,
+          "precision": 0.6567,
+          "pages_passed": 59,
+          "pass_through": 0.3089005235602094
+        }
+      ]
+    },
+    "leaf": {
+      "threshold": 0.4,
+      "bins": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "predicted": 35,
+          "correct": 27,
+          "precision": 0.7714,
+          "pages_passed": 31,
+          "pass_through": 0.16230366492146597
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "predicted": 35,
+          "correct": 27,
+          "precision": 0.7714,
+          "pages_passed": 31,
+          "pass_through": 0.16230366492146597
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "predicted": 35,
+          "correct": 27,
+          "precision": 0.7714,
+          "pages_passed": 31,
+          "pass_through": 0.16230366492146597
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "predicted": 35,
+          "correct": 27,
+          "precision": 0.7714,
+          "pages_passed": 31,
+          "pass_through": 0.16230366492146597
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "predicted": 35,
+          "correct": 27,
+          "precision": 0.7714,
+          "pages_passed": 31,
+          "pass_through": 0.16230366492146597
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "predicted": 34,
+          "correct": 27,
+          "precision": 0.7941,
+          "pages_passed": 30,
+          "pass_through": 0.15706806282722513
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "predicted": 34,
+          "correct": 27,
+          "precision": 0.7941,
+          "pages_passed": 30,
+          "pass_through": 0.15706806282722513
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "predicted": 33,
+          "correct": 27,
+          "precision": 0.8182,
+          "pages_passed": 29,
+          "pass_through": 0.1518324607329843
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "predicted": 31,
+          "correct": 27,
+          "precision": 0.871,
+          "pages_passed": 28,
+          "pass_through": 0.14659685863874344
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "predicted": 24,
+          "correct": 22,
+          "precision": 0.9167,
+          "pages_passed": 22,
+          "pass_through": 0.11518324607329843
+        }
+      ]
+    }
+  }
+}

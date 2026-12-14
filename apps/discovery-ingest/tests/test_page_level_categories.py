@@ -21,7 +21,7 @@ TEXT = (
     "Bitte bringen Sie Ihren Personalausweis und die Meldebescheinigung zum Termin mit. "
     "Die Anmeldung erfolgt online oder im Bürgerbüro."
 )
-CODES = ["home-and-housing", "moving-house"]
+CODES = [{"code": "moving-house", "confidence": 0.9}, {"code": "birth-and-parenthood", "confidence": 0.9}]
 DOCUMENT: dict[str, Any] = {"name": "Personalausweis", "role": "required", "quote": "Personalausweis"}
 
 
@@ -40,7 +40,7 @@ def test_page_without_documents_keeps_its_categories() -> None:
     grounded = ground(_extraction("service"), page(TEXT), taxonomy())
 
     assert grounded.documents == ()
-    assert grounded.page_category_codes == ("home-and-housing", "moving-house")
+    assert grounded.page_category_codes == ("moving-house", "birth-and-parenthood")
     assert grounded.category_codes == ()
 
 
@@ -75,7 +75,7 @@ def test_a_procedure_page_without_documents_posts_its_codes_before_it_completes(
     assert outcome == "completed"
     assert api.posts == []
     ((item,),) = api.procedure_posts
-    assert item["category_codes"] == ["home-and-housing"]
+    assert item["category_codes"] == ["moving-house"]
     assert (item["catalogue_service_id"], item["artifact_id"]) == (str(CATALOGUE_ID), str(ARTIFACT_ID))
     ((_task, body),) = api.named("complete")
     assert body["note"] == "no_documents"

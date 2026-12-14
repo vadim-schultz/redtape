@@ -63,11 +63,18 @@ class DependencyItem(_Strict):
     condition: Annotated[Condition | None, AfterValidator(_blank_to_none)] = None
 
 
+class CategoryVote(_Strict):
+    """A canonical category code the page states, with the model's confidence that the page states it."""
+
+    code: Code
+    confidence: float = Field(ge=0, le=1)
+
+
 class PageExtraction(_Strict):
     """Everything the model says about one page."""
 
     page_kind: PageKind
-    category_codes: list[Code] = Field(default_factory=list, max_length=MAX_CATEGORY_CODES)
+    category_codes: list[CategoryVote] = Field(default_factory=list, max_length=MAX_CATEGORY_CODES)
     documents: list[DocumentItem] = Field(max_length=MAX_DOCUMENTS)
     dependencies: list[DependencyItem] = Field(max_length=MAX_DEPENDENCIES)
 
@@ -80,26 +87,52 @@ class PageExtraction(_Strict):
         return value
 
 
-def _restrict_codes(code_property: JsonObject, codes: tuple[str, ...]) -> None:
-    """Offer ``codes`` as an enum; an empty vocabulary allows no codes (an empty enum is not valid JSON schema)."""
-    code_property["items"] = {"type": "string", "enum": [*codes]} if codes else {"type": "string"}
+def _restrict_codes(schema: JsonObject, codes: tuple[str, ...]) -> None:
+    """Offer ``codes`` as the enum of each vote's code; an empty vocabulary allows no votes (an empty enum is invalid)."""
     if not codes:
-        code_property["maxItems"] = 0
+        _object_property(schema, "category_codes")["maxItems"] = 0
+        return
+    _object_property(_definition(schema, "CategoryVote"), "code")["enum"] = [*codes]
 
 
-def _property(schema: JsonObject, name: str) -> JsonObject:
-    """Return the object schema of property ``name``; the generated schema always has one."""
-    properties = schema["properties"]
+def _object_property(node: JsonObject, name: str) -> JsonObject:
+    """Return the object schema of property ``name`` of ``node``; the generated schema always has one."""
+    properties = node["properties"]
     if not isinstance(properties, dict):
         raise ValueError("generated schema has no properties object")
-    node = properties[name]
-    if not isinstance(node, dict):
+    child = properties[name]
+    if not isinstance(child, dict):
         raise ValueError(f"generated schema property {name} is not an object")
+    return child
+
+
+def _definition(schema: JsonObject, name: str) -> JsonObject:
+    """Return the object definition ``name`` under ``$defs``; the generated schema always has one."""
+    defs = schema.get("$defs")
+    if not isinstance(defs, dict):
+        raise ValueError("generated schema has no $defs object")
+    node = defs[name]
+    if not isinstance(node, dict):
+        raise ValueError(f"generated schema definition {name} is not an object")
     return node
 
 
 def build_json_schema(taxonomy: Taxonomy) -> JsonSchema:
-    """Return the JSON schema for ``response_format`` with the vocabulary as code enums (a hint; grounding decides)."""
+    """Return the JSON schema for ``response_format``: the vocabulary as vote code enums, and the codes always answered.
+
+    The codes are required in the schema the model sees, so the model always answers the field; an empty list is a
+    valid answer. The parser still accepts a missing field as an empty list.
+    """
     schema = TypeAdapter(JsonSchema).validate_python(PageExtraction.model_json_schema())
-    _restrict_codes(_property(schema, "category_codes"), taxonomy.category_codes)
+    _restrict_codes(schema, taxonomy.category_codes)
+    _require(schema, "category_codes")
     return schema
+
+
+def _require(schema: JsonObject, name: str) -> None:
+    """Add ``name`` to the top-level required fields of ``schema``, once."""
+    required = schema.get("required")
+    if not isinstance(required, list):
+        raise ValueError("generated schema has no required list")
+    if name not in required:
+        required.append(name)

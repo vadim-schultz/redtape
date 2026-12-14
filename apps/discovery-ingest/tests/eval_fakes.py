@@ -23,7 +23,7 @@ LABELS: dict[str, dict[str, Any]] = {
     "alpha": {
         "page_kind": "service",
         "documents": [{"name": "Reisepass", "role": "required"}, {"name": "Meldebescheinigung", "role": "required"}],
-        "category_codes": ["home-and-housing"],
+        "category_codes": ["moving-house"],
     },
     "beta": {"page_kind": "login_or_error"},
     "gamma": {"page_kind": "other"},
@@ -32,7 +32,7 @@ LABELS: dict[str, dict[str, Any]] = {
 ANSWERS: dict[str, dict[str, Any]] = {
     "Reisepass": {
         "page_kind": "service",
-        "category_codes": ["home-and-housing"],
+        "category_codes": [{"code": "moving-house", "confidence": 0.9}],
         "documents": [
             {"name": "Reisepass", "role": "required", "quote": "Ihren Reisepass"},
             {"name": "Phantom", "role": "required", "quote": "this sentence is not on the page"},
