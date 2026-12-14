@@ -138,7 +138,7 @@ The loop branch must meet these conditions before the release pull request opens
 
 - Every implementable chapter is integrated into the loop branch. Each one has a recorded result in the run ledger.
 - The local gate passes on the loop branch head.
-- The OpenAPI diff against the baseline is additive (I6 of the document-resolution rollout). The web default stays `documents`, as PR 480 set it. Rollback sets `VITE_DOCUMENTS_SOURCE` to `candidates`.
+- The OpenAPI diff against the baseline is additive (I6 of the document-resolution rollout). Exception, D-13: the L3 change is not additive. The owner accepted it on 2026-12-14. Discovery-ingest deploys before the API for that change, and the K1 route order still applies. The web default stays `documents`, as PR 480 set it. Rollback sets `VITE_DOCUMENTS_SOURCE` to `candidates`.
 - The extraction gold gate holds on the 20 gold pages (I5): the grounded rate and the tag precision do not drop.
 - The category gate is recorded: K3L precision and recall, or the "unverified" default in O-3.
 - The database size is recorded against `DB_SOFT_LIMIT_BYTES` (I6).
