@@ -40,14 +40,16 @@ class SummaryRung(IntEnum):
 
 @dataclass(frozen=True, slots=True)
 class MemberExcerpt:
-    """One mention text of a member, with the rank of its role and the source it came from.
+    """One mention text of a member, with the rank of its role, the source it came from and that source's title.
 
-    A lower ``role_rank`` describes the document better. ``source`` is the procedure that the mention belongs to.
+    A lower ``role_rank`` describes the document better. ``source`` is the procedure that the mention belongs to, and
+    ``source_title`` is its German title, or ``None`` when the catalogue holds none.
     """
 
     text: str
     role_rank: int
     source: UUID
+    source_title: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

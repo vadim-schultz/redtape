@@ -7,14 +7,20 @@ import uuid
 import pytest
 from app.features.candidates.domain.card_builder import CardContext, card_for
 from app.features.candidates.domain.rating import RatingWeights
-from app.features.candidates.repositories import CardRow, ScoredCode
+from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
 from app.features.documents.domain.card import DocumentCardBuilder, DocumentFacts
+from app.features.documents.domain.summary import MemberExcerpt
 from app.models.discovery import DiscoveryCandidateStatus, DiscoveryDocumentCandidate
+from app.models.translation import TranslationSource
 from app.schema.candidate import CandidateCard
 from app.shared.locale import ResolvedLocale
 
 WEIGHTS = RatingWeights(confidence=0.6, similarity=0.5)
 HOME, MOVE, IDENTITY = "home-and-housing", "moving-house", "identity-and-documents"
+PROCEDURE = "Representative procedure"
+OTHER_PROCEDURE = "Other procedure"
+SHORT_DESCRIPTION = "Kurz."
+USABLE_EXCERPT = "Für den Personalausweis brauchen Sie ein Passbild und Ihren alten Ausweis."
 
 
 def _not_a_fragment(_text: str) -> bool:
@@ -35,14 +41,44 @@ SHARED_FIELDS = {
 }
 
 
+def _descriptions(candidate_id: uuid.UUID, excerpt: str | None) -> dict[uuid.UUID, DescriptionRow]:
+    """Return the best mention of ``candidate_id`` from the procedure ``PROCEDURE``, or no row when there is no excerpt."""
+    if excerpt is None:
+        return {}
+    return {candidate_id: DescriptionRow(candidate_id, uuid.uuid4(), excerpt, {"de": PROCEDURE}, None)}
+
+
+def _translations(candidate_id: uuid.UUID, *, translated: bool) -> dict[uuid.UUID, TranslationIndexRow]:
+    """Return a stored English translation of ``candidate_id`` when ``translated`` is set, else no row."""
+    if not translated:
+        return {}
+    row = TranslationIndexRow(
+        candidate_id,
+        "en",
+        "hash",
+        TranslationSource.MT,
+        "engine",
+        "key",
+        "digest",
+        "Identity card",
+        "Identity card text",
+    )
+    return {candidate_id: row}
+
+
 def _card(
     scores: dict[str, float],
     *,
     mention_count: int = 1,
     flags: tuple[bool, bool, bool, bool] = (True, False, False, False),
     title: str = "Personalausweis",
+    excerpt: str | None = None,
+    translated: bool = False,
 ) -> CandidateCard:
-    """Return the candidate card of one candidate with ``scores`` as its category scores, from the candidate builder."""
+    """Return the candidate card of one candidate with ``scores`` as its category scores, from the candidate builder.
+
+    ``excerpt`` is the candidate's best mention text, and ``translated`` stores an English translation for it.
+    """
     candidate = DiscoveryDocumentCandidate(
         id=uuid.uuid4(),
         jurisdiction_id=uuid.uuid4(),
@@ -56,8 +92,8 @@ def _card(
     context = CardContext(
         locale=ResolvedLocale(code="de", enabled={"de"}),
         tag_scores={candidate.id: ranked},
-        descriptions={},
-        translations={},
+        descriptions=_descriptions(candidate.id, excerpt),
+        translations=_translations(candidate.id, translated=translated),
         category_names={},
         min_similarity=0.0,
         rating_weights=WEIGHTS,
@@ -65,14 +101,19 @@ def _card(
     return card_for(row, context)
 
 
-def _facts(resolution: float, representative: uuid.UUID | None = None) -> DocumentFacts:
-    """Return the stored facts of one document with the given resolution confidence."""
+def _facts(
+    resolution: float,
+    representative: uuid.UUID | None = None,
+    excerpts: tuple[MemberExcerpt, ...] = (),
+) -> DocumentFacts:
+    """Return the stored facts of one document with the given resolution confidence and member excerpts."""
     return DocumentFacts(
         id=uuid.uuid4(),
         slug="personalausweis",
         resolution_confidence=resolution,
         representative_candidate_id=representative,
         group=None,
+        excerpts=excerpts,
     )
 
 
@@ -160,3 +201,33 @@ def test_stale_representative_falls_back_to_the_best_rated_member() -> None:
     card = DocumentCardBuilder(WEIGHTS, _not_a_fragment).build(_facts(1.0, representative=uuid.uuid4()), [weak, strong])
 
     assert card.title == "strong"
+
+
+def _rung_1_card(*, translated: bool) -> tuple[CandidateCard, CandidateCard]:
+    """Return the representative and the document card at rung 1.
+
+    The representative's text is too short to pass the quality check. A second member's excerpt of another procedure is
+    usable, so the summary takes it.
+    """
+    representative = _card({HOME: 0.9}, excerpt=SHORT_DESCRIPTION, translated=translated)
+    second = _card({HOME: 0.5})
+    excerpt = MemberExcerpt(USABLE_EXCERPT, role_rank=0, source=uuid.uuid4(), source_title=OTHER_PROCEDURE)
+    facts = _facts(1.0, representative=representative.id, excerpts=(excerpt,))
+    return representative, DocumentCardBuilder(WEIGHTS, _not_a_fragment).build(facts, [representative, second])
+
+
+def test_rung_1_card_names_the_excerpt_procedure() -> None:
+    """At rung 1 the card names the procedure its excerpt came from, not the representative's, and keeps German text."""
+    _, card = _rung_1_card(translated=False)
+
+    assert card.description_source == OTHER_PROCEDURE
+    assert card.description == USABLE_EXCERPT
+    assert card.text_locale == "de"
+
+
+def test_rung_1_card_drops_the_representative_translation() -> None:
+    """At rung 1 the card has no translation, though the representative has one: no row stands behind the German excerpt."""
+    representative, card = _rung_1_card(translated=True)
+
+    assert representative.translation is not None
+    assert card.translation is None
