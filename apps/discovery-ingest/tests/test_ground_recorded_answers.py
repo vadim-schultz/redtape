@@ -41,7 +41,10 @@ MIN_GAIN = 5
 
 
 def _extraction(name: str) -> PageExtraction:
-    return PageExtraction.model_validate(json.loads((ANSWERS / f"{name}.answer.json").read_text(encoding="utf-8")))
+    """Parse a recorded answer; answers recorded before ext-7 carry bare codes, given confidence 1.0 (no assertion reads codes)."""
+    raw = json.loads((ANSWERS / f"{name}.answer.json").read_text(encoding="utf-8"))
+    raw["category_codes"] = [{"code": code, "confidence": 1.0} for code in raw.get("category_codes", [])]
+    return PageExtraction.model_validate(raw)
 
 
 def _page(name: str) -> CleanPage:

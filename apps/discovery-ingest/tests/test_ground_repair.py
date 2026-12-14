@@ -42,7 +42,10 @@ def _recorded_page() -> Any:
 
 def test_a_percent_encoded_name_and_quote_are_decoded_and_then_grounded_against_the_cleaned_text() -> None:
     """repair · of six encoded items of the recorded answer, two documents now ground (two more differ in quote marks)."""
-    extraction = PageExtraction.model_validate(json.loads(ANSWER.read_text(encoding="utf-8")))
+    raw = json.loads(ANSWER.read_text(encoding="utf-8"))
+    # The recorded answer predates the confidence; its codes get 1.0, and no assertion below reads them.
+    raw["category_codes"] = [{"code": code, "confidence": 1.0} for code in raw.get("category_codes", [])]
+    extraction = PageExtraction.model_validate(raw)
 
     grounded = ground(extraction, _recorded_page(), _taxonomy())
 

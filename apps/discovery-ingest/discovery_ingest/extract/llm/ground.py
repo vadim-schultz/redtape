@@ -26,7 +26,8 @@ def _page_categories(extraction: PageExtraction, vocab: Taxonomy, tally: Tally) 
     """Return the canonical codes a procedure page states; any other page kind states none."""
     if extraction.page_kind not in PROCEDURE_KINDS:
         return ()
-    return keep_codes(extraction.category_codes, vocab.category_codes, MAX_CATEGORY_CODES, tally)
+    codes = [vote.code for vote in extraction.category_codes]
+    return keep_codes(codes, vocab.category_codes, MAX_CATEGORY_CODES, tally)
 
 
 def _mention_categories(page_codes: tuple[str, ...], documents: list[DocumentItem]) -> tuple[str, ...]:

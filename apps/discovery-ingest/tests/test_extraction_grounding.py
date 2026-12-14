@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from discovery_ingest.extract.llm.ground import Grounded, ground
-from discovery_ingest.extract.llm.schema import DocumentItem, PageExtraction
+from discovery_ingest.extract.llm.schema import CategoryVote, DocumentItem, PageExtraction
 
 from llm_fakes import page, taxonomy, term
 
@@ -29,11 +29,18 @@ def dep(parent: str, requires: str, quote: str = ID_QUOTE) -> dict[str, Any]:
     return {"parent": parent, "requires": requires, "quote": quote}
 
 
+def votes(codes: list[str]) -> list[dict[str, Any]]:
+    """Return one category vote per code, each at confidence 0.9."""
+    return [{"code": code, "confidence": 0.9} for code in codes]
+
+
 def run(
     documents: list[dict[str, Any]] | None = None,
     dependencies: list[dict[str, Any]] | None = None,
     **extra: Any,
 ) -> Grounded:
+    if "category_codes" in extra:
+        extra["category_codes"] = votes(extra["category_codes"])
     payload: dict[str, Any] = {
         "page_kind": "service",
         "category_codes": [],
@@ -170,7 +177,9 @@ def test_unknown_codes_are_dropped_and_counted_and_counts_are_capped() -> None:
     )
     extraction = PageExtraction.model_construct(
         page_kind="service",
-        category_codes=["a", "nope", "a", "b", "c", "d", "e", "f"],
+        category_codes=[
+            CategoryVote(code=code, confidence=0.9) for code in ["a", "nope", "a", "b", "c", "d", "e", "f"]
+        ],
         documents=[DocumentItem(name="Personalausweis", role="required", quote=ID_QUOTE)],
         dependencies=[],
     )

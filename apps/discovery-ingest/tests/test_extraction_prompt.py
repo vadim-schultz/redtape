@@ -229,6 +229,7 @@ WORDING_DIGESTS = {
     "ext-4": "e1a1d7cce51b",
     "ext-5": "c300e072d7d0",
     "ext-6": "a4d758a1c331",
+    "ext-7": "d5374d30f62f",
 }
 
 

@@ -13,7 +13,7 @@ from llm_fakes import taxonomy
 DOCUMENT = {"name": "Personalausweis", "role": "required", "quote": "Bitte bringen Sie Ihren Personalausweis mit."}
 BASE: dict[str, Any] = {
     "page_kind": "service",
-    "category_codes": ["home-and-housing"],
+    "category_codes": [{"code": "home-and-housing", "confidence": 0.9}],
     "documents": [DOCUMENT],
     "dependencies": [],
 }
@@ -56,7 +56,7 @@ def test_extra_fields_are_rejected_at_every_level() -> None:
         _with(documents=[_document(condition="x" * 301)]),
         _with(documents=[_document(role="optional")]),
         _with(page_kind="article"),
-        _with(category_codes=["home-and-housing"] * 6),
+        _with(category_codes=[{"code": "home-and-housing", "confidence": 0.9}] * 6),
         {key: value for key, value in BASE.items() if key != "documents"},
     ],
     ids=[
@@ -80,14 +80,14 @@ def test_out_of_range_extractions_are_rejected(payload: dict[str, Any]) -> None:
 
 def test_the_json_schema_lists_the_taxonomy_codes_as_enums() -> None:
     schema = build_json_schema(taxonomy())
-    properties = schema["properties"]
-    assert properties["category_codes"]["items"]["enum"] == [
+    vote = schema["$defs"]["CategoryVote"]["properties"]
+    assert vote["code"]["enum"] == [
         "home-and-housing",
         "identity-and-documents",
         "moving-house",
         "birth-and-parenthood",
     ]
-    assert properties["category_codes"]["maxItems"] == 5
+    assert schema["properties"]["category_codes"]["maxItems"] == 5
 
 
 def test_the_json_schema_requires_every_top_level_field_except_category_codes() -> None:
@@ -108,9 +108,8 @@ def test_the_json_schema_does_not_require_category_codes() -> None:
 
 def test_an_empty_vocabulary_allows_no_codes_instead_of_an_empty_enum() -> None:
     schema = build_json_schema(taxonomy().model_copy(update={"categories": ()}))
-    categories = schema["properties"]["category_codes"]
-    assert "enum" not in categories["items"]
-    assert categories["maxItems"] == 0
+    assert "enum" not in schema["$defs"]["CategoryVote"]["properties"]["code"]
+    assert schema["properties"]["category_codes"]["maxItems"] == 0
 
 
 def test_strings_are_stripped() -> None:

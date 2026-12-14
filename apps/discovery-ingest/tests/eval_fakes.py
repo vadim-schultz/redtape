@@ -32,7 +32,7 @@ LABELS: dict[str, dict[str, Any]] = {
 ANSWERS: dict[str, dict[str, Any]] = {
     "Reisepass": {
         "page_kind": "service",
-        "category_codes": ["home-and-housing"],
+        "category_codes": [{"code": "home-and-housing", "confidence": 0.9}],
         "documents": [
             {"name": "Reisepass", "role": "required", "quote": "Ihren Reisepass"},
             {"name": "Phantom", "role": "required", "quote": "this sentence is not on the page"},

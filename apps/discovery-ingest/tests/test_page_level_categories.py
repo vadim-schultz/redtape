@@ -21,7 +21,7 @@ TEXT = (
     "Bitte bringen Sie Ihren Personalausweis und die Meldebescheinigung zum Termin mit. "
     "Die Anmeldung erfolgt online oder im Bürgerbüro."
 )
-CODES = ["home-and-housing", "moving-house"]
+CODES = [{"code": "home-and-housing", "confidence": 0.9}, {"code": "moving-house", "confidence": 0.9}]
 DOCUMENT: dict[str, Any] = {"name": "Personalausweis", "role": "required", "quote": "Personalausweis"}
 
 

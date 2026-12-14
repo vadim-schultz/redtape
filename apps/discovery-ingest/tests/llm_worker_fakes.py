@@ -35,7 +35,7 @@ def answer(
     """A model answer that tags the page ``home-and-housing`` and lists ``documents`` and ``dependencies``."""
     return {
         "page_kind": page_kind,
-        "category_codes": ["home-and-housing"],
+        "category_codes": [{"code": "home-and-housing", "confidence": 0.9}],
         "documents": list(documents),
         "dependencies": list(dependencies),
     }
