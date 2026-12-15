@@ -202,8 +202,9 @@ _CAP_DOCS = (
 )
 
 
-def _prints_default(text: str, variable: str, value: str) -> bool:
-    return re.search(rf"`{variable}`[^\n]*?\b{value}\b", text) is not None
+def _prints_default(text: str, variable: str, value: str | None) -> bool:
+    shown = "unset" if value is None else value
+    return re.search(rf"`{variable}`[^\n]*?\b{shown}\b", text) is not None
 
 
 def _standalone(old: str) -> re.Pattern[str]:
