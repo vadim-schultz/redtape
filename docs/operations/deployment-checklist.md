@@ -91,7 +91,7 @@ variable only to tighten it.
 | `BUDGET_R2_CLASS_A_MONTHLY` | 950000 | R2 writes a month (free tier 1 million) |
 | `BUDGET_R2_CLASS_B_MONTHLY` | 9500000 | R2 reads a month (free tier 10 million); each presigned link reserves one |
 | `BUDGET_BROWSER_SECONDS_DAILY` | 570 | Cloudflare browser seconds a day, all runs together (free plan 600) |
-| `BUDGET_NEURONS_DAILY` | 9500 | Workers AI neurons a day, an API variable (`llm_extract` and `llm eval` reserve from it; free plan 10,000). Cloudflare's own allocation also counts uses the ledger never sees, such as `llm probe`, so only 500 neurons a day stay unreserved; tighten it if other workloads use Workers AI |
+| `BUDGET_NEURONS_DAILY` | unset | Workers AI neurons a day, an API variable. Unset means no daily neuron cap: the owner monitors spend in the Cloudflare dashboard (D-16). `llm_extract` and `llm eval` still reserve from the ledger (free plan 10,000 a day). Cloudflare's own allocation also counts uses the ledger never sees, such as `llm probe`; set a number only to cap spend explicitly |
 | `BUDGET_ACTIONS_MINUTES_MONTHLY` | 2000 | Not binding (D17): this repository is public, so its standard runners are not metered. The stage prechecks still read it |
 | `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | 1900000 | Azure AI Translator characters a month (free tier F0 2 million). The card, snapshot and interface-string drains reserve from it before each Azure call; documents keep to `AZURE_DOCUMENT_BUDGET_SHARE` (0.6) of it. See [translation-engines.md](translation-engines.md) |
 | `ACTIONS_CI_RESERVE_MINUTES` | 1000 | Not binding (D17). The ledger still reads it |

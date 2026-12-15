@@ -95,9 +95,12 @@ class Settings(BaseSettings):
         default=570,
         description="Daily cap on Cloudflare Browser Run seconds, all runs together: 95 percent of the free 600.",
     )
-    budget_neurons_daily: int = Field(
-        default=9_500,
-        description="Daily cap on Workers AI neurons (extraction suite): 95 percent of the free 10,000.",
+    budget_neurons_daily: int | None = Field(
+        default=None,
+        description=(
+            "Optional daily cap on Workers AI neurons. Unset (the default) means no cap: the owner monitors "
+            "spend in the Cloudflare dashboard (D-16). An explicit value re-imposes a cap."
+        ),
     )
     budget_azure_translator_chars_monthly: int = Field(
         default=1_900_000,

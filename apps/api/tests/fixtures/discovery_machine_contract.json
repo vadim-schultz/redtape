@@ -544,11 +544,18 @@
    "schema": {
     "$defs": {
      "BudgetRead": {
-      "description": "One resource in its current period.",
+      "description": "One resource in its current period; a ``None`` cap is unlimited and its ``remaining`` is ``None``.",
       "properties": {
        "cap": {
-        "title": "Cap",
-        "type": "integer"
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Cap"
        },
        "exhausted": {
         "title": "Exhausted",
@@ -559,8 +566,15 @@
         "type": "string"
        },
        "remaining": {
-        "title": "Remaining",
-        "type": "number"
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Remaining"
        },
        "resource": {
         "title": "Resource",
@@ -603,11 +617,18 @@
   "budgets.BudgetRead": {
    "mode": "serialization",
    "schema": {
-    "description": "One resource in its current period.",
+    "description": "One resource in its current period; a ``None`` cap is unlimited and its ``remaining`` is ``None``.",
     "properties": {
      "cap": {
-      "title": "Cap",
-      "type": "integer"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cap"
      },
      "exhausted": {
       "title": "Exhausted",
@@ -618,8 +639,15 @@
       "type": "string"
      },
      "remaining": {
-      "title": "Remaining",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remaining"
      },
      "resource": {
       "title": "Resource",
@@ -672,15 +700,22 @@
   "budgets.BudgetReserveResponse": {
    "mode": "serialization",
    "schema": {
-    "description": "Whether the reservation was granted and what is left of the period.",
+    "description": "Whether the reservation was granted and what is left of the period; ``None`` when the resource is unlimited.",
     "properties": {
      "granted": {
       "title": "Granted",
       "type": "boolean"
      },
      "remaining": {
-      "title": "Remaining",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remaining"
      }
     },
     "required": [

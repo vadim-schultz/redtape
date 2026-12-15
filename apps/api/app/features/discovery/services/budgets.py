@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from app.config import Settings, settings
 from app.features.discovery.domain.budget_resources import RESOURCE_SPECS, BudgetResource
-from app.features.discovery.domain.budget_status import BudgetStatus
+from app.features.discovery.domain.budget_status import BudgetStatus, fits_within
 from app.features.discovery.repositories import DiscoveryRepository, LedgerKey, LedgerState
 
 NO_USAGE = LedgerState(used=Decimal(0), exhausted=False)
@@ -19,7 +19,7 @@ class Reservation:
     """The answer to a reservation: whether it was granted and what is left afterwards."""
 
     granted: bool
-    remaining: Decimal
+    remaining: Decimal | None
 
 
 def _key(resource: BudgetResource, now: datetime) -> LedgerKey:
@@ -46,9 +46,9 @@ class BudgetService:
         return self._status(resource, key, self._repo.ledger_states([key]).get(key, NO_USAGE))
 
     def reserve(self, resource: BudgetResource, amount: Decimal, now: datetime) -> Reservation:
-        """Atomically add ``amount`` to the usage unless that would pass the cap or the period is exhausted."""
+        """Atomically add ``amount`` to the usage unless a cap would be passed or the period is exhausted."""
         cap = RESOURCE_SPECS[resource].cap(self._caps)
-        granted = amount <= cap and self._repo.reserve_ledger(_key(resource, now), amount, cap)
+        granted = fits_within(amount, cap) and self._repo.reserve_ledger(_key(resource, now), amount, cap)
         return Reservation(granted, self.status(resource, now).remaining)
 
     def adjust(self, resource: BudgetResource, delta: Decimal, now: datetime) -> BudgetStatus:

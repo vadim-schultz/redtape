@@ -66,10 +66,15 @@ def _read(status: BudgetStatus) -> BudgetRead:
         period=status.period,
         cap=status.cap,
         used=float(status.used),
-        remaining=float(status.remaining),
+        remaining=_optional_float(status.remaining),
         exhausted=status.exhausted,
     )
 
 
 def _reserve_response(reservation: Reservation) -> BudgetReserveResponse:
-    return BudgetReserveResponse(granted=reservation.granted, remaining=float(reservation.remaining))
+    return BudgetReserveResponse(granted=reservation.granted, remaining=_optional_float(reservation.remaining))
+
+
+def _optional_float(value: Decimal | None) -> float | None:
+    """Return ``value`` as a float, or ``None`` for an unlimited resource that has no remainder."""
+    return None if value is None else float(value)

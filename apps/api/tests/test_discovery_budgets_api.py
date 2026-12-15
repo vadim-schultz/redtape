@@ -27,7 +27,8 @@ def test_list_returns_every_resource_with_its_cap_for_the_machine_key(
     rows = _by_resource(response.json()["items"])
     assert response.status_code == 200
     assert set(rows) == RESOURCES
-    assert (rows["neurons"]["cap"], rows["neurons"]["used"], rows["neurons"]["remaining"]) == (9500, 0, 9500)
+    assert (rows["neurons"]["cap"], rows["neurons"]["used"], rows["neurons"]["remaining"]) == (None, 0, None)
+    assert (rows["browser_seconds"]["cap"], rows["browser_seconds"]["remaining"]) == (570, 570)
     assert rows["actions_minutes"]["cap"] == 1000
     assert rows["azure_translator_chars"]["cap"] == 1_900_000
 
@@ -54,11 +55,25 @@ def test_reserve_returns_200_when_granted_and_409_when_denied(
 ) -> None:
     headers = {"X-API-Key": _issue_key(db_session)}
 
-    granted = client.post(f"{MACHINE}/neurons/reserve", json={"amount": 9000}, headers=headers)
-    denied = client.post(f"{MACHINE}/neurons/reserve", json={"amount": 600}, headers=headers)
+    granted = client.post(f"{MACHINE}/browser_seconds/reserve", json={"amount": 500}, headers=headers)
+    denied = client.post(f"{MACHINE}/browser_seconds/reserve", json={"amount": 100}, headers=headers)
 
-    assert (granted.status_code, granted.json()) == (200, {"granted": True, "remaining": 500})
-    assert (denied.status_code, denied.json()) == (409, {"granted": False, "remaining": 500})
+    assert (granted.status_code, granted.json()) == (200, {"granted": True, "remaining": 70})
+    assert (denied.status_code, denied.json()) == (409, {"granted": False, "remaining": 70})
+
+
+def test_reserve_on_an_unlimited_neuron_day_is_granted_with_no_remaining_value(
+    client: TestClient[Litestar], db_session: Session
+) -> None:
+    headers = {"X-API-Key": _issue_key(db_session)}
+
+    granted = client.post(f"{MACHINE}/neurons/reserve", json={"amount": 20_000}, headers=headers)
+    exhausted = client.post(f"{MACHINE}/neurons/exhaust", headers=headers)
+    refused = client.post(f"{MACHINE}/neurons/reserve", json={"amount": 1}, headers=headers)
+
+    assert (granted.status_code, granted.json()) == (200, {"granted": True, "remaining": None})
+    assert exhausted.status_code == 200
+    assert (refused.status_code, refused.json()) == (409, {"granted": False, "remaining": None})
 
 
 @pytest.mark.parametrize("amount", [0, -1, "NaN", "Infinity", 10**12])

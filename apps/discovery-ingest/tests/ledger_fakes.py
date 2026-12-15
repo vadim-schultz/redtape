@@ -68,16 +68,30 @@ class FakeLedger:
         exhausted: bool = False,
         down: bool = False,
         characters: float | None = None,
+        unlimited: bool = False,
+        used: float = 0.0,
     ) -> None:
         self.remaining = remaining
         self.cap = cap
         self.exhausted = exhausted
         self.down = down
+        # An unlimited day: ``cap`` and ``remaining`` are null on the wire, and ``spent`` counts the usage.
+        self.unlimited = unlimited
+        self.spent = used
         self.characters = None if characters is None else _Characters(characters)
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.writes: list[tuple[str, str]] = []
 
     def _row(self) -> dict[str, Any]:
+        if self.unlimited:
+            return {
+                "resource": "neurons",
+                "period": "2026-10-28",
+                "cap": None,
+                "used": self.spent,
+                "remaining": None,
+                "exhausted": self.exhausted,
+            }
         used = self.cap - self.remaining
         return {
             "resource": "neurons",
@@ -107,10 +121,16 @@ class FakeLedger:
         if action == "reserve":
             return self._reserve(body["amount"])
         if action == "adjust":
-            self.remaining -= body["delta"]
+            self._adjust(body["delta"])
         if action == "exhaust":
             self.exhausted = True
         return httpx.Response(200, json=self._row())
+
+    def _adjust(self, delta: float) -> None:
+        if self.unlimited:
+            self.spent += delta
+        else:
+            self.remaining -= delta
 
     def _characters_answer(self, action: str, body: dict[str, Any]) -> httpx.Response:
         if self.characters is None:
@@ -118,10 +138,18 @@ class FakeLedger:
         return self.characters.answer(action, body)
 
     def _reserve(self, amount: float) -> httpx.Response:
+        if self.unlimited:
+            return self._reserve_unlimited(amount)
         if self.exhausted or amount > self.remaining:
             return httpx.Response(409, json={"granted": False, "remaining": self.remaining})
         self.remaining -= amount
         return httpx.Response(200, json={"granted": True, "remaining": self.remaining})
+
+    def _reserve_unlimited(self, amount: float) -> httpx.Response:
+        if self.exhausted:
+            return httpx.Response(409, json={"granted": False, "remaining": None})
+        self.spent += amount
+        return httpx.Response(200, json={"granted": True, "remaining": None})
 
     def actions(self) -> list[str]:
         """The route names called so far, in order."""

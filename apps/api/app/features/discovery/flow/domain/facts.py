@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from app.features.discovery.domain.budget_status import BudgetStatus
 from app.features.discovery.flow.domain.queue_figures import QueueFigures
@@ -72,10 +73,23 @@ def stage_facts(reading: StageReading, thresholds: FlowThresholds) -> StageFacts
 
 
 def _has_headroom(allotment: BudgetStatus | None, thresholds: FlowThresholds) -> bool:
-    if allotment is None or allotment.cap <= 0:
+    """Return whether the allotment has room left; an unlimited one has room until an explicit exhaust."""
+    if allotment is None:
         return False
-    return float(allotment.remaining) / allotment.cap > thresholds.unused_headroom_share
+    if allotment.cap is None:
+        return not allotment.exhausted
+    return _capped_has_headroom(allotment.cap, allotment.remaining, thresholds)
+
+
+def _capped_has_headroom(cap: int, remaining: Decimal | None, thresholds: FlowThresholds) -> bool:
+    """Return whether more than the unused-headroom share of a capped allotment is left."""
+    if cap <= 0 or remaining is None:
+        return False
+    return float(remaining) / cap > thresholds.unused_headroom_share
 
 
 def _is_full(allotment: BudgetStatus | None) -> bool:
-    return allotment is not None and (allotment.exhausted or allotment.remaining <= 0)
+    """Return whether the allotment is exhausted or has nothing left; an unlimited one is full only when exhausted."""
+    if allotment is None:
+        return False
+    return allotment.exhausted or (allotment.remaining is not None and allotment.remaining <= 0)

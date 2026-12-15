@@ -27,20 +27,20 @@ class BudgetAdjustRequest(BaseModel):
 
 
 class BudgetReserveResponse(BaseModel):
-    """Whether the reservation was granted and what is left of the period."""
+    """Whether the reservation was granted and what is left of the period; ``None`` when the resource is unlimited."""
 
     granted: bool
-    remaining: float
+    remaining: float | None
 
 
 class BudgetRead(BaseModel):
-    """One resource in its current period."""
+    """One resource in its current period; a ``None`` cap is unlimited and its ``remaining`` is ``None``."""
 
     resource: str
     period: str
-    cap: int
+    cap: int | None
     used: float
-    remaining: float
+    remaining: float | None
     exhausted: bool
 
 

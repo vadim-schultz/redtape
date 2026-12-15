@@ -244,7 +244,14 @@
   "BudgetRead": {
     "properties": {
       "cap": {
-        "type": "integer"
+        "oneOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "exhausted": {
         "type": "boolean"
@@ -253,7 +260,14 @@
         "type": "string"
       },
       "remaining": {
-        "type": "number"
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "resource": {
         "type": "string"
@@ -263,10 +277,8 @@
       }
     },
     "required": [
-      "cap",
       "exhausted",
       "period",
-      "remaining",
       "resource",
       "used"
     ],
@@ -293,12 +305,18 @@
         "type": "boolean"
       },
       "remaining": {
-        "type": "number"
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
-      "granted",
-      "remaining"
+      "granted"
     ],
     "title": "BudgetReserveResponse",
     "type": "object"
@@ -3299,7 +3317,14 @@
   "FlowAllotmentRead": {
     "properties": {
       "cap": {
-        "type": "integer"
+        "oneOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "exhausted": {
         "type": "boolean"
@@ -3329,7 +3354,6 @@
       }
     },
     "required": [
-      "cap",
       "exhausted",
       "period",
       "resource",
