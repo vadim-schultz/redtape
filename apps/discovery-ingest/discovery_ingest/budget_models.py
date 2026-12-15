@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import math
-from typing import Literal, TypeGuard, get_args
+from typing import Annotated, Literal, TypeGuard, get_args
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, BeforeValidator, model_validator
+
+
+def _admit_null_remaining(value: float | None) -> float | None:
+    """Pass ``remaining`` through: a null is admitted here, then the model maps an unlimited null and refuses a capped one."""
+    return value
+
+
+UnboundedRemaining = Annotated[float, BeforeValidator(_admit_null_remaining, json_schema_input_type=float | None)]
+"""A remaining value in Python; the validation schema admits null, which the API sends for an unlimited resource."""
 
 BudgetResource = Literal[
     "r2_class_a",
@@ -30,7 +39,7 @@ class BudgetRow(BaseModel):
     period: str
     cap: int | None
     used: float
-    remaining: float
+    remaining: UnboundedRemaining
     exhausted: bool
 
     @model_validator(mode="before")
