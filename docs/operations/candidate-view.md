@@ -44,12 +44,12 @@ The full rule, including the manual override of the tag consensus, is section 3 
 | --- | --- | --- |
 | Web | `/documents` | The document list: search, sort, category chips, a confidence circle per card, paging. By default it is served by `GET /api/v1/candidates`. With `VITE_DOCUMENTS_SOURCE=resolved` it is served by `GET /api/v1/documents`. See [document list source](#document-list-source). |
 | Web | `/candidates` | Redirects to `/documents`. The old filter params are dropped, not translated. |
-| Web | `/candidates/:id` | One candidate: canonical category tags and five accordion sections for ingress, egress, flow, evidence and sources. Ingress, egress and flow open by default; evidence and sources start collapsed. Cards on `/documents` link here. |
+| Web | `/candidates/:id` | One candidate: canonical category tags and five accordion sections for ingress, egress, flow, evidence and sources. Ingress, egress and flow open by default; evidence and sources start collapsed. For a reader whose locale is not German, a sixth section, the document contents, is added. It opens by default and loads only while it is open. Cards on `/documents` link here. |
 | API | `GET /api/v1/candidates` | `{items, total, offset, limit, search_mode}`. Search, sorts and filters are in the browse contract below. |
 | API | `GET /api/v1/candidates/{id}` | The detail with `ingress`, `egress`, `sources` and the `screenshot` reference. |
 | API | `GET /api/v1/candidates/{id}/screenshot` | The newest screenshot of the candidate's procedures, streamed from the object store. |
-| API | `GET /api/v1/documents` | Document cards. The list reads them only when `VITE_DOCUMENTS_SOURCE=resolved`. Not released. |
-| API | `GET /api/v1/documents/{id}` | The document detail. `/documents/:id` reads it only when `VITE_DOCUMENTS_SOURCE=resolved`. Not released. |
+| API | `GET /api/v1/documents` | Document cards. The list reads them when `VITE_DOCUMENTS_SOURCE` is `resolved`. See [document list source](#document-list-source). |
+| API | `GET /api/v1/documents/{id}` | The document detail, described in [document-resolution.md](document-resolution.md#document-detail). `/documents/:id` reads it when `VITE_DOCUMENTS_SOURCE` is `resolved`. |
 
 None of these routes has a guard. The screenshot route answers:
 
@@ -63,6 +63,43 @@ needs the machine key. All machine and admin routes are in the single table in
 [discovery-layer.md](discovery-layer.md#machine-and-admin-routes-added-by-the-crawl-layer). The
 list query contract is in [list-query-contract.md](list-query-contract.md).
 
+## Shared card kit
+
+The candidate and document views build their cards from one kit in
+`apps/web/src/components/data-display/`: `EntityCard` (the card frame),
+`EntityHeader` (the page header) and `SectionAccordion` (the collapsible
+sections).
+
+Every candidate, document, neighbour, source, member and related item renders
+through this kit. No feature builds its own card for these items. The
+architecture test `test_features_import_no_sibling_feature_components` enforces
+the import rule. Examples are `NeighbourCard` in the candidate detail,
+`DocumentCard` on `/documents`, and the member, neighbour and related sections
+of the document page.
+
+## Inline text
+
+The API serves the translated title and description of a candidate inline, for
+the request locale. The values come from the `title` and `description` columns
+of `candidate_translation`. A row with empty columns serves German.
+
+- A response is served in one language. It is the request locale when every
+  translated text in the response has a value there. Otherwise every text in
+  the response is German. The rule and the `text_locale` field are in
+  [locales.md](locales.md#response-language).
+- The card has no per-item machine note and no translation popover. One
+  disclaimer applies to the whole page. See [locales.md](locales.md#machine-translation-disclaimer).
+- Catalogue procedure titles have no English values. English neighbours and
+  sources therefore mostly show German. The owner accepted this on 2026-12-11,
+  and no chapter is assigned.
+- Stored card text reaches the columns through
+  `python -m scripts.backfill_candidate_translation_text`, run from `apps/api`.
+  It fills only empty rows, so a second run writes nothing. A row whose stored
+  object is missing or invalid is skipped. P1 reviews the skipped count.
+- The card description stays cut at 300 characters (decision D-5 of the
+  document-view package). A change would make about 20,000 stored translations
+  stale.
+
 ## Document list source
 
 The web build selects the list source with `VITE_DOCUMENTS_SOURCE`:
@@ -70,7 +107,10 @@ The web build selects the list source with `VITE_DOCUMENTS_SOURCE`:
 - `candidates` (the default, also when the variable is unset): `/documents` reads
   `GET /api/v1/candidates`, as this guide describes.
 - `resolved`: `/documents` reads `GET /api/v1/documents`, which returns one card for each
-  resolved document. `/documents/:id` reads the document detail. This mode is not released.
+  resolved document. `/documents/:id` reads the document detail. The production
+  build file, `apps/web/.env.production`, sets this value. Whether the live site
+  serves it is open item DV-1 in
+  [document-resolution.md](document-resolution.md#open-items).
 
 Vite reads the variable at build time. A change needs a new web build. To roll back, set the
 variable to `candidates` and build again. The runbook lists the affected pages:
@@ -115,8 +155,12 @@ invalid value answers 422 and names each bad parameter.
   times per list request; seam S3 in [gaps-and-decisions.md](../../.plans/document-browse-confidence/gaps-and-decisions.md)).
   It mirrors the Python scorer: a manual mention replaces the consensus for its category at `1.0`;
   otherwise the LLM evidence curve and any direct-source confidence combine by noisy-OR.
-- The web bands the number: below 0.4 red, 0.4 up to 0.7 yellow, from 0.7 green
-  (`apps/web/src/features/documents/utils/confidenceBand.ts`).
+- The document card and header show the rating in a `RatingBadge`. Its band comes
+  from `ratingBand` in `apps/web/src/utils/ratingBand.ts`: poor below 0.25, weak up to 0.5,
+  fair up to 0.75, good above that, painted red, orange, yellow and green. The file that
+  once held the candidate cut-offs of 0.4 and 0.7 (`confidenceBand.ts`) no longer exists.
+  The candidate list's band cut-offs are therefore not verified here. The browser check
+  below confirms them.
 
 ## Search with `q`
 
@@ -281,8 +325,8 @@ you tick a box.
       long title (tooltip), and many neighbours or the cap note (only unit tests cover this one).  
       Status: not yet performed.
 - [ ] **List.** `/documents` lists candidates, the most confident first. Each card shows a
-      confidence circle in the band colour (red below 40 %, yellow up to 70 %, green from 70 %)
-      with the percentage. Search (submit-applied), the sort (confidence, title, newest, each
+      confidence circle in its band colour, with the percentage. The band cut-offs are not
+      verified (see Browse contract); confirm them here. Search (submit-applied), the sort (confidence, title, newest, each
       ascending or descending), the category chips and paging work.
       Every change returns to page one, and a reload or a shared URL restores the same view. A
       root chip is solid swiss red, a subcategory chip uses a lighter red. The empty and
@@ -309,6 +353,10 @@ you tick a box.
 - [ ] **Admin catalogue chips.** The catalogue chips on `/admin/discovery/flow` show the totals of the whole catalogue
       (total, source and stage).
       Status: not yet performed.
+- [ ] **Candidate header, with and without tags.** On `/candidates/:id`, the header
+      shows the title and the confidence circle with and without category tags, and the
+      spacing reads the same in both cases. The owner checks this in a browser before the
+      release (document-view run ledger, 2026-12-10). Status: not yet performed.
 
 ## Candidate view polish smoke checks
 
