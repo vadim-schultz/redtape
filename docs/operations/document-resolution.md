@@ -166,7 +166,7 @@ working directory.
 | `EMBEDDING_MODEL` | `@cf/qwen/qwen3-embedding-0.6b` | Model of the vectors that resolution retrieval reads. It must match the stored vectors. |
 | `SEARCH_HYBRID_ENABLED` | false | Serves hybrid search in the document and candidate lists. Off keeps keyword search. |
 | `DB_SOFT_LIMIT_BYTES` | 475000000 | Database size above which the claim and complete routes answer 507. |
-| `BUDGET_NEURONS_DAILY` | unset | No daily neuron cap, by decision D-16 (owner, 2026-12-14). Until the N1 change lands, the code on this branch still defaults to 9,500. |
+| `BUDGET_NEURONS_DAILY` | unset | No daily neuron cap, by decision D-16 (owner, 2026-12-14). The code reads it as unset, with no cap. |
 | `DISCOVERY_ADMIN_EMAILS` | empty | Comma-separated admin emails. A value turns discovery on. |
 | `DISCOVERY_MACHINE_OPT_IN` | false | Turns discovery on for machine routes when no admin email is set. For development. |
 | `DATABASE_URL` | local DSN on `127.0.0.1` | Database connection. Every API route uses it. Use the production form from `.env.example`. |
@@ -418,7 +418,7 @@ Measure again before you use them for a decision.
 | Soft limit | 475,000,000 bytes | Same file |
 | Headroom | 210,313,261 bytes (about 210 MB) | Same file |
 | Neurons used on 2026-12-07 | 5,952.51 | Same file, budget ledger |
-| Default daily neuron cap | Unset (no cap), per D-16 | `BUDGET_NEURONS_DAILY` default. The code on this branch still reads 9,500 until the N1 change lands. |
+| Default daily neuron cap | Unset (no cap), per D-16 | `BUDGET_NEURONS_DAILY` default. The code reads it as unset, with no cap. |
 | Live neuron cap | Unset by decision (D-16). The live value was not read, so the cap in force is not verified. Earlier days used more than 9,500 neurons. | Run ledger |
 | Recall at 10 on gold pairs | 0.235 against a target of 0.90 | [recall_probe.py](../../.plans/document-resolution/probes/recall_probe.py) writes [recall-2026-12-07.json](../../.plans/document-resolution/probes/out/recall-2026-12-07.json) |
 | Recall at 30 on gold pairs | 0.479 | Same file |
