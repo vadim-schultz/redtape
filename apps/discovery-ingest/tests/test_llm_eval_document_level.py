@@ -94,13 +94,13 @@ def test_run_documents_scores_canonical_categories(monkeypatch: pytest.MonkeyPat
     answers = {
         "Formular X": {
             "page_kind": "form",
-            "category_codes": ["moving-house"],
+            "category_codes": [{"code": "moving-house", "confidence": 0.9}],
             "documents": [{"name": "Formular X", "role": "form", "quote": "Formular X"}],
             "dependencies": [],
         },
         "Formular Y": {
             "page_kind": "form",
-            "category_codes": ["moving-house"],
+            "category_codes": [{"code": "moving-house", "confidence": 0.9}],
             "documents": [{"name": "Formular Y", "role": "form", "quote": "Formular Y"}],
             "dependencies": [],
         },

@@ -11,7 +11,7 @@ export function useMe(
   const { locale } = useLocale();
 
   return useApiQuery<AuthUser>(
-    queryKeys.me.detail(userId),
+    queryKeys.me.detail(userId, locale),
     () => fetchMe(locale, accessToken as string),
     { enabled: Boolean(accessToken && userId) },
   );

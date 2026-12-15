@@ -32,10 +32,10 @@ SHELL_HTML = "<html lang='de'><body><div id='app'></div></body></html>"
 def answer(
     *documents: dict[str, str], page_kind: str = "service", dependencies: Sequence[dict[str, str]] = ()
 ) -> dict[str, Any]:
-    """A model answer that tags the page ``home-and-housing`` and lists ``documents`` and ``dependencies``."""
+    """A model answer that tags the page ``moving-house`` (a leaf the threshold keeps) and lists ``documents``."""
     return {
         "page_kind": page_kind,
-        "category_codes": ["home-and-housing"],
+        "category_codes": [{"code": "moving-house", "confidence": 0.9}],
         "documents": list(documents),
         "dependencies": list(dependencies),
     }
@@ -109,6 +109,7 @@ class LlmApi(ExtractApi):
         self.mention_detail = ""
         self.posts: list[str] = []
         self.edge_posts: list[list[dict[str, Any]]] = []
+        self.procedure_posts: list[list[dict[str, Any]]] = []
         self.known_texts: set[str] = set()
         self.text_queries: list[dict[str, str]] = []
         self.text_status = 200
@@ -122,7 +123,16 @@ class LlmApi(ExtractApi):
             return httpx.Response(self.taxonomy_status, json=taxonomy().model_dump(mode="json"))
         if path.endswith("/tasks/text-extracted"):
             return self._text_extracted(request)
+        if path.endswith("/candidates/procedure-categories"):
+            return self._procedure_categories(request)
         return super().handler(request)
+
+    def _procedure_categories(self, request: httpx.Request) -> httpx.Response:
+        """Record the page codes of one post; they stay out of ``posts`` so the mention and edge order is unchanged."""
+        items = json.loads(request.content)["items"]
+        self.procedure_posts.append(items)
+        counts = {"procedures_recorded": len(items), "codes_recorded": 0, "unknown_codes": 0}
+        return httpx.Response(200, json=counts)
 
     def _text_extracted(self, request: httpx.Request) -> httpx.Response:
         """Answer whether a completed extraction read the asked text hash; record every question."""

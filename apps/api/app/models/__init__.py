@@ -51,7 +51,14 @@ from app.models.taxonomy import (
     CategoryExternalMapping,
     DocumentExternalClassification,
 )
-from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
+from app.models.translation import (
+    CandidateTranslation,
+    DocumentTranslation,
+    EvidenceTranslation,
+    SubjectKind,
+    TranslationSource,
+    TranslationTask,
+)
 from app.models.user import AppUser, UserRole
 
 __all__ = [
@@ -62,6 +69,8 @@ __all__ = [
     "CandidateEmbedding",
     "CandidateSearchText",
     "CandidateTranslation",
+    "EvidenceTranslation",
+    "DocumentTranslation",
     "CatalogueService",
     "Category",
     "CategoryExternalMapping",
@@ -104,6 +113,7 @@ __all__ = [
     "SuggestionStatus",
     "SuggestionVote",
     "SupportedLocale",
+    "SubjectKind",
     "TranslationSource",
     "TranslationTask",
     "UITranslation",

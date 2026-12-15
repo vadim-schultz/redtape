@@ -1,9 +1,11 @@
 # Translation engines: Azure AI Translator, the character ledger and rollback
 
-This runbook covers the translation pipeline on `azure-translator`, the default engine. Three things use it: the
+This runbook covers the translation pipeline on `azure-translator`, the default engine. Three things use it directly: the
 card drain (`translate drain`, title and description of each candidate), the snapshot drain (`translate drain --unit
-snapshot`, the text of each procedure page) and the interface strings (`i18n translate-ui`). The figures below are for
-the default configuration.
+snapshot`, the text of each procedure page) and the interface strings (`i18n translate-ui`). The document unit and the
+evidence text share the queue of the card drain, so the same engine setting applies to them. See
+[Inline text and the document unit](#inline-text-and-the-document-unit). The figures below are for the default
+configuration.
 
 Related: [scheduled-jobs.md](scheduled-jobs.md) (the workflows and their schedules), [gha-budget.md](gha-budget.md)
 (Actions minutes), [deployment-checklist.md](deployment-checklist.md) (the cap table), [locales.md](locales.md)
@@ -17,7 +19,7 @@ name must be a registered engine. An unknown name fails at load: the CLI exits 2
 | `TRANSLATION_ENGINE` | Provider | Usage unit | Ledger | Use |
 | --- | --- | --- | --- | --- |
 | `azure-translator` (default) | Azure AI Translator, NMT, API version `2026-06-06` | characters | `azure_translator_chars`, monthly (UTC) | Cards and interface strings |
-| `llm` | Cloudflare Workers AI, `@cf/qwen/qwen3-30b-a3b-fp8` | neurons | `neurons`, daily, shared with extraction and embedding | Rollback |
+| `llm` | Cloudflare Workers AI. The model is `TRANSLATION_LLM_MODEL` in the workflow. Production: `@cf/mistralai/mistral-small-3.1-24b-instruct` (owner-confirmed 2026-12-14). Without an explicit `LLM_MODEL`, the code uses the same model | neurons | `neurons`, daily, shared with extraction and embedding | Rollback |
 
 The snapshot drain takes the engine `TRANSLATION_ENGINE` names, as the card drain does (chapter C8). An `llm` snapshot run
 spends the neuron ledger above the `QUERY_EMBED_RESERVE` floor, within `--neuron-budget`; an `azure-translator` run keeps
@@ -52,7 +54,7 @@ GitHub variables (Settings, Secrets and variables, Actions, Variables):
 | `AZURE_WINDOW_ANCHOR` | `2026-11-13` | The first day (UTC) of the Azure allowance window. The daily pace counts the days left to the next anniversary of this day |
 | `AZURE_DAILY_CHAR_PACE` | unset | Characters a run may spend today. Unset, the drain computes the day's share of what the window has left |
 | `DISCOVERY_LLM_MODEL` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | The Workers AI model of the `llm` engine, for cards and pages (the workflow's `LLM_MODEL`). It must be a live model id: the Qwen 30B model is deprecated. The workflow also fixes `LLM_REQUEST_TIMEOUT_SECONDS` to `240`, because a page answer takes about 60 s. It is also the fallback for `TRANSLATION_LLM_MODEL` |
-| `TRANSLATION_LLM_MODEL` | The value of `DISCOVERY_LLM_MODEL` | The Workers AI model of the `llm` engine for the translate workflow only (its `LLM_MODEL` in both jobs). Categorisation does not read it. Unset, the workflow uses `DISCOVERY_LLM_MODEL` |
+| `TRANSLATION_LLM_MODEL` | Unset: `DISCOVERY_LLM_MODEL`, then a hard-coded llama default | The Workers AI model of the `llm` engine for the translate workflow only (its `LLM_MODEL` in both jobs). Categorisation does not read it. Production value: `@cf/mistralai/mistral-small-3.1-24b-instruct`. The owner confirmed it on 2026-12-14, and it is served on the account. The chief ran no probe (D-18, D-22) |
 | `QUERY_EMBED_RESERVE` | `1000` | `llm` only: neurons the drain leaves for query embedding |
 | `DISCOVERY_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the daily card drain. Manual dispatch works either way |
 | `SNAPSHOT_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the snapshot job. Set it after the first inspected drain (see Snapshot schedule) |
@@ -65,7 +67,7 @@ API variables on Render (`redtape-api`, set in the dashboard, never in `render.y
 | `TRANSLATION_UNIT_RECIPE_VERSION` | `v1` | Bump it only when the card unit is built differently: every card translation then turns stale |
 | `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | `1900000` | The monthly cap of the ledger. Set it only to tighten the cap |
 
-The worker reads the same names from `apps/discovery-ingest/.env` locally (see `.env.example`). The Azure key, region,
+The worker reads the same names from a local `.env` file in `apps/discovery-ingest`, copied from `apps/discovery-ingest/.env.example`. The Azure key, region,
 endpoint and API version (`AZURE_TRANSLATOR_API_VERSION`, default `2026-06-06`) are read there too, and the request shape
 is written for that version only: the v3.0 API is not compatible. `TRANSLATION_MODEL` overrides the model of `llm` only.
 `CLAUDE_TRANSLATE_MODEL` is read only by the `claude-code` engine, which this runbook does not cover.
@@ -118,6 +120,50 @@ page (about 44 pages a month in the document share), about 2,400 characters a ca
 band, about 790 if documents are paused). The first month clears only part of the card and interface-string backlog.
 The backlog drains over months, best confidence first. The levers are narrower target locales or moving to S1. S1 is a
 configuration change: raise the cap, and the F0 limit in this runbook no longer applies.
+
+## Inline text and the document unit
+
+### Card text in columns
+
+The API serves a card's translated title and description from the `title` and `description` columns of
+`candidate_translation`. The row keeps its `storage_key` for the stored unit object.
+
+- A row with empty columns serves German for both fields.
+- `python -m scripts.backfill_candidate_translation_text`, run from `apps/api`, copies the stored text into the
+  empty columns. A rerun writes only empty rows. A row whose object is missing or invalid keeps no text and counts
+  as skipped. Review the skipped count at P1.
+- The card description keeps its cut at 300 characters (decision D-5 of the document-view package). A change
+  would make about 20,000 stored translations stale.
+
+### Document unit
+
+Only a summary that the synthesis wrote, rung 2 of the summary ladder, is translated as a document unit. Rung 0 and
+rung 1 summaries have no unit. The unit is the German summary text. See
+[document-resolution.md](document-resolution.md#summary-ladder).
+
+- The API queues one open task per target locale that lacks a current one
+  (`apps/api/app/features/translation/services/document_enqueue.py`). The target locales are
+  `TRANSLATION_TARGET_LOCALES`.
+- A completed task writes its text to `description_i18n[<locale>]` on the document, and one index row to
+  `document_translation`, with the source hash, the source, the engine and the model. The other locales stay as they
+  are. This unit writes the description only.
+
+### Evidence text
+
+Evidence text, the source excerpts and the edge conditions, is a third subject kind in the same queue. It is keyed by
+the German text's SHA-256 (L4b). The ledger records no evidence drain yet. P1 runs it.
+
+### Deploy order and migration risks for R1
+
+- The release order is the API first, with the route and the nullable schema, then discovery-ingest, then the enqueue
+  of document units (D-17, owner-confirmed 2026-12-14). D-13 of the document-view package names discovery-ingest first
+  for the same change. The two statements conflict. The chief reconciles them before R1.
+- An API build that serves evidence tasks before its worker build stalls the drain, because the old worker refuses a
+  claim with no candidate or document. No data is lost. The enqueue of evidence runs last, after the worker deploy.
+  Confirm this at R1 (L4b finding F1).
+- The migration drops and re-adds the subject check constraint under an exclusive lock. It also builds
+  `uq_translation_task_open_evidence` without `CONCURRENTLY`. Measure the `translation_task` row count before R1. If
+  the lock window is too long, use `NOT VALID` and `VALIDATE`, and build the index concurrently (L4b finding F6).
 
 ## Probe (operator, manual, never in CI)
 

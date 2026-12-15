@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from uuid import UUID
 
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.extract.clean import CleanPage
@@ -22,7 +23,9 @@ from discovery_ingest.worker.llm_steps import (
     cleaned_text_hash,
     counts_note,
     guarded,
+    post_page_codes,
     read_page,
+    require_artifact,
     require_documents,
 )
 from discovery_ingest.worker.tally import COMPLETED, COMPLETED_CAPTURE_ENQUEUE_FAILED
@@ -61,18 +64,21 @@ class LlmExtractHandler:
             return settled.outcome
 
     def _pipeline(self, job: Job) -> str:
-        cleaned = read_page(job, self._resources.max_chars)
+        artifact_id = require_artifact(job)
+        cleaned = read_page(job, artifact_id, self._resources.max_chars)
         text_hash = cleaned_text_hash(cleaned)
         if already_extracted(job, text_hash):
             return complete(job, UNCHANGED)
         grounded = ground(self._caller.extract(job, cleaned), cleaned, self._resources.taxonomy)
+        context = self._context(job.task, cleaned, artifact_id)
+        post_page_codes(job, grounded, context)
         require_documents(job, grounded, text_hash)
-        mentions, edges = to_items(grounded, self._context(job.task, cleaned))
+        mentions, edges = to_items(grounded, context)
         unknown_codes = guarded(job, lambda: post_staged(job.client, mentions, edges))
         enqueued = self._after_extract(job.client, job.task)
         complete(job, counts_note(grounded, len(mentions), len(edges), unknown_codes), text_hash=text_hash)
         return COMPLETED if enqueued else COMPLETED_CAPTURE_ENQUEUE_FAILED
 
-    def _context(self, task: ClaimedTask, cleaned: CleanPage) -> MappingContext:
+    def _context(self, task: ClaimedTask, cleaned: CleanPage, artifact_id: UUID) -> MappingContext:
         version = extractor_version(cleaned, self._resources.taxonomy)
-        return MappingContext(task.catalogue_service_id, task.artifact_id, cleaned.language, version)
+        return MappingContext(task.catalogue_service_id, artifact_id, cleaned.language, version)

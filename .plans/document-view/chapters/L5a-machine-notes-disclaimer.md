@@ -3,7 +3,7 @@ name: Chapter L5a - Machine notes out, disclaimer in
 overview: "Removes the per-item machine and stale notes, and shows one disclaimer in the app for machine-translated locales."
 id: L5a
 depends_on: ["V4"]
-touches: ["apps/web/src/i18n/fallback/", "apps/web/src/components/data-display/TranslationPopover/TranslationBody.tsx", "apps/web/src/components/data-display/DocumentTranslationSection/DocumentReady.tsx", "apps/web/src/components/data-display/DocumentTranslationSection/DocumentStateNote.tsx", "apps/web/src/components/layout/AppLayout.tsx", "apps/web/src/components/layout/MachineTranslationDisclaimer.tsx"]
+touches: ["apps/web/src/i18n/fallback/", "apps/web/src/components/data-display/TranslationPopover/TranslationBody.tsx", "apps/web/src/components/data-display/DocumentTranslationSection/DocumentReady.tsx", "apps/web/src/components/data-display/DocumentTranslationSection/DocumentStateNote.tsx", "apps/web/src/components/layout/AppLayout.tsx", "apps/web/src/components/layout/MachineTranslationDisclaimer.tsx", "apps/api/scripts/seed_data/translations/", "apps/web/src/components/data-display/DocumentTranslationSection/DocumentTranslationSection.test.tsx", "apps/web/src/components/data-display/TranslationPopover/TranslationPopover.test.tsx", "apps/web/src/components/layout/AppLayout.test.tsx"]
 execution: chapter-implementer
 isProject: false
 ---

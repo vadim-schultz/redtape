@@ -70,11 +70,3 @@ def keep_dependencies(
     linked = [dep for dep in dependencies if _has_known_endpoints(dep, slugs)]
     _lose_all([dep for dep in dependencies if dep not in linked], "dependency_endpoint", tally)
     return _once_per_pair(keep_quoted(linked, haystack, "dependency_quote", tally), tally)
-
-
-def keep_codes(codes: Sequence[str], vocabulary: Collection[str], limit: int, tally: Tally) -> tuple[str, ...]:
-    """Keep distinct codes of the vocabulary in order, count the others as unknown, and cap at ``limit``."""
-    distinct = list(dict.fromkeys(codes))
-    known = [code for code in distinct if code in vocabulary]
-    tally.unknown_codes += len(distinct) - len(known)
-    return tuple(known[:limit])

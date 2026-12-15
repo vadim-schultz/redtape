@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from typing import TypeVar
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select
+from pydantic import JsonValue
+from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
 
+from app.features.candidates.domain.roles import role_rank_column
 from app.features.candidates.repositories.cards import CardRelations, CardRow
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
 from app.features.candidates.repositories.public_order import PublicSortKey
@@ -19,17 +21,23 @@ from app.features.discovery.repositories.candidate_completeness import completen
 from app.features.discovery.repositories.candidate_relations import mention_count_of, mention_stats
 from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
+from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdge
 from app.features.documents.domain.ranking import MemberHit
+from app.features.documents.domain.summary import MemberExcerpt
 from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
+from app.models.discovery import CatalogueService
 from app.models.discovery import DiscoveryCandidateEdge as Edge
+from app.models.discovery import DiscoveryCandidateMention as Mention
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.models.resolution import DocumentGroup, DocumentMember, DocumentOrigin
+from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
+from app.models.translation import CandidateTranslation as Translation
 from app.shared.list_query import SortOrder
+from app.shared.locale import DEFAULT_LOCALE
 
 _T = TypeVar("_T")
 _MEMBER_ORDERS = frozenset(
@@ -38,6 +46,11 @@ _MEMBER_ORDERS = frozenset(
 _MENTION_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.COMPLETENESS, PublicSortKey.MENTIONS})
 _COMPLETENESS_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.COMPLETENESS})
 _LINK_ORDERS = frozenset({PublicSortKey.COMBINED, PublicSortKey.CONFIDENCE})
+
+
+def _german_title(values: Mapping[str, str]) -> str | None:
+    """Return the German title of a procedure, or ``None`` when it is missing or empty."""
+    return values.get(DEFAULT_LOCALE) or None
 
 
 def _required(part: _T | None) -> _T:
@@ -259,16 +272,22 @@ def _matched_link_max(category_ids: Sequence[UUID]) -> ColumnElement[float]:
     )
 
 
-def _lifted_rows(
-    session: Session, document_id: UUID, near: InstrumentedAttribute[UUID], far: InstrumentedAttribute[UUID]
-) -> list[LiftedEdge]:
-    """Return the edges whose ``near`` end is a member of ``document_id`` and whose ``far`` end is another document's.
+@dataclass(frozen=True, slots=True)
+class _LiftEnds:
+    """The two edge columns of one lift: the end a member of the document holds, and the end at the far document."""
 
-    The selected columns follow the field order of :class:`LiftedEdge`. An edge between two members of the same
-    document is left out: it is not a requirement between documents.
-    """
+    near: InstrumentedAttribute[UUID]
+    far: InstrumentedAttribute[UUID]
+
+
+_INGRESS = _LiftEnds(near=Edge.parent_candidate_id, far=Edge.required_candidate_id)
+_EGRESS = _LiftEnds(near=Edge.required_candidate_id, far=Edge.parent_candidate_id)
+
+
+def _lifted_statement(document_id: UUID, ends: _LiftEnds) -> Select:
+    """Select the columns of :class:`LiftedEdge` in its field order, for the edges that ``ends`` lift to far documents."""
     near_member, far_member = aliased(DocumentMember), aliased(DocumentMember)
-    stmt = (
+    return (
         select(
             far_member.document_id,
             Edge.id,
@@ -277,13 +296,23 @@ def _lifted_rows(
             Edge.condition,
             Edge.is_optional,
             Edge.basis,
+            CatalogueService.title_i18n,
         )
         .select_from(Edge)
-        .join(near_member, near_member.candidate_id == near)
-        .join(far_member, far_member.candidate_id == far)
+        .join(near_member, near_member.candidate_id == ends.near)
+        .join(far_member, far_member.candidate_id == ends.far)
+        .join(CatalogueService, CatalogueService.id == Edge.catalogue_service_id)
         .where(near_member.document_id == document_id, far_member.document_id != document_id)
         .order_by(Edge.created_at, Edge.id)
     )
+
+
+def _lifted_rows(session: Session, document_id: UUID, ends: _LiftEnds) -> list[LiftedEdge]:
+    """Return the edges whose ``ends.near`` end is a member of ``document_id`` and whose far end is another document's.
+
+    An edge between two members of the same document is left out: it is not a requirement between documents.
+    """
+    stmt = _lifted_statement(document_id, ends)
     return [LiftedEdge(*row) for row in session.execute(stmt).tuples()]
 
 
@@ -423,6 +452,15 @@ class DocumentRepository:
         rows = self._session.execute(select(Category.code, Category.id).where(Category.code.in_(set(codes)))).all()
         return {code: category_id for code, category_id in rows}
 
+    def aliases_of(self, document_id: UUID) -> list[DocumentAlias]:
+        """Return the aliases that name ``document_id``, ordered by locale and text."""
+        stmt = (
+            select(DocumentAlias)
+            .where(DocumentAlias.document_id == document_id)
+            .order_by(DocumentAlias.locale, DocumentAlias.text)
+        )
+        return list(self._session.scalars(stmt))
+
     def get_by_id(self, document_id: UUID) -> Document | None:
         """Return the document with its requirements and categories eager-loaded, or `None` when absent."""
         stmt = (
@@ -437,11 +475,11 @@ class DocumentRepository:
 
     def ingress_edges(self, document_id: UUID) -> list[LiftedEdge]:
         """Return the edges that a member of ``document_id`` has as parent, each seen from its required document."""
-        return _lifted_rows(self._session, document_id, Edge.parent_candidate_id, Edge.required_candidate_id)
+        return _lifted_rows(self._session, document_id, _INGRESS)
 
     def egress_edges(self, document_id: UUID) -> list[LiftedEdge]:
         """Return the edges that a member of ``document_id`` is required by, each seen from its parent document."""
-        return _lifted_rows(self._session, document_id, Edge.required_candidate_id, Edge.parent_candidate_id)
+        return _lifted_rows(self._session, document_id, _EGRESS)
 
     def live_survivor_id(self, document_id: UUID) -> UUID | None:
         """Return the document that ``document_id`` was merged into, when that document is live; otherwise ``None``.
@@ -568,6 +606,31 @@ class DocumentRepository:
             grouped.setdefault(document_id, []).append(candidate_id)
         return grouped
 
+    def member_excerpts(self, document_ids: Sequence[UUID]) -> dict[UUID, list[MemberExcerpt]]:
+        """Return the mention excerpts of the members of each document, best role first, in one query.
+
+        Each excerpt carries the German title of its procedure. A document with no member mention has no entry.
+        """
+        if not document_ids:
+            return {}
+        stmt = (
+            select(
+                DocumentMember.document_id,
+                Mention.excerpt,
+                role_rank_column(),
+                Mention.catalogue_service_id,
+                CatalogueService.title_i18n,
+            )
+            .join(Mention, Mention.candidate_id == DocumentMember.candidate_id)
+            .join(CatalogueService, CatalogueService.id == Mention.catalogue_service_id)
+            .where(DocumentMember.document_id.in_(document_ids))
+            .order_by(role_rank_column(), Mention.created_at, Mention.id)
+        )
+        grouped: dict[UUID, list[MemberExcerpt]] = {}
+        for document_id, excerpt, rank, source, title_i18n in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(MemberExcerpt(excerpt, rank, source, _german_title(title_i18n)))
+        return grouped
+
     def member_card_rows(self, candidate_ids: Sequence[UUID], category_codes: Sequence[str]) -> list[CardRow]:
         """Return the card rows of ``candidate_ids``; the confidence is the best score among ``category_codes``, else overall.
 
@@ -607,3 +670,78 @@ class DocumentRepository:
             DocumentRequirement.required_document_id == required_document_id,
         )
         return self._session.scalar(stmt) is not None
+
+    def requirement_notes_of(self, document_ids: Sequence[UUID]) -> dict[UUID, list[Mapping[str, JsonValue]]]:
+        """Return the non-empty requirement notes that each document in ``document_ids`` requires, in one query.
+
+        A document with no note has no entry.
+        """
+        if not document_ids:
+            return {}
+        stmt = select(DocumentRequirement.parent_document_id, DocumentRequirement.notes_i18n).where(
+            DocumentRequirement.parent_document_id.in_(document_ids)
+        )
+        grouped: dict[UUID, list[Mapping[str, JsonValue]]] = {}
+        for document_id, notes in self._session.execute(stmt).tuples():
+            if notes:
+                grouped.setdefault(document_id, []).append(notes)
+        return grouped
+
+    def member_translations_in(self, document_ids: Sequence[UUID], code: str) -> dict[UUID, list[MemberTranslation]]:
+        """Return the translated title and description in ``code`` of each member of each document, in one query.
+
+        A member with no translation row in ``code`` has no entry. German is the source, never a target, so it answers
+        empty without a query.
+        """
+        if not document_ids or code == DEFAULT_LOCALE:
+            return {}
+        stmt = (
+            select(DocumentMember.document_id, Translation.candidate_id, Translation.title, Translation.description)
+            .join(Translation, Translation.candidate_id == DocumentMember.candidate_id)
+            .where(DocumentMember.document_id.in_(document_ids), Translation.locale == code)
+        )
+        grouped: dict[UUID, list[MemberTranslation]] = {}
+        for document_id, candidate_id, title, description in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(MemberTranslation(candidate_id, title, description))
+        return grouped
+
+
+CentroidQuery = Callable[[str], Subquery]
+"""The centroid query of document resolution: one row per live document, with its ``document_id`` and ``centroid``."""
+
+
+class DocumentRelatedRepository:
+    """Group membership and centroid similarity of documents, read through the injected centroid query."""
+
+    def __init__(self, session: Session, centroids: CentroidQuery, model: str) -> None:
+        """Bind the repository to its session, the centroid query the provider injects and the embedding model."""
+        self._session = session
+        self._centroids = centroids
+        self._model = model
+
+    def group_id_of(self, document_id: UUID) -> UUID | None:
+        """Return the group of ``document_id``, or ``None`` when it has none."""
+        return self._session.scalar(select(Document.group_id).where(Document.id == document_id))
+
+    def group_member_ids(self, group_id: UUID) -> list[UUID]:
+        """Return the ids of the live documents in ``group_id``, in id order."""
+        stmt = select(Document.id).where(Document.group_id == group_id, Document.merged_into_id.is_(None))
+        return list(self._session.scalars(stmt.order_by(Document.id)))
+
+    def similarities(self, document_id: UUID, sibling_ids: Sequence[UUID]) -> dict[UUID, float]:
+        """Return the cosine similarity of the centroid of ``document_id`` to each sibling that has a centroid.
+
+        A sibling with no centroid, such as one with no embedded member, is absent from the result.
+        """
+        if not sibling_ids:
+            return {}
+        target = self._centroids(self._model).alias("target_centroid")
+        sibling = self._centroids(self._model).alias("sibling_centroid")
+        similarity = 1.0 - sibling.c.centroid.cosine_distance(target.c.centroid)
+        stmt = (
+            select(sibling.c.document_id, similarity.label("similarity"))
+            .select_from(sibling)
+            .join(target, true())
+            .where(target.c.document_id == document_id, sibling.c.document_id.in_(list(sibling_ids)))
+        )
+        return {row.document_id: float(row.similarity) for row in self._session.execute(stmt)}

@@ -35,7 +35,7 @@ The steps run in this order. Each step has its own command. The probe environmen
 2. **Translation enqueue and drain.** Enqueue all candidates for en, pl, ro and ru, then the gaps for tr and uk. Drain in batches. Record the neurons per run.
 3. **Summary sample and synthesis.** Review 100 document summaries for faithfulness. The gate is 90% faithful (O-7). Below the gate, do not run S2 at scale. Then run S2 on the documents that need rung 2. Record the neurons.
 4. **L3 and L4 drains.** Drain the document units and the evidence units. Record the neurons.
-5. **K6 re-extraction and K2 apply.** Re-extract the pages with no document (about 1,050 pages, about 50 neurons each). Then run K2's apply, after its dry-run count is recorded. Record the neurons.
+5. **K6 re-extraction and K2 apply.** Re-extract the pages with no document (51 pages by the database count, owner decision 2026-12-10; about 50 neurons each). Then run K2's apply, after its dry-run count is recorded. Record the neurons.
 6. **Recompute.** Recompute the document ratings and category coverage.
 7. **Report.** Record the before and after values for: category coverage (today 266 of 4,918 candidates), documents at a rating of 0.5 or higher (today 6.4%), translation coverage per locale (target at least 98%), and the database size against the soft limit.
 

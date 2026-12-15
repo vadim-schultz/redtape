@@ -531,3 +531,35 @@ def test_a_drain_without_a_band_claims_without_priority_bounds() -> None:
     _drain(api, ScriptedEngine(), max_batches=1)
 
     assert api.bodies["claim"][0] == {"limit": 10, "engine": ENGINE_NAME}
+
+
+def test_drain_does_not_stop_when_the_day_has_no_neuron_ceiling() -> None:
+    """translate drain · an unlimited day runs past the old 9,500-neuron allotment and stops for no ledger reason."""
+    api = TranslateApi([task(number) for number in range(3)], ledger=FakeLedger(0.0, unlimited=True, used=9_600.0))
+
+    report = _drain(api, ScriptedEngine(), reserve=900.0)
+
+    assert (report.stop_reason, report.ledger_unavailable, report.completed) == ("queue_empty", False, 3)
+    assert api.ledger.spent > 9_600.0
+
+
+def test_drain_still_stops_when_the_day_is_exhausted() -> None:
+    """translate drain · an exhausted day stops with llm_budget before any model call."""
+    api = TranslateApi([task(0)], ledger=FakeLedger(5000.0, exhausted=True))
+    engine = ScriptedEngine()
+
+    report = _drain(api, engine, reserve=900.0)
+
+    assert report.stop_reason == "llm_budget"
+    assert engine.batches == [] and "reserve" not in api.ledger.actions()
+
+
+def test_drain_on_an_unlimited_day_still_stops_when_the_day_is_exhausted() -> None:
+    """translate drain · the explicit exhaust still stops an unlimited day with llm_budget before any model call."""
+    api = TranslateApi([task(0)], ledger=FakeLedger(0.0, unlimited=True, exhausted=True))
+    engine = ScriptedEngine()
+
+    report = _drain(api, engine, reserve=900.0)
+
+    assert report.stop_reason == "llm_budget"
+    assert engine.batches == [] and "reserve" not in api.ledger.actions()

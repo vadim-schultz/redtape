@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Bu uygulamadaki bazı metinler makine çevirisidir ve hata içerebilir. Geçerli olan Almanca aslıdır."
+  },
   "auth": {
     "email": "E-posta",
     "email_placeholder": "ad@example.com",
@@ -44,7 +47,6 @@
     "source_role_required": "Gerekli",
     "sources": "Kaynaklar",
     "document_title": "Belge içeriği",
-    "document_machine_note": "Makine çevirisidir, hata içerebilir. Geçerli olan Almanca aslıdır.",
     "document_source_link": "Almanca sayfayı aç",
     "document_pending": "Bu sayfa çevriliyor. Lütfen daha sonra tekrar bakın.",
     "document_no_document": "Bu adaya bağlı, metin içeren bir işlem sayfası yok.",
@@ -52,7 +54,6 @@
     "document_skipped": "Bu sayfa çevrilmedi.",
     "document_skipped_too_short": "Bu sayfada çevrilecek kadar metin yok.",
     "document_skipped_not_german": "Bu sayfa Almanca değil, bu yüzden çevrilmedi.",
-    "document_stale": "Almanca asıl metin bu çeviri yapıldıktan sonra değişti.",
     "document_truncated": "Almanca sayfa çok uzundu, bu yüzden yalnızca başlangıcı çevrildi."
   },
   "common": {
@@ -306,25 +307,26 @@
     "match_label": "Eşleşme",
     "match_strong": "Güçlü eşleşme",
     "match_weak": "Zayıf eşleşme",
-    "no_requirements": "Gereklilik yok",
     "not_found": "Belge bulunamadı",
     "official_source": "Resmî kaynak",
+    "related": "İlgili belgeler",
+    "also_called": "Diğer adları",
+    "prerequisites": "Ön koşullar",
+    "leads_to": "Yol açar",
+    "contents": "İçerik",
+    "made_up_of_one": "{count} adaydan oluşur",
+    "made_up_of_other": "{count} adaydan oluşur",
     "rating_aria": "Puan: {band}",
     "rating_fair": "orta",
     "rating_good": "iyi",
     "rating_poor": "çok zayıf",
     "rating_weak": "zayıf",
-    "requirements": "Gerekli belgeler",
     "result_count_one": "{count} sonuç",
     "result_count_other": "{count} sonuç",
     "search_label": "Belge başlıklarında ara",
     "search_placeholder": "Başlığa göre ara",
     "search_submit": "Ara",
-    "steps_label": "Adımlar",
-    "translation_error": "Çeviri yüklenemedi.",
-    "translation_machine_note": "Makine çevirisidir, hata içerebilir. Geçerli olan Almanca aslıdır.",
-    "translation_open": "Çeviriyi göster",
-    "translation_stale_note": "Almanca asıl metin bu çeviri yapıldıktan sonra değişti."
+    "steps_label": "Adımlar"
   },
   "errors": {
     "document_not_found": "Belge bulunamadı: {id}",

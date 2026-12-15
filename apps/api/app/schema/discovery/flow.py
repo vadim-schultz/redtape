@@ -103,7 +103,7 @@ class FlowAllotmentRead(BaseModel):
     period: str
     exhausted: bool
     used: float
-    cap: int
+    cap: int | None
     spent_by_stage: dict[str, float]
 
 

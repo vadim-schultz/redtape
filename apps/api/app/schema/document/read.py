@@ -8,12 +8,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.i18n_resolution import pick_i18n
-from app.schema.candidate.read import CandidateFlags
+from app.schema.candidate.read import CandidateFlags, CandidateScreenshot, CandidateSource
 from app.schema.candidate.translation import CandidateTranslationSummary
+from app.schema.document.members import DocumentMemberCard
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.taxonomy.read import CategoryTagRead
-from app.shared.locale import ResolvedLocale
+from app.shared.locale import DEFAULT_LOCALE
 
 
 class DocumentListQuery(BaseModel):
@@ -36,17 +36,38 @@ class DocumentSummary(BaseModel):
 
 
 class RequirementRead(BaseModel):
-    """Requirement edge with resolved required document."""
+    """Requirement edge with resolved required document; ``notes`` are in ``text_locale``, the response language (L2f)."""
 
     model_config = ConfigDict(from_attributes=False)
 
     id: UUID
     required_document: DocumentSummary
     notes: str | None
+    text_locale: str = DEFAULT_LOCALE
+
+
+def _no_flags() -> CandidateFlags:
+    """Return the flags with none set, the default of a detail that carries no card."""
+    return CandidateFlags(has_category=False, has_edges=False, has_snapshot=False, has_screenshot=False)
+
+
+class DocumentAliasRead(BaseModel):
+    """One name that a document is called by, with the locale the name is written in."""
+
+    model_config = ConfigDict(from_attributes=False)
+
+    text: str
+    text_locale: str
 
 
 class DocumentDetail(BaseModel):
-    """Full document with direct requirements, the ingress and egress lifted from its candidates, and category tags."""
+    """Full document: its standing fields, its direct requirements, and the ingress and egress lifted from its candidates.
+
+    The standing fields are those of the document card: ``categories`` is the union of the member categories,
+    ``confidence`` and ``rating`` are the card's, and ``description`` is the representative's. A singleton reads
+    like its candidate. ``text_locale`` names the language of ``description``. ``title`` is the document's own title in
+    that language, German when the document has none in it.
+    """
 
     model_config = ConfigDict(from_attributes=False)
 
@@ -59,8 +80,21 @@ class DocumentDetail(BaseModel):
     requirements: list[RequirementRead] = Field(default_factory=list)
     jurisdiction_path: list[JurisdictionPathNode] = Field(default_factory=list)
     categories: list[CategoryTagRead] = Field(default_factory=list)
+    flags: CandidateFlags = Field(default_factory=_no_flags)
+    rating: float = 0.0
+    confidence: float = 0.0
+    mention_count: int = 0
+    description_source: str | None = None
+    text_locale: str = DEFAULT_LOCALE
+    representative_candidate_id: UUID | None = None
+    group: DocumentGroupRead | None = None
+    aliases: list[DocumentAliasRead] = Field(default_factory=list)
     ingress: list[DocumentNeighbour] = Field(default_factory=list)
     egress: list[DocumentNeighbour] = Field(default_factory=list)
+    members: list[DocumentMemberCard] = Field(default_factory=list)
+    members_truncated: bool = False
+    sources: list[CandidateSource] = Field(default_factory=list)
+    screenshots: list[CandidateScreenshot] = Field(default_factory=list)
 
 
 class JurisdictionPathNode(BaseModel):
@@ -97,18 +131,33 @@ class GroupLabelSource(Protocol):
         ...
 
 
+def text_in_locale(values: Mapping[str, object] | None, language: str) -> tuple[str, str]:
+    """Return a text of ``values`` and the locale it is written in: ``language``, else German, else any stored locale.
+
+    The locale names the text that is returned, so a label or a note never claims a language it is not written in.
+    """
+    stored = values or {}
+    for code in (language, DEFAULT_LOCALE, *stored):
+        value = stored.get(code)
+        if isinstance(value, str) and value.strip():
+            return value, code
+    return "", DEFAULT_LOCALE
+
+
 class DocumentGroupRead(BaseModel):
-    """The group of sibling documents that a document belongs to, with its localized label."""
+    """The group of sibling documents that a document belongs to, with its label and the locale the label is in (L2f)."""
 
     model_config = ConfigDict(from_attributes=False)
 
     code: str
     label: str
+    text_locale: str = DEFAULT_LOCALE
 
     @classmethod
-    def from_group(cls, group: GroupLabelSource, locale: ResolvedLocale) -> DocumentGroupRead:
-        """Return the read model of ``group``, its label picked in ``locale``."""
-        return cls(code=group.code, label=pick_i18n(group.label_i18n, locale))
+    def from_group(cls, group: GroupLabelSource, language: str) -> DocumentGroupRead:
+        """Return the read model of ``group`` with its label in ``language``, the response language of its document."""
+        label, locale = text_in_locale(group.label_i18n, language)
+        return cls(code=group.code, label=label, text_locale=locale)
 
 
 class DocumentCard(BaseModel):
@@ -116,7 +165,11 @@ class DocumentCard(BaseModel):
 
     ``confidence`` is the best member confidence times the document's resolution confidence, so it never exceeds
     the best member. ``categories`` is the union of the member categories, each at its highest member score.
-    ``mention_count`` sums the members. The other fields are those of the representative's candidate card.
+    ``mention_count`` sums the members. ``title`` and ``description`` are in ``text_locale``: the representative's
+    pair, German for both when the card shows a composed excerpt or when the document's own title has no value in the
+    request locale (L2c), or the document's own pair for a memberless document (German for both when it has no complete
+    pair in the request locale). The other fields are those of the representative's candidate card. ``translation`` is
+    deprecated; read ``text_locale`` instead.
     """
 
     model_config = ConfigDict(from_attributes=False)
@@ -125,13 +178,14 @@ class DocumentCard(BaseModel):
     slug: str
     title: str
     description: str | None
+    text_locale: str = DEFAULT_LOCALE
     description_source: str | None
     categories: list[CategoryTagRead]
     mention_count: int
     confidence: float
     flags: CandidateFlags
     rating: float
-    translation: CandidateTranslationSummary | None = None
+    translation: CandidateTranslationSummary | None = Field(default=None, json_schema_extra={"deprecated": True})
     group: DocumentGroupRead | None = None
 
 

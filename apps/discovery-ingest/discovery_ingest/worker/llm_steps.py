@@ -5,11 +5,13 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable
 from typing import TypeVar
+from uuid import UUID
 
 from discovery_ingest.client import DiscoveryMachineApiError
 from discovery_ingest.extract.clean import CleanPage, clean_page
 from discovery_ingest.extract.decode import decode_html
 from discovery_ingest.extract.llm.ground_state import Grounded
+from discovery_ingest.extract.llm.mapping import MappingContext, page_categories_item
 from discovery_ingest.schemas import TextExtractedQuery
 from discovery_ingest.worker.browser_steps import Job, Settled, complete, refusal_for
 from discovery_ingest.worker.settle import HTTP_NOT_FOUND, fail_permanently
@@ -30,11 +32,16 @@ def guarded(job: Job, call: Callable[[], T]) -> T:
         raise refusal_for(job, err) from err
 
 
-def read_page(job: Job, max_chars: int) -> CleanPage:
-    """Download the task's snapshot, decode and clean it; settle the task when it is missing or has no text."""
+def require_artifact(job: Job) -> UUID:
+    """Return the snapshot the task reads; settle the task as failed when it names none."""
     artifact_id = job.task.artifact_id
     if artifact_id is None:
         raise Settled(fail_permanently(job.client, job.task.id, "llm_extract task has no artifact_id"))
+    return artifact_id
+
+
+def read_page(job: Job, artifact_id: UUID, max_chars: int) -> CleanPage:
+    """Download the snapshot ``artifact_id``, decode and clean it; settle the task when it has no text."""
     content = guarded(job, lambda: job.client.artifacts.content(artifact_id))
     cleaned = clean_page(decode_html(content.data, content.content_type), job.task.target_url, max_chars=max_chars)
     if len(cleaned.text.strip()) < MIN_TEXT_CHARS:
@@ -73,6 +80,12 @@ def _unanswered_check(job: Job, err: DiscoveryMachineApiError) -> bool:
     if err.status_code == HTTP_NOT_FOUND:
         return False
     raise refusal_for(job, err) from err
+
+
+def post_page_codes(job: Job, grounded: Grounded, ctx: MappingContext) -> None:
+    """Replace the codes this page states under its procedure; an empty list clears codes an earlier run stored."""
+    item = page_categories_item(grounded, ctx)
+    guarded(job, lambda: job.client.candidates.post_procedure_categories([item]))
 
 
 def require_documents(job: Job, grounded: Grounded, text_hash: str) -> None:

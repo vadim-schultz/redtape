@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Unele texte din această aplicație sunt traduse automat și pot conține erori. Textul german original este cel autentic."
+  },
   "auth": {
     "email": "E-mail",
     "email_placeholder": "nume@example.com",
@@ -44,7 +47,6 @@
     "source_role_required": "Necesar",
     "sources": "Surse",
     "document_title": "Conținutul documentului",
-    "document_machine_note": "Traducere automată, poate conține erori. Textul german original este cel autentic.",
     "document_source_link": "Deschide pagina în germană",
     "document_pending": "Această pagină este tradusă. Revino mai târziu.",
     "document_no_document": "Acestui candidat nu i este asociată nicio pagină de procedură cu text.",
@@ -52,7 +54,6 @@
     "document_skipped": "Această pagină nu a fost tradusă.",
     "document_skipped_too_short": "Această pagină are prea puțin text pentru a fi tradusă.",
     "document_skipped_not_german": "Această pagină nu este în germană, așa că nu a fost tradusă.",
-    "document_stale": "Originalul german s-a modificat de la realizarea acestei traduceri.",
     "document_truncated": "Pagina în germană este prea lungă, așa că s-a tradus doar începutul ei."
   },
   "common": {
@@ -308,26 +309,28 @@
     "match_label": "Potrivire",
     "match_strong": "Potrivire puternică",
     "match_weak": "Potrivire slabă",
-    "no_requirements": "Fără cerințe",
     "not_found": "Documentul nu a fost găsit",
     "official_source": "Sursă oficială",
+    "related": "Documente conexe",
+    "also_called": "Cunoscut și ca",
+    "prerequisites": "Cerințe prealabile",
+    "leads_to": "Duce la",
+    "contents": "Conținut",
+    "made_up_of_one": "Este alcătuit din {count} candidat",
+    "made_up_of_few": "Este alcătuit din {count} candidați",
+    "made_up_of_other": "Este alcătuit din {count} de candidați",
     "rating_aria": "Evaluare: {band}",
     "rating_fair": "medie",
     "rating_good": "bună",
     "rating_poor": "foarte slabă",
     "rating_weak": "slabă",
-    "requirements": "Documente necesare",
     "result_count_few": "{count} rezultate",
     "result_count_one": "{count} rezultat",
     "result_count_other": "{count} de rezultate",
     "search_label": "Căutați în titlurile documentelor",
     "search_placeholder": "Căutați după titlu",
     "search_submit": "Căutare",
-    "steps_label": "Pași",
-    "translation_error": "Traducerea nu a putut fi încărcată.",
-    "translation_machine_note": "Traducere automată, poate conține erori. Textul german original este cel autentic.",
-    "translation_open": "Afișează traducerea",
-    "translation_stale_note": "Originalul german s-a modificat de la realizarea acestei traduceri."
+    "steps_label": "Pași"
   },
   "errors": {
     "document_not_found": "Documentul nu a fost găsit: {id}",

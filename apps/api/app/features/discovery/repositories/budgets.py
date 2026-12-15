@@ -6,7 +6,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import and_, func, select, tuple_
+from sqlalchemy import ColumnElement, and_, func, select, tuple_
 from sqlalchemy.dialects.postgresql import Insert, insert
 
 from app.features.discovery.repositories.base import SessionRepository
@@ -31,6 +31,14 @@ class LedgerState:
     exhausted: bool
 
 
+def _grant_condition(amount: Decimal, cap: int | None) -> ColumnElement[bool]:
+    """Return the guard of an upsert that adds ``amount``: not exhausted and, when capped, the total stays within it."""
+    not_exhausted = Ledger.exhausted.is_(False)
+    if cap is None:
+        return not_exhausted
+    return and_(Ledger.used + amount <= cap, not_exhausted)
+
+
 class BudgetRepository(SessionRepository):
     """Read and write ``discovery_budget_ledger`` rows without read-modify-write races."""
 
@@ -38,18 +46,19 @@ class BudgetRepository(SessionRepository):
         values = {"period": key.period, "resource": key.resource, "used": used, "exhausted": exhausted}
         return insert(Ledger).values(**values)
 
-    def reserve_ledger(self, key: LedgerKey, amount: Decimal, cap: int) -> bool:
-        """Add ``amount`` when the total stays within ``cap`` and the period is not exhausted; return whether it did.
+    def reserve_ledger(self, key: LedgerKey, amount: Decimal, cap: int | None) -> bool:
+        """Add ``amount`` when the period is not exhausted and, for a capped resource, the total stays within ``cap``.
+
+        ``cap`` of ``None`` is unlimited. Return whether the amount was added.
 
         The caller rejects ``amount > cap`` first: the insert branch of the upsert does not evaluate the guard.
         """
-        grant_if = and_(Ledger.used + amount <= cap, Ledger.exhausted.is_(False))
         stmt = (
             self._upsert(key, used=amount)
             .on_conflict_do_update(
                 constraint="uq_discovery_budget_ledger_period_resource",
                 set_={"used": Ledger.used + amount, "updated_at": func.now()},
-                where=grant_if,
+                where=_grant_condition(amount, cap),
             )
             .returning(Ledger.used)
         )

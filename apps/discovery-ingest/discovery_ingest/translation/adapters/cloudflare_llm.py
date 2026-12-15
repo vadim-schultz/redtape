@@ -18,7 +18,7 @@ from discovery_ingest.extract.llm.errors import (
     LlmRequestError,
 )
 from discovery_ingest.extract.llm.prices import CHARS_PER_TOKEN, actual_neurons, estimate
-from discovery_ingest.llm_settings import load_llm_settings
+from discovery_ingest.llm_settings import LlmSettings, load_llm_settings
 from discovery_ingest.translation.adapters.cloudflare_answer import parse_answer
 from discovery_ingest.translation.adapters.cloudflare_prompt import LANGUAGE_NAMES, UNITS_SCHEMA, build_messages
 from discovery_ingest.translation.errors import (
@@ -38,6 +38,8 @@ OUTPUT_TOKENS_PER_INPUT_TOKEN = 2.0
 """Translated text is longer in tokens than the German (Cyrillic and Turkish tokenise heavily); a reservation ceiling."""
 DEFAULT_MIN_INTERVAL_SECONDS = 1.0
 DEFAULT_MAX_TOKENS = 4000
+DEFAULT_TRANSLATION_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+"""The production translation model (the value of ``TRANSLATION_LLM_MODEL``, D-18); used when no model is set."""
 UNITS_PER_CALL = 50
 ANSWER_TRIES = 6
 """Calls per batch while the answer is unusable: the model sometimes answers with an empty list."""
@@ -118,10 +120,15 @@ def _input_chars(batch: TranslationBatch) -> int:
     return units + glossary
 
 
+def _fallback_model(settings: LlmSettings) -> str:
+    """Return an explicit ``LLM_MODEL`` from the environment, else the production translation model."""
+    return settings.llm_model if "llm_model" in settings.model_fields_set else DEFAULT_TRANSLATION_MODEL
+
+
 def _build(config: EngineConfig) -> LlmTranslator:
     settings = load_llm_settings()
     interval = DEFAULT_MIN_INTERVAL_SECONDS if config.min_interval_seconds is None else config.min_interval_seconds
-    model = config.model or settings.llm_model
+    model = config.model or _fallback_model(settings)
     client = CloudflareAiClient(settings, model=model, http=config.http, throttle=Throttle(interval))
     return LlmTranslator(client, model=model, max_tokens=min(settings.llm_max_tokens, DEFAULT_MAX_TOKENS))
 

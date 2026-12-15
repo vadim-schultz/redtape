@@ -2,31 +2,36 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.features.discovery.domain.task_retry import FailureKind
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.repositories.leased_queue import LeasedQueue
-from app.features.search.services.task_settle import complete_task, fail_task, release_task
+from app.features.search.services.task_settle import complete_task, release_task
 from app.features.translation.adapters.deferred import AfterCommitDeletes
 from app.features.translation.adapters.translation_store import TranslationStore
-from app.features.translation.domain.checks import Facts, Refusal, Settlement, first_refusal
+from app.features.translation.domain.checks import EVIDENCE_CHECKS, Facts, first_refusal
 from app.features.translation.domain.events import StoredSubscriber
-from app.features.translation.domain.text import clean
+from app.features.translation.domain.source_hash import evidence_key
+from app.features.translation.domain.subject import Subject
+from app.features.translation.domain.text import clean, clean_evidence
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.features.translation.repositories.source import SourceRepository
-from app.features.translation.repositories.translation import TranslationRepository
+from app.features.translation.repositories.translation import EvidenceTranslationRepository, TranslationRepository
+from app.features.translation.services.document_completion import DocumentCompletion
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.events import TranslationStoredEvents
+from app.features.translation.services.refusal import settle_refusal
 from app.features.translation.services.snapshot_enqueue import SnapshotPageReads
-from app.models.translation import TranslationSource, TranslationTask
+from app.models.translation import CandidateTranslation, SubjectKind, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 
 NOT_OWNED = "task is not claimed by this key"
+
+Handler = Callable[[TranslationTask, TranslationCompleteItem], TranslationItemResult]
 
 
 def _result(task_id: UUID, outcome: TranslationOutcome, reason: str | None = None) -> TranslationItemResult:
@@ -52,9 +57,16 @@ class TranslationCompletion:
         self._pages = pages
         self._leased = LeasedQueue(session, TranslationTask)
         self._index = TranslationRepository(session)
+        self._evidence = EvidenceTranslationRepository(session)
         self._source = SourceRepository(session)
         self._events = TranslationStoredEvents(session, subscribers)
         self._replaced = AfterCommitDeletes(session, store)
+        self._documents = DocumentCompletion(session, clock)
+        self._by_kind: dict[SubjectKind, Handler] = {
+            SubjectKind.CANDIDATE: self._complete_candidate,
+            SubjectKind.DOCUMENT: self._documents.complete,
+            SubjectKind.EVIDENCE: self._complete_evidence,
+        }
 
     def complete(self, api_key_id: UUID, items: Sequence[TranslationCompleteItem]) -> list[TranslationItemResult]:
         """Return one result per item, in order; one item that is stale or invalid never affects the others."""
@@ -63,49 +75,53 @@ class TranslationCompletion:
         return results
 
     def _complete_one(self, api_key_id: UUID, item: TranslationCompleteItem) -> TranslationItemResult:
-        self._index.share_lock_candidate_of(item.task_id)
+        self._index.share_lock_subject_of(item.task_id)
         task = self._leased.owned(item.task_id, api_key_id)
         if task is None:
             return _result(item.task_id, TranslationOutcome.REJECTED, NOT_OWNED)
-        facts = self._facts(task, item)
+        return self._by_kind[Subject.of_task(task).kind](task, item)
+
+    def _complete_candidate(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
+        candidate_id = Subject.of_task(task).row_id
+        existing = self._index.locked_row(candidate_id, task.locale)
+        facts = Facts(task, item, self._current_hash(candidate_id), existing)
         refusal = first_refusal(facts)
-        return self._refuse(task, refusal) if refusal else self._store_text(facts)
+        if refusal is None:
+            return self._store_text(facts, existing)
+        return settle_refusal(task, refusal, self._clock, lambda: self._requeue(task))
 
-    def _facts(self, task: TranslationTask, item: TranslationCompleteItem) -> Facts:
-        unit = self._source.units_for([task.candidate_id]).get(task.candidate_id)
-        existing = self._index.locked_row(task.candidate_id, task.locale)
-        return Facts(task, item, unit.source_hash if unit else None, existing)
+    def _complete_evidence(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
+        """Store the translation of an evidence text, or refuse it when its hash is not the hash of the stored German text."""
+        facts = Facts(task, item, evidence_key(Subject.of_task(task).text), None)
+        refusal = first_refusal(facts, EVIDENCE_CHECKS)
+        if refusal is None:
+            return self._store_evidence(task, item)
+        return settle_refusal(task, refusal, self._clock)
 
-    def _refuse(self, task: TranslationTask, refusal: Refusal) -> TranslationItemResult:
-        settle = {
-            Settlement.FAIL: self._settle_failed,
-            Settlement.COMPLETE: self._settle_completed,
-            Settlement.REQUEUE: self._settle_requeued,
-        }[refusal.settlement]
-        settle(task, refusal)
-        return _result(task.id, refusal.outcome, refusal.reason)
-
-    def _settle_failed(self, task: TranslationTask, refusal: Refusal) -> None:
-        fail_task(task, refusal.reason, FailureKind.PERMANENT, self._clock())
-
-    def _settle_completed(self, task: TranslationTask, _: Refusal) -> None:
+    def _store_evidence(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
+        """Write the evidence row of the task's text and locale, then complete the task."""
+        assert task.evidence_sha256 is not None
+        self._evidence.upsert(task.evidence_sha256, task.locale, clean_evidence(item))
         complete_task(task)
+        return _result(task.id, TranslationOutcome.STORED)
 
-    def _settle_requeued(self, task: TranslationTask, refusal: Refusal) -> None:
-        self._settle_completed(task, refusal)
-        self._requeue(task)
+    def _current_hash(self, candidate_id: UUID) -> str | None:
+        unit = self._source.units_for([candidate_id]).get(candidate_id)
+        return unit.source_hash if unit else None
 
     def _requeue(self, task: TranslationTask) -> None:
         self._session.flush()
-        TranslationEnqueuer(self._session, [task.locale], pages=self._pages).enqueue_many([task.candidate_id])
+        TranslationEnqueuer(self._session, [task.locale], pages=self._pages).enqueue_many(
+            [Subject.of_task(task).row_id]
+        )
 
-    def _store_text(self, facts: Facts) -> TranslationItemResult:
+    def _store_text(self, facts: Facts, existing: CandidateTranslation | None) -> TranslationItemResult:
         task, payload = facts.task, self._payload(facts)
         try:
-            stored = TranslationStore(self._store).write(task.candidate_id, payload)
+            stored = TranslationStore(self._store).write(Subject.of_task(task).row_id, payload)
         except ObjectStoreUnavailableError as err:
             return self._hand_back(task, err)
-        self._move_index_row(facts, payload, stored)
+        self._move_index_row(task, payload, stored, existing)
         return _result(task.id, TranslationOutcome.STORED)
 
     def _hand_back(self, task: TranslationTask, err: ObjectStoreUnavailableError) -> TranslationItemResult:
@@ -113,11 +129,18 @@ class TranslationCompletion:
         release_task(task, str(err))
         return _result(task.id, TranslationOutcome.UNAVAILABLE, str(err))
 
-    def _move_index_row(self, facts: Facts, payload: TranslationPayload, stored: StoredObject) -> None:
-        task, replaced_key = facts.task, facts.existing.storage_key if facts.existing else None
-        self._index.upsert_row(task.candidate_id, payload, stored, facts.existing)
+    def _move_index_row(
+        self,
+        task: TranslationTask,
+        payload: TranslationPayload,
+        stored: StoredObject,
+        existing: CandidateTranslation | None,
+    ) -> None:
+        candidate_id = Subject.of_task(task).row_id
+        replaced_key = existing.storage_key if existing else None
+        self._index.upsert_row(candidate_id, payload, stored, existing)
         complete_task(task)
-        self._events.publish(task.candidate_id, task.locale, payload)
+        self._events.publish(candidate_id, task.locale, payload)
         if replaced_key is not None and replaced_key != stored.key:
             self._replaced.add(replaced_key)
 

@@ -3,9 +3,7 @@ import { Skeleton, SkeletonText, VStack } from "@chakra-ui/react";
 import AppCard from "../../../../components/data-display/AppCard";
 import { useLocale } from "../../../../contexts/LocaleContext";
 
-const REQUIREMENT_CARDS = 3;
-
-/** Outline of summary card, section heading and requirement cards, matching the loaded layout. */
+/** Outline of the summary card and one section heading, matching the loaded layout. */
 export default function DocumentDetailSkeleton() {
   const { t } = useLocale();
 
@@ -24,14 +22,7 @@ export default function DocumentDetailSkeleton() {
           <Skeleton height="4" width="40%" />
         </VStack>
       </AppCard>
-      <VStack align="stretch" gap={3}>
-        <Skeleton height="6" width="30%" />
-        {Array.from({ length: REQUIREMENT_CARDS }, (_, i) => (
-          <AppCard key={i}>
-            <Skeleton height="5" width="50%" />
-          </AppCard>
-        ))}
-      </VStack>
+      <Skeleton height="6" width="30%" />
     </VStack>
   );
 }

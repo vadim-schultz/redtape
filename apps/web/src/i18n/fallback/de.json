@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Einige Texte in dieser App sind maschinell übersetzt und können Fehler enthalten. Maßgeblich ist das deutsche Original."
+  },
   "common": {
     "submit": "Absenden",
     "cancel": "Abbrechen",
@@ -60,9 +63,14 @@
   "documents": {
     "list_title": "Dokumente",
     "detail_title": "Dokumentdetails",
-    "requirements": "Erforderliche Dokumente",
-    "no_requirements": "Keine Voraussetzungen",
     "official_source": "Offizielle Quelle",
+    "related": "Verwandte Dokumente",
+    "also_called": "Auch bekannt als",
+    "prerequisites": "Voraussetzungen",
+    "leads_to": "Führt zu",
+    "contents": "Inhalt",
+    "made_up_of_one": "Besteht aus {count} Kandidat",
+    "made_up_of_other": "Besteht aus {count} Kandidaten",
     "empty_title": "Keine Dokumente gefunden",
     "empty_description": "Es wurden noch keine Dokumente gefunden.",
     "empty_filtered_description": "Deine Filter oder deine Suche blenden alle Dokumente aus. Setze sie zurück, um die ganze Liste zu sehen.",
@@ -76,10 +84,6 @@
     "keyword_mode_hint": "Die semantische Suche ist nicht verfügbar; die Ergebnisse beruhen nur auf Stichwörtern.",
     "result_count_one": "{count} Ergebnis",
     "result_count_other": "{count} Ergebnisse",
-    "translation_open": "Übersetzung anzeigen",
-    "translation_machine_note": "Maschinelle Übersetzung, kann Fehler enthalten. Maßgeblich ist das deutsche Original.",
-    "translation_stale_note": "Das deutsche Original hat sich seit dieser Übersetzung geändert.",
-    "translation_error": "Die Übersetzung konnte nicht geladen werden.",
     "rating_aria": "Bewertung: {band}",
     "rating_poor": "mangelhaft",
     "rating_weak": "schwach",
@@ -121,7 +125,6 @@
     "back_to_list": "Zurück zur Liste",
     "not_found_title": "Kandidat nicht gefunden",
     "document_title": "Dokumentinhalt",
-    "document_machine_note": "Maschinelle Übersetzung, kann Fehler enthalten. Maßgeblich ist das deutsche Original.",
     "document_source_link": "Deutsche Seite öffnen",
     "document_pending": "Diese Seite wird gerade übersetzt. Schau später noch einmal nach.",
     "document_no_document": "Diesem Kandidaten ist keine Verfahrensseite mit Text zugeordnet.",
@@ -129,7 +132,6 @@
     "document_skipped": "Diese Seite wurde nicht übersetzt.",
     "document_skipped_too_short": "Diese Seite hat zu wenig Text zum Übersetzen.",
     "document_skipped_not_german": "Diese Seite ist nicht auf Deutsch, daher wurde sie nicht übersetzt.",
-    "document_stale": "Das deutsche Original hat sich seit dieser Übersetzung geändert.",
     "document_truncated": "Die deutsche Seite war zu lang, daher ist nur ihr Anfang übersetzt."
   },
   "location": {

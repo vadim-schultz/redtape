@@ -6,7 +6,8 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import and_, distinct, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.repositories.leased_queue import ready_clause
@@ -14,11 +15,36 @@ from app.features.translation.domain.translation_index import IndexedObject, Ind
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
+from app.models.document import Document
 from app.models.search import WorkTaskStatus
-from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
+from app.models.translation import CandidateTranslation, EvidenceTranslation, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationLocaleSummary
 from app.shared.locale import DEFAULT_LOCALE
 from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
+
+
+def write_card_text(row: CandidateTranslation, payload: TranslationPayload) -> None:
+    """Set the title and description columns of ``row`` to the translated text of ``payload``."""
+    row.title, row.description = payload.title, payload.description
+
+
+class EvidenceTranslationRepository(SessionRepository):
+    """Read the stored translations of German evidence texts, keyed by the SHA-256 of the text and the locale."""
+
+    def stored_locales(self, keys: Sequence[str], locales: Sequence[str]) -> set[tuple[str, str]]:
+        """Return the ``(text_sha256, locale)`` pairs of ``keys`` that have a stored translation in ``locales``."""
+        row = EvidenceTranslation
+        stmt = select(row.text_sha256, row.locale).where(row.text_sha256.in_(keys), row.locale.in_(locales))
+        return {(r.text_sha256, r.locale) for r in self._session.execute(stmt)}
+
+    def upsert(self, text_sha256: str, locale: str, text: str) -> None:
+        """Set the stored translation of the German text ``text_sha256`` in ``locale`` to ``text``."""
+        insert = pg_insert(EvidenceTranslation).values(text_sha256=text_sha256, locale=locale, text=text)
+        upsert = insert.on_conflict_do_update(
+            index_elements=[EvidenceTranslation.text_sha256, EvidenceTranslation.locale],
+            set_={"text": insert.excluded.text, "updated_at": func.now()},
+        )
+        self._session.execute(upsert)
 
 
 class TranslationRepository(SessionRepository):
@@ -40,15 +66,33 @@ class TranslationRepository(SessionRepository):
             stmt = stmt.where(row.candidate_id > after)
         return [IndexedObject(*found) for found in self._session.execute(stmt.limit(limit))]
 
-    def share_lock_candidate_of(self, task_id: UUID) -> None:
-        """Hold a share lock on the candidate of ``task_id`` until the transaction ends.
+    def card_text_gap(self, after: tuple[UUID, str] | None, limit: int) -> list[tuple[UUID, str]]:
+        """Return up to ``limit`` ``(candidate, locale)`` keys of index rows without card text, after ``after``."""
+        row = CandidateTranslation
+        stmt = select(row.candidate_id, row.locale).where(row.title.is_(None))
+        if after is not None:
+            after_candidate, after_locale = after
+            stmt = stmt.where(
+                or_(
+                    row.candidate_id > after_candidate,
+                    and_(row.candidate_id == after_candidate, row.locale > after_locale),
+                )
+            )
+        stmt = stmt.order_by(row.candidate_id, row.locale).limit(limit)
+        return [(found.candidate_id, found.locale) for found in self._session.execute(stmt)]
 
-        A rewrite of the German title waits for it, so no change slips in between the hash check and the stored text.
-        Callers take it before the task lock, the order every candidate writer uses (candidate, then task).
+    def share_lock_subject_of(self, task_id: UUID) -> None:
+        """Hold a share lock on the candidate and on the document of ``task_id`` until the transaction ends.
+
+        A rewrite of the German title or summary waits for it, so no change slips in between the hash check and the
+        stored text. The task names one of the two, so the other lock matches no row. Callers take it before the task
+        lock, the order every writer uses (candidate, then document, then task).
         """
         self._session.flush()
-        owner = select(TranslationTask.candidate_id).where(TranslationTask.id == task_id).scalar_subquery()
-        self._session.execute(select(Candidate.id).where(Candidate.id == owner).with_for_update(read=True))
+        candidate = select(TranslationTask.candidate_id).where(TranslationTask.id == task_id).scalar_subquery()
+        document = select(TranslationTask.document_id).where(TranslationTask.id == task_id).scalar_subquery()
+        self._session.execute(select(Candidate.id).where(Candidate.id == candidate).with_for_update(read=True))
+        self._session.execute(select(Document.id).where(Document.id == document).with_for_update(read=True))
 
     def locked_row(self, candidate_id: UUID, locale: str) -> CandidateTranslation | None:
         """Return the index row of ``(candidate, locale)`` and lock it, or ``None`` when there is none."""
@@ -67,11 +111,12 @@ class TranslationRepository(SessionRepository):
         stored: StoredObject,
         existing: CandidateTranslation | None,
     ) -> None:
-        """Point the machine-translation index row of ``(candidate, locale)`` at ``stored``, creating it when absent."""
+        """Point the index row of ``(candidate, locale)`` at ``stored``, copy its card text, create it when absent."""
         row = existing or CandidateTranslation(candidate_id=candidate_id, locale=payload.locale)
         row.source_hash, row.source = payload.source_hash, TranslationSource.MT
         row.engine, row.model = payload.engine, payload.model
         row.storage_key, row.content_sha256, row.size_bytes = stored.key, stored.content_sha256, stored.size_bytes
+        write_card_text(row, payload)
         self._session.add(row)
         self._session.flush()
 

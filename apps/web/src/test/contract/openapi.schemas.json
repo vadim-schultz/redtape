@@ -244,7 +244,14 @@
   "BudgetRead": {
     "properties": {
       "cap": {
-        "type": "integer"
+        "oneOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "exhausted": {
         "type": "boolean"
@@ -253,7 +260,14 @@
         "type": "string"
       },
       "remaining": {
-        "type": "number"
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "resource": {
         "type": "string"
@@ -263,10 +277,8 @@
       }
     },
     "required": [
-      "cap",
       "exhausted",
       "period",
-      "remaining",
       "resource",
       "used"
     ],
@@ -293,12 +305,18 @@
         "type": "boolean"
       },
       "remaining": {
-        "type": "number"
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
-      "granted",
-      "remaining"
+      "granted"
     ],
     "title": "BudgetReserveResponse",
     "type": "object"
@@ -363,10 +381,15 @@
           }
         ]
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       },
       "translation": {
+        "deprecated": true,
         "oneOf": [
           {
             "$ref": "#/components/schemas/CandidateTranslationSummary"
@@ -493,10 +516,15 @@
         },
         "type": "array"
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       },
       "translation": {
+        "deprecated": true,
         "oneOf": [
           {
             "$ref": "#/components/schemas/CandidateTranslationSummary"
@@ -1141,6 +1169,10 @@
       "procedure_title": {
         "type": "string"
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       }
@@ -1206,6 +1238,10 @@
       },
       "role": {
         "$ref": "#/components/schemas/DiscoveryMentionRole"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       }
     },
     "required": [
@@ -1835,6 +1871,44 @@
     "title": "ClaimedSnapshotTask",
     "type": "object"
   },
+  "ClaimedSummaryTask": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "excerpts": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "type": "array"
+      },
+      "input_hash": {
+        "maxLength": 64,
+        "minLength": 64,
+        "type": "string"
+      },
+      "lease_expires_at": {
+        "format": "date-time",
+        "type": "string"
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "excerpts",
+      "input_hash",
+      "lease_expires_at",
+      "task_id"
+    ],
+    "title": "ClaimedSummaryTask",
+    "type": "object"
+  },
   "ClaimedTaskRead": {
     "properties": {
       "artifact_id": {
@@ -1898,11 +1972,39 @@
   "ClaimedTranslationTask": {
     "properties": {
       "candidate_id": {
-        "format": "uuid",
-        "type": "string"
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "description": {
         "type": "string"
+      },
+      "document_id": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "evidence_sha256": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "lease_expires_at": {
         "format": "date-time",
@@ -1928,7 +2030,6 @@
       }
     },
     "required": [
-      "candidate_id",
       "description",
       "lease_expires_at",
       "locale",
@@ -2161,6 +2262,22 @@
     "title": "DiscoveryTaskStatus",
     "type": "string"
   },
+  "DocumentAliasRead": {
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "text_locale": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text",
+      "text_locale"
+    ],
+    "title": "DocumentAliasRead",
+    "type": "object"
+  },
   "DocumentCard": {
     "properties": {
       "categories": {
@@ -2218,10 +2335,15 @@
       "slug": {
         "type": "string"
       },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
       "title": {
         "type": "string"
       },
       "translation": {
+        "deprecated": true,
         "oneOf": [
           {
             "$ref": "#/components/schemas/CandidateTranslationSummary"
@@ -2274,20 +2396,53 @@
   },
   "DocumentDetail": {
     "properties": {
+      "aliases": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentAliasRead"
+        },
+        "type": "array"
+      },
       "categories": {
         "items": {
           "$ref": "#/components/schemas/CategoryTagRead"
         },
         "type": "array"
       },
+      "confidence": {
+        "default": 0.0,
+        "type": "number"
+      },
       "description": {
         "type": "string"
+      },
+      "description_source": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "egress": {
         "items": {
           "$ref": "#/components/schemas/DocumentNeighbour"
         },
         "type": "array"
+      },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
+      "group": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DocumentGroupRead"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "id": {
         "format": "uuid",
@@ -2309,9 +2464,38 @@
         },
         "type": "array"
       },
+      "members": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentMemberCard"
+        },
+        "type": "array"
+      },
+      "members_truncated": {
+        "default": false,
+        "type": "boolean"
+      },
+      "mention_count": {
+        "default": 0,
+        "type": "integer"
+      },
       "official_url": {
         "oneOf": [
           {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "rating": {
+        "default": 0.0,
+        "type": "number"
+      },
+      "representative_candidate_id": {
+        "oneOf": [
+          {
+            "format": "uuid",
             "type": "string"
           },
           {
@@ -2325,7 +2509,23 @@
         },
         "type": "array"
       },
+      "screenshots": {
+        "items": {
+          "$ref": "#/components/schemas/CandidateScreenshot"
+        },
+        "type": "array"
+      },
       "slug": {
+        "type": "string"
+      },
+      "sources": {
+        "items": {
+          "$ref": "#/components/schemas/CandidateSource"
+        },
+        "type": "array"
+      },
+      "text_locale": {
+        "default": "de",
         "type": "string"
       },
       "title": {
@@ -2349,6 +2549,10 @@
       },
       "label": {
         "type": "string"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       }
     },
     "required": [
@@ -2356,6 +2560,64 @@
       "label"
     ],
     "title": "DocumentGroupRead",
+    "type": "object"
+  },
+  "DocumentMemberCard": {
+    "properties": {
+      "categories": {
+        "items": {
+          "$ref": "#/components/schemas/CategoryTagRead"
+        },
+        "type": "array"
+      },
+      "confidence": {
+        "type": "number"
+      },
+      "description": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "flags": {
+        "$ref": "#/components/schemas/CandidateFlags"
+      },
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "method": {
+        "$ref": "#/components/schemas/AssignmentMethod"
+      },
+      "rating": {
+        "type": "number"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "categories",
+      "confidence",
+      "flags",
+      "id",
+      "key",
+      "method",
+      "rating",
+      "title"
+    ],
+    "title": "DocumentMemberCard",
     "type": "object"
   },
   "DocumentMemberListResponse": {
@@ -2387,6 +2649,10 @@
       },
       "method": {
         "$ref": "#/components/schemas/AssignmentMethod"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       },
       "title": {
         "type": "string"
@@ -2430,7 +2696,14 @@
       "is_optional": {
         "type": "boolean"
       },
+      "procedure_title": {
+        "type": "string"
+      },
       "slug": {
+        "type": "string"
+      },
+      "text_locale": {
+        "default": "de",
         "type": "string"
       },
       "title": {
@@ -2443,10 +2716,30 @@
       "excerpt",
       "id",
       "is_optional",
+      "procedure_title",
       "slug",
       "title"
     ],
     "title": "DocumentNeighbour",
+    "type": "object"
+  },
+  "DocumentRelatedResponse": {
+    "properties": {
+      "group_total": {
+        "type": "integer"
+      },
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DocumentCard"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "group_total",
+      "items"
+    ],
+    "title": "DocumentRelatedResponse",
     "type": "object"
   },
   "DocumentSummary": {
@@ -3024,7 +3317,14 @@
   "FlowAllotmentRead": {
     "properties": {
       "cap": {
-        "type": "integer"
+        "oneOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "exhausted": {
         "type": "boolean"
@@ -3054,7 +3354,6 @@
       }
     },
     "required": [
-      "cap",
       "exhausted",
       "period",
       "resource",
@@ -3818,6 +4117,74 @@
     "title": "PreviewedSuggestion",
     "type": "object"
   },
+  "ProcedureCategoriesRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ProcedureCategoryItem"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ProcedureCategoriesRequest",
+    "type": "object"
+  },
+  "ProcedureCategoriesResponse": {
+    "properties": {
+      "codes_recorded": {
+        "type": "integer"
+      },
+      "procedures_recorded": {
+        "type": "integer"
+      },
+      "unknown_codes": {
+        "default": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "codes_recorded",
+      "procedures_recorded"
+    ],
+    "title": "ProcedureCategoriesResponse",
+    "type": "object"
+  },
+  "ProcedureCategoryItem": {
+    "properties": {
+      "artifact_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "catalogue_service_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "category_codes": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 5,
+        "type": "array"
+      },
+      "extractor_version": {
+        "maxLength": 32,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "artifact_id",
+      "catalogue_service_id",
+      "extractor_version"
+    ],
+    "title": "ProcedureCategoryItem",
+    "type": "object"
+  },
   "PvogLeafMappingRead": {
     "properties": {
       "category_codes": {
@@ -3950,6 +4317,10 @@
       },
       "required_document": {
         "$ref": "#/components/schemas/DocumentSummary"
+      },
+      "text_locale": {
+        "default": "de",
+        "type": "string"
       }
     },
     "required": [
@@ -4086,6 +4457,21 @@
       "task_id"
     ],
     "title": "ResolutionItemResult",
+    "type": "object"
+  },
+  "ResolutionSummaryClaimResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ClaimedSummaryTask"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "ResolutionSummaryClaimResponse",
     "type": "object"
   },
   "ResolutionSummaryResponse": {
@@ -4886,6 +5272,85 @@
     ],
     "title": "SuggestionStatus",
     "type": "string"
+  },
+  "SummaryBlocked": {
+    "properties": {
+      "outcome": {
+        "const": "blocked",
+        "type": "string"
+      },
+      "reason": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "reason"
+    ],
+    "title": "SummaryBlocked",
+    "type": "object"
+  },
+  "SummaryCompleteItem": {
+    "properties": {
+      "result": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SummaryText"
+          },
+          {
+            "$ref": "#/components/schemas/SummaryBlocked"
+          }
+        ]
+      },
+      "task_id": {
+        "format": "uuid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "result",
+      "task_id"
+    ],
+    "title": "SummaryCompleteItem",
+    "type": "object"
+  },
+  "SummaryCompleteRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/SummaryCompleteItem"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "SummaryCompleteRequest",
+    "type": "object"
+  },
+  "SummaryText": {
+    "properties": {
+      "outcome": {
+        "const": "summary",
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 280,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "outcome",
+      "text"
+    ],
+    "title": "SummaryText",
+    "type": "object"
   },
   "Tally": {
     "properties": {

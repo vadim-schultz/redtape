@@ -11,6 +11,7 @@ from app.models.discovery import DiscoveryEdgeBasis, DiscoveryMentionRole
 from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.search import SearchMode
 from app.schema.taxonomy.read import CategoryTagRead
+from app.shared.locale import DEFAULT_LOCALE
 
 
 class CandidateFlags(BaseModel):
@@ -31,7 +32,9 @@ class CandidateCard(BaseModel):
     ``score`` (0..1, four decimals) is the combined ranking score; it equals ``confidence`` outside a search.
     ``flags`` are the four completeness flags of the candidate.
     ``rating`` (0..1, four decimals) blends the flags, ``confidence`` and ``similarity``; it is for display only and never orders the list.
-    ``translation`` says a stored translation exists for the request locale; it is ``null`` for German readers.
+    ``title`` and ``description`` are in ``text_locale``: the request locale when a translation is served, German otherwise.
+    ``translation`` is deprecated: it says a stored translation exists for the request locale, and is ``null`` for German
+    readers. Read ``text_locale`` instead.
     """
 
     model_config = ConfigDict(from_attributes=False)
@@ -40,6 +43,7 @@ class CandidateCard(BaseModel):
     key: str
     title: str
     description: str | None
+    text_locale: str = DEFAULT_LOCALE
     description_source: str | None
     categories: list[CategoryTagRead]
     mention_count: int
@@ -48,7 +52,7 @@ class CandidateCard(BaseModel):
     similarity: float | None
     flags: CandidateFlags
     rating: float
-    translation: CandidateTranslationSummary | None = None
+    translation: CandidateTranslationSummary | None = Field(default=None, json_schema_extra={"deprecated": True})
 
 
 class CandidateListResponse(BaseModel):
@@ -64,13 +68,18 @@ class CandidateListResponse(BaseModel):
 
 
 class CandidateNeighbour(BaseModel):
-    """A document one edge away, merged over the procedures that state the edge."""
+    """A document one edge away, merged over the procedures that state the edge.
+
+    ``title``, ``description``, ``procedure_title``, ``excerpt`` and ``condition`` are in ``text_locale``: the request locale
+    when every one of them has a value there, German for all of them otherwise.
+    """
 
     model_config = ConfigDict(from_attributes=False)
 
     id: UUID
     title: str
     description: str | None
+    text_locale: str = DEFAULT_LOCALE
     condition: str | None
     is_optional: bool
     excerpt: str
@@ -79,11 +88,16 @@ class CandidateNeighbour(BaseModel):
 
 
 class CandidateSource(BaseModel):
-    """The best mention of the candidate on one procedure; ``portal_url`` is only ever http or https."""
+    """The best mention of the candidate on one procedure; ``portal_url`` is only ever http or https.
+
+    ``procedure_title``, ``excerpt`` and ``condition`` are in ``text_locale``: the request locale when every one of them has
+    a value there, German for all of them otherwise.
+    """
 
     model_config = ConfigDict(from_attributes=False)
 
     procedure_title: str
+    text_locale: str = DEFAULT_LOCALE
     portal_url: str | None
     role: DiscoveryMentionRole
     excerpt: str

@@ -291,7 +291,7 @@ snapshot and stages the result; it emits nothing. Architecture, decisions and th
   precision claim, applies now only to the emit payload (the codes a `new_document` suggestion carries) and to the
   completeness flag `has_category`. Nothing is written to a document automatically.
 - **Re-extraction is deliberate.** The task key is `llm:` plus eight hex digits of the model, `PROMPT_VERSION`
-  (`ext-6`) and `CLEAN_VERSION` (`clean-4`). The identity of a task is the catalogue row, the kind, the target URL and
+  (`ext-7`) and `CLEAN_VERSION` (`clean-4`). The identity of a task is the catalogue row, the kind, the target URL and
   that key, so a re-render under the same versions queues no second task; only `llm requeue` after a model, prompt or
   cleaner change queues one. LLM mentions use a fixed `source_field`, so a re-run updates them in place.
 

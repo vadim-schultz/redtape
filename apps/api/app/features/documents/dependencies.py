@@ -2,23 +2,30 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Final
 
 from litestar.di import Provide
 from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.candidates.domain.links import sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
-from app.features.documents.repository import DocumentRepository
+from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
+from app.features.documents.domain.summary_verbs import SUMMARY_FINITE_VERBS
+from app.features.documents.repository import DocumentRelatedRepository, DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
+from app.features.documents.services.document_links import DocumentMemberReader, MemberReads
 from app.features.documents.services.document_lists import DocumentListService
+from app.features.documents.services.document_related import DocumentRelatedService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
+from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS
+from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
@@ -27,6 +34,24 @@ from app.shared.card.rating import RatingWeights
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
+
+
+SENTENCE_WORDS: Final = SentenceWords(finite_verbs=SUMMARY_FINITE_VERBS, clause_openers=CLAUSE_OPENERS)
+"""The sentence rule's word lists: the summary finite verbs are owned here; the openers come from resolution (I7)."""
+
+
+def _is_fragment(text: str) -> bool:
+    """Return whether ``text`` reads as a sentence fragment, by the sentence rule with the resolution word lists."""
+    return is_sentence_fragment(text, SENTENCE_WORDS)
+
+
+def _card_contexts(
+    member_candidate_repository: PublicCandidateRepository, taxonomy_service: TaxonomyService
+) -> CardContextBuilder:
+    """Build the candidate card context over the read model and the taxonomy, with the search similarity cut-off."""
+    return CardContextBuilder(
+        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+    )
 
 
 def provide_document_repository(session: Session) -> DocumentRepository:
@@ -39,11 +64,43 @@ def provide_member_candidate_repository(session: Session) -> PublicCandidateRepo
     return PublicCandidateRepository(session)
 
 
+def provide_document_cards(
+    document_repository: DocumentRepository,
+    taxonomy_service: TaxonomyService,
+    member_candidate_repository: PublicCandidateRepository,
+) -> DocumentCardAssembler:
+    """Build the card assembler over the candidate read model, the taxonomy, the rating weights and the fragment check."""
+    return DocumentCardAssembler(
+        document_repository,
+        _card_contexts(member_candidate_repository, taxonomy_service),
+        taxonomy_service,
+        RatingWeights.from_settings(),
+        _is_fragment,
+    )
+
+
+def provide_document_member_reader(
+    document_repository: DocumentRepository,
+    member_candidate_repository: PublicCandidateRepository,
+    taxonomy_service: TaxonomyService,
+) -> DocumentMemberReader:
+    """Build the member reader on the document rows, the candidate reads, the card context and the source rule."""
+    reads = MemberReads(
+        candidates=member_candidate_repository,
+        contexts=_card_contexts(member_candidate_repository, taxonomy_service),
+        sources_of=sources_of,
+        screenshot_limit=settings.screenshot_keep_per_page,
+    )
+    return DocumentMemberReader(document_repository, reads)
+
+
 def provide_document_service(
-    document_repository: DocumentRepository, taxonomy_service: TaxonomyService
+    document_repository: DocumentRepository,
+    document_cards: DocumentCardAssembler,
+    document_members: DocumentMemberReader,
 ) -> DocumentService:
-    """Build the document detail service on the repository and the taxonomy lookups."""
-    return DocumentService(document_repository, taxonomy_service)
+    """Build the document detail service on the repository, the card assembler and the member reader."""
+    return DocumentService(document_repository, document_cards, document_members)
 
 
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:
@@ -60,10 +117,7 @@ def provide_document_list_service(
     document_search: InjectedDocumentSearch,
 ) -> DocumentListService:
     """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    contexts = CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
-    )
-    cards = DocumentCardAssembler(document_repository, contexts, taxonomy_service, RatingWeights.from_settings())
+    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository)
     return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
@@ -75,14 +129,32 @@ def provide_document_promotion(
     return DocumentPromotion(document_repository)
 
 
+def provide_document_related_repository(session: Session) -> DocumentRelatedRepository:
+    """Build the related-documents repository on the request's session, with the centroid query and the embedding model."""
+    return DocumentRelatedRepository(session, centroids, settings.embedding_model)
+
+
+def provide_document_related_service(
+    document_repository: DocumentRepository,
+    document_related_repository: DocumentRelatedRepository,
+    document_cards: DocumentCardAssembler,
+) -> DocumentRelatedService:
+    """Build the related-documents service on the document repository, the related repository and the card assembler."""
+    return DocumentRelatedService(document_repository, document_related_repository, document_cards)
+
+
 router_dependencies = {
     **taxonomy_dependencies,
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
     "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
+    "document_cards": Provide(provide_document_cards, sync_to_thread=False),
+    "document_members": Provide(provide_document_member_reader, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
     "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),
     "document_promotion": Provide(provide_document_promotion, sync_to_thread=False),
     "document_query": Provide(provide_document_list_query, sync_to_thread=False),
     "query_embedder": Provide(provide_query_embedder, sync_to_thread=False),
     "document_search": Provide(provide_document_search, sync_to_thread=False),
+    "document_related_repository": Provide(provide_document_related_repository, sync_to_thread=False),
+    "document_related_service": Provide(provide_document_related_service, sync_to_thread=False),
 }

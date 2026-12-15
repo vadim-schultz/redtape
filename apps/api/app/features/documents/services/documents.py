@@ -6,13 +6,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.features.documents.domain.card import MemberTranslation, members_complete, response_locale
 from app.features.documents.domain.neighbours import merge_neighbours
 from app.features.documents.repository import DocumentRepository
-from app.features.documents.services.document_links import DocumentLinkMapper
+from app.features.documents.services.document_cards import DocumentCardAssembler
+from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader, listed_title
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
-from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
-from app.schema.document.members import DocumentMemberListResponse
+from app.schema.document.members import DocumentMemberListResponse, DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
 from app.shared.locale import ResolvedLocale
@@ -37,10 +38,20 @@ class DocumentMoved:
 class DocumentService:
     """Read-only document logic for localized details."""
 
-    def __init__(self, repository: DocumentRepository, taxonomy: TaxonomyService) -> None:
-        """Bind the service to its repository and taxonomy lookups."""
+    def __init__(
+        self,
+        repository: DocumentRepository,
+        cards: DocumentCardAssembler,
+        members: DocumentMemberReader | None = None,
+    ) -> None:
+        """Bind the service to its repository, the card assembler and, for the member fields, the member reader.
+
+        Without a ``members`` reader a detail carries its standing fields and no member cards, sources or captures.
+        """
         self._repo = repository
-        self._reader = DocumentReadMapper(taxonomy)
+        self._cards = cards
+        self._members = members
+        self._reader = DocumentReadMapper()
         self._links = DocumentLinkMapper()
 
     def get_document_detail(
@@ -57,7 +68,12 @@ class DocumentService:
         if doc.merged_into_id is not None:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
-        return self._reader.detail(doc, resolved, self._facts(doc, resolved))
+        card = self._cards.detail_card(doc, locale=resolved)
+        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
+        if self._members is None:
+            return detail
+        language = ResolvedLocale(code=card.text_locale, enabled=resolved.enabled)
+        return detail.model_copy(update=self._members.fields(doc, language))
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""
@@ -67,24 +83,39 @@ class DocumentService:
     def list_members(
         self, *, document_id: UUID, locale: ResolvedLocale
     ) -> DocumentMemberListResponse | DocumentMoved | None:
-        """Return the candidates behind a live document, its survivor's redirect for a tombstone, or ``None``."""
+        """Return the candidates behind a live document, its survivor's redirect for a tombstone, or ``None``.
+
+        The titles are in one language: English only when every member has an English title and description (L2f).
+        """
         if not self._repo.is_live(document_id):
             return self._moved(document_id)
-        return DocumentMemberListResponse(
-            items=[
-                self._links.member(member, candidate, locale)
-                for member, candidate in self._repo.member_rows(document_id)
-            ]
+        translations = self._repo.member_translations_in([document_id], locale.code).get(document_id, [])
+        return DocumentMemberListResponse(items=self._listed(document_id, locale.code, translations))
+
+    def _listed(
+        self, document_id: UUID, code: str, translations: Sequence[MemberTranslation]
+    ) -> list[DocumentMemberRead]:
+        """Return the members of ``document_id`` with their titles in one language, English only when all members have it."""
+        rows = self._repo.member_rows(document_id)
+        language = response_locale(
+            code,
+            texts=(),
+            members_are_complete=members_complete([candidate.id for _, candidate in rows], translations),
         )
+        by_candidate = {row.candidate_id: row for row in translations}
+        return [
+            self._links.member(member, candidate, listed_title(candidate, by_candidate.get(candidate.id), language))
+            for member, candidate in rows
+        ]
 
     def _facts(self, doc: Document, locale: ResolvedLocale) -> DetailFacts:
-        """Return what the detail of ``doc`` reads besides its row: path, category confidence and neighbours."""
+        """Return what the detail of ``doc`` reads besides its card: the jurisdiction path, the neighbours and the aliases."""
         ingress, egress = self._neighbours(doc.id, locale)
         return DetailFacts(
             path=self._repo.get_jurisdiction_path(jurisdiction_id=doc.jurisdiction_id),
-            confidence=self._repo.get_category_confidence(doc.id),
             ingress=ingress,
             egress=egress,
+            aliases=self._repo.aliases_of(doc.id),
         )
 
     def _neighbours(

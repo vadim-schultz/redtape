@@ -3,7 +3,7 @@ name: Chapter V1 - Document detail parity fields
 overview: "Gives the document detail the candidate's standing fields, built from the members, and fixes the empty category table."
 id: V1
 depends_on: []
-touches: ["apps/api/app/schema/document/", "apps/api/app/features/documents/services/document_read.py", "apps/api/app/features/documents/services/documents.py", "apps/api/tests/features/documents/test_document_detail_parity.py", "apps/api/tests/layout_ast.py", "apps/api/tests/test_feature_layout.py"]
+touches: ["apps/api/app/schema/document/", "apps/api/app/features/documents/services/document_read.py", "apps/api/app/features/documents/services/documents.py", "apps/api/tests/features/documents/test_document_detail_parity.py", "apps/api/tests/layout_ast.py", "apps/api/tests/test_feature_layout.py", "apps/api/app/features/documents/dependencies.py", "apps/api/app/features/documents/repository.py", "apps/api/tests/test_document_jurisdiction_path.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -34,6 +34,9 @@ After V1, `GET /api/v1/documents/{id}` returns `categories`, `flags`, `rating`, 
 - `apps/api/app/features/documents/services/document_read.py` (`DocumentReadMapper.detail`)
 - `apps/api/app/features/documents/services/documents.py` (detail assembly)
 - `apps/api/tests/layout_ast.py` and `apps/api/tests/test_feature_layout.py` (owner pattern, C-5)
+- `apps/api/app/features/documents/dependencies.py` (the card assembler provider, I7). V2 also owns this file and starts after V1 is integrated.
+- `apps/api/app/features/documents/repository.py` (`DocumentRepository.aliases_of`, used by the group and alias tests)
+- `apps/api/tests/test_document_jurisdiction_path.py` (the `DocumentService` constructor the detail now takes)
 
 **Do not edit:**
 

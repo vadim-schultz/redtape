@@ -30,14 +30,15 @@ def _result(response: httpx.Response) -> dict[str, JsonValue]:
 def _answer_text(result: dict[str, JsonValue]) -> str:
     answer = result.get("response")
     if isinstance(answer, str):
-        _require_json(answer)
+        require_json(answer)
         return answer
     if isinstance(answer, dict | list):
         return json.dumps(answer, ensure_ascii=False)
     raise LlmInvalidOutput("the model answer is missing from the response")
 
 
-def _require_json(text: str) -> None:
+def require_json(text: str) -> None:
+    """Raise :class:`LlmInvalidOutput` unless ``text`` is a JSON document; the parse step both model families share."""
     try:
         json.loads(text)
     except json.JSONDecodeError as err:
@@ -53,8 +54,9 @@ class ReportedUsage:
     neurons: float | None
 
 
-def _usage_fields(result: dict[str, JsonValue]) -> dict[str, JsonValue]:
-    usage = result.get("usage")
+def usage_fields(body: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """Return the ``usage`` object of ``body``, or an empty mapping when it is absent; shared by both model families."""
+    usage = body.get("usage")
     return usage if isinstance(usage, dict) else {}
 
 
@@ -77,7 +79,7 @@ def _tokens(fields: dict[str, JsonValue]) -> tuple[int | None, int | None]:
 
 def read_usage(response: httpx.Response) -> ReportedUsage:
     """Return the usage of a 2xx ``response``, whether or not its answer is usable; raise when there is no result."""
-    fields = _usage_fields(_result(response))
+    fields = usage_fields(_result(response))
     return ReportedUsage(*_tokens(fields), reported_neurons(fields.get("neurons")))
 
 

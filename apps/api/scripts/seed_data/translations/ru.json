@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Часть текстов в приложении переведена машинно и может содержать ошибки. Окончательный вариант — немецкий оригинал."
+  },
   "auth": {
     "email": "Электронная почта",
     "email_placeholder": "du@beispiel.de",
@@ -44,7 +47,6 @@
     "source_role_required": "Необходимо",
     "sources": "Источники",
     "document_title": "Содержание документа",
-    "document_machine_note": "Машинный перевод, может содержать ошибки. Окончательный вариант — немецкий оригинал.",
     "document_source_link": "Открыть немецкую страницу",
     "document_pending": "Эта страница переводится. Загляните позже.",
     "document_no_document": "С этим кандидатом не связана страница процедуры с текстом.",
@@ -52,7 +54,6 @@
     "document_skipped": "Эта страница не переведена.",
     "document_skipped_too_short": "На этой странице слишком мало текста для перевода.",
     "document_skipped_not_german": "Эта страница не на немецком языке, поэтому она не переведена.",
-    "document_stale": "Немецкий оригинал изменился после создания этого перевода.",
     "document_truncated": "Немецкая страница слишком длинная, поэтому переведено только её начало."
   },
   "common": {
@@ -310,15 +311,22 @@
     "match_label": "Совпадение",
     "match_strong": "Сильное совпадение",
     "match_weak": "Слабое совпадение",
-    "no_requirements": "Нет требований",
     "not_found": "Документ не найден",
     "official_source": "Официальный источник",
+    "related": "Связанные документы",
+    "also_called": "Также известен как",
+    "prerequisites": "Предварительные требования",
+    "leads_to": "Ведёт к",
+    "contents": "Содержание",
+    "made_up_of_one": "{count} кандидат",
+    "made_up_of_few": "{count} кандидата",
+    "made_up_of_many": "{count} кандидатов",
+    "made_up_of_other": "{count} кандидата",
     "rating_aria": "Оценка: {band}",
     "rating_fair": "средняя",
     "rating_good": "хорошая",
     "rating_poor": "очень низкая",
     "rating_weak": "низкая",
-    "requirements": "Необходимые документы",
     "result_count_few": "{count} результата",
     "result_count_many": "{count} результатов",
     "result_count_one": "{count} результат",
@@ -326,11 +334,7 @@
     "search_label": "Поиск по названиям документов",
     "search_placeholder": "Искать по названию",
     "search_submit": "Поиск",
-    "steps_label": "Шаги",
-    "translation_error": "Перевод не удалось загрузить.",
-    "translation_machine_note": "Машинный перевод, может содержать ошибки. Окончательный вариант — немецкий оригинал.",
-    "translation_open": "Показать перевод",
-    "translation_stale_note": "Немецкий оригинал изменился с момента этой перевода."
+    "steps_label": "Шаги"
   },
   "errors": {
     "document_not_found": "Документ не найден: {id}",

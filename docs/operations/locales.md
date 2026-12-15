@@ -9,6 +9,56 @@ database.
 The one list of locales is `SUPPORTED_LOCALES` in `apps/api/app/shared/locale.py`. Seeds never change
 `supported_locale.enabled`; `enable_locale.py` is the only way to turn a locale on.
 
+## Machine-translation disclaimer
+
+The interface shows one disclaimer line, in the footer. The component is
+`MachineTranslationDisclaimer` (`apps/web/src/components/layout/MachineTranslationDisclaimer.tsx`),
+mounted in `AppLayout.tsx`. Its text is the key `footer.machine_translation`, in each of the seven
+locale bundles.
+
+- It shows when the reader's locale is not `de`, and the locale's row from the locales API has
+  `machine_translated` true. German never shows it.
+- `machine_translated` is true for a locale that an operator accepted (`machine_accepted`), and false
+  for a locale that a native speaker reviewed (`reviewed`). See [Acceptance](#acceptance-two-paths) and
+  [Enable](#enable).
+- The per-item machine note and the stale note are removed, and so is the translation popover (decision
+  D-7 of the document-view package).
+
+## Response language
+
+Every localized field in a response has a `text_locale` field next to it. It names the locale that the
+text is written in. `de` means German. A field with no `text_locale` is not localized (invariant I3).
+
+- **One language per response.** A response is served in the request locale only when every translated
+  text in it has a value there. Otherwise every text in the response is German. For candidates, the
+  rule covers the served title and description, the neighbour and source texts, and the evidence rows
+  (L2b, L2c). For documents, it covers the document's own title and description, the neighbour and
+  source texts, the member titles, the group label and the requirement notes (L2f).
+- The document list card, the detail and the member list decide through one function,
+  `response_locale` in `apps/api/app/features/documents/domain/card.py`. The member list passes
+  different inputs, so see the open item on members below.
+- Each alias carries its own `text_locale`. An alias is a separate text.
+- `CandidateCard.translation` is deprecated. It says a stored translation exists for the request locale.
+  Read `text_locale` instead.
+- A header title carries the `lang` attribute of its `text_locale` (L5d). Descriptions carry no `lang`
+  attribute.
+- Catalogue procedure titles have no English values. English neighbours and sources therefore mostly
+  show German. The owner accepted this on 2026-12-11. No chapter is assigned.
+
+## Open items for the text and the labels
+
+- The seven-locale manual check (O-4, the L6 verification) is not verified. The owner runs it, and the
+  release does not wait for it.
+- The new labels need a native review. They are `documents.prerequisites`, `documents.leads_to`,
+  `documents.contents`, the plural family `documents.made_up_of_one`, `_few`, `_many` and `_other`
+  (V5, 2026-12-13), and `documents.related` and `documents.also_called` (V6, 2026-12-13). The
+  `made_up_of` family is count-led in pl, ru and uk. In pl, `made_up_of_other` is `{count} kandydata`,
+  the genitive singular, which reads wrong for whole numbers from 5 up. Any correction also changes the
+  seed mirror.
+- The members endpoint decides its language from the members alone. The document detail also counts the
+  document's own texts. The two can therefore differ across responses (L2f residual, 2026-12-13). This
+  stays open.
+
 ## Files
 
 | File | What it holds |

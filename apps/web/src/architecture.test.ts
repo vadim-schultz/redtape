@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const SRC = __dirname;
@@ -304,6 +305,54 @@ describe("features do not reach another feature outside its public surface (W-B)
   });
 });
 
+/** Relative imports in `source` (a feature file at `file`) that reach a sibling feature's components folder (I1). */
+export function siblingComponentImports(
+  file: string,
+  source: string,
+): string[] {
+  const ownFeature = featureOf(file);
+  if (ownFeature === null) return [];
+  return relativeImports(source).filter((spec) => {
+    const resolved = path.resolve(path.dirname(file), spec);
+    const target = featureOf(resolved);
+    return (
+      target !== null &&
+      target !== ownFeature &&
+      layerOf(resolved) === "components"
+    );
+  });
+}
+
+describe("features do not import a sibling feature's components (I1)", () => {
+  it("test_features_import_no_sibling_feature_components", () => {
+    const offenders = walk(FEATURES)
+      .filter(isSource)
+      .filter(
+        (file) =>
+          siblingComponentImports(file, readFileSync(file, "utf8")).length > 0,
+      )
+      .map((file) => path.relative(path.join(SRC, ".."), file))
+      .sort();
+    expect(offenders).toEqual([]);
+  });
+
+  it("flags a feature that imports a sibling feature's component", () => {
+    const file = path.join(FEATURES, "documents", "components", "X.tsx");
+    const source =
+      'import { CandidateCard } from "../../candidates/components/CandidateCard";';
+    expect(siblingComponentImports(file, source)).toHaveLength(1);
+  });
+
+  it("allows a feature to import its own components and the shared kit", () => {
+    const file = path.join(FEATURES, "documents", "components", "X.tsx");
+    const source = `
+      import { DocumentCardHeader } from "./DocumentCardHeader";
+      import { EntityCard } from "../../../components/data-display/EntityCard";
+    `;
+    expect(siblingComponentImports(file, source)).toEqual([]);
+  });
+});
+
 describe("shared code does not import features (W-A)", () => {
   it("flags a shared module importing features", () => {
     const file = path.join(SRC, "services", "x.ts");
@@ -345,5 +394,78 @@ describe("the measured baseline (T3)", () => {
   it("eslint config and test share the public surfaces", () => {
     const config = readFileSync(ESLINT_CONFIG_FILE, "utf8");
     expect(config).toContain(PUBLIC_SURFACES);
+  });
+});
+
+/** Every `useApiQuery(...)` call node in `sf`. */
+function apiQueryCalls(sf: ts.SourceFile): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = [];
+  const visit = (node: ts.Node): void => {
+    if (isApiQueryCall(node)) calls.push(node);
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return calls;
+}
+
+function isApiQueryCall(node: ts.Node): node is ts.CallExpression {
+  return (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === "useApiQuery"
+  );
+}
+
+/** True when the source text of `node` names `locale`. */
+function namesLocale(node: ts.Node, sf: ts.SourceFile): boolean {
+  return /\blocale\b/.test(node.getText(sf));
+}
+
+/** True when a `useApiQuery` call sends a locale but its key does not hold it. */
+function omitsLocale(call: ts.CallExpression, sf: ts.SourceFile): boolean {
+  const [key, queryFn] = call.arguments;
+  if (key === undefined || queryFn === undefined) return false;
+  return namesLocale(queryFn, sf) && !namesLocale(key, sf);
+}
+
+/** Keys of `useApiQuery` calls in `source` that omit the locale while their query function sends it (I3). */
+export function localeKeyOmissions(file: string, source: string): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  return apiQueryCalls(sf)
+    .filter((call) => omitsLocale(call, sf))
+    .map((call) => call.arguments[0].getText(sf));
+}
+
+describe("a query that sends a locale holds it in its key (I3)", () => {
+  it("holds for every useApiQuery call on the web tree", () => {
+    const offenders = walk(SRC)
+      .filter(isSource)
+      .filter(
+        (file) =>
+          localeKeyOmissions(file, readFileSync(file, "utf8")).length > 0,
+      )
+      .map((file) => path.relative(SRC, file))
+      .sort();
+    expect(offenders).toEqual([]);
+  });
+
+  it("flags a query whose key omits the locale", () => {
+    const file = path.join(FEATURES, "documents", "hooks", "X.ts");
+    const source = `
+      const { locale } = useLocale();
+      return useApiQuery(queryKeys.documents.detail(id), () => fetchDocumentDetail({ locale, id }));
+    `;
+    expect(localeKeyOmissions(file, source)).toEqual([
+      "queryKeys.documents.detail(id)",
+    ]);
+  });
+
+  it("accepts a query whose key holds the locale", () => {
+    const file = path.join(FEATURES, "documents", "hooks", "X.ts");
+    const source = `
+      const { locale } = useLocale();
+      return useApiQuery(queryKeys.documents.detail(id, locale), () => fetchDocumentDetail({ locale, id }));
+    `;
+    expect(localeKeyOmissions(file, source)).toEqual([]);
   });
 });

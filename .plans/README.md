@@ -599,6 +599,25 @@ Status: on the loop branch `feat/document-resolution`. Chapters D0 to D6 and D8 
 there. D7, D13 and D14 are pending, and so is the docs chapter D15. R1 releases the suite to `main`.
 Not shipped. The public list keeps reading candidates until D14 passes and the owner decides on the flip.
 
+### [document-view/](document-view/) — One card kit, text in the reader's language, and category coverage for documents
+
+The documents list and the document page read like the candidate view. They share one card kit, the
+document page follows the candidate page's order, and text in the reader's language follows one rule.
+A summary ladder and a related section complete the document detail, and page-level categories feed the
+document rating. The operator docs for this package are
+[`candidate-view.md`](../docs/operations/candidate-view.md),
+[`document-resolution.md`](../docs/operations/document-resolution.md),
+[`translation-engines.md`](../docs/operations/translation-engines.md) and
+[`locales.md`](../docs/operations/locales.md).
+
+| Doc | What it is |
+| --- | --- |
+| [00-architecture.md](document-view/00-architecture.md) | Purpose, invariants, the card kit, the summary ladder, translation and categories |
+| [01-rollout.md](document-view/01-rollout.md) | The chapters, their batches, the per-chapter gates and the release sequence |
+
+Status: built on the loop branch `feat/document-view`. Not released. R1 releases it to `main`, and P1
+runs the live steps.
+
 ## Conventions
 
 - **Frontmatter.** Each plan opens with YAML: `name`, `overview`, an optional `todos` list, and `isProject`.

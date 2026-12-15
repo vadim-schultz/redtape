@@ -39,7 +39,7 @@ it("candidate detail omits an absent description", () => {
   expect(screen.queryByText(/From the source page/)).toBeNull();
 });
 
-it("candidate detail shows the translation trigger beside the title when a translation exists", async () => {
+it("candidate detail keeps the served title as the level-one heading when a translation exists", () => {
   renderWithProviders(
     <CandidateHeader
       candidate={candidateDetailFixture({
@@ -48,13 +48,22 @@ it("candidate detail shows the translation trigger beside the title when a trans
     />,
   );
 
-  const trigger = await screen.findByRole("button", {
-    name: "Show translation",
-  });
-  const heading = screen.getByRole("heading", { level: 1, name: "Passport" });
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).toBeVisible();
+  expect(screen.getByText("Proof of identity.")).toBeVisible();
+});
 
-  expect(heading.contains(trigger)).toBe(false);
-  expect(heading.parentElement).toContainElement(trigger);
+it("candidate detail has no translation button when a translation exists", () => {
+  renderWithProviders(
+    <CandidateHeader
+      candidate={candidateDetailFixture({
+        translation: translationSummaryFixture(),
+      })}
+    />,
+  );
+
+  expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
 });
 
 it("candidate detail has no translation trigger without a translation", () => {
@@ -65,4 +74,24 @@ it("candidate detail has no translation trigger without a translation", () => {
   );
 
   expect(screen.queryByRole("button", { name: "Show translation" })).toBeNull();
+});
+
+it("test_candidate_header_title_carries_the_text_locale", () => {
+  renderWithProviders(
+    <CandidateHeader
+      candidate={candidateDetailFixture({ text_locale: "en" })}
+    />,
+  );
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).toHaveAttribute("lang", "en");
+});
+
+it("test_candidate_header_without_text_locale_sets_no_lang", () => {
+  renderWithProviders(<CandidateHeader candidate={candidateDetailFixture()} />);
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Passport" }),
+  ).not.toHaveAttribute("lang");
 });

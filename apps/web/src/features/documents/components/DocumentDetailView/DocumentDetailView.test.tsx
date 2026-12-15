@@ -4,6 +4,10 @@ import { it, expect } from "vitest";
 import { renderWithProviders } from "../../../../test/renderWithProviders";
 import type { DocumentDetail } from "../../types";
 import DocumentDetailView from "./DocumentDetailView";
+import { buildDocumentDetailViewModel } from "./documentDetailViewModel";
+
+/** Labels come back as their keys, so the view model needs no bundle. */
+const translate = (key: string) => key;
 
 const status = {
   isLoading: false,
@@ -21,6 +25,14 @@ const document: DocumentDetail = {
   jurisdiction_id: "de-by-m",
   jurisdiction_path: [],
   requirements: [],
+  aliases: [],
+  ingress: [],
+  egress: [],
+  members: [],
+  members_truncated: false,
+  sources: [],
+  screenshots: [],
+  representative_candidate_id: null,
 };
 
 it("DocumentDetailView · encloses document details in a card", async () => {
@@ -28,12 +40,7 @@ it("DocumentDetailView · encloses document details in a card", async () => {
     <DocumentDetailView
       status={status}
       onBack={() => {}}
-      content={{
-        document: document,
-        requirementsTitle: "Requirements",
-        noRequirementsLabel: "No requirements",
-        officialSourceTitle: "Official source",
-      }}
+      viewModel={buildDocumentDetailViewModel(document, translate)}
     />,
   );
 
@@ -49,49 +56,11 @@ it("DocumentDetailView · keeps the back button outside the card", async () => {
     <DocumentDetailView
       status={status}
       onBack={() => {}}
-      content={{
-        document: document,
-        requirementsTitle: "Requirements",
-        noRequirementsLabel: "No requirements",
-        officialSourceTitle: "Official source",
-      }}
+      viewModel={buildDocumentDetailViewModel(document, translate)}
     />,
   );
 
   const card = container.querySelector(".chakra-card__root");
   const backButton = await screen.findByRole("button");
   expect(card).not.toContainElement(backButton);
-});
-
-it("DocumentDetailView · requirements are separate cards under a heading on the bare canvas", async () => {
-  const requirements = ["Landlord confirmation", "Birth certificate"].map(
-    (title, i) => ({
-      id: `req-${i}`,
-      required_document: { id: `d${i}`, slug: `d${i}`, title },
-      notes: null,
-    }),
-  );
-  const { container } = renderWithProviders(
-    <DocumentDetailView
-      status={status}
-      onBack={() => {}}
-      content={{
-        document: { ...document, requirements },
-        requirementsTitle: "Required documents",
-        noRequirementsLabel: "No requirements",
-        officialSourceTitle: "Official source",
-      }}
-    />,
-  );
-
-  const heading = await screen.findByRole("heading", {
-    name: "Required documents",
-  });
-  const cards = container.querySelectorAll(".chakra-card__root");
-
-  expect(cards).toHaveLength(3);
-  expect(heading.closest(".chakra-card__root")).toBeNull();
-  expect(getComputedStyle(heading).color).toBe(
-    "var(--chakra-colors-text-primary)",
-  );
 });

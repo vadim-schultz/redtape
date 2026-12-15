@@ -25,10 +25,16 @@ from app.features.discovery.services.machine_lists import (
     list_machine_candidate_sources,
     list_machine_candidates,
 )
+from app.features.discovery.services.procedure_categories import ProcedureCategoryService
 from app.schema.discovery.candidate_edges import CandidateEdgesRequest, CandidateEdgesResponse
 from app.schema.discovery.candidate_emit import CandidateEmitPreview, CandidateEmitRequest, CandidateEmitResponse
 from app.schema.discovery.candidate_sources import CandidateSourceListResponse
-from app.schema.discovery.candidates import CandidateMentionsRequest, CandidateMentionsResponse
+from app.schema.discovery.candidates import (
+    CandidateMentionsRequest,
+    CandidateMentionsResponse,
+    ProcedureCategoriesRequest,
+    ProcedureCategoriesResponse,
+)
 from app.schema.discovery.read import CandidateListResponse
 
 
@@ -46,6 +52,15 @@ class DiscoveryCandidateMachineController(Controller):
     ) -> CandidateMentionsResponse:
         """Record where documents are mentioned on catalogue procedures; the batch is written all or nothing."""
         return discovery_candidate_service.record_mentions(data)
+
+    @post("/procedure-categories", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    def record_procedure_categories(
+        self,
+        discovery_procedure_category_service: ProcedureCategoryService,
+        data: ProcedureCategoriesRequest,
+    ) -> ProcedureCategoriesResponse:
+        """Store the category codes each procedure page states; the batch is written all or nothing."""
+        return discovery_procedure_category_service.record(data)
 
     @post("/edges", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
     def record_edges(

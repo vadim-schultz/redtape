@@ -14,7 +14,7 @@ isProject: false
 
 ## Goal
 
-After S1, a pure function picks and composes the summary of a document and reports its rung (0, 1 or "needs rung 2"). Rung 0 keeps the representative's description when it passes the quality check. The quality check needs at least 40 characters, a sentence boundary at the end, and no list or fragment. Rung 1 picks the best excerpt across all members' mentions (role order, dedupe at token overlap 0.8) and trims it at a sentence boundary. The function is used by the document card and the document detail only (D-5).
+After S1, a pure function picks and composes the summary of a document and reports its rung (0, 1 or "needs rung 2"). Rung 0 keeps the representative's description when it passes the quality check and the document has one source. When it has two or more distinct sources, rung 1 or rung 2 applies (D-4). The quality check needs at least 40 characters, a sentence boundary at the end, and no list or fragment. Rung 1 picks the best excerpt across all members' mentions (role order, dedupe at token overlap 0.8) and trims it at a sentence boundary. The function is used by the document card and the document detail only (D-5).
 
 ## Read first
 
@@ -31,7 +31,6 @@ After S1, a pure function picks and composes the summary of a document and repor
 
 **Edit:**
 
-- `apps/api/app/features/documents/domain/card.py` (the description branch of `_document_card` calls the composer)
 - `apps/api/app/shared/card/` (only if the trim rule is shared; otherwise leave it)
 - `.plans/features-layering/inventory.md` (one row)
 
@@ -52,7 +51,13 @@ After S1, a pure function picks and composes the summary of a document and repor
    - Red, happy: `test_weak_description_is_replaced_by_a_better_member_excerpt`.
    - Red, negative: `test_trim_never_cuts_inside_a_word`.
    - Green: pick the best excerpt across members in role order. Dedupe at token overlap 0.8. Trim at a sentence boundary, or at a word boundary when there is none.
-   - Refactor: `_document_card`'s description branch becomes one call to the composer. The fragment check is a callable parameter that the service passes in, so the domain imports nothing from resolution (I7).
+   - Refactor: the fragment check is a callable parameter that the composer receives, so the domain imports nothing new from resolution (I7).
+3. **Loop 3: distinct sources (D-4).**
+   - Red, happy: `test_two_distinct_sources_trigger_rung_1_even_when_rung_0_passes`. A passing representative with two distinct sources returns rung 1 and the chosen excerpt.
+   - Red, negative: `test_one_source_with_a_passing_representative_keeps_rung_0`. A passing representative with one source returns rung 0.
+   - Green: the composer takes the number of distinct sources. With two or more, it picks an excerpt per source in role order, then drops near-duplicates at token overlap 0.8 before it picks.
+   - Refactor: walk the audit over the composer module. The module is over the 100-line guideline. Report the outcome. Do not split it in this loop, because the inventory allows one row.
+   - The card wiring is not in S1. It is in S1b, which depends on S1 (chief decision, 2026-12-10).
 
 ## Tests or document checks
 

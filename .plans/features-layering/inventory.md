@@ -69,6 +69,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/services/candidate_admin.py` | service | `discovery/services/candidate_admin.py` | F13 | 52 | no |
 | `discovery/services/candidate_codes.py` | service | `discovery/services/candidate_codes.py` | F14 | 41 | no |
 | `discovery/services/candidate_emit.py` | service | `discovery/services/candidate_emit.py` | F13 | 102 | yes |
+| `discovery/domain/calibrated_threshold.py` | domain | `discovery/domain/calibrated_threshold.py` | K4 | 18 | no |
 | `discovery/domain/candidate_emit_payload.py` | domain | `discovery/domain/candidate_emit_payload.py` | F14 | 42 | no |
 | `discovery/domain/candidate_emit_request.py` | domain | `discovery/domain/candidate_emit_request.py` | F14 | 47 | no |
 | `discovery/domain/candidate_emit_results.py` | domain | `discovery/domain/candidate_emit_results.py` | F14 | 29 | no |
@@ -114,6 +115,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/controllers/machine_ingest.py` | controller | `discovery/controllers/machine_ingest.py`, `discovery/controllers/machine_tasks.py`, `discovery/controllers/machine_reads.py` | F12 | 102 | yes |
 | `discovery/services/mention_rows.py` | service | `discovery/services/mention_rows.py` | F14 | 61 | no |
 | `discovery/services/page_reads.py` | service | `discovery/services/page_reads.py` | F13 | 44 | no |
+| `discovery/services/procedure_categories.py` | service | `discovery/services/procedure_categories.py` | K1 | 46 | no |
 | `discovery/domain/pipeline.py` | domain | `discovery/domain/pipeline.py` | F14 | 89 | no |
 | `discovery/domain/read_mappers.py` | domain | `discovery/domain/read_mappers.py` | F14 | 46 | no |
 | `discovery/domain/render_gate.py` | domain | `discovery/domain/render_gate.py` | F14 | 61 | no |
@@ -127,9 +129,10 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/repositories/candidate_completeness.py` | repository | `discovery/repositories/candidate_completeness.py` | F11 | 70 | no |
 | `discovery/repositories/candidate_completeness_flags.py` | repository | `discovery/repositories/candidate_completeness_flags.py` | F11 | 53 | no |
 | `discovery/repositories/candidate_completeness_repository.py` | repository | `discovery/repositories/candidate_completeness_repository.py` | F11 | 28 | no |
-| `discovery/repositories/candidate_completeness_tags.py` | repository | `discovery/repositories/candidate_completeness_tags.py` | F11 | 131 | yes |
+| `discovery/repositories/candidate_completeness_tags.py` | repository | `discovery/repositories/candidate_completeness_tags.py` | F11 | 139 | yes |
 | `discovery/repositories/candidate_filter.py` | repository | `discovery/repositories/candidate_filter.py` | F11 | 99 | no |
 | `discovery/repositories/candidate_filter_flags.py` | repository | `discovery/repositories/candidate_filter_flags.py` | F11 | 47 | no |
+| `discovery/repositories/candidate_inherited_categories.py` | repository | `discovery/repositories/candidate_inherited_categories.py` | K1 | 46 | no |
 | `discovery/repositories/candidate_leaf_codes.py` | repository | `discovery/repositories/candidate_leaf_codes.py` | F11 | 31 | no |
 | `discovery/repositories/candidate_listing.py` | repository | `discovery/repositories/candidate_listing.py` | F11 | 82 | no |
 | `discovery/repositories/candidate_relations.py` | repository | `discovery/repositories/candidate_relations.py` | F11 | 71 | no |
@@ -145,6 +148,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/repositories/coverage.py` | repository | `discovery/repositories/coverage.py` | F11 | 96 | no |
 | `discovery/repositories/edges.py` | repository | `discovery/repositories/edges.py` | F11 | 57 | no |
 | `discovery/repositories/entities.py` | repository | `discovery/repositories/entities.py` | F11 | 53 | no |
+| `discovery/repositories/procedure_categories.py` | repository | `discovery/repositories/procedure_categories.py` | K1 | 41 | no |
 | `discovery/repositories/llm_outcomes.py` | repository | `discovery/repositories/llm_outcomes.py` | F11 | 51 | no |
 | `discovery/repositories/queue_metrics.py` | repository | `discovery/repositories/queue_metrics.py`, `discovery/domain/task_summary.py` | F11 | 120 | yes |
 | `discovery/repositories/retention.py` | repository | `discovery/repositories/retention.py` | F11 | 74 | no |
@@ -170,23 +174,35 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/url_normalize.py` | domain | `discovery/domain/url_normalize.py` | F14 | 11 | no |
 | `documents/__init__.py` | init | `documents/__init__.py` | F06 | 1 | no |
 | `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
-| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 69 | no |
+| `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 160 | yes |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
 | `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
 | `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
-| `documents/repository.py` | repository | `documents/repository.py` | F06 | 486 | yes |
+| `documents/repository.py` | repository | `documents/repository.py` | F06 | 697 | yes |
 | `documents/router.py` | router | `documents/router.py` | F06 | 15 | no |
 | `documents/services/documents.py` | service | `documents/services/documents.py` | F06 | 46 | no |
-| `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 121 | yes |
+| `documents/services/document_cards.py` | service | `documents/services/document_cards.py` | D8 | 98 | no |
+| `documents/services/document_language.py` | service | `documents/services/document_language.py` | S1d | 37 | no |
+| `documents/services/document_page.py` | service | `documents/services/document_page.py` | S1d | 42 | no |
+| `documents/services/document_page_reader.py` | service | `documents/services/document_page_reader.py` | S1d | 76 | no |
 | `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
 | `documents/services/document_search.py` | service | `documents/services/document_search.py` | D10 | 34 | no |
 | `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
-| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 124 | yes |
+| `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 94 | no |
+| `documents/domain/card_builder.py` | domain | `documents/domain/card_builder.py` | S1d | 108 | yes |
+| `documents/domain/card_standing.py` | domain | `documents/domain/card_standing.py` | S1d | 51 | no |
+| `documents/domain/card_categories.py` | domain | `documents/domain/card_categories.py` | S1d | 51 | no |
 | `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
 | `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
 | `documents/domain/ranking.py` | domain | `documents/domain/ranking.py` | D10 | 23 | no |
 | `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
+| `documents/domain/sentence.py` | domain | `documents/domain/sentence.py` | S1e | 67 | no |
+| `documents/domain/summary_verbs.py` | domain | `documents/domain/summary_verbs.py` | S1d | 66 | no |
+| `documents/domain/summary.py` | domain | `documents/domain/summary.py` | S1 | 90 | no |
+| `documents/domain/summary_overlap.py` | domain | `documents/domain/summary_overlap.py` | S1d | 31 | no |
+| `documents/domain/summary_text.py` | domain | `documents/domain/summary_text.py` | S1d | 62 | no |
 | `documents/services/document_links.py` | service | `documents/services/document_links.py` | D9 | 53 | no |
+| `documents/services/document_related.py` | service | `documents/services/document_related.py` | V3 | 66 | no |
 | `events/__init__.py` | init | `events/__init__.py` | F05 | 1 | no |
 | `events/dependencies.py` | dependencies | `events/dependencies.py` | F05 | 25 | no |
 | `events/domain/__init__.py` | init | `events/domain/__init__.py` | F05 | 1 | no |
@@ -387,6 +403,12 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `translation/services/events.py` | service | `translation/services/events.py` | F10 | 39 | no |
 | `translation/repositories/translation.py` | repository | `translation/repositories/translation.py` | F10 | 135 | yes |
 | `translation/repositories/snapshot_enqueue.py` | repository | `translation/repositories/snapshot_enqueue.py` | F10 | 47 | no |
+| `translation/domain/subject.py` | domain | `translation/domain/subject.py` | L3 | 60 | no |
+| `translation/repositories/document_source.py` | repository | `translation/repositories/document_source.py` | L3 | 32 | no |
+| `translation/repositories/document_translation.py` | repository | `translation/repositories/document_translation.py` | L3 | 67 | no |
+| `translation/services/document_completion.py` | service | `translation/services/document_completion.py` | L3 | 54 | no |
+| `translation/services/refusal.py` | service | `translation/services/refusal.py` | L3 | 25 | no |
+| `translation/services/document_enqueue.py` | service | `translation/services/document_enqueue.py` | L3 | 42 | no |
 | `translation/services/snapshot_enqueue.py` | service | `translation/services/snapshot_enqueue.py` | F10 | 83 | no |
 | `translation/repositories/snapshot.py` | repository | `translation/repositories/snapshot.py` | F10 | 143 | yes |
 | `translation/adapters/translation_store.py` | adapter | `translation/adapters/translation_store.py` | F10 | 46 | no |
@@ -456,7 +478,7 @@ The split units named below are the seams. The owning chapter keeps each seam an
 | `discovery/machine_controller.py` | 254 | controller | split: `discovery/controllers/machine_ingest.py`, `discovery/controllers/machine_tasks.py`, `discovery/controllers/machine_reads.py` |
 | `discovery/repository/artifact_listing.py` | 137 | repository | split: `discovery/domain/artifact_filter.py`, `discovery/repositories/artifact_listing.py` |
 | `discovery/repository/artifacts.py` | 137 | repository | split: `discovery/domain/artifact_values.py`, `discovery/repositories/artifacts.py` |
-| `discovery/repository/candidate_completeness_tags.py` | 131 | repository | keep: one SQL concern, the completeness tag blocks |
+| `discovery/repository/candidate_completeness_tags.py` | 139 | repository | keep: one SQL concern, the completeness tag blocks; the inherited rows live in `discovery/repositories/candidate_inherited_categories.py` |
 | `discovery/repository/queue_metrics.py` | 150 | repository | split: `discovery/domain/task_summary.py`, `discovery/repositories/queue_metrics.py` |
 | `discovery/repository/task_clauses.py` | 154 | repository | keep: one concern, claim eligibility clauses |
 | `discovery/repository/tasks.py` | 160 | repository | keep: one repository class, the task queue persistence |

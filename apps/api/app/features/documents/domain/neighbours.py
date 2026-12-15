@@ -21,6 +21,7 @@ class LiftedEdge:
     condition: str | None
     is_optional: bool | None
     basis: DiscoveryEdgeBasis
+    procedure_title_i18n: dict[str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +33,7 @@ class Neighbour:
     condition: str | None
     is_optional: bool
     basis: DiscoveryEdgeBasis
+    procedure_title_i18n: dict[str, str]
 
 
 def merge_neighbours(edges: Sequence[LiftedEdge]) -> list[Neighbour]:
@@ -51,4 +53,5 @@ def _merged(group: list[LiftedEdge]) -> Neighbour:
         condition=oldest.condition,
         is_optional=all(edge.is_optional is True for edge in group),
         basis=oldest.basis,
+        procedure_title_i18n=oldest.procedure_title_i18n,
     )

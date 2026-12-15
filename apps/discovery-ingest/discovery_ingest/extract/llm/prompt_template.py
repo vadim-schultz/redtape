@@ -42,8 +42,9 @@ the line that says so. Leave dependencies empty when the page does not say so.
 
 Rules for tags:
 - Choose category_codes (at most {max_categories}) only from \
-the codes in the vocabulary of the user message, and only for a procedure the page clearly describes. Give \
-none when the page is not a procedure (a start page, a list, a login page, a general information page). \
+the codes in the vocabulary of the user message, and only for a procedure the page clearly describes. For each \
+code give a confidence from 0 to 1: how sure you are that the page belongs to that category. Give none when the \
+page is not a procedure (a start page, a list, a login page, a general information page). \
 An empty list is correct when unsure. When unsure give none.
 
 Set page_kind to "login_or_error" for login walls, error pages and pages that are not about a procedure. \

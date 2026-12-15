@@ -254,7 +254,7 @@ def test_candidate_card_resolves_the_title_for_the_requested_locale(client: Test
 
     titles = {item["key"]: item["title"] for item in client.get(URL, headers={"Accept-Language": "en"}).json()["items"]}
 
-    assert titles == {"both": "Notice", "german-only": "Nachweis"}
+    assert titles == {"both": "Bescheid", "german-only": "Nachweis"}
 
 
 def test_candidate_description_is_the_best_mention_excerpt(client: TestClient[Litestar], scene: Scene) -> None:

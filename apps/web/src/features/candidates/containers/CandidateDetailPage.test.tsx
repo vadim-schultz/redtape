@@ -173,7 +173,10 @@ it("candidate detail shows not-found for a 404", async () => {
 
 it("candidate detail shows a retryable error", async () => {
   let failing = true;
-  stubCandidateDetailApi(() => (failing ? json({}, 503) : json(populated)));
+  stubCandidateDetailApi(
+    () => (failing ? json({}, 503) : json(populated)),
+    () => json(documentTranslationFixture()),
+  );
   const { user } = renderPage();
 
   const retry = await screen.findByRole("button", { name: "Try again" });
@@ -184,6 +187,7 @@ it("candidate detail shows a retryable error", async () => {
     await screen.findByRole("heading", { level: 1, name: "Passport" }),
   ).toBeInTheDocument();
   expect(screen.queryByText(/Server error/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 });
 
 const BANNER_STATES: [string, () => Response, string][] = [
@@ -208,14 +212,14 @@ it.each(BANNER_STATES)(
 
 const DOCUMENT_TITLE = "Document contents";
 
-it("Accordion · the document item is collapsed and not in the default-open list", async () => {
+it("Accordion · the document item is open by default for a non-German reader", async () => {
   stubCandidateDetailApi(() => json(populated));
   renderPage();
 
   await screen.findByRole("heading", { level: 1, name: "Passport" });
   expect(screen.getByRole("button", { name: DOCUMENT_TITLE })).toHaveAttribute(
     "aria-expanded",
-    "false",
+    "true",
   );
   expect(screen.getByRole("button", { name: "Flow" })).toHaveAttribute(
     "aria-expanded",
@@ -236,17 +240,13 @@ it("Accordion · the item is absent when the interface locale is de", async () =
   expect(screen.queryByRole("button", { name: "Dokumentinhalt" })).toBeNull();
 });
 
-it("Lazy · no document request before the item is opened; one request after", async () => {
+it("Lazy · one document request on mount for a non-German reader, without a click", async () => {
   const fetchMock = stubCandidateDetailApi(
     () => json(populated),
     () => json(documentTranslationFixture()),
   );
-  const { user } = renderPage();
+  renderPage();
 
-  await screen.findByRole("heading", { level: 1, name: "Passport" });
-  expect(documentCalls(fetchMock)).toHaveLength(0);
-
-  await user.click(screen.getByRole("button", { name: DOCUMENT_TITLE }));
   expect(await screen.findByText("Required documents")).toBeVisible();
   expect(documentCalls(fetchMock)).toHaveLength(1);
 });
@@ -280,10 +280,11 @@ it("Accessibility · the trigger is keyboard operable and the target is at least
   expect(elementCss(trigger)).toMatch(/min-height:\s*var\(--chakra-sizes-11\)/);
 
   trigger.focus();
-  await user.keyboard("{Enter}");
   expect(trigger).toHaveAttribute("aria-expanded", "true");
   await user.keyboard("{Enter}");
   expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await user.keyboard("{Enter}");
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
 });
 
 function LocaleSwitch() {

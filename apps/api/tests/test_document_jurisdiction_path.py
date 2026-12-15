@@ -4,6 +4,8 @@ import uuid
 from datetime import UTC, datetime
 
 import sqlalchemy as sa
+from app.features.candidates.repositories import PublicCandidateRepository
+from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.documents import DocumentService
 from app.features.taxonomy.repository import TaxonomyRepository
@@ -137,7 +139,10 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
     session.add_all(edges)
     session.commit()
 
-    service = DocumentService(DocumentRepository(session), TaxonomyService(TaxonomyRepository(session)))
+    repository = DocumentRepository(session)
+    taxonomy = TaxonomyService(TaxonomyRepository(session))
+    cards = provide_document_cards(repository, taxonomy, PublicCandidateRepository(session))
+    service = DocumentService(repository, cards)
     detail = service.get_document_detail(document_id=target_doc_id, locale="de", enabled_locales={"de", "en"})
     assert detail is not None
 

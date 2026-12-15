@@ -264,7 +264,11 @@ def feature_names(features_root: Path) -> list[str]:
     return sorted(p.name for p in features_root.iterdir() if p.is_dir() and p.name != "__pycache__")
 
 
-_INVENTORY_ROW = re.compile(r"^\| `([^`]+\.py)` \| ([a-z]+) \| (.+) \| ([FD]\d{1,2}) \| (\d+) \| (yes|no) \|$")
+# One letter names the work package family, then a number and an optional chapter letter (D16b, K3L).
+# F is features-layering, D is document-resolution. V, S, L and K are the document-view chapter families:
+# view (V), summary (S), localisation (L) and category (K).
+_OWNER_CODE = r"[FDVSLK]\d{1,2}[A-Za-z]?"
+_INVENTORY_ROW = re.compile(rf"^\| `([^`]+\.py)` \| ([a-z]+) \| (.+) \| ({_OWNER_CODE}) \| (\d+) \| (yes|no) \|$")
 
 
 def _inventory_modules(inventory_text: str) -> list[str]:

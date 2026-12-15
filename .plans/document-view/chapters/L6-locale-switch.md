@@ -3,7 +3,7 @@ name: Chapter L6 - Locale-switch completeness
 overview: "Adds the locale to the document detail query key, and an architecture test that fails when a locale-sending query has no locale in its key."
 id: L6
 depends_on: ["V5", "L5b"]
-touches: ["apps/web/src/app/queryKeys.ts", "apps/web/src/architecture.test.ts", "apps/web/src/features/documents/hooks/useDocumentDetailQuery.ts", "apps/web/src/features/candidates/hooks/"]
+touches: ["apps/web/src/app/queryKeys.ts", "apps/web/src/architecture.test.ts", "apps/web/src/features/documents/hooks/useDocumentDetailQuery.ts", "apps/web/src/features/candidates/hooks/", "apps/web/src/features/auth/hooks/useMe.ts", "apps/web/src/features/suggestions/hooks/useSuggestionDetailQuery.ts"]
 execution: chapter-implementer
 isProject: false
 ---

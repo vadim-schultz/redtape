@@ -30,7 +30,7 @@ class ResourceSpec:
     """How a resource is counted: the UTC period format and the cap taken from settings."""
 
     period_format: str
-    cap: Callable[[Settings], int]
+    cap: Callable[[Settings], int | None]
 
     def period(self, now: datetime) -> str:
         """Return the period key that ``now`` (a UTC instant) falls into."""

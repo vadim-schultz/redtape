@@ -75,7 +75,9 @@ def _calculate_coverage_pct(session: Session, pipeline: str) -> float:
     return covered / total * 100.0
 
 
-def _distinct_entities(session: Session, entity_col: InstrumentedAttribute[UUID], *where: ColumnElement[bool]) -> int:
+def _distinct_entities(
+    session: Session, entity_col: InstrumentedAttribute[UUID | None], *where: ColumnElement[bool]
+) -> int:
     """Count the distinct entities in ``entity_col`` among the task rows that satisfy ``where``."""
     stmt = select(func.count(func.distinct(entity_col))).where(*where)
     return int(session.scalar(stmt) or 0)

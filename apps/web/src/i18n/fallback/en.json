@@ -1,4 +1,7 @@
 {
+  "footer": {
+    "machine_translation": "Some texts in this app are machine translated and may contain errors. The German original is authoritative."
+  },
   "common": {
     "submit": "Submit",
     "cancel": "Cancel",
@@ -60,9 +63,14 @@
   "documents": {
     "list_title": "Documents",
     "detail_title": "Document Details",
-    "requirements": "Required Documents",
-    "no_requirements": "No requirements",
     "official_source": "Official Source",
+    "related": "Related documents",
+    "also_called": "Also called",
+    "prerequisites": "Prerequisites",
+    "leads_to": "Leads to",
+    "contents": "Contents",
+    "made_up_of_one": "Made up of {count} candidate",
+    "made_up_of_other": "Made up of {count} candidates",
     "empty_title": "No documents found",
     "empty_description": "No documents have been found yet.",
     "empty_filtered_description": "Your filters or search hide every document. Clear them to see the full list.",
@@ -76,10 +84,6 @@
     "keyword_mode_hint": "Semantic matching is unavailable, so results match words only.",
     "result_count_one": "{count} result",
     "result_count_other": "{count} results",
-    "translation_open": "Show translation",
-    "translation_machine_note": "Machine translation, may contain errors. The German original is authoritative.",
-    "translation_stale_note": "The German original has changed since this translation was made.",
-    "translation_error": "The translation could not be loaded.",
     "rating_aria": "Rating: {band}",
     "rating_poor": "poor",
     "rating_weak": "weak",
@@ -121,7 +125,6 @@
     "back_to_list": "Back to the list",
     "not_found_title": "Candidate not found",
     "document_title": "Document contents",
-    "document_machine_note": "Machine translation, may contain errors. The German original is authoritative.",
     "document_source_link": "Open the German page",
     "document_pending": "This page is being translated. Check back later.",
     "document_no_document": "No procedure page with text is linked to this candidate.",
@@ -129,7 +132,6 @@
     "document_skipped": "This page was not translated.",
     "document_skipped_too_short": "This page has too little text to translate.",
     "document_skipped_not_german": "This page is not in German, so it was not translated.",
-    "document_stale": "The German original has changed since this translation was made.",
     "document_truncated": "The German page was too long, so only its beginning is translated."
   },
   "location": {

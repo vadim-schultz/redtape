@@ -27,6 +27,8 @@ class Diagnostics:
     urls_nulled: int
     dropped_items: tuple[DroppedItem, ...] = ()
     repaired: int = 0
+    below_threshold: int = 0
+    """Codes whose calibrated precision is under the target; counted apart from ``dropped``, which the eval classifies."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +39,8 @@ class Grounded:
     dependencies: tuple[DependencyItem, ...]
     category_codes: tuple[str, ...]
     diagnostics: Diagnostics
+    page_category_codes: tuple[str, ...] = ()
+    """The codes a procedure page states, kept even when no document survives; empty for any other page kind."""
 
 
 @dataclass(slots=True)
@@ -48,6 +52,7 @@ class Tally:
     unknown_codes: int = 0
     urls_nulled: int = 0
     repaired: int = 0
+    below_threshold: int = 0
 
     def drop(self, reason: str, count: int = 1) -> None:
         """Count ``count`` items lost for ``reason``."""
@@ -62,5 +67,11 @@ class Tally:
         """Return the diagnostics, leaving out reasons that never occurred."""
         dropped = {reason: count for reason, count in self.dropped.items() if count}
         return Diagnostics(
-            page_kind, dropped, self.unknown_codes, self.urls_nulled, tuple(self.dropped_items), self.repaired
+            page_kind,
+            dropped,
+            self.unknown_codes,
+            self.urls_nulled,
+            tuple(self.dropped_items),
+            self.repaired,
+            self.below_threshold,
         )

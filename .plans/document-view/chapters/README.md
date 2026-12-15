@@ -30,6 +30,11 @@ Each chapter is one executable plan. Read the scheduling matrix in [01-rollout.m
 | K5 | Prompt or model change (conditional) | K4 | K5-prompt-or-model.md |
 | D1 | Operations docs | V5, V6, S2, L4, L5b, L6, K2, K4 | D1-operations-docs.md |
 | R1 | Release | D1, K5 | R1-release.md |
+| S1c | Rung 1 provenance | S1b | S1c-rung-1-provenance.md |
+| S1e | Sentence fragment rule for summaries | S1b | S1e-sentence-fragment-rule.md |
+| S1d | Split the size-heavy document modules | S1c, S1e | S1d-document-module-split.md |
+| V5b | Document header parity | V5 | V5b-document-header-parity.md |
+| O9 | Translation model default is the production translation model (narrow scope) | none | O9-default-llm-model.md |
 | P1 | Post-release live steps | R1 | P1-post-release-live.md |
 
 ## Dependency graph

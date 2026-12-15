@@ -11,7 +11,7 @@ from discovery_ingest.client.candidates_api import CandidatesAPI
 from discovery_ingest.client.http_client import MachineHttpClient
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
 from discovery_ingest.json_types import JsonObject
-from discovery_ingest.pvog.category_mapping import CrosswalkError
+from discovery_ingest.pvog.category_mapping import CrosswalkError, LeafEntry, MachineCrosswalk
 from discovery_ingest.pvog.crosswalk_check import parse_crosswalk
 from discovery_ingest.pvog.models import PvogSourcePath
 from pydantic import SecretStr, ValidationError
@@ -28,6 +28,17 @@ RETIREMENT_PATH = PvogSourcePath(
     leaf_label="Altersvorsorge",
     source_version="v7",
 )
+IDENTITY_LEAF = "1070100"
+
+
+def _identity_crosswalk() -> MachineCrosswalk:
+    """Return a crosswalk whose identity leaf maps under source parent 107, with a taxes category under 106."""
+    return MachineCrosswalk(
+        artifact_version="category-contract-v1",
+        pvog_source_version="v7",
+        source_parents={"identity-documents": ("107",), "taxes-and-finance": ("106",)},
+        leaves={IDENTITY_LEAF: LeafEntry(("identity-documents",), 0.9, "mapped", "Ausweisdokumente")},
+    )
 
 
 def _changed(change: Callable[[JsonObject], None]) -> JsonObject:
@@ -130,3 +141,27 @@ def test_served_crosswalk_without_a_legacy_section_parses_and_maps_leaves() -> N
 
     assert evidence is not None
     assert evidence.category_codes == ("retirement",)
+
+
+# Loop 2: the harvest gate compares the first three digits of a seven-digit stored parent, as the API gate does.
+
+
+def test_seven_digit_parent_maps_by_its_contract_prefix() -> None:
+    """machine crosswalk · a seven-digit parent maps its leaf when its first three digits are a source parent of the category."""
+    path = PvogSourcePath(root_code="1", parent_code="1070000", leaf_code=IDENTITY_LEAF)
+
+    evidence = _identity_crosswalk().evidence_for_path(path)
+
+    assert evidence is not None
+    assert evidence.category_codes == ("identity-documents",)
+
+
+def test_prefix_of_another_category_does_not_map_the_leaf() -> None:
+    """machine crosswalk · a seven-digit parent whose prefix is another category's source parent maps no evidence."""
+    crosswalk = _identity_crosswalk()
+    own_prefix = PvogSourcePath(root_code="1", parent_code="1070000", leaf_code=IDENTITY_LEAF)
+    assert crosswalk.evidence_for_path(own_prefix) is not None
+
+    other_prefix = PvogSourcePath(root_code="1", parent_code="1060000", leaf_code=IDENTITY_LEAF)
+
+    assert crosswalk.evidence_for_path(other_prefix) is None

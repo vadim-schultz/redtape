@@ -54,7 +54,7 @@ def _document() -> dict[str, str]:
 def _extraction(**changes: object) -> dict[str, object]:
     return {
         "page_kind": "service",
-        "category_codes": ["moving-house"],
+        "category_codes": [{"code": "moving-house", "confidence": 0.9}],
         "documents": [_document()],
         "dependencies": [],
         **changes,
@@ -150,7 +150,7 @@ def test_pvog_missing_path_retains_leaf_provenance_but_emits_no_invented_categor
 def test_llm_schema_offers_only_active_category_codes() -> None:
     schema = build_json_schema(_taxonomy())
 
-    assert schema["properties"]["category_codes"]["items"]["enum"] == ["moving-house", "retirement"]
+    assert schema["$defs"]["CategoryVote"]["properties"]["code"]["enum"] == ["moving-house", "retirement"]
     assert schema["properties"]["category_codes"]["maxItems"] == 5
     assert "domain_codes" not in schema["properties"]
     assert "situation_codes" not in schema["properties"]
@@ -170,7 +170,9 @@ def test_llm_schema_rejects_legacy_domain_and_situation_output() -> None:
 
 
 def test_llm_schema_rejects_an_unknown_category_code() -> None:
-    extraction = PageExtraction.model_validate(_extraction(category_codes=["not-in-vocabulary"]))
+    extraction = PageExtraction.model_validate(
+        _extraction(category_codes=[{"code": "not-in-vocabulary", "confidence": 0.9}])
+    )
 
     grounded = ground(
         extraction,
