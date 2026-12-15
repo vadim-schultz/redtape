@@ -164,12 +164,13 @@ def test_federal_jurisdiction_docs_mention_de_country_query() -> None:
 
 
 # Free-tier caps at 95 percent of each allowance (extraction chapter E11): setting -> default as printed in a doc.
-_CAP_DEFAULTS = {
+# ``None`` means the default is unset (no cap, D-16): the doc says so instead of printing a number.
+_CAP_DEFAULTS: dict[str, str | None] = {
     "OBJECT_STORE_MAX_BYTES": "9500000000",
     "BUDGET_R2_CLASS_A_MONTHLY": "950000",
     "BUDGET_R2_CLASS_B_MONTHLY": "9500000",
     "BUDGET_BROWSER_SECONDS_DAILY": "570",
-    "BUDGET_NEURONS_DAILY": "9500",
+    "BUDGET_NEURONS_DAILY": None,
     "BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY": "1900000",
     "DB_SOFT_LIMIT_BYTES": "475000000",
 }
@@ -233,7 +234,7 @@ def test_the_runbooks_print_the_new_browser_neuron_and_database_numbers() -> Non
     scheduled = SCHEDULED_JOBS.read_text(encoding="utf-8")
     online = DISCOVERY_ONLINE_RUNBOOK.read_text(encoding="utf-8")
 
-    assert "| 570 |" in scheduled and "950,000 and 9,500,000" in scheduled and "| 9,500 |" in scheduled
+    assert "| 570 |" in scheduled and "950,000 and 9,500,000" in scheduled and "| unlimited (unset) |" in scheduled
     assert "`--browser-budget-seconds` | 570 |" in online and "(default 570)" in online
     assert "9.5 GB" in online and "(475 MB)" in online
     assert "soft limit 475 MB" in POST_DEPLOY_STEPS.read_text(encoding="utf-8")
@@ -306,7 +307,8 @@ def test_a_new_azure_variable_without_documentation_fails_the_docs_check() -> No
 def test_the_cap_defaults_in_the_docs_are_the_config_defaults() -> None:
     """docs · every cap that the docs print is the default of its API setting."""
     for variable, value in _CAP_DEFAULTS.items():
-        assert Settings.model_fields[variable.lower()].default == int(value), variable
+        expected = None if value is None else int(value)
+        assert Settings.model_fields[variable.lower()].default == expected, variable
 
 
 def test_the_api_env_example_prints_each_cap_at_its_config_default() -> None:
@@ -314,7 +316,8 @@ def test_the_api_env_example_prints_each_cap_at_its_config_default() -> None:
     text = API_ENV_EXAMPLE.read_text(encoding="utf-8")
 
     for variable, value in _CAP_DEFAULTS.items():
-        assert re.search(rf"^# {variable}={value}\b", text, re.MULTILINE), variable
+        pattern = rf"^# {variable}=\s*(#.*)?$" if value is None else rf"^# {variable}={value}\b"
+        assert re.search(pattern, text, re.MULTILINE), variable
 
 
 def test_the_render_comment_lists_every_cap_variable() -> None:
