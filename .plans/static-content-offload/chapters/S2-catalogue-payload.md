@@ -9,8 +9,21 @@ touches:
   - apps/api/app/features/discovery/services/machine.py
   - apps/api/app/features/discovery/services/fanout.py
   - apps/api/app/features/discovery/controllers/machine_ingest.py
+  - apps/api/app/features/discovery/dependencies.py
   - apps/api/alembic/versions/
   - apps/api/tests/test_static_catalogue_payload.py
+  - apps/api/tests/machine_support.py
+  - apps/api/tests/test_discovery_entity_dedup.py
+  - apps/api/tests/test_discovery_fanout.py
+  - apps/api/tests/test_discovery_idempotency.py
+  - apps/api/tests/test_discovery_machine_api.py
+  - apps/api/tests/test_discovery_machine_catalogue_read.py
+  - apps/api/tests/test_discovery_machine_collaborators.py
+  - apps/api/tests/test_discovery_machine_entities.py
+  - apps/api/tests/test_discovery_repository_characterization.py
+  - apps/api/tests/test_discovery_stage_sync.py
+  - apps/api/tests/test_snapshot_machine_api.py
+  - apps/api/tests/test_translation_machine_api.py
 execution: chapter-implementer
 isProject: false
 ---
