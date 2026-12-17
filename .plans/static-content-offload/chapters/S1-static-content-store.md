@@ -86,7 +86,28 @@ Expected: the first command reports the three new tests and the existing adapter
 
 ## Refactor report
 
-_Filled in by the implementer: the names of the helpers extracted from the two adapters, and the branch count of each containing class before and after._
+Smell scan (refactoring skill, phase 1) of `TranslationStore` and `SnapshotStore`:
+
+| smell | evidence | chosen refactoring | action |
+| --- | --- | --- | --- |
+| Duplicated Code | `write()` in both adapters repeats the hash, key, put and result sequence | Extract Function: `StaticContentStore.put_bytes` | apply (R1, R2) |
+| Duplicated constant | `CONTENT_TYPE = "application/json"` in both adapter modules | Replace with `JSON_CONTENT_TYPE` | apply (R1, R2) |
+| Speculative wrapper | `snapshot_object_key` has one caller and no importer | Inline Function | apply (R2) |
+| Data Clumps | `key`, `content_sha256` and `size_bytes` are copied from the pointer into `StoredObject` in both adapters | none in scope: a shared mapping belongs in `translation_payload.py`, which is not in the touches list | observed |
+| Dead code | `object_key` and `KEY_PREFIX` in `translation_payload.py` have no caller after R1 and R2 | none in scope: the file is not in the touches list | observed |
+| Duplicated canonicalisation | `TranslationPayload` and `SnapshotPayload` each repeat the `json.dumps` call that `canonical_json` defines | none in scope: the chapter names the hash, key and error code only | observed |
+
+Smells found: Duplicated Code, Duplicated constant, Speculative wrapper. Refactorings applied: Extract Function, Replace with shared constant, Inline Function. Narrow suite green after each step.
+
+- R1: `TranslationStore.write` delegates to `StaticContentStore.put_bytes`. The `CONTENT_TYPE` constant and the `object_key` import are removed.
+- R2: `SnapshotStore` delegates the same way. `snapshot_object_key` is inlined into `write`. The `hashlib`, `KEY_PREFIX` and `require_store` imports are removed.
+
+Helper extracted into the shared package: `StaticContentStore.put_bytes`, in `apps/api/app/shared/static_content/store.py`. The adapters keep their public names: `TranslationStore.write`, `read` and `delete`, and `SnapshotStore.write`.
+
+Branch count per containing class (decision arms: `if`, `elif`, `else`, `match`, `case`, `except`):
+
+- `TranslationStore`: 1 before (the `except ObjectNotFoundError` arm in `read`), 1 after.
+- `SnapshotStore`: 0 before, 0 after.
 
 ## Git workflow
 

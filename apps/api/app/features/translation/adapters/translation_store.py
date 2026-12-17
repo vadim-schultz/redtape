@@ -6,16 +6,16 @@ the seam for full-document units (open seam O16). Writes happen only in the API;
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 from typing import Final
 
 from app.features.translation.domain.errors import TranslationObjectMissingError
-from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload, object_key
+from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.shared.object_store import ObjectNotFoundError, ObjectStore
 from app.shared.object_store.provider import require_store
+from app.shared.static_content import StaticContentStore
 
-CONTENT_TYPE: Final = "application/json"
+_KIND: Final = "translations"
 
 
 class TranslationStore:
@@ -24,14 +24,17 @@ class TranslationStore:
     def __init__(self, store: ObjectStore | None) -> None:
         """Wrap ``store``; raise :class:`ObjectStoreUnavailableError` when it is ``None`` (not configured)."""
         self._store = require_store(store)
+        self._static = StaticContentStore(self._store)
 
     def write(self, candidate_id: uuid.UUID, payload: TranslationPayload) -> StoredObject:
         """Store ``payload`` under its content-addressed key and return the key, hash and size."""
-        body = payload.to_canonical_json()
-        digest = hashlib.sha256(body).hexdigest()
-        key = object_key(candidate_id, payload, digest)
-        self._store.put(key, body, CONTENT_TYPE)
-        return StoredObject(key=key, content_sha256=digest, size_bytes=len(body))
+        entity = f"{candidate_id}/{payload.locale}/{payload.unit}"
+        pointer = self._static.put_bytes(_KIND, entity, payload.to_canonical_json())
+        return StoredObject(
+            key=pointer.storage_key,
+            content_sha256=pointer.content_sha256,
+            size_bytes=pointer.size_bytes,
+        )
 
     def read(self, key: str) -> TranslationPayload:
         """Return the payload at ``key``; raise the typed missing or invalid error when it cannot be read."""
