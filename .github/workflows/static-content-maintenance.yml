@@ -1,0 +1,103 @@
+name: Static content maintenance
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "backup copies the kinds that cannot be fetched again to the second bucket; sweep plans or deletes orphan blobs"
+        required: false
+        type: choice
+        default: backup
+        options:
+          - backup
+          - sweep
+      apply:
+        description: "Sweep only: delete the planned orphans. Off means a dry run that deletes nothing."
+        required: false
+        type: boolean
+        default: false
+      grace_days:
+        description: "Sweep only: days an unreferenced blob is kept before it may be deleted. Required for a sweep."
+        required: false
+        type: number
+  schedule:
+    # Weekly, Sunday 02:00 UTC. The sweep runs on demand only; see docs/operations/scheduled-jobs.md.
+    - cron: "0 2 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Copy non-refetchable static blobs to the second bucket
+    if: ${{ github.event_name == 'schedule' || inputs.job == 'backup' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      OBJECT_STORE_ENDPOINT_URL: ${{ secrets.OBJECT_STORE_ENDPOINT_URL }}
+      OBJECT_STORE_REGION: ${{ secrets.OBJECT_STORE_REGION }}
+      OBJECT_STORE_BUCKET: ${{ secrets.OBJECT_STORE_BUCKET }}
+      OBJECT_STORE_ACCESS_KEY_ID: ${{ secrets.OBJECT_STORE_ACCESS_KEY_ID }}
+      OBJECT_STORE_SECRET_ACCESS_KEY: ${{ secrets.OBJECT_STORE_SECRET_ACCESS_KEY }}
+      STATIC_BACKUP_ENDPOINT_URL: ${{ secrets.STATIC_BACKUP_ENDPOINT_URL }}
+      STATIC_BACKUP_BUCKET: ${{ secrets.STATIC_BACKUP_BUCKET }}
+      STATIC_BACKUP_ACCESS_KEY_ID: ${{ secrets.STATIC_BACKUP_ACCESS_KEY_ID }}
+      STATIC_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.STATIC_BACKUP_SECRET_ACCESS_KEY }}
+      PYTHONPATH: .
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install API dependencies
+        run: |
+          cd apps/api
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Copy non-refetchable blobs to the second bucket
+        run: |
+          cd apps/api
+          python scripts/static_content_backup.py
+
+  sweep:
+    name: Sweep orphan static blobs (on demand)
+    if: ${{ inputs.job == 'sweep' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      OBJECT_STORE_ENDPOINT_URL: ${{ secrets.OBJECT_STORE_ENDPOINT_URL }}
+      OBJECT_STORE_REGION: ${{ secrets.OBJECT_STORE_REGION }}
+      OBJECT_STORE_BUCKET: ${{ secrets.OBJECT_STORE_BUCKET }}
+      OBJECT_STORE_ACCESS_KEY_ID: ${{ secrets.OBJECT_STORE_ACCESS_KEY_ID }}
+      OBJECT_STORE_SECRET_ACCESS_KEY: ${{ secrets.OBJECT_STORE_SECRET_ACCESS_KEY }}
+      GRACE_DAYS: ${{ inputs.grace_days }}
+      APPLY: ${{ inputs.apply }}
+      PYTHONPATH: .
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install API dependencies
+        run: |
+          cd apps/api
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Sweep orphan blobs
+        run: |
+          cd apps/api
+          args=(--grace-days "$GRACE_DAYS")
+          if [ "$APPLY" = "true" ]; then args+=(--apply); fi
+          python scripts/sweep_static_content.py "${args[@]}"
