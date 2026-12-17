@@ -13,12 +13,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Final
 
 from app.db import SessionLocal
-from app.models.discovery import DiscoveryArtifact
+from app.models.discovery import CatalogueService, DiscoveryArtifact
 from app.models.snapshot_translation import SnapshotTranslation
 from app.models.translation import CandidateTranslation
 from app.shared.object_store.provider import require_object_store
 from app.shared.static_content.sweep import StoredObject, SweepPlan, delete_orphans, plan_orphans
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 REFERENCE_BATCH_SIZE: Final = 1000
@@ -41,8 +41,10 @@ POINTER_SOURCES: Final[tuple[PointerSource, ...]] = (
     PointerSource("candidate_translation", CandidateTranslation.storage_key, refetchable=True),
     PointerSource("snapshot_translation", SnapshotTranslation.storage_key, refetchable=True),
     PointerSource("discovery_artifact", DiscoveryArtifact.storage_key, refetchable=False),
+    PointerSource("catalogue_raw_payload", CatalogueService.raw_payload_storage_key, refetchable=False),
+    PointerSource("catalogue_description", CatalogueService.description_storage_key, refetchable=False),
 )
-"""Every table that holds a storage key today. S2 to S7 add their pointer columns here."""
+"""Every pointer column that holds a storage key today. S3 to S7 add their pointer columns here."""
 
 
 def _page_keys(session: Session, source: PointerSource, after: str, limit: int) -> list[str]:
@@ -54,6 +56,11 @@ def _page_keys(session: Session, source: PointerSource, after: str, limit: int) 
     column = source.storage_key
     stmt = select(column).where(column > after, column.is_not(None)).order_by(column).limit(limit)
     return [key for key in session.scalars(stmt) if key is not None]
+
+
+def is_referenced(session: Session, key: str) -> bool:
+    """Return whether any pointer column of ``POINTER_SOURCES`` holds ``key`` at the time of the call."""
+    return any(session.scalar(select(exists().where(source.storage_key == key))) for source in POINTER_SOURCES)
 
 
 def iter_reference_batches(
@@ -118,10 +125,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     listing = _listing()
     with SessionLocal() as session:
         referenced = collect_references(session, POINTER_SOURCES)
-    plan = plan_orphans(listing, referenced, now=datetime.now(UTC), grace=grace)
-    print(format_plan(plan))
-    if apply:
-        print(f"orphans deleted: {delete_orphans(require_object_store(), plan)}")
+        plan = plan_orphans(listing, referenced, now=datetime.now(UTC), grace=grace)
+        print(format_plan(plan))
+        if apply:
+            deleted = delete_orphans(
+                require_object_store(),
+                plan,
+                still_unreferenced=lambda key: not is_referenced(session, key),
+            )
+            print(f"orphans deleted: {deleted}")
     return 0
 
 

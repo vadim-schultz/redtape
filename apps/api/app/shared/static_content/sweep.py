@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -46,8 +46,19 @@ def plan_orphans(
     )
 
 
-def delete_orphans(store: ObjectStore, plan: SweepPlan) -> int:
-    """Delete each orphan of ``plan`` through ``store`` and return how many were deleted."""
+def delete_orphans(
+    store: ObjectStore,
+    plan: SweepPlan,
+    *,
+    still_unreferenced: Callable[[str], bool],
+) -> int:
+    """Delete each orphan of ``plan`` that ``still_unreferenced`` confirms, and return how many were deleted.
+
+    The check runs immediately before each delete, so a pointer committed after the plan keeps its blob.
+    """
+    deleted = 0
     for key in plan.orphans:
-        store.delete(key)
-    return len(plan.orphans)
+        if still_unreferenced(key):
+            store.delete(key)
+            deleted += 1
+    return deleted
