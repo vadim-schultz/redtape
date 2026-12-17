@@ -12,8 +12,15 @@ touches:
   - apps/api/app/features/suggestions/services/new_requirement_handler.py
   - apps/api/app/features/documents/dependencies.py
   - apps/api/app/features/translation/repositories/document_translation.py
+  - apps/api/app/features/resolution/services/queue.py
+  - apps/api/app/features/resolution/router.py
+  - apps/api/app/features/translation/services/document_completion.py
+  - apps/api/app/features/translation/services/translation.py
+  - apps/api/scripts/resolve_enqueue_all.py
   - apps/api/alembic/versions/
   - apps/api/tests/test_static_document_text.py
+  - apps/api/tests/test_static_document_metered.py
+  - apps/api/tests/features/resolution/controllers/support.py
   - apps/api/tests/test_discovery_candidate_emit.py
   - apps/api/tests/test_discovery_emit_service.py
   - apps/api/tests/test_document_conflict_query.py
@@ -51,32 +58,49 @@ This chapter is gated on D-4. The default moves the description and the notes, a
 - **Q2. Notes blob.** `DocumentPromotion.create_requirement` writes the notes blob before the requirement row. `suggestions/services/new_requirement_handler.py` does not change, and `suggestions/dependencies.py` stays out of scope.
 - **Q3. Summary and translation writers.** `write_summary` and `DocumentTranslationRepository.write_description` also dual write. Each puts the blob first, then sets the pointer and the column in one transaction (INV-3). Last writer wins, as the column already does. **Accepted risk.** Trigger: a concurrent writer to the same description is observed.
 - **Q4. Migration.** Revision `20261217_static_document_text`, with `down_revision` `20261217_static_claim`. Rebase onto S5's head if S5 merges first.
-- **Read path.** The card reads the description through the pointer. With no pointer, it reads the column. It also reads the column when the store is not configured or unavailable (`ObjectStoreUnavailableError`). Dual write keeps the column equal to the blob. An invalid blob still fails. This fallback goes beyond the chief's decisions, and the chief should confirm it.
+- **Read path.** The card reads the description through the pointer. With no pointer, it reads the column. It also reads the column when the store is not configured or unavailable (`ObjectStoreUnavailableError`). Dual write keeps the column equal to the blob. An invalid blob still fails. The chief accepted this fallback in round 2 (decision 2, below).
 - **Store seam.** `DocumentPromotion(repository, *, object_store)` and `provide_document_cards` take the app-wide `object_store` dependency. The argument is required, so no caller skips the blob without notice.
+
+### Round 2 decisions (chief of staff)
+
+1. **Q3 authorized.** `write_summary` and the translation description writer dual write through the callers listed below. Each store is a required argument that comes from its provider. No caller gets a default store.
+   - Happy path: the blob is put first. Then the pointer and the column change in one transaction, and the caller commits. The card reads the new text.
+   - Negative path: the store raises `ObjectStoreUnavailableError`. The pointer and the column stay unchanged.
+2. **Read fallback accepted (expand phase).** The card falls back to the column when the store raises `ObjectStoreUnavailableError`. That error includes `ObjectStoreQuotaError`. Trigger to remove the fallback: S14, when column writes stop.
+3. **Metered store on the documents routes.** `documents/dependencies.py` `router_dependencies` adds `discovery_repository`, `discovery_budget_service` and the metered `object_store`, the same entries that candidates uses. The suggestions, taxonomy and discovery routers spread these dependencies too, so the promotion path in the suggestions router is metered. The resolution machine router takes the same entries, because its queue now writes summaries. A promotion put counts as Class A. A card read counts as Class B.
+4. **Per-card R2 GET, no batching.** Each card reads its description with one R2 GET. Trigger to revisit: Class B operations above the budget.
 
 ### Touches added in this decision
 
 | File | Reason |
 | --- | --- |
-| `apps/api/app/features/documents/dependencies.py` | Providers pass the store into `DocumentPromotion` and `DocumentCardAssembler`. |
-| `apps/api/app/features/translation/repositories/document_translation.py` | Q3 writer `write_description` dual writes. Blocked, see below. |
+| `apps/api/app/features/documents/dependencies.py` | Providers pass the store into `DocumentPromotion` and `DocumentCardAssembler`. Round 2: adds the metered entries (decision 3). |
+| `apps/api/app/features/translation/repositories/document_translation.py` | Q3 writer. Round 2: reads the locked description map, then writes the map and the pointer. The blob put happens in the service. |
 | 12 files under `apps/api/tests/` that build `DocumentPromotion` | Each passes `object_store=`. Required argument, no default. |
 | 4 files under `apps/api/tests/` that build the card assembler | Each passes `object_store=`. |
+| `apps/api/app/features/resolution/services/queue.py` | Round 2. `ResolutionQueue` takes a required `object_store` and passes it to `write_summary`. |
+| `apps/api/app/features/resolution/router.py` | Round 2. `provide_resolution_queue` takes the store from its provider. The machine router takes the metered entries. |
+| `apps/api/app/features/translation/services/document_completion.py` | Round 2. `DocumentCompletion` takes a required store and puts the blob before the row write. |
+| `apps/api/app/features/translation/services/translation.py` | Round 2. `TranslationCompletion` passes its `self._store` to `DocumentCompletion`. |
+| `apps/api/tests/features/resolution/controllers/support.py` | Round 2. `make_queue` builds the queue with a store. It is the only test builder of `ResolutionQueue`. |
+| `apps/api/scripts/resolve_enqueue_all.py` | Round 2. The script builds `ResolutionQueue`, so it passes the app store from `get_object_store()`. The enqueue path never writes a summary. This file is not a test, so the chief should confirm the edit. |
+| `apps/api/tests/test_static_document_metered.py` | Round 2. New file. Red pair for decision 3, through the vote route that promotes. |
 
-### Blocked: Q3 callers outside the touches list
+### Q3 callers, authorized in round 2
 
-Q3 cannot be wired inside the list. These four files need authorization first:
+These four callers are now in the touches list. Before round 2, Q3 could not be wired without them:
 
 - `apps/api/app/features/resolution/services/queue.py`. `ResolutionQueue._store_summary` calls `write_summary`, and the store must reach it.
 - `apps/api/app/features/resolution/router.py`. `provide_resolution_queue` builds the queue.
 - `apps/api/app/features/translation/services/document_completion.py`. `DocumentCompletion` builds the repository that writes the description.
 - `apps/api/app/features/translation/services/translation.py`. `TranslationCompletion` builds `DocumentCompletion` and already holds the store.
 
-Until Q3 lands, a promoted document whose summary or translation changes after promotion shows stale text on its card. Do not integrate this chapter before the blocked files are authorized.
+With Q3 in this chapter, a promoted document whose summary or translation changes after promotion keeps its blob and its column equal, so the card shows the new text.
 
 ### Not edited, with reason
 
 - `apps/api/app/features/documents/services/document_links.py`. The neighbour reader uses the column. Every writer keeps the column current, so the column is correct. A pointer read needs the store to pass through `documents/services/documents.py`, which is outside the list.
+- `apps/api/app/features/translation/router.py`. Open gap, not edited. The translation machine router spreads no document dependencies, so the Q3 translation writes use the app-level store, which is unmetered. Those puts are not counted as Class A. Trigger: the chief adds this router to the touches list, or the budget shows translation Class A traffic.
 
 ## Read first
 
@@ -119,6 +143,9 @@ Until Q3 lands, a promoted document whose summary or translation changes after p
 | --- | --- | --- |
 | Promotion stores description | `test_promotion_stores_description_blob_and_card_reads_it` | `test_store_unavailable_rejects_promotion_and_creates_no_document` |
 | Requirement notes | `test_requirement_notes_round_trip_through_pointer` (add with the green change) | `test_suggestion_notes_write_is_skipped_when_store_unavailable` (add with the green change) |
+| Summary write (Q3) | `test_write_summary_puts_blob_and_card_reads_it` | `test_write_summary_with_store_unavailable_changes_neither_pointer_nor_column` |
+| Description write (Q3) | `test_write_description_puts_blob_and_card_reads_it` | `test_write_description_with_store_unavailable_changes_neither_pointer_nor_column` |
+| Metered promotion (decision 3) | `test_promotion_put_through_the_vote_route_is_counted_in_the_budget` | `test_promotion_without_a_store_creates_no_document_and_counts_nothing` |
 
 ## Review gate
 
