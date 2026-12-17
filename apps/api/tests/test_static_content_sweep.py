@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.retention import DiscoveryRetentionService, RetentionWindows
 from app.models.base import Base
@@ -18,6 +19,7 @@ from app.models.discovery import (
 from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import StaticContentStore
 from app.shared.static_content.sweep import StoredObject, delete_orphans, plan_orphans
+from scripts.sweep_static_content import parse_options
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -75,6 +77,20 @@ def test_sweep_keeps_referenced_blob_and_young_orphan() -> None:
     assert plan.kept_referenced == 1
     assert plan.kept_young == 1
     assert backend.stored_keys() == [REFERENCED, YOUNG_ORPHAN]
+
+
+def test_sweep_accepts_grace_of_one_day_or_more() -> None:
+    """sweep grace · a grace period of one day or more is parsed into the window, and the sweep stays a dry run."""
+    grace, apply = parse_options(["--grace-days", "1"])
+
+    assert grace == timedelta(days=1)
+    assert apply is False
+
+
+def test_sweep_refuses_grace_below_one_day() -> None:
+    """sweep grace · a grace period below one day is refused before the listing or any delete runs."""
+    with pytest.raises(SystemExit):
+        parse_options(["--grace-days", "0"])
 
 
 def test_cached_read_skips_second_r2_get() -> None:
