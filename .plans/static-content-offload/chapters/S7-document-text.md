@@ -10,8 +10,26 @@ touches:
   - apps/api/app/features/documents/services/document_links.py
   - apps/api/app/features/resolution/services/documents.py
   - apps/api/app/features/suggestions/services/new_requirement_handler.py
+  - apps/api/app/features/documents/dependencies.py
+  - apps/api/app/features/translation/repositories/document_translation.py
   - apps/api/alembic/versions/
   - apps/api/tests/test_static_document_text.py
+  - apps/api/tests/test_discovery_candidate_emit.py
+  - apps/api/tests/test_discovery_emit_service.py
+  - apps/api/tests/test_document_conflict_query.py
+  - apps/api/tests/test_document_promotion_port.py
+  - apps/api/tests/test_document_service.py
+  - apps/api/tests/test_promote_new_document.py
+  - apps/api/tests/test_promote_requirement_edge.py
+  - apps/api/tests/test_suggestion_duplicates.py
+  - apps/api/tests/test_suggestion_list_filters.py
+  - apps/api/tests/test_suggestion_service.py
+  - apps/api/tests/test_suggestion_transitions.py
+  - apps/api/tests/test_vote_service.py
+  - apps/api/tests/features/documents/test_document_sentence.py
+  - apps/api/tests/features/documents/test_document_summary_wiring.py
+  - apps/api/tests/features/translation/test_card_localized_text.py
+  - apps/api/tests/test_document_jurisdiction_path.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -25,6 +43,40 @@ isProject: false
 After S7, promotion stores each document's `description_i18n` and each requirement's `notes_i18n` as R2 blobs, and keeps a pointer for each. Titles and slugs stay in Postgres (D-4). The card reads the description through its pointer. If the store is unavailable, promotion is rejected and no document row is created.
 
 This chapter is gated on D-4. The default moves the description and the notes, and keeps the title and the slug.
+
+## Decisions (chief of staff, 2026-12-17)
+
+- **D-4.** The description and the notes move to R2. The title and the slug stay in Postgres.
+- **Q1. Write mode: dual write.** Each write keeps `description_i18n` and `notes_i18n` in the column, next to the blob and the pointer. This follows S2 (`catalogue_upsert._copy_fields`). Reason: `document_read.py` reads the columns and is not edited in S7. The downgrade stays lossless.
+- **Q2. Notes blob.** `DocumentPromotion.create_requirement` writes the notes blob before the requirement row. `suggestions/services/new_requirement_handler.py` does not change, and `suggestions/dependencies.py` stays out of scope.
+- **Q3. Summary and translation writers.** `write_summary` and `DocumentTranslationRepository.write_description` also dual write. Each puts the blob first, then sets the pointer and the column in one transaction (INV-3). Last writer wins, as the column already does. **Accepted risk.** Trigger: a concurrent writer to the same description is observed.
+- **Q4. Migration.** Revision `20261217_static_document_text`, with `down_revision` `20261217_static_claim`. Rebase onto S5's head if S5 merges first.
+- **Read path.** The card reads the description through the pointer. With no pointer, it reads the column.
+- **Store seam.** `DocumentPromotion(repository, *, object_store)` and `provide_document_cards` take the app-wide `object_store` dependency. The argument is required, so no caller skips the blob without notice.
+
+### Touches added in this decision
+
+| File | Reason |
+| --- | --- |
+| `apps/api/app/features/documents/dependencies.py` | Providers pass the store into `DocumentPromotion` and `DocumentCardAssembler`. |
+| `apps/api/app/features/translation/repositories/document_translation.py` | Q3 writer `write_description` dual writes. Blocked, see below. |
+| 12 files under `apps/api/tests/` that build `DocumentPromotion` | Each passes `object_store=`. Required argument, no default. |
+| 4 files under `apps/api/tests/` that build the card assembler | Each passes `object_store=`. |
+
+### Blocked: Q3 callers outside the touches list
+
+Q3 cannot be wired inside the list. These four files need authorization first:
+
+- `apps/api/app/features/resolution/services/queue.py`. `ResolutionQueue._store_summary` calls `write_summary`, and the store must reach it.
+- `apps/api/app/features/resolution/router.py`. `provide_resolution_queue` builds the queue.
+- `apps/api/app/features/translation/services/document_completion.py`. `DocumentCompletion` builds the repository that writes the description.
+- `apps/api/app/features/translation/services/translation.py`. `TranslationCompletion` builds `DocumentCompletion` and already holds the store.
+
+Until Q3 lands, a promoted document whose summary or translation changes after promotion shows stale text on its card. Do not integrate this chapter before the blocked files are authorized.
+
+### Not edited, with reason
+
+- `apps/api/app/features/documents/services/document_links.py`. The neighbour reader uses the column. Every writer keeps the column current, so the column is correct. A pointer read needs the store to pass through `documents/services/documents.py`, which is outside the list.
 
 ## Read first
 
