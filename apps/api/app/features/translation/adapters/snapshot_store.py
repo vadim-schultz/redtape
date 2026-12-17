@@ -6,19 +6,18 @@ workers never hold the object store. The card store keeps its own key and its ``
 
 from __future__ import annotations
 
-import hashlib
 import json
 from typing import Final, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.features.translation.domain.translation_payload import KEY_PREFIX, StoredObject
+from app.features.translation.domain.translation_payload import StoredObject
 from app.schema.translation.snapshot_machine import SnapshotBlock
 from app.shared.object_store import ObjectStore
-from app.shared.object_store.provider import require_store
+from app.shared.static_content import StaticContentStore
 
-CONTENT_TYPE: Final = "application/json"
+_KIND: Final = "translations"
 
 
 class SnapshotPayload(BaseModel):
@@ -42,22 +41,19 @@ class SnapshotPayload(BaseModel):
         return json.dumps(fields, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
 
 
-def snapshot_object_key(catalogue_id: UUID, locale: str, content_sha256: str) -> str:
-    """Return the content-addressed key of a page translation into ``locale``."""
-    return f"{KEY_PREFIX}/snapshots/{catalogue_id}/{locale}/{content_sha256}.json"
-
-
 class SnapshotStore:
     """Write page translation objects; an unconfigured object store fails at construction."""
 
     def __init__(self, store: ObjectStore | None) -> None:
         """Wrap ``store``; raise :class:`ObjectStoreUnavailableError` when it is ``None`` (not configured)."""
-        self._store = require_store(store)
+        self._static = StaticContentStore(store)
 
     def write(self, catalogue_id: UUID, payload: SnapshotPayload) -> StoredObject:
         """Store ``payload`` under its content-addressed key and return the key, hash and size."""
-        body = payload.to_canonical_json()
-        digest = hashlib.sha256(body).hexdigest()
-        key = snapshot_object_key(catalogue_id, payload.locale, digest)
-        self._store.put(key, body, CONTENT_TYPE)
-        return StoredObject(key=key, content_sha256=digest, size_bytes=len(body))
+        entity = f"snapshots/{catalogue_id}/{payload.locale}"
+        pointer = self._static.put_bytes(_KIND, entity, payload.to_canonical_json())
+        return StoredObject(
+            key=pointer.storage_key,
+            content_sha256=pointer.content_sha256,
+            size_bytes=pointer.size_bytes,
+        )
