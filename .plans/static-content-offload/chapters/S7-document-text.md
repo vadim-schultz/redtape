@@ -67,7 +67,7 @@ This chapter is gated on D-4. The default moves the description and the notes, a
    - Happy path: the blob is put first. Then the pointer and the column change in one transaction, and the caller commits. The card reads the new text.
    - Negative path: the store raises `ObjectStoreUnavailableError`. The pointer and the column stay unchanged.
 2. **Read fallback accepted (expand phase).** The card falls back to the column when the store raises `ObjectStoreUnavailableError`. That error includes `ObjectStoreQuotaError`. Trigger to remove the fallback: S14, when column writes stop.
-3. **Metered store on the documents routes.** `documents/dependencies.py` `router_dependencies` adds `discovery_repository`, `discovery_budget_service` and the metered `object_store`, the same entries that candidates uses. The suggestions, taxonomy and discovery routers spread these dependencies too, so the promotion path in the suggestions router is metered. The resolution machine router takes the same entries, because its queue now writes summaries. A promotion put counts as Class A. A card read counts as Class B.
+3. **Metered store on the documents routes.** `documents/dependencies.py` `router_dependencies` adds the metered `object_store`. Its provider is `get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))`, built from discovery's building blocks. **Deviation from the decision:** the provider does not import discovery's `provide_metered_object_store`. `discovery/dependencies.py` imports `documents/dependencies.py` at module level, so that import would be a cycle. Trigger to unify: discovery's provider moves out of `discovery/dependencies.py`. The suggestions, taxonomy and discovery routers spread these dependencies too, so the vote route that promotes is metered. The resolution machine router takes discovery's `provide_metered_object_store`, `provide_discovery_repository` and `provide_discovery_budget_service`, as candidates does, because its queue now writes summaries. A promotion put counts as Class A. A card read counts as Class B.
 4. **Per-card R2 GET, no batching.** Each card reads its description with one R2 GET. Trigger to revisit: Class B operations above the budget.
 
 ### Touches added in this decision
@@ -75,7 +75,7 @@ This chapter is gated on D-4. The default moves the description and the notes, a
 | File | Reason |
 | --- | --- |
 | `apps/api/app/features/documents/dependencies.py` | Providers pass the store into `DocumentPromotion` and `DocumentCardAssembler`. Round 2: adds the metered entries (decision 3). |
-| `apps/api/app/features/translation/repositories/document_translation.py` | Q3 writer. Round 2: reads the locked description map, then writes the map and the pointer. The blob put happens in the service. |
+| `apps/api/app/features/translation/repositories/document_translation.py` | Q3 writer. Round 2: locks the document row, then `store_description_texts` puts the map as a blob and sets the column and the pointer. |
 | 12 files under `apps/api/tests/` that build `DocumentPromotion` | Each passes `object_store=`. Required argument, no default. |
 | 4 files under `apps/api/tests/` that build the card assembler | Each passes `object_store=`. |
 | `apps/api/app/features/resolution/services/queue.py` | Round 2. `ResolutionQueue` takes a required `object_store` and passes it to `write_summary`. |
@@ -178,6 +178,44 @@ Expected: the narrow run reports the new tests passed, and the existing document
 - **`models/document.py`.** Size: 164 lines before, 203 after. Observed, pre-existing over the size guide.
 - **Duplication across features.** `_stored_pointer` in `models/document.py` repeats `_pointer` in `discovery/services/catalogue_upsert.py` (S2). The shared home is `app/shared/static_content`, which S1 owns and is outside the touches list. Observed.
 - **Shared builder (original work item 3).** Not done. `resolution/services/documents.py` `_document_row` sets no description or notes. Its summary is written later by `write_summary`, which needs the Q3 callers. A shared builder would create pointer-less documents. Revisit with Q3.
+
+## Red, green and refactor record (round 2)
+
+- **Red** (commit `f691573f`). The Q3 happy and negative tests for `write_summary` and `write_description` fail with `TypeError: ... got an unexpected keyword argument 'object_store'`. That is the missing required store parameter. The metered happy test fails with `assert 503 == 200`: the vote route that promotes does not use the metered store. The metered negative test passes at red, because a missing store already refuses promotion. It stays as a guard.
+- **Green** (commit `3cb4e96b`). Narrow runs: 246 passed, covering the S7 text and metered tests, resolution, translation, vote and scripts. Wider run: 460 passed, 9 skipped. Two corrections were made in green:
+  - The English card test sets an English title. The card decides its language from the title and the description in that locale, so a German-only title answers in German. This fixes the test setup, not the behaviour.
+  - Autoflush is off in the app session and in the tests. The writers flush before any SQL read of the new columns. The translation writer flushes after the write and before its locked read. The queue flushes before the enqueue.
+- **Refactor** (commit `7803e69f`). Outcomes:
+  - Duplicate merge, put and set in `write_summary` and `write_description`: extracted `store_description_texts` in `promotion.py`. Applied.
+  - The first promotion test repeated the card assembly: it now uses `_card_description`. Applied.
+  - `DocumentTranslationRepository.write_description` takes four keyword arguments. The rule of three parameters applies. Not applied: it has one production caller, and the only added argument is the store. Trigger: a second caller, or a second argument of the same kind.
+  - `ResolutionQueue.__init__` takes four arguments: session, planner, clock and object_store. Not applied: this is constructor injection with four call sites. Trigger: the next dependency.
+  - `queue.py` is 528 lines. Pre-existing, over the size guide. Observed, not split here.
+  - `promotion.py` is 197 lines, over the size guide. Observed.
+  - Branch arms: `write_summary` and `write_description` each have one guard. No decision has more than two arms.
+
+## Data-design gate (round 2)
+
+Scope: the Q3 writers, the metered routes and the card reads. Rules checked: DD2, DD11, DD12 to DD16, DD25, DD27. Reviewed: `store_description_texts` and its callers, `DocumentPromotion.create_document`, `DocumentCardAssembler._descriptions_of`, and `DocumentTranslationRepository.write_description`.
+
+| # | Rule | Evidence | Class | Fix (cost) | Action |
+| --- | --- | --- | --- | --- | --- |
+| 1 | DD2, DD11 | The request puts the blob to R2, then commits the row (`store_description_texts`, `create_document`). | integrity | An outbox or a saga. Heavier than this chapter. | accepted-risk (INV-3). A commit failure after a put leaves an orphan blob. The old pointer stays valid, because keys are content-addressed (`static_key`). Trigger: a commit failure after a put is observed, or S11 reports orphan blobs above zero per day. |
+| 2 | DD27 | R2 puts and gets run inside the vote, translation completion and resolution apply requests. | timeliness | A write-behind outbox. | accepted-risk. Trigger: p99 of those routes above target, or R2 timeouts. |
+| 3 | DD25, DD3 | One R2 GET per card, with no batching (`_descriptions_of`). | operability (cost) | Batch the pointers per page. | accepted-risk (decision 4). Trigger: Class B operations above the budget. |
+| 4 | DD14 | A promotion retry creates a new row id, so a new blob key and an orphan blob. | integrity (orphan only) | The S11 sweep. | accepted-risk. Trigger: the S11 sweep count. |
+| 5 | DD31 | The translation machine route writes to R2 through the app-level store, which is not metered. | operability (budget) | Spread the metered entries into the translation router. That file is outside the touches list. | observed. Trigger: the chief adds `translation/router.py` to touches, or the budget shows translation Class A traffic. |
+
+Checked, clean:
+
+- DD12 and DD13: the description map is read, merged and written under a `FOR UPDATE` lock on the document row. The summary hash check runs under the same lock.
+- DD15: the summary write is fenced by the packet hash, under the lock.
+- DD16: the order is the packet hash, not a clock.
+- DD8 and DD9: the columns are additive and nullable, the writes are dual, and the downgrade is lossless.
+- DD21 and DD22: the blob and the column commit together, so the card and the row share one freshness. Own writes read in the same session.
+- DD23: no push channel.
+
+Observed, out of scope: the R2 client timeouts (DD26) belong to S1. A row without a pointer takes its column as the base map, so its first write copies the whole column into a blob. That is correct.
 
 ## Git workflow
 
