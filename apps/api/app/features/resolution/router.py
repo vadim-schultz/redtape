@@ -12,6 +12,11 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
+from app.features.discovery.dependencies import (
+    provide_discovery_budget_service,
+    provide_discovery_repository,
+    provide_metered_object_store,
+)
 from app.features.resolution.controllers.machine import ResolutionMachineController
 from app.features.resolution.dependencies import provide_vector_scan, resolution_dependencies
 from app.features.resolution.domain.calibration import Calibration, CalibrationPoint
@@ -20,6 +25,7 @@ from app.features.resolution.services.known_links import KnownLinks, load_seed
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.queue import ResolutionQueue
 from app.features.resolution.services.resolver import CandidateResolver
+from app.shared.object_store.http import InjectedObjectStore
 
 UNCALIBRATED: Final = Calibration(
     points=(CalibrationPoint(score=0.0, precision=0.0), CalibrationPoint(score=1.0, precision=1.0))
@@ -48,9 +54,11 @@ def provide_candidate_resolver(resolution_policy: ResolutionPolicy) -> Candidate
     )
 
 
-def provide_resolution_queue(session: Session, candidate_resolver: CandidateResolver) -> ResolutionQueue:
-    """Build the resolution queue on the request session, planning with the resolver."""
-    return ResolutionQueue(session, candidate_resolver)
+def provide_resolution_queue(
+    session: Session, candidate_resolver: CandidateResolver, object_store: InjectedObjectStore
+) -> ResolutionQueue:
+    """Build the resolution queue on the request session, planning with the resolver and writing summaries to the store."""
+    return ResolutionQueue(session, candidate_resolver, object_store=object_store)
 
 
 resolution_machine_router = Router(
@@ -61,6 +69,9 @@ resolution_machine_router = Router(
         **resolution_dependencies,
         "machine_principal": Provide(provide_machine_principal, sync_to_thread=False),
         "candidate_resolver": Provide(provide_candidate_resolver, sync_to_thread=False),
+        "discovery_repository": Provide(provide_discovery_repository, sync_to_thread=False),
+        "discovery_budget_service": Provide(provide_discovery_budget_service, sync_to_thread=False),
+        "object_store": Provide(provide_metered_object_store, sync_to_thread=False),
         "resolution_queue": Provide(provide_resolution_queue, sync_to_thread=False),
     },
     tags=["resolution-machine"],

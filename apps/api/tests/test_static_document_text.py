@@ -213,6 +213,9 @@ def test_write_description_puts_blob_and_card_reads_it(
     merged = {"de": DESCRIPTION["de"], ENGLISH: ENGLISH_TEXT}
     assert StaticContentStore(in_memory_object_store).get_json(pointer) == merged
     assert document.description_i18n == merged
+    # The card decides its language from the title and the description in that locale, so the title needs English too.
+    document.title_i18n = {**TITLE, ENGLISH: "Personalausweis (English)"}
+    db_session.flush()
     assert _card_description(db_session, in_memory_object_store, document, ENGLISH_LOCALE) == ENGLISH_TEXT
 
 

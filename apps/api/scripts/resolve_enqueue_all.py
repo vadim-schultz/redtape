@@ -16,6 +16,7 @@ from app.features.resolution.dependencies import build_policy
 from app.features.resolution.router import provide_candidate_resolver
 from app.features.resolution.services.queue import ResolutionQueue
 from app.models.search import CANONICAL_LOCALE, CandidateEmbedding
+from app.shared.object_store.provider import get_object_store
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -35,7 +36,7 @@ class EnqueueCounts:
 def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCounts:
     """Queue every embedded candidate of ``source.embedding_model`` and return the counts of the run."""
     model = source.embedding_model
-    queue = ResolutionQueue(session, provide_candidate_resolver(build_policy(source)))
+    queue = ResolutionQueue(session, provide_candidate_resolver(build_policy(source)), object_store=get_object_store())
     enqueued = queue.enqueue_all(model)
     return EnqueueCounts(enqueued=enqueued, skipped=embedded_count(session, model) - enqueued)
 

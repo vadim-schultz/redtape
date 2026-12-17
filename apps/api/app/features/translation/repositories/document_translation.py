@@ -5,13 +5,16 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
+from app.features.documents.services.promotion import DESCRIPTION_KIND, put_text_map
 from app.features.translation.domain.translation_index import IndexState
 from app.models.document import Document
 from app.models.translation import DocumentTranslation, TranslationSource
+from app.shared.object_store import ObjectStore
+from app.shared.static_content import StaticContentStore
 
 
 class DocumentTranslationRepository(SessionRepository):
@@ -57,11 +60,34 @@ class DocumentTranslationRepository(SessionRepository):
         )
         self._session.execute(upsert)
 
-    def write_description(self, document_id: UUID, locale: str, description: str) -> None:
-        """Set ``description_i18n[locale]`` of the document to ``description``; the other locales stay as they are."""
+    def write_description(
+        self, *, object_store: ObjectStore | None, document_id: UUID, locale: str, description: str
+    ) -> bool:
+        """Set ``description_i18n[locale]`` and point the document at the blob of the whole map; return whether it exists.
+
+        The other locales stay as they are. The document row is locked until the transaction ends, so two writers
+        cannot merge into the same map. The blob is put before the columns change, so a failed put leaves the row as it was.
+        """
+        document = self._locked_document(document_id)
+        if document is None:
+            return False
+        texts = {**(document.description_i18n or {}), locale: description}
+        pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document_id, texts)
+        document.description_i18n = texts
+        document.set_description_pointer(pointer)
+        self._session.flush()
+        return True
+
+    def _locked_document(self, document_id: UUID) -> Document | None:
+        """Return the document with its row locked until the transaction ends, or ``None`` when there is none.
+
+        The session flushes first, because autoflush is off and the read below would discard pending changes to the row.
+        """
+        self._session.flush()
         stmt = (
-            update(Document)
+            select(Document)
             .where(Document.id == document_id)
-            .values(description_i18n=Document.description_i18n.concat(func.jsonb_build_object(locale, description)))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        self._session.execute(stmt)
+        return self._session.scalars(stmt).first()

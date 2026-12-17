@@ -5,17 +5,20 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.features.candidates.domain.roles import role_rank_column
+from app.features.documents.services.promotion import DESCRIPTION_KIND, put_text_map
 from app.features.resolution.services.identity import CandidateIdentity
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.resolution import DocumentAlias, DocumentMember, DocumentOrigin
 from app.models.search import CANONICAL_LOCALE
+from app.shared.object_store import ObjectStore
 from app.shared.slugs import MAX_SLUG_LENGTH
+from app.shared.static_content import StaticContentStore
 
 _SUFFIX_LENGTH = 8
 
@@ -66,22 +69,21 @@ class SummaryWrite:
     input_hash: str
 
 
-def write_summary(session: Session, document_id: uuid.UUID, summary: SummaryWrite) -> bool:
-    """Write the summary, its origin and its input hash in one UPDATE; return whether the row changed.
+def write_summary(object_store: ObjectStore | None, document: Document, summary: SummaryWrite) -> bool:
+    """Store the summary as the canonical-locale description, with its origin and input hash; return whether it changed.
 
-    The row changes only when its stored hash differs, so a repeated write of the same packet writes nothing.
+    The caller holds the row lock. The row changes only when its stored hash differs, so a repeated write of the same
+    packet writes nothing. The blob is put before any column changes, so a failed put leaves the row as it was.
     """
-    stmt = (
-        update(Document)
-        .where(Document.id == document_id, Document.summary_input_hash.is_distinct_from(summary.input_hash))
-        .values(
-            description_i18n=Document.description_i18n.concat(func.jsonb_build_object(CANONICAL_LOCALE, summary.text)),
-            summary_origin=summary.origin,
-            summary_input_hash=summary.input_hash,
-        )
-        .returning(Document.id)
-    )
-    return session.execute(stmt).first() is not None
+    if document.summary_input_hash == summary.input_hash:
+        return False
+    texts = {**(document.description_i18n or {}), CANONICAL_LOCALE: summary.text}
+    pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document.id, texts)
+    document.description_i18n = texts
+    document.set_description_pointer(pointer)
+    document.summary_origin = summary.origin
+    document.summary_input_hash = summary.input_hash
+    return True
 
 
 def _document_row(session: Session, candidate: DiscoveryDocumentCandidate, key: str) -> Document:

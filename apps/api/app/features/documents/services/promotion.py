@@ -26,7 +26,7 @@ NOTES_KIND: Final = "document-notes"
 _JSON_VALUE: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
 
 
-def _put_text_map(store: StaticContentStore, kind: str, row_id: UUID, texts: dict[str, str]) -> StaticContentPointer:
+def put_text_map(store: StaticContentStore, kind: str, row_id: UUID, texts: dict[str, str]) -> StaticContentPointer:
     """Put the text map of one row as a blob under ``kind`` and return its pointer."""
     return store.put_json(kind, str(row_id), _JSON_VALUE.validate_python(texts))
 
@@ -104,7 +104,7 @@ class DocumentPromotion:
         store = StaticContentStore(self._object_store)
         document = self._build_document(payload, jurisdiction_id, slug)
         document.set_description_pointer(
-            _put_text_map(store, DESCRIPTION_KIND, document.id, payload.description_i18n or {})
+            put_text_map(store, DESCRIPTION_KIND, document.id, payload.description_i18n or {})
         )
         return self._repo.add(
             document,
@@ -126,7 +126,7 @@ class DocumentPromotion:
             notes_i18n=notes_i18n,
         )
         if notes_i18n is not None:
-            requirement.set_notes_pointer(_put_text_map(store, NOTES_KIND, requirement.id, notes_i18n))
+            requirement.set_notes_pointer(put_text_map(store, NOTES_KIND, requirement.id, notes_i18n))
         return self._repo.add_requirement(requirement)
 
     def jurisdiction_of_document(self, document_id: UUID) -> UUID | None:

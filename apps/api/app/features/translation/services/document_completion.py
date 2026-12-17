@@ -15,15 +15,17 @@ from app.features.translation.services.document_enqueue import DocumentEnqueuer
 from app.features.translation.services.refusal import settle_refusal
 from app.models.translation import TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
+from app.shared.object_store import ObjectStore
 
 
 class DocumentCompletion:
     """Store the translations a worker posts for document units; discard stale ones and refuse invalid ones."""
 
-    def __init__(self, session: Session, clock: Clock) -> None:
-        """Bind the completion to ``session`` and ``clock``."""
+    def __init__(self, session: Session, clock: Clock, object_store: ObjectStore | None) -> None:
+        """Bind the completion to ``session``, ``clock`` and the ``object_store`` that holds the description blobs."""
         self._session = session
         self._clock = clock
+        self._object_store = object_store
         self._source = DocumentSourceRepository(session)
         self._index = DocumentTranslationRepository(session)
 
@@ -44,7 +46,12 @@ class DocumentCompletion:
     def _store(self, facts: Facts) -> TranslationItemResult:
         task, item = facts.task, facts.item
         document_id = Subject.of_task(task).row_id
-        self._index.write_description(document_id, task.locale, clean(item).description)
+        self._index.write_description(
+            object_store=self._object_store,
+            document_id=document_id,
+            locale=task.locale,
+            description=clean(item).description,
+        )
         self._index.upsert_row(document_id, task.locale, item.source_hash, item.engine, item.model)
         complete_task(task)
         return TranslationItemResult(task_id=task.id, outcome=TranslationOutcome.STORED)

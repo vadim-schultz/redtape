@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
 
-import app.features.discovery.dependencies as discovery_dependencies
+import app.features.documents.dependencies as documents_dependencies
 import pytest
 from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.repositories import DiscoveryRepository
@@ -66,7 +66,7 @@ def _serve(monkeypatch: pytest.MonkeyPatch, store: ObjectStore | None) -> None:
     def metered(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
         return None if store is None else MeteredObjectStore(store, meter)
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered)
+    monkeypatch.setattr(documents_dependencies, "get_object_store", metered)
 
 
 def _approving_vote(

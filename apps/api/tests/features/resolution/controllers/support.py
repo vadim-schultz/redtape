@@ -13,6 +13,7 @@ from app.models.document import Document
 from app.models.resolution import ResolutionRun, ResolutionTask
 from app.models.search import CANONICAL_LOCALE, CandidateEmbedding, WorkTaskStatus
 from app.schema.resolution.machine import ResolutionCompleteItem
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -41,8 +42,8 @@ def fixed_clock(at: datetime = NOW) -> Callable[[], datetime]:
 
 
 def make_queue(session: Session, at: datetime = NOW) -> ResolutionQueue:
-    """Return a queue over the test resolver, reading the time from :func:`fixed_clock`."""
-    return ResolutionQueue(session, make_resolver(), clock=fixed_clock(at))
+    """Return a queue over the test resolver, reading the time from :func:`fixed_clock`, with an in-memory store."""
+    return ResolutionQueue(session, make_resolver(), clock=fixed_clock(at), object_store=InMemoryObjectStore())
 
 
 def ambiguous_candidate(
