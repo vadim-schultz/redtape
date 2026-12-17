@@ -162,8 +162,9 @@ def test_listing_plans_only_the_old_static_orphan(tmp_path: Path) -> None:
     [
         json.dumps({"key": STATIC_OLD, "size": 3}),
         json.dumps({"key": STATIC_OLD, "size": 3, "last_modified": "2026-13-45T00:00:00Z"}),
+        json.dumps({"key": STATIC_OLD, "size": 3, "last_modified": "2026-11-01T00:00:00"}),
     ],
-    ids=["missing-last-modified", "malformed-timestamp"],
+    ids=["missing-last-modified", "malformed-timestamp", "timestamp-without-offset"],
 )
 def test_listing_with_bad_line_stops_before_any_pointer_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_line: str
