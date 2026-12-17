@@ -1,0 +1,54 @@
+"""``StaticContentStore``: content-addressed static payloads behind the ``ObjectStore`` port."""
+
+from __future__ import annotations
+
+import json
+from typing import Final
+
+from pydantic import JsonValue, TypeAdapter
+
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.provider import require_store
+from app.shared.static_content.errors import StaticContentInvalidError
+from app.shared.static_content.keys import content_sha256, static_key
+from app.shared.static_content.pointer import StaticContentPointer
+
+JSON_CONTENT_TYPE: Final = "application/json"
+"""Content type of every static payload object."""
+
+_JSON_VALUE: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
+
+
+def canonical_json(payload: JsonValue) -> bytes:
+    """Return sorted-key, space-free UTF-8 JSON, so equal payloads share one content hash and one key."""
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+class StaticContentStore:
+    """Put and get content-addressed objects; an unconfigured object store fails at construction."""
+
+    def __init__(self, store: ObjectStore | None) -> None:
+        """Wrap ``store``; raise :class:`ObjectStoreUnavailableError` when it is ``None`` (not configured)."""
+        self._store = require_store(store)
+
+    def put_bytes(self, kind: str, entity: str, body: bytes) -> StaticContentPointer:
+        """Store ``body`` under its content-addressed key and return the pointer."""
+        digest = content_sha256(body)
+        key = static_key(kind, entity, digest)
+        self._store.put(key, body, JSON_CONTENT_TYPE)
+        return StaticContentPointer(storage_key=key, content_sha256=digest, size_bytes=len(body))
+
+    def put_json(self, kind: str, entity: str, payload: JsonValue) -> StaticContentPointer:
+        """Store ``payload`` as canonical JSON under its content-addressed key and return the pointer."""
+        return self.put_bytes(kind, entity, canonical_json(payload))
+
+    def get_bytes(self, pointer: StaticContentPointer) -> bytes:
+        """Return the bytes at the pointer's key; raise :class:`StaticContentInvalidError` when they do not match."""
+        body = self._store.get(pointer.storage_key)
+        if content_sha256(body) != pointer.content_sha256:
+            raise StaticContentInvalidError(pointer.storage_key)
+        return body
+
+    def get_json(self, pointer: StaticContentPointer) -> JsonValue:
+        """Return the JSON payload behind ``pointer`` after its hash check."""
+        return _JSON_VALUE.validate_json(self.get_bytes(pointer))
