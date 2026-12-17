@@ -1,4 +1,4 @@
-"""Catalogue batch upserts write the source record and the description to the object store and keep their pointers (S2)."""
+"""Catalogue batch upserts write the source record and description to the object store and keep pointers (S2)."""
 
 from __future__ import annotations
 

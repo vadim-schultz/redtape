@@ -17,7 +17,7 @@ from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, Obj
 def machine_service(
     repository: DiscoveryRepository, object_store: ObjectStore | None = None
 ) -> DiscoveryMachineService:
-    """Build the machine service the way the app's dependency provider does, over ``object_store`` or a fresh in-memory store."""
+    """Build the machine service as the app's provider does, over ``object_store`` or a fresh in-memory store."""
     store = InMemoryObjectStore() if object_store is None else object_store
     return DiscoveryMachineService(
         repository,
