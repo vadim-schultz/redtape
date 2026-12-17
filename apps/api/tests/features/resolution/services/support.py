@@ -23,6 +23,7 @@ from app.models.discovery.enums import DiscoveryMentionRole
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
 from app.models.resolution import DocumentAlias, DocumentMember, ResolutionDecision
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -75,6 +76,7 @@ def make_resolver(
         calibration=CALIBRATION,
         known=KnownLinks.empty() if known is None else known,
         scan=apply_vector_scan,
+        object_store=InMemoryObjectStore(),
     )
 
 

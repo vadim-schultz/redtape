@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from app.features.resolution.dependencies import provide_resolution_policy
 from app.features.resolution.router import provide_candidate_resolver
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError

@@ -21,10 +21,11 @@ from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.retrieval import Retriever
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import DocumentMember, ResolutionRun
+from app.shared.object_store.port import ObjectStore
 
 
 class CandidateResolver:
-    """Plan and apply the resolution of one candidate, with its policy, weights, calibration and known links injected."""
+    """Plan and apply the resolution of one candidate, with its policy, weights, calibration, known links and store injected."""
 
     def __init__(
         self,
@@ -34,12 +35,14 @@ class CandidateResolver:
         calibration: Calibration,
         known: KnownLinks,
         scan: VectorScanSetup,
+        object_store: ObjectStore,
     ) -> None:
-        """Hold the injected policy, signal weights, calibration, known links and vector scan setup."""
+        """Hold the injected policy, signal weights, calibration, known links, vector scan setup and object store."""
         self.policy = policy
         self.weights = weights
         self.calibration = calibration
         self.known = known
+        self.object_store = object_store
         self.retriever = Retriever(policy=policy, scan=scan)
 
     def plan(self, session: Session, candidate_id: uuid.UUID) -> ResolutionPlan:

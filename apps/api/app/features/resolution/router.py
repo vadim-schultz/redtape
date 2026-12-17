@@ -20,6 +20,8 @@ from app.features.resolution.services.known_links import KnownLinks, load_seed
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.queue import ResolutionQueue
 from app.features.resolution.services.resolver import CandidateResolver
+from app.shared.object_store.http import InjectedObjectStore
+from app.shared.object_store.provider import require_store
 
 UNCALIBRATED: Final = Calibration(
     points=(CalibrationPoint(score=0.0, precision=0.0), CalibrationPoint(score=1.0, precision=1.0))
@@ -33,8 +35,13 @@ def _known_links() -> KnownLinks:
     return KnownLinks.from_seed(load_seed())
 
 
-def provide_candidate_resolver(resolution_policy: ResolutionPolicy) -> CandidateResolver:
-    """Return the resolver the queue plans with, built from the policy, the settings weights and the seed.
+def provide_candidate_resolver(
+    resolution_policy: ResolutionPolicy, object_store: InjectedObjectStore
+) -> CandidateResolver:
+    """Return the resolver the queue plans with, built from the policy, the settings weights, the seed and the store.
+
+    The store is required: without one the provider raises :class:`ObjectStoreUnavailableError`, which maps to HTTP 503,
+    and no resolver is built with a default store.
 
     The vector scan is read from its provider rather than injected: Litestar checks injected values against their
     annotations, and the scan is a protocol that such a check cannot use.
@@ -45,6 +52,7 @@ def provide_candidate_resolver(resolution_policy: ResolutionPolicy) -> Candidate
         calibration=UNCALIBRATED,
         known=_known_links(),
         scan=provide_vector_scan(),
+        object_store=require_store(object_store),
     )
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from app.features.search.services.complete import EmbeddingCompletion, EmbeddingStored
 from app.features.search.services.resolution_subscriber import enqueue_resolution_on_embedded
 from app.models.resolution import ResolutionTask
@@ -15,7 +16,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, claimed_by, current_hash, make_key, queued, unit_vector
-from features.resolution.controllers.support import make_queue, open_task_count, open_task_for, task_for
+from features.resolution.controllers.support import (
+    make_queue,
+    open_task_count,
+    open_task_for,
+    stub_object_store,
+    task_for,
+)
 from features.resolution.repositories.support import TEXT_HASH
 from test_discovery_machine_api import _issue_key
 from test_discovery_machine_api import client as client  # noqa: F401
@@ -70,8 +77,11 @@ def _complete(client: TestClient[Litestar], headers: dict[str, str], item: dict[
     return result
 
 
-def test_completion_route_enqueues_one_open_resolution_task(client: TestClient[Litestar], db_session: Session) -> None:
+def test_completion_route_enqueues_one_open_resolution_task(
+    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Happy path: a German vector posted through the embedding route queues its candidate once for resolution."""
+    stub_object_store(monkeypatch)
     candidate, _ = queued(db_session, "Kindergeldantrag")
     headers = {"X-API-Key": _issue_key(db_session)}
     (item,) = _claim(client, headers)
@@ -84,9 +94,10 @@ def test_completion_route_enqueues_one_open_resolution_task(client: TestClient[L
 
 
 def test_second_completion_at_the_same_text_enqueues_nothing_new(
-    client: TestClient[Litestar], db_session: Session
+    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Negative path: a second vector at the same text, posted through the route, leaves the one open task alone."""
+    stub_object_store(monkeypatch)
     candidate, _ = queued(db_session, "Kindergeldantrag")
     headers = {"X-API-Key": _issue_key(db_session)}
     (first,) = _claim(client, headers)
