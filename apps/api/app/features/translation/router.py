@@ -42,7 +42,7 @@ def provide_translation_completion(
     return TranslationCompletion(
         session,
         object_store,
-        subscribers=(refresh_search_text_on_stored(session),),
+        subscribers=(refresh_search_text_on_stored(session, object_store),),
         pages=procedure_page_reads,
     )
 

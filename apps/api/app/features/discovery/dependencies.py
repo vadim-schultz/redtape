@@ -90,11 +90,15 @@ def provide_discovery_candidate_service(
     discovery_repository: DiscoveryRepository,
     taxonomy_service: TaxonomyService,
     translation_enqueuer: TranslationEnqueuer,
+    object_store: InjectedObjectStore,
 ) -> CandidateService:
-    """Build the candidate service with the taxonomy it tags against and the translation enqueuer it queues through."""
+    """Build the candidate service with the taxonomy it tags against, the translation enqueuer and the metered store."""
     session = discovery_repository.session
     return CandidateService(
-        discovery_repository, taxonomy_service, SearchTextService.for_session(session), translation_enqueuer
+        discovery_repository,
+        taxonomy_service,
+        SearchTextService.for_session(session, object_store),
+        translation_enqueuer,
     )
 
 
