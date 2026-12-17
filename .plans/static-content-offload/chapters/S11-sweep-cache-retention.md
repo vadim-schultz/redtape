@@ -109,6 +109,7 @@ Expected: the narrow run reports the new tests passed, and the S1 store tests st
 - **Deviation from the work item.** The work item asks for one helper per window. The three windows share one shape, so one helper takes the model and the cutoff. A helper per window would repeat the guard three times, which is the duplicated-code smell.
 - **Other smells applied.** `retention.py` (repository): `PruneBatch` counts the windowed rows in one field. `sweep.py`: `plan_orphans` derives the kept counts from the set difference, so the verdict enum is gone.
 - **Narrow suite.** `tests/test_static_content_sweep.py`, `tests/test_static_content_store.py` and `tests/test_discovery_retention.py`: green after each step.
+- **Data-design re-check (after S2 integrated).** Smells found: none in the containing entities. `delete_orphans` gained one branch, the re-check before each delete. Refactor gate: no change needed for this step.
 
 ## Git workflow
 
