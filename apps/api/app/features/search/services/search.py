@@ -14,20 +14,37 @@ from app.features.search.repositories.search import SearchTextRepository
 from app.features.search.services.enqueue import EmbeddingEnqueuer, EnqueueOutcome
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.models.search import CANONICAL_LOCALE
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.provider import require_store
 
 
 class SearchTextService:
     """Rebuild the canonical text of a candidate; write it and enqueue an embedding only when its hash changed."""
 
-    def __init__(self, repository: SearchTextRepository, enqueuer: EmbeddingEnqueuer) -> None:
-        """Bind the service to the text ``repository`` and the task ``enqueuer``."""
+    def __init__(
+        self, repository: SearchTextRepository, enqueuer: EmbeddingEnqueuer, object_store: ObjectStore
+    ) -> None:
+        """Bind the service to the text ``repository``, the task ``enqueuer`` and the metered ``object_store``."""
         self._repo = repository
         self._enqueuer = enqueuer
+        self._object_store = object_store
+
+    @property
+    def object_store(self) -> ObjectStore:
+        """Return the metered object store the service writes search text through."""
+        return self._object_store
 
     @classmethod
-    def for_session(cls, session: Session) -> SearchTextService:
-        """Build the service over ``session`` for the configured embedding model."""
-        return cls(SearchTextRepository(session), EmbeddingEnqueuer(session, settings.embedding_model))
+    def for_session(cls, session: Session, object_store: ObjectStore | None) -> SearchTextService:
+        """Build the service over ``session`` and ``object_store`` for the configured embedding model.
+
+        Raises :class:`ObjectStoreUnavailableError` for a ``None`` store: a default store would bypass the meter.
+        """
+        return cls(
+            SearchTextRepository(session),
+            EmbeddingEnqueuer(session, settings.embedding_model),
+            require_store(object_store),
+        )
 
     def refresh(self, candidate_id: UUID) -> RefreshResult:
         """Refresh the canonical-locale text of one candidate in the caller's transaction."""

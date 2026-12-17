@@ -13,6 +13,7 @@ from app.models.discovery import (
     DiscoveryMentionRole,
 )
 from app.models.search import CandidateEmbedding, EmbeddingTask
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -52,8 +53,8 @@ def make_mention(
 
 
 def search_service(session: Session) -> SearchTextService:
-    """Return the service as the hooks build it."""
-    return SearchTextService.for_session(session)
+    """Return the service as the hooks build it, over an in-memory object store (no R2 call)."""
+    return SearchTextService.for_session(session, InMemoryObjectStore())
 
 
 def open_tasks(session: Session) -> list[EmbeddingTask]:
