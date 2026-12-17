@@ -91,10 +91,22 @@ def format_plan(plan: SweepPlan) -> str:
     )
 
 
-def _parse_options(argv: Sequence[str] | None) -> tuple[timedelta, bool]:
-    """Return the grace period and whether ``--apply`` was given."""
+MIN_GRACE_DAYS: Final = 1
+"""Smallest grace period a sweep may use; it must outlast the time between a blob's put and its pointer commit."""
+
+
+def _grace_days(text: str) -> int:
+    """Parse ``--grace-days``; raise :class:`argparse.ArgumentTypeError` below :data:`MIN_GRACE_DAYS`."""
+    days = int(text)
+    if days < MIN_GRACE_DAYS:
+        raise argparse.ArgumentTypeError(f"must be at least {MIN_GRACE_DAYS} day(s), got {days}")
+    return days
+
+
+def parse_options(argv: Sequence[str] | None) -> tuple[timedelta, bool]:
+    """Return the grace period and whether ``--apply`` was given; a grace period below one day is refused."""
     parser = argparse.ArgumentParser(description="Delete unreferenced static blobs past the grace period.")
-    parser.add_argument("--grace-days", type=int, required=True, help="days an unreferenced blob is kept")
+    parser.add_argument("--grace-days", type=_grace_days, required=True, help="days an unreferenced blob is kept")
     parser.add_argument("--apply", action="store_true", help="delete the planned orphans (default: dry run)")
     args = parser.parse_args(argv)
     return timedelta(days=args.grace_days), bool(args.apply)
@@ -102,7 +114,7 @@ def _parse_options(argv: Sequence[str] | None) -> tuple[timedelta, bool]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Plan the sweep from the listing and the pointer rows; print it, and delete only with ``--apply``."""
-    grace, apply = _parse_options(argv)
+    grace, apply = parse_options(argv)
     listing = _listing()
     with SessionLocal() as session:
         referenced = collect_references(session, POINTER_SOURCES)
