@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from pydantic import BaseModel
 from sqlalchemy import ColumnElement, Float, cast, func, select
 from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -14,6 +15,7 @@ from app.features.discovery.repositories.base import SessionRepository
 from app.features.search.domain.text import TS_CONFIG_BY_LOCALE, BuiltText, MentionExcerpt
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText as SearchText
+from app.shared.static_content import StaticContentPointer
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,18 +27,38 @@ class LengthStats:
     p95: int
 
 
+class SearchTextBlob(BaseModel):
+    """The JSON object a search text is stored as in R2; the text is its only field."""
+
+    text: str
+
+
 def _vector(config: str, text: str) -> ColumnElement[str]:
     """Return the SQL that builds the tsvector of ``text`` for the text-search ``config``, accents removed."""
     return func.to_tsvector(cast(config, REGCONFIG), func.unaccent(text))
 
 
-def _upsert_statement(candidate_id: UUID, built: BuiltText) -> ReturningInsert[tuple[UUID]]:
+def _pointer_values(pointer: StaticContentPointer | None) -> dict[str, str | int | None]:
+    """Return the three pointer columns; ``None`` leaves them NULL, as rows written before S5 are."""
+    if pointer is None:
+        return {"text_storage_key": None, "text_content_sha256": None, "text_size_bytes": None}
+    return {
+        "text_storage_key": pointer.storage_key,
+        "text_content_sha256": pointer.content_sha256,
+        "text_size_bytes": pointer.size_bytes,
+    }
+
+
+def _upsert_statement(
+    candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer | None
+) -> ReturningInsert[tuple[UUID]]:
     """Return the insert that updates the row only when its content hash differs, and returns the id it wrote."""
     values = {
         "text": built.text,
         "tsv_native": _vector(TS_CONFIG_BY_LOCALE[built.locale], built.text),
         "tsv_simple": _vector("simple", built.text),
         "content_hash": built.content_hash,
+        **_pointer_values(pointer),
     }
     insert = pg_insert(SearchText).values(candidate_id=candidate_id, locale=built.locale, **values)
     return insert.on_conflict_do_update(
@@ -62,9 +84,21 @@ class SearchTextRepository(SessionRepository):
         )
         return [MentionExcerpt(*row) for row in self._session.execute(stmt).all()]
 
-    def upsert_search_text(self, candidate_id: UUID, built: BuiltText) -> bool:
-        """Write the row with its tsvectors; return ``False`` and leave the row untouched when the hash is unchanged."""
-        return self._session.execute(_upsert_statement(candidate_id, built)).first() is not None
+    def stored_hash(self, candidate_id: UUID, locale: str) -> str | None:
+        """Return the content hash stored for the candidate's ``locale`` text, or ``None`` when there is no row."""
+        stmt = select(SearchText.content_hash).where(
+            SearchText.candidate_id == candidate_id, SearchText.locale == locale
+        )
+        return self._session.scalar(stmt)
+
+    def upsert_search_text(
+        self, candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer | None = None
+    ) -> bool:
+        """Write the row, its tsvectors and its blob pointer; return ``False`` when the hash is unchanged.
+
+        ``pointer=None`` writes the text alone, which is how rows looked before the blob pointer existed.
+        """
+        return self._session.execute(_upsert_statement(candidate_id, built, pointer)).first() is not None
 
     def candidate_ids_after(self, after: UUID | None, limit: int) -> list[UUID]:
         """Return up to ``limit`` candidate ids greater than ``after``, ascending (keyset page)."""
