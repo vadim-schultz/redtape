@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TypedDict
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -38,7 +39,15 @@ def _vector(config: str, text: str) -> ColumnElement[str]:
     return func.to_tsvector(cast(config, REGCONFIG), func.unaccent(text))
 
 
-def _pointer_values(pointer: StaticContentPointer | None) -> dict[str, str | int | None]:
+class PointerColumns(TypedDict):
+    """The three blob pointer columns of a search row; all ``None`` for a row written before the pointer existed."""
+
+    text_storage_key: str | None
+    text_content_sha256: str | None
+    text_size_bytes: int | None
+
+
+def _pointer_values(pointer: StaticContentPointer | None) -> PointerColumns:
     """Return the three pointer columns; ``None`` leaves them NULL, as rows written before S5 are."""
     if pointer is None:
         return {"text_storage_key": None, "text_content_sha256": None, "text_size_bytes": None}
