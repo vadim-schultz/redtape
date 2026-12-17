@@ -63,13 +63,15 @@ def provide_discovery_repository(session: Session) -> DiscoveryRepository:
     return DiscoveryRepository(session)
 
 
-def provide_discovery_machine_service(discovery_repository: DiscoveryRepository) -> DiscoveryMachineService:
+def provide_discovery_machine_service(
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
+) -> DiscoveryMachineService:
     """Build the machine service with its upsert, queue and claim collaborators and the refresh age of fetched pages."""
     return DiscoveryMachineService(
         discovery_repository,
-        CatalogueUpsertService(discovery_repository),
+        CatalogueUpsertService(discovery_repository, object_store),
         TaskQueue(discovery_repository),
-        ClaimIngest(discovery_repository),
+        ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),
     )
 
@@ -88,11 +90,15 @@ def provide_discovery_candidate_service(
     discovery_repository: DiscoveryRepository,
     taxonomy_service: TaxonomyService,
     translation_enqueuer: TranslationEnqueuer,
+    object_store: InjectedObjectStore,
 ) -> CandidateService:
-    """Build the candidate service with the taxonomy it tags against and the translation enqueuer it queues through."""
+    """Build the candidate service with the taxonomy it tags against, the translation enqueuer and the metered store."""
     session = discovery_repository.session
     return CandidateService(
-        discovery_repository, taxonomy_service, SearchTextService.for_session(session), translation_enqueuer
+        discovery_repository,
+        taxonomy_service,
+        SearchTextService.for_session(session, object_store),
+        translation_enqueuer,
     )
 
 

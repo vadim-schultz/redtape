@@ -18,7 +18,7 @@ def test_discovery_machine_service_receives_its_collaborators(db_session: Sessio
     repo = DiscoveryRepository(db_session)
     upserts = CatalogueUpsertService(repo)
     queue = TaskQueue(repo)
-    claim_ingest = ClaimIngest(repo)
+    claim_ingest = ClaimIngest(repo, None)
 
     service = DiscoveryMachineService(repo, upserts, queue, claim_ingest, refresh_max_age=timedelta(days=30))
 
@@ -36,7 +36,7 @@ def test_discovery_machine_service_signature_lists_every_collaborator() -> None:
 def test_provider_wires_the_collaborators_for_one_repository(db_session: Session) -> None:
     repo = DiscoveryRepository(db_session)
 
-    service = provide_discovery_machine_service(repo)
+    service = provide_discovery_machine_service(repo, None)
 
     assert isinstance(service._catalogue_upserts, CatalogueUpsertService)
     assert isinstance(service._queue, TaskQueue)

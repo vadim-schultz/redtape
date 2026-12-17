@@ -15,11 +15,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, current_hash, queued, unit_vector
-from features.resolution.controllers.support import stub_object_store
 from test_discovery_machine_api import _issue_key
 
 BASE = "/api/v1/discovery/machine/embeddings"
 ROUTES = [("POST", "claim"), ("POST", "complete"), ("POST", "fail"), ("POST", "release"), ("GET", "summary")]
+pytestmark = pytest.mark.usefixtures("search_route_store")
 
 
 def _headers(db_session: Session) -> dict[str, str]:
@@ -71,10 +71,7 @@ def test_claim_refuses_a_limit_outside_one_to_fifty(
     assert response.status_code == 422
 
 
-def test_complete_stores_the_vector_and_reports_each_item(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stub_object_store(monkeypatch)
+def test_complete_stores_the_vector_and_reports_each_item(client: TestClient[Litestar], db_session: Session) -> None:
     (candidate, task), (_, bad) = queued(db_session, "Gut"), queued(db_session, "Schlecht")
     headers = _headers(db_session)
     _claim_by_http(client, headers)
@@ -94,9 +91,8 @@ def test_complete_stores_the_vector_and_reports_each_item(
 
 
 def test_complete_accepts_a_full_batch_of_fifty_vectors_and_refuses_an_oversize_body(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+    client: TestClient[Litestar], db_session: Session
 ) -> None:
-    stub_object_store(monkeypatch)
     headers = _headers(db_session)
     vector = [0.123456789] * EMBEDDING_DIM
     full = {"items": [{"task_id": str(uuid.uuid4()), "text_hash": "h", "model": MODEL, "vector": vector}] * 50}
@@ -111,10 +107,7 @@ def test_complete_accepts_a_full_batch_of_fifty_vectors_and_refuses_an_oversize_
     assert refused.status_code == 413
 
 
-def test_complete_refuses_more_than_fifty_items(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    stub_object_store(monkeypatch)
+def test_complete_refuses_more_than_fifty_items(client: TestClient[Litestar], db_session: Session) -> None:
     item = {"task_id": str(uuid.uuid4()), "text_hash": "h", "model": MODEL, "vector": [0.0]}
 
     response = client.post(f"{BASE}/complete", json={"items": [item] * 51}, headers=_headers(db_session))

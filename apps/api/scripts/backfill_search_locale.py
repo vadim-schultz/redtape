@@ -52,7 +52,7 @@ def run_locale_backfill(
     session: Session, backend: ObjectStore | None, options: LocaleBackfillOptions, headroom: Headroom
 ) -> LocaleBackfillReport:
     """Refresh the search text of every stored translation of ``options.locale``, one committed batch at a time."""
-    index, service = TranslationRepository(session), SearchTextService.for_session(session)
+    index, service = TranslationRepository(session), SearchTextService.for_session(session, backend)
     report = LocaleBackfillReport(options.locale, last_id=options.after)
     store = TranslationStore(backend)
     while refs := index.indexed_after(options.locale, report.last_id, options.batch_size):

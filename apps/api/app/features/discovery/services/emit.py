@@ -18,9 +18,23 @@ from app.features.suggestions.services.suggestion import SuggestionService
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryClaim, DiscoveryEntity, DiscoveryEventType
 from app.models.suggestion import SuggestionKind
+from app.schema.discovery.claim_payloads import pointer_from_column, validate_claim_payload
 from app.schema.discovery.emit import SkipReason, tally_outcomes
 from app.schema.discovery.machine import CatalogueEmitItemResult, CatalogueEmitResponse
 from app.schema.suggestion.create import SuggestionCreate
+from app.shared.object_store import ObjectStore
+from app.shared.static_content import StaticContentInvalidError, StaticContentStore
+
+
+def claim_payload_for_emit(claim: DiscoveryClaim, store: ObjectStore | None) -> dict[str, object]:
+    """Return the payload of ``claim``: the blob behind its pointer, or the row's column when it has no pointer."""
+    pointer = pointer_from_column(claim.payload_pointer)
+    if pointer is None:
+        return claim.payload
+    blob = StaticContentStore(store).get_json(pointer)
+    if not isinstance(blob, dict):
+        raise StaticContentInvalidError(pointer.storage_key)
+    return validate_claim_payload(claim.kind, blob)
 
 
 def _suggestion_create_from_body(body: dict[str, object]) -> SuggestionCreate:

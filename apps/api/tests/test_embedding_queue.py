@@ -18,12 +18,13 @@ from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, NOW, claimed_by, committed_world, current_hash, make_key, queued
 from fair_selection_support import embedding_task
+from search_support import search_store
 
 LATER = NOW + timedelta(minutes=16)
 
 
 def _queue(session: Session) -> EmbeddingQueue:
-    return EmbeddingQueue(session, clock=lambda: NOW)
+    return EmbeddingQueue(session, clock=lambda: NOW, object_store=search_store())
 
 
 def _fail(queue: EmbeddingQueue, key_id: uuid.UUID, task_id: uuid.UUID, error: str, *, retryable: bool) -> None:
@@ -91,7 +92,7 @@ def test_claim_skips_a_task_held_back_by_not_before_until_it_is_due(db_session: 
     db_session.flush()
 
     assert _queue(db_session).claim(make_key(db_session).id, MODEL, limit=5).items == []
-    later = EmbeddingQueue(db_session, clock=lambda: NOW + timedelta(minutes=5))
+    later = EmbeddingQueue(db_session, clock=lambda: NOW + timedelta(minutes=5), object_store=search_store())
     assert [item.task_id for item in later.claim(make_key(db_session).id, MODEL, limit=5).items] == [task.id]
 
 
@@ -100,7 +101,11 @@ def test_claim_reclaims_an_expired_lease_for_a_new_key(db_session: Session) -> N
     first, second = make_key(db_session, "a"), make_key(db_session, "b")
     claimed_by(db_session, task, first)
 
-    reclaimed = EmbeddingQueue(db_session, clock=lambda: LATER).claim(second.id, MODEL, limit=5).items
+    reclaimed = (
+        EmbeddingQueue(db_session, clock=lambda: LATER, object_store=search_store())
+        .claim(second.id, MODEL, limit=5)
+        .items
+    )
 
     assert [item.task_id for item in reclaimed] == [task.id]
     assert (task.claimed_by_api_key_id, task.attempt_count) == (second.id, 2)
@@ -119,7 +124,11 @@ def test_claim_fails_an_expired_lease_that_used_every_attempt(db_session: Sessio
     _, task = queued(db_session)
     claimed_by(db_session, task, make_key(db_session), attempts=MAX_ATTEMPTS)
 
-    items = EmbeddingQueue(db_session, clock=lambda: LATER).claim(make_key(db_session, "b").id, MODEL, limit=5).items
+    items = (
+        EmbeddingQueue(db_session, clock=lambda: LATER, object_store=search_store())
+        .claim(make_key(db_session, "b").id, MODEL, limit=5)
+        .items
+    )
 
     assert items == []
     assert task.status is WorkTaskStatus.FAILED
@@ -254,8 +263,8 @@ def test_two_concurrent_claimers_never_receive_the_same_task(db_session: Session
     with committed_world(tasks=6) as (world, (key_a, key_b)):
         with Session(bind=db_engine) as first, Session(bind=db_engine) as second:
             second.execute(text("SET LOCAL lock_timeout = '3s'"))
-            from_a = EmbeddingQueue(first, clock=lambda: NOW).claim(key_a.id, MODEL, limit=3).items
-            from_b = EmbeddingQueue(second, clock=lambda: NOW).claim(key_b.id, MODEL, limit=3).items
+            from_a = _queue(first).claim(key_a.id, MODEL, limit=3).items
+            from_b = _queue(second).claim(key_b.id, MODEL, limit=3).items
             first.commit()
             second.commit()
 
@@ -268,10 +277,10 @@ def test_two_concurrent_claimers_never_receive_the_same_task(db_session: Session
 def test_a_claim_committed_by_one_session_is_not_claimable_again(db_session: Session) -> None:
     with committed_world(tasks=2) as (world, (key_a, key_b)):
         with Session(bind=db_engine) as first:
-            EmbeddingQueue(first, clock=lambda: NOW).claim(key_a.id, MODEL, limit=2)
+            _queue(first).claim(key_a.id, MODEL, limit=2)
             first.commit()
         with Session(bind=db_engine) as second:
-            again = EmbeddingQueue(second, clock=lambda: NOW).claim(key_b.id, MODEL, limit=2).items
+            again = _queue(second).claim(key_b.id, MODEL, limit=2).items
 
         assert again == []
         assert len(world.task_ids) == 2

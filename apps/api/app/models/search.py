@@ -61,6 +61,9 @@ class CandidateSearchText(Base):
     tsv_native: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
     tsv_simple: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    text_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    text_content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    text_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
