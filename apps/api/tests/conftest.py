@@ -121,4 +121,5 @@ def _release_route_caches() -> Generator[None, None, None]:
 pytest_plugins = ("discovery_support",)
 
 from search_api_fixtures import embedder, search_client, search_scene  # noqa: E402,F401
+from search_support import search_route_store  # noqa: E402,F401
 from translation_read_support import read_client, store_slot  # noqa: E402,F401

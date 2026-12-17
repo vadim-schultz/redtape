@@ -24,6 +24,7 @@ from app.schema.search.machine import (
     EmbeddingReleaseResponse,
     EmbeddingSummaryResponse,
 )
+from app.shared.object_store import ObjectStore
 
 TEXT_MISSING = "search text missing"
 
@@ -45,10 +46,10 @@ def _claim_item(task: EmbeddingTask, text: BuiltText) -> ClaimedEmbeddingTask:
 class EmbeddingQueue:
     """Lease embedding tasks to a machine key and settle them when the worker gives up or hands them back."""
 
-    def __init__(self, session: Session, clock: Clock = utc_now) -> None:
-        """Bind the queue to ``session``; ``clock`` supplies the current time."""
+    def __init__(self, session: Session, clock: Clock = utc_now, object_store: ObjectStore | None = None) -> None:
+        """Bind the queue to ``session``; ``clock`` supplies the current time and ``object_store`` serves the text."""
         self._leased = LeasedQueue(session, EmbeddingTask)
-        self._repo = EmbeddingRepository(session)
+        self._repo = EmbeddingRepository(session, object_store)
         self._clock = clock
 
     def claim(self, api_key_id: UUID, model: str, limit: int) -> EmbeddingClaimResponse:

@@ -9,8 +9,16 @@ touches:
   - apps/api/app/features/search/repositories/embedding.py
   - apps/api/app/features/search/repositories/search.py
   - apps/api/app/features/search/router.py
+  - apps/api/app/features/search/services/queue.py
+  - apps/api/app/features/search/services/complete.py
   - apps/api/alembic/versions/
+  - apps/api/tests/conftest.py
+  - apps/api/tests/search_support.py
   - apps/api/tests/test_static_search_text.py
+  - apps/api/tests/test_embedding_queue.py
+  - apps/api/tests/test_embedding_complete.py
+  - apps/api/tests/test_embedding_machine_api.py
+  - apps/api/tests/features/resolution/controllers/test_embedding_hook.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -98,7 +106,22 @@ Expected: the narrow run reports the new tests passed, and the existing search t
 
 ## Refactor report
 
-_Filled in by the implementer: the single read path that replaced the two in `embedding.py`, and the branch count of `search.py` before and after._
+**Single read path in `embedding.py`.** `texts_for` (bulk read, no lock) and `locked_text` (one row, share lock) keep their own queries. Both now resolve text through one function, `_built`, which reads the blob through the pointer and falls back to the `text` column when the pointer is NULL. The row mapping is `_StoredText` over `_STORED_COLUMNS`. The two queries cannot merge without a lock flag, so only the text resolution is shared.
+
+**Branch count of `services/search.py`.** Decision nodes (`if` and conditional expressions) in the file: 4 before (loop head `00b3f04d`), 5 after (`b855f106`). The new `if` is the pre-put hash check in `_write`. No decision reaches more than 2 arms: `built is None` is in `refresh` and `refresh_locale`, and the written-or-unchanged status is in `refresh` and `refresh_locale`. Both sit at 2, so no factory is needed.
+
+**Smells and outcome**
+
+| Entity | Smell and evidence | Refactoring |
+|---|---|---|
+| `repositories/search.py` `_pointer_values` | Returned `dict[str, str \| int \| None]`, which loses the column-to-type pairing | Applied: `PointerColumns` TypedDict (`d9591466`) |
+| `services/search.py` `refresh` vs `refresh_locale` | Same build, skip, write and queue shape. The unchanged path differs: `refresh` stops before the enqueue, `refresh_locale` enqueues | None. A shared body needs a boolean flag, which is two methods in disguise |
+| `repositories/search.py` `upsert_search_text(pointer=None)` | Optional that selects a text-only write, used by two test helpers | None. Trigger: move those helpers to the store and drop the default |
+| Pointer columns | Three fields checked and written together in `_pointer_values` and `_StoredText.pointer()` | None. `StaticContentPointer` belongs to S1, which this chapter may not edit. Trigger: a third reader |
+| `EmbeddingCompletion.__init__` | Four arguments besides `self`, the new one a collaborator, not data | None. One caller. Trigger: a fifth collaborator |
+| `repositories/embedding.py` import of `SearchTextBlob` | A repository imports a model from another repository module | None. The blob shape stays in one place. Trigger: a second blob kind |
+
+Refactor steps applied: 1 (`d9591466`). Narrow suite after the step: 81 passed.
 
 ## Git workflow
 
