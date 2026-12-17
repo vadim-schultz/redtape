@@ -29,6 +29,14 @@ class ClaimDraft:
     confidence: Decimal | None
     payload_pointer: StaticContentPointer | None = None
 
+    def stored_payload(self) -> dict[str, object]:
+        """Return what the row's ``payload`` column keeps: nothing when the payload lives in the blob."""
+        return {} if self.payload_pointer is not None else self.payload
+
+    def stored_pointer(self) -> dict[str, object] | None:
+        """Return the row's ``payload_pointer`` value, or ``None`` when the payload stays in the row."""
+        return pointer_column(self.payload_pointer)
+
 
 class ClaimService:
     """Append claims idempotently, keyed by payload fingerprint."""
@@ -68,8 +76,8 @@ class ClaimService:
         return self._refresh(raced, draft)
 
     def _refresh(self, row: DiscoveryClaim, draft: ClaimDraft) -> DiscoveryClaim:
-        row.payload = _column_payload(draft)
-        row.payload_pointer = pointer_column(draft.payload_pointer)
+        row.payload = draft.stored_payload()
+        row.payload_pointer = draft.stored_pointer()
         row.confidence = draft.confidence
         self._repo.flush()
         return row
@@ -79,13 +87,8 @@ def _new_row(draft: ClaimDraft, fingerprint: str) -> DiscoveryClaim:
     return DiscoveryClaim(
         discovery_entity_id=draft.discovery_entity_id,
         kind=draft.kind,
-        payload=_column_payload(draft),
-        payload_pointer=pointer_column(draft.payload_pointer),
+        payload=draft.stored_payload(),
+        payload_pointer=draft.stored_pointer(),
         payload_fingerprint=fingerprint,
         confidence=draft.confidence,
     )
-
-
-def _column_payload(draft: ClaimDraft) -> dict[str, object]:
-    """Return what the row's ``payload`` column keeps: nothing when the payload lives in the blob."""
-    return {} if draft.payload_pointer is not None else draft.payload

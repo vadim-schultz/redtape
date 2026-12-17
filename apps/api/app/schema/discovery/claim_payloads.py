@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Final
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -64,12 +65,13 @@ class NewRequirementClaimPayload(BaseModel):
     required_document_id: UUID | None = None
 
 
+_PAYLOAD_MODELS: Final[Mapping[DiscoveryClaimKind, type[BaseModel]]] = {
+    DiscoveryClaimKind.METADATA: MetadataClaimPayload,
+    DiscoveryClaimKind.NEW_DOCUMENT: NewDocumentClaimPayload,
+    DiscoveryClaimKind.NEW_REQUIREMENT: NewRequirementClaimPayload,
+}
+
+
 def validate_claim_payload(kind: DiscoveryClaimKind, payload: Mapping[str, object]) -> dict[str, object]:
     """Validate and normalize a claim payload for ``kind``."""
-    match kind:
-        case DiscoveryClaimKind.METADATA:
-            return MetadataClaimPayload.model_validate(payload).model_dump(exclude_none=True)
-        case DiscoveryClaimKind.NEW_DOCUMENT:
-            return NewDocumentClaimPayload.model_validate(payload).model_dump(exclude_none=True)
-        case DiscoveryClaimKind.NEW_REQUIREMENT:
-            return NewRequirementClaimPayload.model_validate(payload).model_dump(exclude_none=True)
+    return _PAYLOAD_MODELS[kind].model_validate(payload).model_dump(exclude_none=True)
