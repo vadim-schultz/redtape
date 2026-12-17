@@ -13,6 +13,8 @@ touches:
   - apps/api/tests/conftest.py
   - apps/api/tests/search_support.py
   - apps/api/tests/test_search_text_object_store_wiring.py
+  - apps/api/tests/test_backfill_search.py
+  - apps/api/tests/test_backfill_search_locale.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -96,9 +98,29 @@ cd ../.. && flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-g
 
 Expected: the narrow run passes, and the gate exits 0.
 
+## Behaviour note
+
+Decisions of the chief of staff, taken after the first implementer report. These rules apply to S5a.
+
+- **Touches.** `apps/api/tests/test_backfill_search.py` is on the list. Its only change is the `_run` helper, which passes an in-memory store to `run_backfill`. `apps/api/tests/test_backfill_search_locale.py` is on the list for one negative-path test.
+- **Signatures.** `SearchTextService.for_session(session, object_store)` requires the store. `run_backfill(session, store, options, headroom)` takes the store as its second argument.
+- **No store: candidate recording (fail closed).** The service refuses a missing store, as in chapter S4a. The route `POST /api/v1/discovery/machine/candidates/mentions` answers 503, and it writes nothing. This is the only route that builds the candidate service. It is a write route. No read-only route builds it, because only the `record_mentions` handler requests `discovery_candidate_service`, and no provider requests it. The service is not made lazy.
+- **No store: translation completion (unchanged).** `POST /api/v1/discovery/machine/translations/complete` answers 200 with per-item `unavailable` outcomes, and it writes nothing. The subscriber builds the search service inside each stored event, so the check runs only after a store write.
+- **No store: locale backfill.** `scripts/backfill_search.py --locale <code>` prints the stop line `stopped=object_store_unavailable` and exits 0. It writes nothing. The entry point maps the missing-store error to the existing stop report.
+- **Not decided: German backfill with no store.** `scripts/backfill_search.py` without `--locale` still raises `ObjectStoreUnavailableError` at start when no store is configured. This path differs from the locale path, and the chief of staff has not decided it.
+
+## Gate note
+
+- The local gate is the repo's `./ci.sh`, run unchanged with `flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./ci.sh`.
+- The script drops and recreates `redtape_pytest` and `redtape_migrations` on the compose `db` service. The chief of staff accepts those drops as part of the project gate. If Postgres refuses a drop because another session is connected, the gate fails. Save the log, report it, and stop. Do not change `ci.sh`.
+- `./ci.sh` takes no arguments and has no `unit` stage. Any argument runs the full gate.
+- The gate exit code is read from the saved log file, not from a pipe.
+
 ## Refactor report
 
-_Filled in by the implementer: the branch count of `search.py` before and after, and any helper extracted._
+- `search.py`: the branch count of decisions is 4 before and 4 after. Each decision has two arms. No helper was extracted.
+- `scripts/backfill_search.py`: extracted `_object_store(session)`, which removes the store construction that `main` and `_backfill_locales` had duplicated, and `_run_locale(session, store, locale_options)`, which maps the missing-store error to the stop report.
+- `translation_subscriber.py`: one function with one nested function. No change needed beyond the store argument.
 
 ## Git workflow
 
