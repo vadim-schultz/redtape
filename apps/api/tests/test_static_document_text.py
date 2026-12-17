@@ -9,8 +9,10 @@ from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
+from app.features.resolution.services.documents import SummaryWrite, write_summary
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
+from app.features.translation.repositories.document_translation import DocumentTranslationRepository
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.suggestion.payload import NewDocumentPayload
@@ -125,3 +127,106 @@ def test_suggestion_notes_write_is_skipped_when_store_unavailable(
         select(func.count()).select_from(DocumentRequirement).where(DocumentRequirement.parent_document_id == parent.id)
     )
     assert count == 0
+
+
+ENGLISH = "en"
+ENGLISH_TEXT = "The identity card proves who you are."
+ENGLISH_LOCALE = ResolvedLocale(code="en", enabled={"en", "de"})
+SUMMARY = "Der Personalausweis ist ein Pflichtdokument."
+
+
+def _summary() -> SummaryWrite:
+    """Return a summary write with a fresh input hash for the promoted document."""
+    return SummaryWrite(text=SUMMARY, origin="test", input_hash="hash-1")
+
+
+def _pointer_and_column(document: Document) -> tuple[object, ...]:
+    """Return the description pointer columns and the description column of ``document``."""
+    return (
+        document.description_storage_key,
+        document.description_sha256,
+        document.description_size_bytes,
+        dict(document.description_i18n),
+    )
+
+
+def _card_description(
+    session: Session, store: InMemoryObjectStore, document: Document, locale: ResolvedLocale
+) -> str | None:
+    """Return the description the card of ``document`` shows in ``locale``."""
+    cards = provide_document_cards(
+        DocumentRepository(session),
+        TaxonomyService(TaxonomyRepository(session)),
+        PublicCandidateRepository(session),
+        object_store=store,
+    )
+    (card,) = cards.cards([document], locale=locale, category_codes=[])
+    return card.description
+
+
+def test_write_summary_puts_blob_and_card_reads_it(
+    db_session: Session, jurisdiction: Jurisdiction, in_memory_object_store: InMemoryObjectStore
+) -> None:
+    """A summary write puts the description map as a blob, points the row at it, and the card shows the summary."""
+    promotion = DocumentPromotion(DocumentRepository(db_session), object_store=in_memory_object_store)
+    document = promotion.create_document(_payload(), jurisdiction.id, SLUG)
+
+    written = write_summary(object_store=in_memory_object_store, document=document, summary=_summary())
+
+    assert written is True
+    pointer = document.description_pointer
+    assert pointer is not None
+    assert StaticContentStore(in_memory_object_store).get_json(pointer) == {"de": SUMMARY}
+    assert document.description_i18n == {"de": SUMMARY}
+    assert _card_description(db_session, in_memory_object_store, document, LOCALE) == SUMMARY
+
+
+def test_write_summary_with_store_unavailable_changes_neither_pointer_nor_column(
+    db_session: Session, jurisdiction: Jurisdiction, in_memory_object_store: InMemoryObjectStore
+) -> None:
+    """A store outage leaves the description pointer, the description column and the summary hash unchanged."""
+    promotion = DocumentPromotion(DocumentRepository(db_session), object_store=in_memory_object_store)
+    document = promotion.create_document(_payload(), jurisdiction.id, SLUG)
+    before = _pointer_and_column(document)
+
+    with pytest.raises(ObjectStoreUnavailableError):
+        write_summary(object_store=_UnavailableStore(), document=document, summary=_summary())
+
+    assert _pointer_and_column(document) == before
+    assert document.summary_input_hash is None
+
+
+def test_write_description_puts_blob_and_card_reads_it(
+    db_session: Session, jurisdiction: Jurisdiction, in_memory_object_store: InMemoryObjectStore
+) -> None:
+    """A translation write puts the whole description map as a blob, and the card shows the new locale."""
+    promotion = DocumentPromotion(DocumentRepository(db_session), object_store=in_memory_object_store)
+    document = promotion.create_document(_payload(), jurisdiction.id, SLUG)
+
+    written = DocumentTranslationRepository(db_session).write_description(
+        object_store=in_memory_object_store, document_id=document.id, locale=ENGLISH, description=ENGLISH_TEXT
+    )
+
+    assert written is True
+    pointer = document.description_pointer
+    assert pointer is not None
+    merged = {"de": DESCRIPTION["de"], ENGLISH: ENGLISH_TEXT}
+    assert StaticContentStore(in_memory_object_store).get_json(pointer) == merged
+    assert document.description_i18n == merged
+    assert _card_description(db_session, in_memory_object_store, document, ENGLISH_LOCALE) == ENGLISH_TEXT
+
+
+def test_write_description_with_store_unavailable_changes_neither_pointer_nor_column(
+    db_session: Session, jurisdiction: Jurisdiction, in_memory_object_store: InMemoryObjectStore
+) -> None:
+    """A store outage leaves the description pointer and the description column unchanged."""
+    promotion = DocumentPromotion(DocumentRepository(db_session), object_store=in_memory_object_store)
+    document = promotion.create_document(_payload(), jurisdiction.id, SLUG)
+    before = _pointer_and_column(document)
+
+    with pytest.raises(ObjectStoreUnavailableError):
+        DocumentTranslationRepository(db_session).write_description(
+            object_store=_UnavailableStore(), document_id=document.id, locale=ENGLISH, description=ENGLISH_TEXT
+        )
+
+    assert _pointer_and_column(document) == before
