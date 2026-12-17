@@ -11,7 +11,7 @@ touches:
   - apps/api/scripts/resolve_enqueue_all.py
   - apps/api/tests/features/resolution/
   - apps/api/tests/test_resolution_object_store_wiring.py
-  - apps/api/tests/test_resolve_enqueue_all.py
+  - apps/api/tests/scripts/test_resolve_enqueue_all.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -38,7 +38,7 @@ After S4a, the resolution pass receives the metered object store through the Lit
 **Add:**
 
 - `apps/api/tests/test_resolution_object_store_wiring.py`.
-- `apps/api/tests/test_resolve_enqueue_all.py`: the enqueue script with and without a configured store.
+- `apps/api/tests/scripts/test_resolve_enqueue_all.py`: two new tests for the enqueue script, with and without a configured store. The file already holds two script tests, and they get the same stub.
 
 **Edit:**
 
@@ -63,7 +63,7 @@ After S4a, the resolution pass receives the metered object store through the Lit
    Run the file and confirm that both tests fail for the missing behaviour.
    **Red reason, as observed (deviation):** both tests fail with `TypeError`, because the provider has no `object_store` parameter yet, so the call fails before it can return a resolver. The earlier wording, "the provider returns a resolver instead of raising", did not match the run. The missing parameter is the missing behaviour, and the negative test can pass only after the provider raises `ObjectStoreUnavailableError`.
 2. **Green.** Add the dependency entries. Add the `object_store` parameter to the provider. Add the store to `CandidateResolver`. Make the two tests pass. The existing resolution tests pass with only constructor arguments changed in the helpers, plus the three monkeypatches in the review gate.
-3. **Script, red.** Write two tests in `test_resolve_enqueue_all.py` for `run_enqueue_all`:
+3. **Script, red.** Write two tests in `tests/scripts/test_resolve_enqueue_all.py` for `run_enqueue_all`:
    - Happy: `test_enqueue_all_runs_with_a_configured_store`. With a configured store, the run enqueues the embedded candidate and returns its counts.
    - Negative: `test_enqueue_all_without_a_store_raises_and_enqueues_nothing`. With no store, the run raises `ObjectStoreUnavailableError` and creates no resolution task.
    Run them and confirm that both fail for the missing behaviour.
@@ -83,6 +83,7 @@ After S4a, the resolution pass receives the metered object store through the Lit
 - Both loops have a happy and a negative test, and each fails before the green change.
 - No default store exists in the resolution feature. `InMemoryObjectStore(` appears in no file under `apps/api/app/features/resolution/`.
 - The diff of the existing resolution tests changes only constructor arguments, plus one `monkeypatch.setattr` of `app.features.discovery.dependencies.get_object_store` in each of the three tests that answer 503 without a store: `test_claim_over_http_returns_the_packet` (`controllers/test_routes.py`), `test_completion_route_enqueues_one_open_resolution_task` and `test_second_completion_at_the_same_text_enqueues_nothing_new` (`controllers/test_embedding_hook.py`). The monkeypatch returns an in-memory store under the ledger meter, as the discovery tests do. No other change to those tests.
+- Beyond the three named tests (chief of staff to confirm): the two existing script tests in `tests/scripts/test_resolve_enqueue_all.py`, `test_enqueue_all_script_creates_one_task_per_embedded_candidate` and `test_enqueue_all_script_run_twice_creates_no_duplicates`, get the same one-line stub. The script now needs a store, so without it they raise. Each test changes only its signature and that one call.
 - `./ci.sh` passes, including the single-head migration check.
 
 ## Out of scope
@@ -115,7 +116,7 @@ Recorded by the chief of staff for S4a:
 
 ```bash
 # Run from the repository root.
-cd apps/api && PYTHONPATH=. uv run pytest tests/test_resolution_object_store_wiring.py tests/test_resolve_enqueue_all.py tests/features/resolution -q
+cd apps/api && PYTHONPATH=. uv run pytest tests/test_resolution_object_store_wiring.py tests/scripts/test_resolve_enqueue_all.py tests/features/resolution -q
 cd ../.. && flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./ci.sh
 ```
 
@@ -123,12 +124,12 @@ Expected: the narrow run passes, and the gate exits 0.
 
 ## Refactor report
 
-Status: not run. The refactor step runs on green, and the branch is not green (see the blockers in the implementer report).
+Status: applied on green. The narrow suite passed, 142 of 142, after the change, and mypy on `app scripts` exited 0.
 
-- `router.py`: 67 lines before, 75 after. Branch arms: 0 before, 0 after. The provider gained one parameter and one `require_store` call. Smells found: none. No helper extracted.
-- `resolver.py`: 94 lines before, 97 after. Branch arms (`if`, `elif`, `else` lines): 4 before, 4 after. The constructor gained one keyword collaborator.
-- Smell, `CandidateResolver.__init__`: six keyword-only collaborators (was five). The rule for more than three arguments calls for a typed dataclass. Chosen refactoring: group the collaborators in one frozen dataclass. Not applied, because it changes every constructor call site and must run on green.
-- Smell, `resolver.py`: 97 lines in one module, at the module size guideline. Not changed. It is outside the wiring scope.
+- `router.py`: 67 lines at the base, 77 at head. Branch arms (`if`, `elif`, `else`, `match`, `case`): 0 at the base, 0 at head. Smells found: none. The provider builds the collaborators dataclass and calls `require_store`. No helper extracted.
+- `resolver.py`: 94 lines at the base, 101 at head. Branch arms: 3 at the base, 3 at head.
+- Smell, `CandidateResolver.__init__`: six keyword-only collaborators, more than three arguments. The base had five, and S4a added one. Applied: the collaborators are one frozen dataclass, `ResolverCollaborators`, in `services/resolver.py`. The constructor takes that dataclass, and the provider and `make_resolver` build it. Commit `b54c16dc`. Behaviour is unchanged.
+- Smell, `resolver.py` module size: 101 lines, over the module guideline. Not split. The dataclass and the class are one coupled unit, so the split rule for independent types does not apply. Revisit if the module grows further.
 
 ## Git workflow
 
