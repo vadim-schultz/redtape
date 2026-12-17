@@ -26,7 +26,7 @@ After S4, `POST /resolution/complete` stores each decision's `evidence` and `adj
 
 ## Scope note (2026-12-17)
 
-The object store reaches the resolution pass through S4a, which integrates first. The verdict threading in `queue.py` belongs to this chapter, so `queue.py` and `resolver.py` are in the touches. Item 4 is still open with the owner: whether `apply` reads the blob back at apply time, as this chapter says, or runs an extra read-after-write check. Green waits for that answer. The pointer is three columns (`storage_key`, `content_sha256`, `size_bytes`), as `CandidateTranslation` has them, per the architecture's Decided section.
+The object store reaches the resolution pass through S4a, which integrates first. The verdict threading in `queue.py` belongs to this chapter, so `queue.py` and `resolver.py` are in the touches. Item 4 is decided by the owner on 2026-12-17: the write path puts the blob, reads it back, and checks it before any document row is written. A failed read-back raises `ResolutionBlobMissingError`. The extra R2 read per decision is accepted, and the data-design gate's flag on the read-after-write is accepted with it. The pointer is three columns (`storage_key`, `content_sha256`, `size_bytes`), as `CandidateTranslation` has them, per the architecture's Decided section.
 
 ## Read first
 
@@ -60,7 +60,7 @@ The object store reaches the resolution pass through S4a, which integrates first
    - Happy: `test_decision_stores_blob_and_apply_reads_it_back`. A decision stores its blob, and apply reads back the same evidence and adjudication.
    - Negative: `test_apply_raises_missing_blob_error_and_applies_nothing`. A decision whose pointer has no blob raises `ResolutionBlobMissingError`, and the document rows are unchanged.
    - Run the file and confirm both fail for the missing behaviour.
-2. **Green.** Add the migration and the model column. Make `decisions.py` write the blob before the commit. Make `apply.py` read it and raise on absence. Make both tests pass.
+2. **Green.** Add the migration and the model column. Make the write path put the blob, read it back, and check it before any document row is written, raising `ResolutionBlobMissingError` if the read-back fails. Make `apply.py` read the blob through the pointer and raise on absence. Make both tests pass.
 3. **Refactor.** `decisions.py` and `apply.py` each thread `evidence` and `adjudication` together, which is a data clump. Replace the two loose arguments with one typed value object, built once in `decisions.py` and passed to `apply.py`. Re-run the tests after each change.
 
 ## Tests or document checks
@@ -74,6 +74,7 @@ The object store reaches the resolution pass through S4a, which integrates first
 
 - Both loops have a happy and a negative test, and each fails before the green change.
 - No pointer row exists without its blob.
+- The write path reads each blob back before any document row is written.
 - `apply` changes no document row for a decision whose blob is missing.
 - `./ci.sh` passes, including the single-head migration check.
 

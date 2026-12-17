@@ -41,7 +41,7 @@ Each batch holds chapters whose `touches` paths do not overlap. The batch checks
 ## Parallel batches
 
 - Batch 1: S0 and S1. S0 writes only under `.plans/static-content-offload/probes/`. S1 adds a new package and edits two translation adapters. No path overlaps.
-- Batch 2: S2, S3, S4a, S5, S7 and S11. S4 waits for S4a to integrate, and for the owner's answer on its item 4. Each chapter edits its own feature folder and adds one new file under `apps/api/alembic/versions/`. Two paths are shared, and each has a partition:
+- Batch 2: S2, S3, S4a, S5, S7 and S11. S4 waits for S4a to integrate. Its item 4 is decided: a read-after-write check. Each chapter edits its own feature folder and adds one new file under `apps/api/alembic/versions/`. Two paths are shared, and each has a partition:
   - `apps/api/alembic/versions/` is shared by every chapter that adds a revision. The integration order below fixes the chain of revisions, and each chapter rebases its `down_revision` onto the loop branch head before its gate.
   - `apps/api/app/features/discovery/controllers/machine_ingest.py` is shared by S2 and S3. S2 edits only the `POST /catalogue/batch` handler. S3 edits only the `POST /claims` handler. S3 integrates after S2 and rebases onto it before its gate.
 - Batch 3: S6. The plan places S6 here because it waits for the D-3 decision. It touches candidate readers and the mention and edge models, which no batch 2 chapter touches. If D-3 is confirmed before batch 2 starts, S6 may run in batch 2 with the same checks.
