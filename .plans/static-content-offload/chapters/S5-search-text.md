@@ -27,7 +27,7 @@ After S5, each write of a candidate's search text, through `POST /candidates/men
 
 Callers of the search text service get the store from S5a, which integrates first. The write path is `POST /candidates/mentions` and the translation-stored subscriber. The earlier reference to `POST /search` was wrong, because no such route exists. The embed claim on `POST /embeddings/complete` reads the text and writes none.
 
-Decided per the architecture: the pointer is three nullable columns, and the `text` column keeps being written during expand, so readers prefer the pointer and fall back to the column. The embed claim reads the text from R2 while it holds `FOR SHARE` on the row. The chief accepts that as a known risk, with the trigger that claim p99 or pool saturation rises. The owner may object before Green.
+Decided per the architecture: the pointer is three nullable columns, and the `text` column keeps being written during expand, so readers prefer the pointer and fall back to the column. The embed claim reads the text from R2 while it holds `FOR SHARE` on the row. The owner accepted that risk on 2026-12-17, with the trigger that claim p99 or pool saturation rises. Revisit it if the trigger fires.
 
 ## Read first
 
