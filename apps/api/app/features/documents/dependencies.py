@@ -31,6 +31,7 @@ from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
 from app.shared.card.rating import RatingWeights
+from app.shared.object_store.http import InjectedObjectStore
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
@@ -68,14 +69,16 @@ def provide_document_cards(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
+    object_store: InjectedObjectStore,
 ) -> DocumentCardAssembler:
-    """Build the card assembler over the candidate read model, the taxonomy, the rating weights and the fragment check."""
+    """Build the card assembler over the candidate read model, the taxonomy, the rating weights, the fragment check and the store."""
     return DocumentCardAssembler(
         document_repository,
         _card_contexts(member_candidate_repository, taxonomy_service),
         taxonomy_service,
         RatingWeights.from_settings(),
         _is_fragment,
+        object_store=object_store,
     )
 
 
@@ -115,18 +118,20 @@ def provide_document_list_service(
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
     document_search: InjectedDocumentSearch,
+    object_store: InjectedObjectStore,
 ) -> DocumentListService:
     """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository)
+    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository, object_store)
     return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
 def provide_document_promotion(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> DocumentPromotion:
-    """Build the promotion workflow on the repository and the taxonomy lookups."""
-    return DocumentPromotion(document_repository)
+    """Build the promotion workflow on the repository, the taxonomy lookups and the store that holds the blobs."""
+    return DocumentPromotion(document_repository, object_store=object_store)
 
 
 def provide_document_related_repository(session: Session) -> DocumentRelatedRepository:

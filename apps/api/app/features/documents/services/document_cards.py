@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Final
+
+from pydantic import TypeAdapter
 
 from app.features.candidates.domain.card_builder import german_title
 from app.features.candidates.services.card_context import CardContextBuilder
@@ -20,6 +23,10 @@ from app.schema.document.read import DocumentCard
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.card.rating import RatingWeights
 from app.shared.locale import DEFAULT_LOCALE, ResolvedLocale
+from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
+from app.shared.static_content import StaticContentStore
+
+_STR_MAP: Final[TypeAdapter[dict[str, str]]] = TypeAdapter(dict[str, str])
 
 
 class DocumentCardAssembler:
@@ -32,12 +39,15 @@ class DocumentCardAssembler:
         taxonomy: TaxonomyService,
         weights: RatingWeights,
         is_fragment: FragmentCheck,
+        *,
+        object_store: ObjectStore | None,
     ) -> None:
-        """Bind the assembler to the repository, the candidate card context, the taxonomy, the weights and the fragment check."""
+        """Bind the assembler to the repository, the card context, the taxonomy, the weights, the fragment check and the store."""
         self._pages = DocumentPageReader(repository, contexts)
         self._taxonomy = taxonomy
         self._weights = weights
         self._builder = DocumentCardBuilder(weights, is_fragment)
+        self._object_store = object_store
 
     def cards(
         self, documents: Sequence[Document], *, locale: ResolvedLocale, category_codes: Sequence[str]
@@ -67,8 +77,25 @@ class DocumentCardAssembler:
         """Return the card of a document without members: its own text in ``language`` and its category links."""
         categories = self._category_tags(document, page)
         return document_only_card(
-            facts, text=_own_text(document, language), categories=categories, weights=self._weights
+            facts,
+            text=_own_text(document, language, self._descriptions_of(document)),
+            categories=categories,
+            weights=self._weights,
         )
+
+    def _descriptions_of(self, document: Document) -> Mapping[str, str]:
+        """Return the description map of ``document``: its blob behind the pointer, or the column.
+
+        The column is the fallback when the document has no pointer, and when the store is not configured or
+        unavailable. Dual write keeps the column equal to the blob, so the fallback shows the same text.
+        """
+        pointer = document.description_pointer
+        if pointer is None:
+            return document.description_i18n or {}
+        try:
+            return _STR_MAP.validate_python(StaticContentStore(self._object_store).get_json(pointer))
+        except ObjectStoreUnavailableError:
+            return document.description_i18n or {}
 
     def _category_tags(self, document: Document, page: DocumentPage) -> list[CategoryTagRead]:
         """Return the category links of ``document`` from the page, each as a tag in the locale of the page."""
@@ -90,9 +117,9 @@ class DocumentCardAssembler:
         )
 
 
-def _own_text(document: Document, language: str) -> DocumentText:
+def _own_text(document: Document, language: str, descriptions: Mapping[str, str]) -> DocumentText:
     """Return the title and description a memberless document shows, in ``language``: its German pair, or its own pair."""
-    titles, descriptions = document.title_i18n or {}, document.description_i18n or {}
+    titles = document.title_i18n or {}
     if language == DEFAULT_LOCALE:
         return DocumentText(german_title(titles), text_in(descriptions, DEFAULT_LOCALE) or None, DEFAULT_LOCALE)
     return DocumentText(text_in(titles, language) or "", text_in(descriptions, language), language)

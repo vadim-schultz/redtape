@@ -12,6 +12,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     String,
     UniqueConstraint,
     Uuid,
@@ -25,7 +26,15 @@ from app.models.base import Base
 from app.models.jurisdiction import Jurisdiction
 from app.models.resolution import DocumentOrigin, native_enum
 from app.models.taxonomy import Category, DocumentExternalClassification
+from app.shared.static_content.pointer import StaticContentPointer
 from app.url_normalization import normalize_url
+
+
+def _stored_pointer(storage_key: str | None, digest: str | None, size: int | None) -> StaticContentPointer | None:
+    """Return the pointer that three pointer columns hold, or ``None`` when any of them is empty."""
+    if storage_key is None or digest is None or size is None:
+        return None
+    return StaticContentPointer(storage_key=storage_key, content_sha256=digest, size_bytes=size)
 
 
 def _resolution_check_constraints() -> tuple[CheckConstraint, ...]:
@@ -94,6 +103,10 @@ class Document(Base):
     summary_origin: Mapped[str | None] = mapped_column(String(50), nullable=True)
     # The hash of the excerpts the stored summary was written from; a changed packet queues a new summary.
     summary_input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Pointer to the description blob (S7). The description_i18n column keeps the same text (dual write).
+    description_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    description_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    description_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     jurisdiction: Mapped[Jurisdiction] = relationship("Jurisdiction")
     outgoing_requirements: Mapped[list[DocumentRequirement]] = relationship(
@@ -113,6 +126,17 @@ class Document(Base):
         """Keep ``normalized_url`` equal to ``normalize_url(official_url)``; return the value unchanged."""
         self.normalized_url = None if value is None else normalize_url(value)
         return value
+
+    @property
+    def description_pointer(self) -> StaticContentPointer | None:
+        """Return the pointer to the description blob, or ``None`` for a row written before S7."""
+        return _stored_pointer(self.description_storage_key, self.description_sha256, self.description_size_bytes)
+
+    def set_description_pointer(self, pointer: StaticContentPointer) -> None:
+        """Point the description columns at the blob ``pointer`` names; the column text is not changed here."""
+        self.description_storage_key = pointer.storage_key
+        self.description_sha256 = pointer.content_sha256
+        self.description_size_bytes = pointer.size_bytes
 
 
 class DocumentRequirement(Base):
@@ -149,6 +173,10 @@ class DocumentRequirement(Base):
     )
     source: Mapped[str] = mapped_column(String(50), nullable=False, server_default=text("'canonical'"))
     notes_i18n: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Pointer to the notes blob (S7). The notes_i18n column keeps the same text (dual write).
+    notes_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    notes_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    notes_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
     valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
 
@@ -162,3 +190,14 @@ class DocumentRequirement(Base):
         foreign_keys=[required_document_id],
     )
     jurisdiction: Mapped[Jurisdiction] = relationship("Jurisdiction")
+
+    @property
+    def notes_pointer(self) -> StaticContentPointer | None:
+        """Return the pointer to the notes blob, or ``None`` when the edge holds no notes blob."""
+        return _stored_pointer(self.notes_storage_key, self.notes_sha256, self.notes_size_bytes)
+
+    def set_notes_pointer(self, pointer: StaticContentPointer) -> None:
+        """Point the notes columns at the blob ``pointer`` names; the column text is not changed here."""
+        self.notes_storage_key = pointer.storage_key
+        self.notes_sha256 = pointer.content_sha256
+        self.notes_size_bytes = pointer.size_bytes
