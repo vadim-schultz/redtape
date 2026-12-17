@@ -1,6 +1,6 @@
 # Static content offload - run ledger
 
-Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 is in progress: S2 is integrated at 9e77c043 with gate exit 0. S3, S4a, S5a and S11 are at their gates or waiting for the gate lock. S4 and S5 wait for S4a and S5a to integrate. S7 is not launched.
+Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5a and S11 are integrated, and each merged head passed its gate (exit 0). S4a is at its gate, queued on the lock. S4 waits for S4a to integrate. S5 is ready for its Green phase, after a rebase onto the loop head. S7 is not launched.
 
 S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft limit (57.0 MB headroom). Open items: D-8, and `candidate_translation` (26.0 MB, not in the inventory). Details are in `probes/out/result-note.md`.
 
@@ -11,17 +11,17 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 | S0 | done (probe run 2026-12-17; D-8 answered: Nano; D-13 answered: Free; open: candidate_translation, D-14) | none (probe output in probes/out, not committed) | not run (no code) | not run (policy) | none (integrated locally) |
 | S1 | done (merge d909cac1; chapter head 424a581e) | d909cac1 | `./ci.sh @ d909cac1` passed in a clean worktree at d909cac1. The main checkout gate fails on the deleted document-resolution run-ledger.md (see follow-ups). | not run (policy) | none (integrated locally) |
 | S2 | integrated (merge 9e77c043; chapter head a76a31d9; migration 20261217_static_catalogue) | 9e77c043 | Chapter head a76a31d9: `./ci.sh` exit 0 (API 2739 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed). Merged head 9e77c043: `gate_exit=0` in a clean worktree (API 2739 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
-| S3 | pending | none | not run | not run (policy) | none (integrated locally) |
+| S3 | integrated (merge d9aa0605; chapter head b063a088; migration 20261217_static_claim) | d9aa0605 | Chapter head b063a088: `gate_exit=0`. Merged head d9aa0605: `gate_exit=0` (API 2745 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S4 | blocked after red (branch feat/static-content-s4 at 17eea62a, red tests only); waits for S4a integration (item 4 decided: read-after-write) | none | not run | not run (policy) | none (integrated locally) |
 | S4a | pending (prerequisite of S4, added 2026-12-17 by owner decision B) | none | not run | not run (policy) | none (integrated locally) |
-| S5 | blocked after red (branch feat/static-content-s5 at 35465209, red tests only); waits for S5a integration | none | not run | not run (policy) | none (integrated locally) |
-| S5a | pending (prerequisite of S5, added 2026-12-17) | none | not run | not run (policy) | none (integrated locally) |
+| S5 | ready: S5a is integrated. Branch feat/static-content-s5 at 35465209 holds red tests only and must rebase onto the loop head before Green | none | not run | not run (policy) | none (integrated locally) |
+| S5a | integrated (merge d2e9eaba; chapter head 2a62d912) | d2e9eaba | Chapter head 2a62d912: `gate_exit=0` (API 2742 passed, 29 skipped, 2 xfailed). Merged head d2e9eaba: `gate_exit=0` | not run (policy) | none (integrated locally) |
 | S6 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S7 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S8 | deferred (D-6) | none | not run | not run (policy) | none |
 | S9 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S10 | pending | none | not run | not run (policy) | none (integrated locally) |
-| S11 | pending | none | not run | not run (policy) | none (integrated locally) |
+| S11 | integrated (merge 91222eff; chapter head b3687096; operator listing for the sweep) | 91222eff | Chapter head b3687096: `gate_exit=0` (log s11-gate3). Merged head 91222eff: `gate_exit=0` (API 2761 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S12 | pending (live, after R1) | none | not run | not run (policy) | none |
 | S13 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S14 | pending (after S12 gate) | none | not run | not run (policy) | none (integrated locally) |
@@ -53,4 +53,6 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 - **Locale backfill with no store (S5a).** It stops cleanly with `object_store_unavailable`, as before. It does not raise.
 - **Follow-ups, not blocking.** S2: `catalogue_upsert.py` is 175 lines, and the 503 mapping in `machine_ingest.py` duplicates the app-wide handler. S3: metadata claims are never emitted, so emit wiring is a later chapter; a replay re-puts an unchanged blob (accepted cost risk). S4a: `resolver.py` is 101 lines. S11: the reference walk has no index on the pointer columns; the read cache is per store instance; `POINTER_SOURCES` must cover every pointer column, and the S12 gate checks that before any `--apply`.
 - **Features-layering inventory.** S3 adds one row for `discovery/services/claim_drafts.py` to `.plans/features-layering/inventory.md`, owned by F13. That file belongs to another plan.
+- **Default search backfill with no store (S5a).** Without `--locale`, `scripts/backfill_search.py` raises `ObjectStoreUnavailableError` at start and writes nothing. The chief of staff left this to S9, which owns the backfill scripts. S9 decides whether it stops cleanly, as the locale path does.
+- **S11 weak red (recorded).** The listing-path red failed at collection (ImportError), not per test. A bad-line mutation check confirmed the offset guard.
 - **Nano backfill pacing.** Nano has a baseline of 250 IOPS and 5 MB/s, with bursts to 11,800 IOPS and 261 MB/s. Micro doubles the baseline. S12 must watch the Disk IO balance during the backfill.
