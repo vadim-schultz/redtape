@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from pydantic import JsonValue, TypeAdapter
@@ -48,7 +47,8 @@ class CatalogueUpsertService:
         pointers = self._put_payloads(item, row_id, existing)
         if existing is not None:
             return self._apply_fields(existing, item, pointers), False
-        row = _new_row(item, row_id, pointers)
+        row = _new_row(item, row_id)
+        _copy_fields(row, item, pointers)
         try:
             self._repo.add_catalogue(row)
         except IntegrityError as exc:
@@ -68,19 +68,14 @@ class CatalogueUpsertService:
     def _put_payloads(
         self, item: CatalogueBatchItem, row_id: uuid.UUID, existing: CatalogueService | None
     ) -> _Pointers:
-        """Put each blob whose bytes changed and return the pointers; raises before any row changes when the store refuses."""
-        store = StaticContentStore(self._object_store)
-        payload = canonical_json(_JSON_VALUE.validate_python(item.raw_payload))
-        payload_pointer = _put_unless_unchanged(
-            store, PAYLOAD_KIND, row_id, payload, _stored_or_none(existing, stored_raw_payload_pointer)
+        """Put each changed blob and return the pointers; raise before any row changes when the store refuses."""
+        writer = _BlobWriter(StaticContentStore(self._object_store), row_id)
+        payload = writer.put(
+            PAYLOAD_KIND,
+            canonical_json(_JSON_VALUE.validate_python(item.raw_payload)),
+            None if existing is None else stored_raw_payload_pointer(existing),
         )
-        description_pointer = None
-        if item.description_i18n is not None:
-            description = canonical_json(_JSON_VALUE.validate_python(item.description_i18n))
-            description_pointer = _put_unless_unchanged(
-                store, DESCRIPTION_KIND, row_id, description, _stored_or_none(existing, stored_description_pointer)
-            )
-        return _Pointers(payload=payload_pointer, description=description_pointer)
+        return _Pointers(payload=payload, description=_put_description(writer, item, existing))
 
     def _recover_insert(
         self, exc: IntegrityError, item: CatalogueBatchItem, pointers: _Pointers
@@ -106,17 +101,30 @@ class CatalogueUpsertService:
             raise UnknownJurisdictionError(item.jurisdiction_id) from exc
 
 
-def _put_unless_unchanged(
-    store: StaticContentStore,
-    kind: str,
-    row_id: uuid.UUID,
-    body: bytes,
-    current: StaticContentPointer | None,
-) -> StaticContentPointer:
-    """Return ``current`` when ``body`` hashes to it, so an unchanged payload makes no put; otherwise put ``body``."""
-    if current is not None and current.content_sha256 == content_sha256(body):
-        return current
-    return store.put_bytes(kind, str(row_id), body)
+@dataclass(frozen=True, slots=True)
+class _BlobWriter:
+    """Puts the blobs of one row; a body that hashes to the row's current pointer makes no put."""
+
+    store: StaticContentStore
+    row_id: uuid.UUID
+
+    def put(self, kind: str, body: bytes, current: StaticContentPointer | None) -> StaticContentPointer:
+        """Return ``current`` when ``body`` hashes to it; otherwise put ``body`` and return the new pointer."""
+        if current is not None and current.content_sha256 == content_sha256(body):
+            return current
+        return self.store.put_bytes(kind, str(self.row_id), body)
+
+
+def _put_description(
+    writer: _BlobWriter, item: CatalogueBatchItem, existing: CatalogueService | None
+) -> StaticContentPointer | None:
+    if item.description_i18n is None:
+        return None
+    return writer.put(
+        DESCRIPTION_KIND,
+        canonical_json(_JSON_VALUE.validate_python(item.description_i18n)),
+        None if existing is None else stored_description_pointer(existing),
+    )
 
 
 def stored_raw_payload_pointer(row: CatalogueService) -> StaticContentPointer | None:
@@ -127,12 +135,6 @@ def stored_raw_payload_pointer(row: CatalogueService) -> StaticContentPointer | 
 def stored_description_pointer(row: CatalogueService) -> StaticContentPointer | None:
     """Return the pointer to the row's source description, or ``None`` when it has none."""
     return _pointer(row.description_storage_key, row.description_sha256, row.description_size_bytes)
-
-
-def _stored_or_none(
-    row: CatalogueService | None, read: Callable[[CatalogueService], StaticContentPointer | None]
-) -> StaticContentPointer | None:
-    return None if row is None else read(row)
 
 
 def _pointer(storage_key: str | None, digest: str | None, size: int | None) -> StaticContentPointer | None:
@@ -148,32 +150,26 @@ def _copy_fields(row: CatalogueService, item: CatalogueBatchItem, pointers: _Poi
     row.portal_url = item.portal_url
     row.raw_payload = item.raw_payload
     row.steckbrief_key = steckbrief_key(item.raw_payload)
-    row.raw_payload_storage_key = pointers.payload.storage_key
-    row.raw_payload_sha256 = pointers.payload.content_sha256
-    row.raw_payload_size_bytes = pointers.payload.size_bytes
-    description = pointers.description
-    row.description_storage_key = None if description is None else description.storage_key
-    row.description_sha256 = None if description is None else description.content_sha256
-    row.description_size_bytes = None if description is None else description.size_bytes
+    (row.raw_payload_storage_key, row.raw_payload_sha256, row.raw_payload_size_bytes) = _pointer_columns(
+        pointers.payload
+    )
+    (row.description_storage_key, row.description_sha256, row.description_size_bytes) = _pointer_columns(
+        pointers.description
+    )
 
 
-def _new_row(item: CatalogueBatchItem, row_id: uuid.UUID, pointers: _Pointers) -> CatalogueService:
-    description = pointers.description
+def _pointer_columns(pointer: StaticContentPointer | None) -> tuple[str | None, str | None, int | None]:
+    """Return the storage key, content hash and size that a pointer row stores, or three ``None`` values."""
+    if pointer is None:
+        return None, None, None
+    return pointer.storage_key, pointer.content_sha256, pointer.size_bytes
+
+
+def _new_row(item: CatalogueBatchItem, row_id: uuid.UUID) -> CatalogueService:
+    """Return a transient row that carries the identity and the first stage; the fields follow in ``_copy_fields``."""
     return CatalogueService(
         id=row_id,
         source=item.source,
         external_id=item.external_id,
-        jurisdiction_id=item.jurisdiction_id,
-        title_i18n=item.title_i18n,
-        description_i18n=item.description_i18n,
-        portal_url=item.portal_url,
-        raw_payload=item.raw_payload,
-        steckbrief_key=steckbrief_key(item.raw_payload),
-        raw_payload_storage_key=pointers.payload.storage_key,
-        raw_payload_sha256=pointers.payload.content_sha256,
-        raw_payload_size_bytes=pointers.payload.size_bytes,
-        description_storage_key=None if description is None else description.storage_key,
-        description_sha256=None if description is None else description.content_sha256,
-        description_size_bytes=None if description is None else description.size_bytes,
         pipeline_stage=PipelineStage.T0.value,
     )
