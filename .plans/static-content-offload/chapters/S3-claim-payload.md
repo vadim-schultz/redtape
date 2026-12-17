@@ -91,7 +91,32 @@ Expected: the narrow run reports the new tests passed, and the existing claim te
 
 ## Refactor report
 
-_Filled in by the implementer: the handlers extracted from `claim_ingest.py`, and the arm count before and after._
+Smells found in the containing entities, before the first refactor step:
+
+| Smell | Evidence | Chosen refactoring | Action |
+| --- | --- | --- | --- |
+| Repeated switches | `ClaimIngest` branches by kind in one method, three arms. The two inline arms are identical. | Replace Conditional with Polymorphism: one handler per kind behind `claim_handler_for` | apply |
+| Repeated switches | `validate_claim_payload` has three arms. Each arm calls the same two methods on a different model. | Replace Conditional with a registry (`_PAYLOAD_MODELS`) | apply |
+| Data clump | `payload` and `payload_pointer` are written together in `ClaimService._new_row` and `_refresh`. | Move the mapping onto the DTO: `ClaimDraft.stored_payload` and `ClaimDraft.stored_pointer` | apply |
+| Large module | `claim_ingest.py` reaches 125 lines and mixes orchestration with draft building. | Move Function: the handlers go to `claim_drafts.py` | apply |
+| Large module | `emit.py` has 131 lines. It had 117 lines on the loop branch before this chapter. | none in scope: the module was over the size guide before this chapter | observed |
+
+Refactor steps. The narrow suite ran after each step, and it stayed green (`tests/test_static_claim_payload.py tests/ -k claim`: 177 passed, 1 xfailed).
+
+1. Registry for `validate_claim_payload`.
+2. `ClaimDraft.stored_payload` and `ClaimDraft.stored_pointer`. The module-level column helper is removed.
+3. One handler per claim kind behind `claim_handler_for`. The metadata handler is the only handler that receives the object store.
+4. Move the handlers to `app/features/discovery/services/claim_drafts.py`.
+
+Arm count for the decision on claim kind:
+
+| Containing entity | Before | After |
+| --- | --- | --- |
+| `ClaimIngest` (kind branch) | 3 arms | 0 arms. The branch moved to `claim_handler_for`. |
+| `claim_handler_for` | not present | 2 arms: the metadata kind, and the two inline kinds |
+| `validate_claim_payload` | 3 arms | 0 arms. The registry replaces the match. |
+
+Observed, not touched: the inline arms share one `InlineClaimHandler` class. The two inline kinds have identical draft code, so one class serves both. Split them if a kind needs its own rule.
 
 ## Git workflow
 
