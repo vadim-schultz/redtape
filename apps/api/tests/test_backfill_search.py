@@ -8,6 +8,7 @@ import pytest
 from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText, EmbeddingTask
+from app.shared.object_store import InMemoryObjectStore
 from scripts.backfill_search import (
     BackfillOptions,
     BackfillReport,
@@ -56,7 +57,8 @@ def _count(session: Session, model: type) -> int:
 def _run(
     session: Session, headroom: OpenHeadroom | FullAfter, *, batch_size: int = 200, after: UUID | None = None
 ) -> BackfillReport:
-    return run_backfill(session, BackfillOptions(after=after, batch_size=batch_size), headroom)
+    store = InMemoryObjectStore()
+    return run_backfill(session, store, BackfillOptions(after=after, batch_size=batch_size), headroom)
 
 
 def test_backfill_writes_rows_and_tasks_for_all_candidates_and_is_idempotent(db_session: Session) -> None:
