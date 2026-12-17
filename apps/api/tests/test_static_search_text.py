@@ -6,9 +6,6 @@ import hashlib
 import json
 
 import pytest
-from sqlalchemy import text as sql_text
-from sqlalchemy.orm import Session
-
 from app.config import settings
 from app.features.search.domain.hashing import content_hash
 from app.features.search.repositories.embedding import EmbeddingRepository
@@ -16,6 +13,9 @@ from app.features.search.repositories.search import SearchTextRepository
 from app.features.search.services.enqueue import EmbeddingEnqueuer
 from app.features.search.services.search import RefreshStatus, SearchTextService
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
+from sqlalchemy import text as sql_text
+from sqlalchemy.orm import Session
+
 from search_support import make_candidate, make_mention, open_tasks
 
 _ROW_SQL = sql_text(
