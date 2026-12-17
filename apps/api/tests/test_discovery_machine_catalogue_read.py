@@ -17,6 +17,8 @@ from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
+from machine_support import serve_object_store
+
 BATCH_URL = "/api/v1/discovery/machine/catalogue/batch"
 
 
@@ -28,6 +30,7 @@ def _keep_open(session: Session) -> Iterator[Session]:
 @pytest.fixture
 def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
     monkeypatch.setattr(settings, "discovery_machine_opt_in", True)
+    serve_object_store(monkeypatch)
     monkeypatch.setattr(guard_session_module, "SessionLocal", lambda: _keep_open(db_session))
     monkeypatch.setattr("app.main.provide_session", lambda: db_session)
     app = create_app()
