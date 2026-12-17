@@ -1,0 +1,26 @@
+# Static content offload - gaps and decisions
+
+## Decided
+
+| ID | Decision | Reason | Chapters affected |
+| --- | --- | --- | --- |
+| D-5 | The API reads R2 and sets `Cache-Control`. The bucket is not public. | Matches `translation/services/read.py`. Keeps the bucket private. | S1, S2, S3, S4, S5, S6, S7 |
+| D-6 | Interface strings and taxonomy labels stay in Postgres. | Small, re-seeded from git. Plan default. | S8 (deferred) |
+| D-9 | `candidate_search_text.text` moves to R2. | The embed claim reads it. Keyword search keeps its tsvector columns. | S5, S9 |
+| P-1 | The production backfill runs move to S12, after R1 deploys. | The pointer columns exist in production only after R1 deploys. | S9, S12, R1 |
+| P-2 | S13 documentation ships before R1. | Docs ship with the code they describe. The runbook covers the cutover steps before they run. | S13, R1 |
+| P-3 | Plan S12 splits. S12 is the live cutover. S14 is the contract code. R2 is the contract release. S15 is the live disk reclaim. | Column drops run on every API boot (`apps/api/scripts/start.sh`). The drop must wait for the backfill counts to match. | S12, S14, R2, S15 |
+
+## Open
+
+| ID | Question | Owner | Blocks | Default if unanswered |
+| --- | --- | --- | --- | --- |
+| D-1 | Does "summaries" mean `kurztext`, `description_i18n` and the excerpts? | Product owner | S3, S6 | Yes, that reading holds. |
+| D-2 | Which vector store is used at ten times the documents? | Owner, after S0 measures | none (outside this suite) | Keep pgvector. |
+| D-3 | Excerpts: one bundle per candidate in R2, or keep them in Postgres? | Owner | S6 | Bundle in R2. |
+| D-4 | Which document fields move? | Owner | S7 | Description and notes move. Title and slug stay. |
+| D-7 | How is the bucket backed up? | Owner | S11, R1 | Second-bucket copy of kinds that cannot be re-fetched. The owner creates the second bucket. |
+| D-8 | What is the Supabase plan, and is Nano kept? | Owner | S0 (record), S12 (launch timing) | Confirm in S0. Move Nano to Micro before the social layer launches. |
+| D-10 | Retention windows for claims, mentions and edges. | Owner | S11 | The owner sets the values in S11. S11 ships the mechanism with no window set. |
+| D-11 | Do the column drops ship in the first release or in a second release? | Owner | S14, R2 | Second release (R2), after the S12 gate passes. |
+| D-12 | Which version tag does the release use? The repository has no `v*` tags. | Owner | R1, R2 | The chief of staff asks at the R1 gate. |
