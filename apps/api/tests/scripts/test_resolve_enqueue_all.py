@@ -18,7 +18,7 @@ from scripts.resolve_enqueue_all import EnqueueCounts, run_enqueue_all
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from features.resolution.controllers.support import open_task_count
+from features.resolution.controllers.support import open_task_count, stub_object_store
 from features.resolution.repositories.support import EMBEDDING_MODEL, embed, make_jurisdiction, unit_vector
 from features.resolution.services.support import make_titled_candidate
 
@@ -38,8 +38,11 @@ def _embedded_candidates(session: Session) -> list[DiscoveryDocumentCandidate]:
     return embedded
 
 
-def test_enqueue_all_script_creates_one_task_per_embedded_candidate(db_session: Session) -> None:
+def test_enqueue_all_script_creates_one_task_per_embedded_candidate(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Happy path: the script queues each embedded candidate once and leaves the candidate without a vector alone."""
+    stub_object_store(monkeypatch)
     embedded = _embedded_candidates(db_session)
 
     counts = run_enqueue_all(db_session, _test_settings())
@@ -48,8 +51,11 @@ def test_enqueue_all_script_creates_one_task_per_embedded_candidate(db_session: 
     assert [open_task_count(db_session, candidate.id) for candidate in embedded] == [1, 1]
 
 
-def test_enqueue_all_script_run_twice_creates_no_duplicates(db_session: Session) -> None:
+def test_enqueue_all_script_run_twice_creates_no_duplicates(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Negative path: a second run queues nothing, skips both candidates, and keeps one task each."""
+    stub_object_store(monkeypatch)
     embedded = _embedded_candidates(db_session)
     run_enqueue_all(db_session, _test_settings())
 
