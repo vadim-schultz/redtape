@@ -2,11 +2,13 @@
 name: Chapter S4 - Resolution evidence and verdict to R2
 overview: "Each resolution decision stores its evidence and LLM verdict as one R2 blob, keeps its scores and ids in Postgres, and apply refuses to run on a decision whose blob is missing."
 id: S4
-depends_on: [S1]
+depends_on: [S1, S4a]
 touches:
   - apps/api/app/models/resolution.py
   - apps/api/app/features/resolution/services/decisions.py
   - apps/api/app/features/resolution/services/apply.py
+  - apps/api/app/features/resolution/services/queue.py
+  - apps/api/app/features/resolution/services/resolver.py
   - apps/api/app/features/resolution/controllers/machine.py
   - apps/api/alembic/versions/
   - apps/api/tests/test_static_resolution_evidence.py
@@ -16,11 +18,15 @@ isProject: false
 
 # S4 - Resolution evidence and verdict to R2
 
-**Depends on:** S1 · **Architecture:** `00-architecture.md` · **Rollout:** `01-rollout.md`
+**Depends on:** S1, S4a · **Architecture:** `00-architecture.md` · **Rollout:** `01-rollout.md`
 
 ## Goal
 
 After S4, `POST /resolution/complete` stores each decision's `evidence` and `adjudication` as one R2 blob. The decision row keeps a pointer, its scores and its ids. `apply` reads the blob through the pointer. A decision with a missing blob raises a typed error, and apply changes nothing for it.
+
+## Scope note (2026-12-17)
+
+The object store reaches the resolution pass through S4a, which integrates first. The verdict threading in `queue.py` belongs to this chapter, so `queue.py` and `resolver.py` are in the touches. Item 4 is still open with the owner: whether `apply` reads the blob back at apply time, as this chapter says, or runs an extra read-after-write check. Green waits for that answer. The pointer is three columns (`storage_key`, `content_sha256`, `size_bytes`), as `CandidateTranslation` has them, per the architecture's Decided section.
 
 ## Read first
 
@@ -33,7 +39,7 @@ After S4, `POST /resolution/complete` stores each decision's `evidence` and `adj
 
 **Add:**
 
-- One migration under `apps/api/alembic/versions/` that adds the pointer column for the decision blob. Name it with the date and `static_resolution`. Rebase its `down_revision` onto the loop branch head before the gate.
+- One migration under `apps/api/alembic/versions/` that adds the three pointer columns for the decision blob, `storage_key`, `content_sha256` and `size_bytes`, as `CandidateTranslation` does. Name it with the date and `static_resolution`. Rebase its `down_revision` onto the loop branch head before the gate.
 - `apps/api/tests/test_static_resolution_evidence.py`.
 
 **Edit:**

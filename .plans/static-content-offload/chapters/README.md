@@ -10,7 +10,8 @@ Each row names one chapter. The `Depends on` column lists the chapters that must
 | S1 | Static content store and pointer type | none | `S1-static-content-store.md` |
 | S2 | Catalogue payload and description to R2 | S1 | `S2-catalogue-payload.md` |
 | S3 | Metadata claim payload to R2 | S1 | `S3-claim-payload.md` |
-| S4 | Resolution evidence and verdict to R2 | S1 | `S4-resolution-evidence.md` |
+| S4a | Object store wiring for the resolution pass (prerequisite of S4) | S1 | `S4a-resolution-object-store-wiring.md` |
+| S4 | Resolution evidence and verdict to R2 | S1, S4a | `S4-resolution-evidence.md` |
 | S5 | Search text to R2 | S1 | `S5-search-text.md` |
 | S6 | Excerpt bundle per candidate (after D-3) | S1 | `S6-excerpt-bundle.md` |
 | S7 | Document description and notes to R2 (after D-4) | S1 | `S7-document-text.md` |
@@ -28,7 +29,8 @@ Each row names one chapter. The `Depends on` column lists the chapters that must
 ## Dependency graph
 
 ```text
-S1 -> S2, S3, S4, S5, S6, S7, S11
+S1 -> S2, S3, S4a, S5, S6, S7, S11
+S4a -> S4
 S2, S3, S4, S5, S6, S7 -> S9
 S2, S3, S4, S5, S6, S7 -> S10
 S0, S9, S10, S11 -> S13
