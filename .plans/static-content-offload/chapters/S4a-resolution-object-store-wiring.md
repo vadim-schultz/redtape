@@ -12,6 +12,7 @@ touches:
   - apps/api/tests/features/resolution/
   - apps/api/tests/test_resolution_object_store_wiring.py
   - apps/api/tests/scripts/test_resolve_enqueue_all.py
+  - apps/api/tests/test_embedding_machine_api.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -111,6 +112,13 @@ Recorded by the chief of staff for S4a:
 - Blocker 3: the 503 is the one behaviour change, listed above.
 - Refactor: `CandidateResolver` takes one typed dataclass, `ResolverCollaborators`. The six collaborators are the same. Behaviour does not change.
 - Red deviation: see work item 1.
+- Gate fix: `apps/api/tests/test_embedding_machine_api.py` is in the touches. Its three complete-route tests get the same `stub_object_store` helper. The complete route builds the resolver, so its fixtures, which configure no store, got 503 instead of 200 or 422.
+
+## Findings
+
+- The first full gate, on `d91d5e40`, exited 1 with three failures in `tests/test_embedding_machine_api.py`. The cause is the accepted 503 with no store configured. The fixtures were fixed, and the route was not changed.
+- Ordering: with no store configured, the 503 answers before body validation. `test_complete_refuses_more_than_fifty_items` sent 51 items and got 503, not 422. With the stub, the same request answers 422. A malformed body therefore gets 503 when storage is not configured. This follows from the accepted 503 decision.
+- That gate run stopped at the API stage, because `ci.sh` exits at its first failing step. The web, actions and discovery-ingest stages did not run on `d91d5e40`. They must run in the next full gate.
 
 ## Verification
 
