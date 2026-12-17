@@ -92,7 +92,21 @@ Expected: the narrow file reports 3 tests passed. `./ci.sh` exits 0.
 
 ## Refactor report
 
-_Filled in by the implementer: the helper extracted from `catalogue_upsert.py`, and the branch count of the containing module before and after._
+**Helper extracted.** `_new_row(item, row_id)` builds only the identity and the first stage. `_copy_fields(row, item, pointers)` sets every other field, and both the create path and the update path call it. Two more helpers came out of the same pass: `_pointer_columns` maps a pointer to its three columns once, and `_BlobWriter` with `_put_description` puts each blob and skips the put when the current pointer matches.
+
+**Smells and refactorings** (`catalogue_upsert.py`, the containing module):
+
+| smell | evidence | chosen refactoring | action |
+| --- | --- | --- | --- |
+| Duplicated Code | create path repeated the update path's field assignments in the constructor | `_new_row` plus `_copy_fields` | applied |
+| Duplicated Code, Data Clumps | pointer-to-column mapping with a `None` guard repeated three times | `_pointer_columns` | applied |
+| Speculative Generality | `_stored_or_none` took a callable only to skip a `None` check | inlined | applied |
+| Long Function, nested branch, Long Parameter List | payload and description puts in one method, description under a nested `if`, `_put_unless_unchanged` with five arguments | `_BlobWriter` (parameter object) and `_put_description` (guard clause) | applied |
+| Large module | 175 lines against the ~100 guideline | move the pointer helpers to a new module | observed (a new file is outside the chapter's touches) |
+
+**Branch count of `catalogue_upsert.py`** (an `if` counts two arms, an `except` one): 8 arms before the chapter (77 lines), 18 arms after (175 lines). No decision has three or more arms, and no `elif` chain was added.
+
+**Narrow suite.** `tests/test_static_catalogue_payload.py`, `tests/test_discovery_fanout.py`, `tests/test_discovery_repository_characterization.py` and `tests/test_discovery_idempotency.py`: green after each step (65 passed).
 
 ## Git workflow
 

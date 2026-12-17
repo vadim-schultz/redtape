@@ -98,7 +98,7 @@ class DiscoveryMachineService:
             source=row.source,
             portal_url=row.portal_url,
             title_i18n=row.title_i18n,
-            raw_payload=row.raw_payload,
+            raw_payload=self._catalogue_upserts.source_record(row),
         )
 
     def claim_tasks(self, body: TaskClaimRequest, *, api_key: ApiKey) -> TaskClaimResponse:

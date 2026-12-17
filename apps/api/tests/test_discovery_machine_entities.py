@@ -7,7 +7,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 import app.features.auth.controllers.guard_session as guard_session_module
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.config import settings
 from app.main import create_app
@@ -20,13 +19,12 @@ from app.models.discovery import (
     DiscoveryEventType,
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
-from app.shared.object_store import InMemoryObjectStore
-from app.shared.object_store.port import noop_meter
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from machine_support import serve_object_store
 from test_discovery_machine_api import BATCH_URL, _batch_item, _issue_key
 
 ENTITIES_URL = "/api/v1/discovery/machine/entities"
@@ -41,6 +39,7 @@ def _keep_open(session: Session) -> Iterator[Session]:
 @pytest.fixture
 def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
     monkeypatch.setattr(settings, "discovery_machine_opt_in", True)
+    serve_object_store(monkeypatch)
     monkeypatch.setattr(guard_session_module, "SessionLocal", lambda: _keep_open(db_session))
     monkeypatch.setattr("app.main.provide_session", lambda: db_session)
     app = create_app()
@@ -220,13 +219,9 @@ def _stored_stage(db_session: Session, catalogue_id: uuid.UUID) -> str:
 
 
 def test_post_claims_metadata_claim_persists_stage_t3(
-    client: TestClient[Litestar],
-    db_session: Session,
-    country: Jurisdiction,
-    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient[Litestar], db_session: Session, country: Jurisdiction
 ) -> None:
     """POST /claims · unresolvable claim persists T3."""
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: InMemoryObjectStore())
     catalogue_id = _post_claim(client, db_session, country, kind="metadata", payload={"kurztext": "x"})
 
     assert _stored_stage(db_session, catalogue_id) == "T3"

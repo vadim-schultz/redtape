@@ -1,7 +1,7 @@
 """Add the pointer column of a metadata claim payload blob.
 
 Revision ID: 20261217_static_claim
-Revises: 20261214_evidence_task_subject
+Revises: 20261217_static_catalogue
 Create Date: 2026-12-17
 
 The column is nullable and stays ``NULL`` for every claim written before the blob write. ``payload`` stays in place
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "20261217_static_claim"
-down_revision: str | None = "20261214_evidence_task_subject"
+down_revision: str | None = "20261217_static_catalogue"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

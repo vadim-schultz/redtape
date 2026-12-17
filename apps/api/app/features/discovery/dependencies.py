@@ -69,7 +69,7 @@ def provide_discovery_machine_service(
     """Build the machine service with its upsert, queue and claim collaborators and the refresh age of fetched pages."""
     return DiscoveryMachineService(
         discovery_repository,
-        CatalogueUpsertService(discovery_repository),
+        CatalogueUpsertService(discovery_repository, object_store),
         TaskQueue(discovery_repository),
         ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),

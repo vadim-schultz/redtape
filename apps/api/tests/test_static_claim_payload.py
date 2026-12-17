@@ -13,6 +13,7 @@ import httpx
 import pytest
 from app.config import settings
 from app.features.discovery.services import emit
+from app.features.discovery.services.claim_drafts import CLAIM_METADATA_KIND
 from app.main import create_app
 from app.models.discovery import DiscoveryClaim
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -109,6 +110,11 @@ def _claim_count(db_session: Session, entity_id: uuid.UUID) -> int:
     return int(db_session.scalar(stmt) or 0)
 
 
+def _claim_blob_keys(store: RecordingStore) -> list[str]:
+    """Return the keys of the stored metadata claim blobs, leaving out the catalogue's own objects."""
+    return [key for key in store.stored_keys() if key.startswith(f"{CLAIM_METADATA_KIND}/")]
+
+
 def test_metadata_claim_stores_blob_and_emit_reads_it_back(
     client: TestClient[Litestar], db_session: Session, country: Jurisdiction, store: RecordingStore
 ) -> None:
@@ -119,7 +125,7 @@ def test_metadata_claim_stores_blob_and_emit_reads_it_back(
     response = _post_metadata(client, key, entity_id, PAYLOAD)
 
     assert response.status_code == 201
-    [blob_key] = store.stored_keys()
+    [blob_key] = _claim_blob_keys(store)
     assert json.loads(store.get(blob_key)) == PAYLOAD
     claim = db_session.get(DiscoveryClaim, uuid.UUID(response.json()["id"]))
     assert claim is not None
@@ -134,21 +140,24 @@ def test_invalid_metadata_payload_answers_422_and_makes_no_put(
     """A metadata payload that fails the schema answers 422, makes no put and writes no row."""
     key = _issue_key(db_session)
     entity_id = _entity_id(client, key, country)
+    puts_before_claim = store.puts
 
     response = _post_metadata(client, key, entity_id, {"kurztext": 42})
 
     assert response.status_code == 422
-    assert store.puts == 0
+    assert store.puts == puts_before_claim
+    assert _claim_blob_keys(store) == []
     assert _claim_count(db_session, entity_id) == 0
 
 
 def test_metadata_claim_answers_503_when_store_unavailable(
     client: TestClient[Litestar], db_session: Session, country: Jurisdiction, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """With no object store configured, a metadata claim answers 503 and writes no row."""
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: None)
+    """With no object store configured for the claim, a metadata claim answers 503 and writes no row."""
     key = _issue_key(db_session)
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: InMemoryObjectStore())
     entity_id = _entity_id(client, key, country)
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: None)
 
     response = _post_metadata(client, key, entity_id, PAYLOAD)
 

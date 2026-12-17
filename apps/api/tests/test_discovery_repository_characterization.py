@@ -24,6 +24,7 @@ from app.models.discovery import (
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.discovery.machine import CatalogueBatchItem
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,7 +39,7 @@ def repo(db_session: Session) -> DiscoveryRepository:
 
 @pytest.fixture
 def upserts(repo: DiscoveryRepository) -> CatalogueUpsertService:
-    return CatalogueUpsertService(repo)
+    return CatalogueUpsertService(repo, InMemoryObjectStore())
 
 
 @pytest.fixture
@@ -65,7 +66,7 @@ def _item(jurisdiction_id: uuid.UUID, *, external_id: str = "svc-1", title: str 
 
 
 def _catalogue(repo: DiscoveryRepository, country: Jurisdiction, external_id: str = "svc-1") -> CatalogueService:
-    row, _ = CatalogueUpsertService(repo).upsert(_item(country.id, external_id=external_id))
+    row, _ = CatalogueUpsertService(repo, InMemoryObjectStore()).upsert(_item(country.id, external_id=external_id))
     return row
 
 
