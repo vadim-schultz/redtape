@@ -16,7 +16,7 @@ from app.features.documents.repository import DocumentRepository
 from app.models.document import Document, DocumentRequirement
 from app.schema.suggestion.payload import NewDocumentPayload
 from app.shared.object_store import ObjectStore
-from app.shared.static_content import StaticContentStore
+from app.shared.static_content import StaticContentPointer, StaticContentStore
 
 COMMUNITY_SOURCE = "community"
 DESCRIPTION_KIND: Final = "document-description"
@@ -24,6 +24,11 @@ DESCRIPTION_KIND: Final = "document-description"
 NOTES_KIND: Final = "document-notes"
 """Key kind of the blob that holds a requirement's ``notes_i18n``."""
 _JSON_VALUE: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
+
+
+def _put_text_map(store: StaticContentStore, kind: str, row_id: UUID, texts: dict[str, str]) -> StaticContentPointer:
+    """Put the text map of one row as a blob under ``kind`` and return its pointer."""
+    return store.put_json(kind, str(row_id), _JSON_VALUE.validate_python(texts))
 
 
 @runtime_checkable
@@ -99,9 +104,7 @@ class DocumentPromotion:
         store = StaticContentStore(self._object_store)
         document = self._build_document(payload, jurisdiction_id, slug)
         document.set_description_pointer(
-            store.put_json(
-                DESCRIPTION_KIND, str(document.id), _JSON_VALUE.validate_python(payload.description_i18n or {})
-            )
+            _put_text_map(store, DESCRIPTION_KIND, document.id, payload.description_i18n or {})
         )
         return self._repo.add(
             document,
@@ -123,9 +126,7 @@ class DocumentPromotion:
             notes_i18n=notes_i18n,
         )
         if notes_i18n is not None:
-            requirement.set_notes_pointer(
-                store.put_json(NOTES_KIND, str(requirement.id), _JSON_VALUE.validate_python(notes_i18n))
-            )
+            requirement.set_notes_pointer(_put_text_map(store, NOTES_KIND, requirement.id, notes_i18n))
         return self._repo.add_requirement(requirement)
 
     def jurisdiction_of_document(self, document_id: UUID) -> UUID | None:
