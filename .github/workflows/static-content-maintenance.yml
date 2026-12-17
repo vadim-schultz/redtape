@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "backup copies the kinds that cannot be fetched again to the second bucket; sweep plans or deletes orphan blobs"
+        description: "backup copies the kinds that cannot be fetched again; sweep plans or deletes orphan blobs"
         required: false
         type: choice
         default: backup

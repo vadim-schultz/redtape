@@ -29,23 +29,19 @@ class PruneBatch:
 
     fetch_logs: int = 0
     events: int = 0
-    claims: int = 0
-    mentions: int = 0
-    edges: int = 0
+    windowed: int = 0
 
     def plus(self, other: PruneBatch) -> PruneBatch:
         """Return the rows of both batches added together."""
         return PruneBatch(
             fetch_logs=self.fetch_logs + other.fetch_logs,
             events=self.events + other.events,
-            claims=self.claims + other.claims,
-            mentions=self.mentions + other.mentions,
-            edges=self.edges + other.edges,
+            windowed=self.windowed + other.windowed,
         )
 
     def is_full(self, limit: int) -> bool:
-        """Return whether any table filled the batch, so that another batch may still find rows."""
-        return max(self.fetch_logs, self.events, self.claims, self.mentions, self.edges) >= limit
+        """Return whether the batch filled its table, so that another batch may still find rows."""
+        return max(self.fetch_logs, self.events, self.windowed) >= limit
 
 
 def _has_newer_fetch_of_target() -> ColumnElement[bool]:

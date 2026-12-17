@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.repositories.retention import PruneBatch
+from app.features.discovery.repositories.retention import PruneBatch, WindowedRow
 from app.models.discovery import DiscoveryCandidateEdge, DiscoveryCandidateMention, DiscoveryClaim
 
 MAX_BATCHES = 100
@@ -43,39 +43,25 @@ class DiscoveryRetentionService:
         self._windows = windows if windows is not None else RetentionWindows()
 
     def prune(self, *, now: datetime) -> PruneBatch:
-        """Delete what has aged out before ``now`` in every table that has a window; stop each walk at the cap."""
+        """Delete what has aged out before ``now``: fetch logs and events, then each table that has a window."""
         cutoff = now - self._retention
         totals = self._walk(lambda limit: self._repo.prune_batch(cutoff, limit=limit))
-        totals = totals.plus(self._prune_claims(now))
-        totals = totals.plus(self._prune_mentions(now))
-        return totals.plus(self._prune_edges(now))
+        for model, table_cutoff in self._window_cutoffs(now):
+            totals = totals.plus(self._prune_table(model, table_cutoff))
+        return totals
 
-    def _prune_claims(self, now: datetime) -> PruneBatch:
-        """Prune claims older than their window, or nothing when the window is unset."""
-        if self._windows.claims is None:
-            return PruneBatch()
-        cutoff = now - self._windows.claims
-        return self._walk(
-            lambda limit: PruneBatch(claims=self._repo.prune_expired(DiscoveryClaim, cutoff, limit=limit))
+    def _window_cutoffs(self, now: datetime) -> list[tuple[type[WindowedRow], datetime]]:
+        """Return each windowed table with its cutoff; a table whose window is unset is left out."""
+        windows: tuple[tuple[type[WindowedRow], timedelta | None], ...] = (
+            (DiscoveryClaim, self._windows.claims),
+            (DiscoveryCandidateMention, self._windows.mentions),
+            (DiscoveryCandidateEdge, self._windows.edges),
         )
+        return [(model, now - window) for model, window in windows if window is not None]
 
-    def _prune_mentions(self, now: datetime) -> PruneBatch:
-        """Prune mentions older than their window, or nothing when the window is unset."""
-        if self._windows.mentions is None:
-            return PruneBatch()
-        cutoff = now - self._windows.mentions
-        return self._walk(
-            lambda limit: PruneBatch(mentions=self._repo.prune_expired(DiscoveryCandidateMention, cutoff, limit=limit))
-        )
-
-    def _prune_edges(self, now: datetime) -> PruneBatch:
-        """Prune edges older than their window, or nothing when the window is unset."""
-        if self._windows.edges is None:
-            return PruneBatch()
-        cutoff = now - self._windows.edges
-        return self._walk(
-            lambda limit: PruneBatch(edges=self._repo.prune_expired(DiscoveryCandidateEdge, cutoff, limit=limit))
-        )
+    def _prune_table(self, model: type[WindowedRow], cutoff: datetime) -> PruneBatch:
+        """Delete the rows of ``model`` created before ``cutoff``, batch by batch."""
+        return self._walk(lambda limit: PruneBatch(windowed=self._repo.prune_expired(model, cutoff, limit=limit)))
 
     def _walk(self, step: Callable[[int], PruneBatch]) -> PruneBatch:
         """Run ``step`` batch by batch; stop at the first batch that is not full, or at the batch cap."""

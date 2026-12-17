@@ -29,7 +29,7 @@ class StaticContentStore:
     """Put and get content-addressed objects; an unconfigured object store fails at construction."""
 
     def __init__(self, store: ObjectStore | None, *, cache: ReadCache | None = None) -> None:
-        """Wrap ``store`` with ``cache`` (a fresh one when omitted); raise :class:`ObjectStoreUnavailableError` when ``store`` is ``None``."""
+        """Wrap ``store`` with ``cache``, or a fresh cache; raise :class:`ObjectStoreUnavailableError` if ``store`` is ``None``."""
         self._store = require_store(store)
         self._cache = cache if cache is not None else ReadCache()
 
@@ -45,7 +45,7 @@ class StaticContentStore:
         return self.put_bytes(kind, entity, canonical_json(payload))
 
     def get_bytes(self, pointer: StaticContentPointer) -> bytes:
-        """Return the bytes behind the pointer, from the cache when present; raise :class:`StaticContentInvalidError` on a mismatch."""
+        """Return the bytes behind ``pointer``, from the cache when present; raise :class:`StaticContentInvalidError` on mismatch."""
         body = self._cache.get(pointer.storage_key)
         if body is None:
             body = self._store.get(pointer.storage_key)

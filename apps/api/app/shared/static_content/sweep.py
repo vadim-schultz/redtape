@@ -6,7 +6,6 @@ from collections.abc import Iterable
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from enum import StrEnum
 
 from app.shared.object_store import ObjectStore
 
@@ -28,23 +27,6 @@ class SweepPlan:
     kept_young: int
 
 
-class Verdict(StrEnum):
-    """What the sweep does with one listed object."""
-
-    REFERENCED = "referenced"
-    YOUNG = "young"
-    ORPHAN = "orphan"
-
-
-def _verdict(item: StoredObject, referenced: AbstractSet[str], cutoff: datetime) -> Verdict:
-    """Return the verdict for ``item``: a pointer keeps it, the grace period keeps it, otherwise it is an orphan."""
-    if item.key in referenced:
-        return Verdict.REFERENCED
-    if item.last_modified < cutoff:
-        return Verdict.ORPHAN
-    return Verdict.YOUNG
-
-
 def plan_orphans(
     listing: Iterable[StoredObject],
     referenced: AbstractSet[str],
@@ -53,12 +35,14 @@ def plan_orphans(
     grace: timedelta,
 ) -> SweepPlan:
     """Return the unreferenced objects written before ``now - grace``, and count the objects that stay."""
+    objects = list(listing)
     cutoff = now - grace
-    verdicts = [(item.key, _verdict(item, referenced, cutoff)) for item in listing]
+    unreferenced = [item for item in objects if item.key not in referenced]
+    orphans = tuple(item.key for item in unreferenced if item.last_modified < cutoff)
     return SweepPlan(
-        orphans=tuple(key for key, verdict in verdicts if verdict is Verdict.ORPHAN),
-        kept_referenced=sum(verdict is Verdict.REFERENCED for _, verdict in verdicts),
-        kept_young=sum(verdict is Verdict.YOUNG for _, verdict in verdicts),
+        orphans=orphans,
+        kept_referenced=len(objects) - len(unreferenced),
+        kept_young=len(unreferenced) - len(orphans),
     )
 
 
