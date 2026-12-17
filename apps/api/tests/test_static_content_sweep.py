@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from app.features.discovery.repositories import DiscoveryRepository
@@ -18,8 +20,8 @@ from app.models.discovery import (
 )
 from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import StaticContentStore
-from app.shared.static_content.sweep import StoredObject, delete_orphans, plan_orphans
-from scripts.sweep_static_content import POINTER_SOURCES, collect_references, parse_options
+from app.shared.static_content.sweep import ListingError, StoredObject, delete_orphans, plan_orphans, read_listing
+from scripts.sweep_static_content import POINTER_SOURCES, collect_references, main, parse_options
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -107,16 +109,91 @@ def test_sweep_keeps_referenced_blob_and_young_orphan() -> None:
 
 def test_sweep_accepts_grace_of_one_day_or_more() -> None:
     """sweep grace · a grace period of one day or more is parsed into the window, and the sweep stays a dry run."""
-    grace, apply = parse_options(["--grace-days", "1"])
+    options = parse_options(["--grace-days", "1", "--listing", "listing.jsonl"])
 
-    assert grace == timedelta(days=1)
-    assert apply is False
+    assert options.grace == timedelta(days=1)
+    assert options.apply is False
+    assert options.listing == Path("listing.jsonl")
 
 
 def test_sweep_refuses_grace_below_one_day() -> None:
     """sweep grace · a grace period below one day is refused before the listing or any delete runs."""
     with pytest.raises(SystemExit):
-        parse_options(["--grace-days", "0"])
+        parse_options(["--grace-days", "0", "--listing", "listing.jsonl"])
+
+
+STATIC_OLD = "translations/v1/cand/de/title/old.json"
+STATIC_YOUNG = "catalogue-payload/v1/row/young.json"
+STATIC_REFERENCED = "translations/v1/cand/de/title/referenced.json"
+OUTSIDE_STATIC = "probe/abc/object.html"
+
+
+def _listing_line(key: str, last_modified: str) -> str:
+    """Return one listing line for ``key`` as the operator listing writes it."""
+    return json.dumps({"key": key, "size": 3, "last_modified": last_modified})
+
+
+def test_listing_plans_only_the_old_static_orphan(tmp_path: Path) -> None:
+    """listing sweep · of a listing file, only the old unreferenced static blob is planned and deleted."""
+    path = tmp_path / "listing.jsonl"
+    lines = [
+        _listing_line(STATIC_OLD, "2026-11-01T00:00:00Z"),
+        _listing_line(STATIC_YOUNG, "2026-12-16T12:00:00Z"),
+        _listing_line(STATIC_REFERENCED, "2026-11-01T00:00:00Z"),
+        _listing_line(OUTSIDE_STATIC, "2026-11-01T00:00:00Z"),
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    backend = InMemoryObjectStore()
+    for key in (STATIC_OLD, STATIC_YOUNG, STATIC_REFERENCED, OUTSIDE_STATIC):
+        backend.put(key, b"payload", "application/json")
+
+    plan = plan_orphans(read_listing(path), referenced={STATIC_REFERENCED}, now=NOW, grace=GRACE)
+    delete_orphans(backend, plan, still_unreferenced=lambda key: True)
+
+    assert plan.orphans == (STATIC_OLD,)
+    assert plan.kept_young == 1
+    assert plan.kept_referenced == 1
+    assert plan.outside_static_kinds == 1
+    assert backend.stored_keys() == [STATIC_YOUNG, STATIC_REFERENCED, OUTSIDE_STATIC]
+
+
+@pytest.mark.parametrize(
+    "bad_line",
+    [
+        json.dumps({"key": STATIC_OLD, "size": 3}),
+        json.dumps({"key": STATIC_OLD, "size": 3, "last_modified": "2026-13-45T00:00:00Z"}),
+    ],
+    ids=["missing-last-modified", "malformed-timestamp"],
+)
+def test_listing_with_bad_line_stops_before_any_pointer_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_line: str
+) -> None:
+    """listing sweep · a line with no or a malformed last_modified stops the run before any pointer is read or deleted."""
+    path = tmp_path / "listing.jsonl"
+    path.write_text(_listing_line(STATIC_OLD, "2026-11-01T00:00:00Z") + "\n" + bad_line + "\n", encoding="utf-8")
+    pointer_reads: list[str] = []
+
+    def _record_pointer_read(session: object, sources: object) -> set[str]:
+        pointer_reads.append("read")
+        return set()
+
+    monkeypatch.setattr("scripts.sweep_static_content.collect_references", _record_pointer_read)
+    monkeypatch.setattr("scripts.sweep_static_content.require_object_store", lambda: pytest.fail("store touched"))
+
+    with pytest.raises(SystemExit) as refused:
+        main(["--grace-days", "7", "--listing", str(path), "--apply"])
+
+    assert "line 2" in str(refused.value.code)
+    assert pointer_reads == []
+
+
+def test_listing_error_names_the_line(tmp_path: Path) -> None:
+    """listing sweep · a refused listing names the line that failed, so the operator can find it."""
+    path = tmp_path / "listing.jsonl"
+    path.write_text(_listing_line(STATIC_OLD, "2026-11-01T00:00:00Z") + '\n{"key": "x"}\n', encoding="utf-8")
+
+    with pytest.raises(ListingError, match="line 2"):
+        read_listing(path)
 
 
 def test_reference_set_includes_catalogue_pointers(db_session: Session) -> None:
