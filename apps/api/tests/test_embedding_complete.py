@@ -19,10 +19,11 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, NOW, claimed_by, committed_world, current_hash, make_key, queued, unit_vector
+from search_support import search_store
 
 
 def _complete(session: Session, key: ApiKey, *items: EmbeddingCompleteItem) -> list[EmbeddingItemResult]:
-    return EmbeddingCompletion(session, clock=lambda: NOW).complete(key.id, list(items))
+    return EmbeddingCompletion(session, clock=lambda: NOW, object_store=search_store()).complete(key.id, list(items))
 
 
 def _item(task: EmbeddingTask, session: Session, **overrides: object) -> EmbeddingCompleteItem:
@@ -245,7 +246,7 @@ def test_a_worker_whose_lease_was_reclaimed_by_another_key_cannot_complete_the_t
     _, task = queued(db_session)
     slow, fast = make_key(db_session, "slow"), make_key(db_session, "fast")
     claimed_by(db_session, task, slow)
-    later = EmbeddingQueue(db_session, clock=lambda: NOW + timedelta(minutes=16))
+    later = EmbeddingQueue(db_session, clock=lambda: NOW + timedelta(minutes=16), object_store=search_store())
     (served,) = later.claim(fast.id, MODEL, limit=1).items
 
     (late,) = _complete(db_session, slow, _item(task, db_session))

@@ -19,6 +19,7 @@ from app.features.search.services.enqueue import EmbeddingEnqueuer
 from app.features.search.services.task_settle import complete_task, fail_task
 from app.models.search import EMBEDDING_DIM, EmbeddingTask
 from app.schema.search.machine import EmbeddingCompleteItem, EmbeddingItemResult, EmbeddingOutcome
+from app.shared.object_store import ObjectStore
 
 NOT_OWNED = "task is not claimed by this key"
 
@@ -72,12 +73,20 @@ class EmbeddingCompletion:
     """Settle the vectors a worker posts: store the current ones, discard stale ones and refuse invalid ones."""
 
     def __init__(
-        self, session: Session, clock: Clock = utc_now, subscribers: Sequence[EmbeddingStoredSubscriber] = ()
+        self,
+        session: Session,
+        clock: Clock = utc_now,
+        subscribers: Sequence[EmbeddingStoredSubscriber] = (),
+        object_store: ObjectStore | None = None,
     ) -> None:
-        """Bind the completion to ``session``; ``clock`` supplies the current time and ``subscribers`` hear each store."""
+        """Bind the completion to ``session``.
+
+        ``clock`` supplies the current time, ``subscribers`` hear each store, and ``object_store`` serves the text the
+        vectors were computed from.
+        """
         self._session = session
         self._leased = LeasedQueue(session, EmbeddingTask)
-        self._repo = EmbeddingRepository(session)
+        self._repo = EmbeddingRepository(session, object_store)
         self._clock = clock
         self._subscribers = tuple(subscribers)
 
