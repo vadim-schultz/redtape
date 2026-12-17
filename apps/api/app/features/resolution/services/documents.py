@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.features.candidates.domain.roles import role_rank_column
-from app.features.documents.services.promotion import DESCRIPTION_KIND, put_text_map
+from app.features.documents.services.promotion import store_description_texts
 from app.features.resolution.services.identity import CandidateIdentity
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
@@ -18,7 +18,6 @@ from app.models.resolution import DocumentAlias, DocumentMember, DocumentOrigin
 from app.models.search import CANONICAL_LOCALE
 from app.shared.object_store import ObjectStore
 from app.shared.slugs import MAX_SLUG_LENGTH
-from app.shared.static_content import StaticContentStore
 
 _SUFFIX_LENGTH = 8
 
@@ -77,10 +76,9 @@ def write_summary(object_store: ObjectStore | None, document: Document, summary:
     """
     if document.summary_input_hash == summary.input_hash:
         return False
-    texts = {**(document.description_i18n or {}), CANONICAL_LOCALE: summary.text}
-    pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document.id, texts)
-    document.description_i18n = texts
-    document.set_description_pointer(pointer)
+    store_description_texts(
+        object_store, document, {**(document.description_i18n or {}), CANONICAL_LOCALE: summary.text}
+    )
     document.summary_origin = summary.origin
     document.summary_input_hash = summary.input_hash
     return True

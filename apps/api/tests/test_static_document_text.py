@@ -63,14 +63,7 @@ def test_promotion_stores_description_blob_and_card_reads_it(
     assert in_memory_object_store.get(document.description_storage_key) == body
     assert document.description_sha256 == content_sha256(body)
     assert document.description_size_bytes == len(body)
-    cards = provide_document_cards(
-        DocumentRepository(db_session),
-        TaxonomyService(TaxonomyRepository(db_session)),
-        PublicCandidateRepository(db_session),
-        object_store=in_memory_object_store,
-    )
-    (card,) = cards.cards([document], locale=LOCALE, category_codes=[])
-    assert card.description == DESCRIPTION["de"]
+    assert _card_description(db_session, in_memory_object_store, document, LOCALE) == DESCRIPTION["de"]
 
 
 def test_store_unavailable_rejects_promotion_and_creates_no_document(

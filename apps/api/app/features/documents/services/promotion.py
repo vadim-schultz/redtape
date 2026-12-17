@@ -31,6 +31,16 @@ def put_text_map(store: StaticContentStore, kind: str, row_id: UUID, texts: dict
     return store.put_json(kind, str(row_id), _JSON_VALUE.validate_python(texts))
 
 
+def store_description_texts(object_store: ObjectStore | None, document: Document, texts: dict[str, str]) -> None:
+    """Put the description map ``texts`` of ``document`` as a blob, then point its columns at the blob and set the text.
+
+    The put runs first, so a store outage raises before any column changes.
+    """
+    pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document.id, texts)
+    document.description_i18n = texts
+    document.set_description_pointer(pointer)
+
+
 @runtime_checkable
 class PromotionPort(Protocol):
     """Everything the suggestion feature asks of documents: promotion writes and the lookups that decide them."""

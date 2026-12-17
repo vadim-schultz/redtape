@@ -9,12 +9,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.documents.services.promotion import DESCRIPTION_KIND, put_text_map
+from app.features.documents.services.promotion import store_description_texts
 from app.features.translation.domain.translation_index import IndexState
 from app.models.document import Document
 from app.models.translation import DocumentTranslation, TranslationSource
 from app.shared.object_store import ObjectStore
-from app.shared.static_content import StaticContentStore
 
 
 class DocumentTranslationRepository(SessionRepository):
@@ -71,10 +70,7 @@ class DocumentTranslationRepository(SessionRepository):
         document = self._locked_document(document_id)
         if document is None:
             return False
-        texts = {**(document.description_i18n or {}), locale: description}
-        pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document_id, texts)
-        document.description_i18n = texts
-        document.set_description_pointer(pointer)
+        store_description_texts(object_store, document, {**(document.description_i18n or {}), locale: description})
         self._session.flush()
         return True
 
