@@ -28,6 +28,7 @@ from app.schema.discovery.machine import (
     RunRead,
     RunStartRequest,
 )
+from app.shared.object_store.http import object_store_exception_handlers
 
 
 class DiscoveryMachineIngestController(Controller):
@@ -36,7 +37,12 @@ class DiscoveryMachineIngestController(Controller):
     path = "/"
     guards = [require_discovery_machine]
 
-    @post("/catalogue/batch", sync_to_thread=True, status_code=HTTP_201_CREATED)
+    @post(
+        "/catalogue/batch",
+        sync_to_thread=True,
+        status_code=HTTP_201_CREATED,
+        exception_handlers=object_store_exception_handlers,
+    )
     def batch_catalogue(
         self,
         discovery_machine_service: DiscoveryMachineService,
