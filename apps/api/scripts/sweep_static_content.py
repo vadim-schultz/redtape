@@ -149,6 +149,15 @@ def _read_listing_or_exit(path: Path) -> list[StoredObject]:
         raise SystemExit(f"sweep: {exc}") from exc
 
 
+def _delete_planned(session: Session, plan: SweepPlan) -> int:
+    """Delete each planned orphan that is still unreferenced at its delete, and return how many were deleted."""
+    return delete_orphans(
+        require_object_store(),
+        plan,
+        still_unreferenced=lambda key: not is_referenced(session, key),
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Plan the sweep from the listing and the pointer rows; print it, and delete only with ``--apply``."""
     options = parse_options(argv)
@@ -158,12 +167,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         plan = plan_orphans(listing, referenced, now=datetime.now(UTC), grace=options.grace)
         print(format_plan(plan))
         if options.apply:
-            deleted = delete_orphans(
-                require_object_store(),
-                plan,
-                still_unreferenced=lambda key: not is_referenced(session, key),
-            )
-            print(f"orphans deleted: {deleted}")
+            print(f"orphans deleted: {_delete_planned(session, plan)}")
     return 0
 
 
