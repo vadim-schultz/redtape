@@ -6,11 +6,17 @@ depends_on: [S1]
 touches:
   - apps/api/app/models/discovery/discovery_claim.py
   - apps/api/app/features/discovery/services/claim_ingest.py
+  - apps/api/app/features/discovery/services/claim.py
+  - apps/api/app/features/discovery/services/claim_drafts.py
   - apps/api/app/features/discovery/services/emit.py
+  - apps/api/app/features/discovery/dependencies.py
   - apps/api/app/schema/discovery/claim_payloads.py
   - apps/api/app/features/discovery/controllers/machine_ingest.py
   - apps/api/alembic/versions/
   - apps/api/tests/test_static_claim_payload.py
+  - apps/api/tests/machine_support.py
+  - apps/api/tests/test_discovery_machine_collaborators.py
+  - .plans/features-layering/inventory.md
 execution: chapter-implementer
 isProject: false
 ---
@@ -78,6 +84,23 @@ After S3, `POST /claims` stores the payload of a metadata claim (`kurztext`, `de
 - The backfill of existing claims. S9 owns it.
 - Dropping `payload`. S14 owns it.
 - The retention of claims. S11 owns the mechanism. D-10 sets the window.
+
+## Touches amendment
+
+Chief-of-staff decision, recorded on the chapter branch. The chapter changed these files outside the first touches list. Each is needed for the metadata handler and its tests:
+
+- `apps/api/app/features/discovery/services/claim.py`: `ClaimDraft` carries the pointer and maps the stored payload and pointer (refactor step 2).
+- `apps/api/app/features/discovery/services/claim_drafts.py` (new): the per-kind handlers and `claim_handler_for` (refactor step 4).
+- `apps/api/app/features/discovery/dependencies.py`: passes the object store into `ClaimIngest`.
+- `apps/api/tests/machine_support.py`: the machine service fixture takes the object store.
+- `apps/api/tests/test_discovery_machine_collaborators.py`: constructor wiring for `ClaimIngest`.
+- `.plans/features-layering/inventory.md`: one row for `discovery/services/claim_drafts.py`, owner F13 (D18). The feature-layout guard requires one row per feature module.
+
+## Accepted risks and deferrals
+
+- **Replay re-puts the blob (INV-5 not enforced by S3).** A replayed metadata claim writes the same blob again. Accepted cost risk. Trigger: R2 Class A operations above budget. The fix belongs to S1, S2, or S5.
+- **Downgrade drops the pointer column (not changed in S3).** Pointer-only metadata claims lose their payload on downgrade. The downgrade guard is a precondition for the R1 release. It is not part of S3.
+- **Emit does not read metadata claims yet.** `DiscoveryEmitService` still skips metadata claims with `METADATA_NOT_EMITTED`. Wiring emit to the blob is a later chapter. `claim_payload_for_emit` is ready for it.
 
 ## Verification
 
