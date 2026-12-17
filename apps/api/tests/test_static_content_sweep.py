@@ -1,0 +1,157 @@
+"""Static content sweep, read cache and retention windows: orphans wait out the grace period, reads hit the cache, windows default to unset."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.retention import DiscoveryRetentionService, RetentionWindows
+from app.models.base import Base
+from app.models.discovery import (
+    DiscoveryCandidateEdge,
+    DiscoveryCandidateMention,
+    DiscoveryClaim,
+    DiscoveryClaimKind,
+    DiscoveryEdgeBasis,
+    DiscoveryEntity,
+)
+from app.shared.object_store import InMemoryObjectStore
+from app.shared.static_content import StaticContentStore
+from app.shared.static_content.sweep import StoredObject, delete_orphans, plan_orphans
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from discovery_support import _candidate, _catalogue, _mention
+
+NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
+GRACE = timedelta(days=7)
+WINDOW = timedelta(days=180)
+REFERENCED = "discovery/v1/referenced.png"
+YOUNG_ORPHAN = "discovery/v1/young.png"
+OLD_ORPHAN = "discovery/v1/old.png"
+
+
+class _CountingObjectStore(InMemoryObjectStore):
+    """In-memory store that counts every get it serves."""
+
+    def __init__(self) -> None:
+        """Start empty with no gets counted."""
+        super().__init__()
+        self.get_calls = 0
+
+    def get(self, key: str) -> bytes:
+        """Count one get, then serve the object."""
+        self.get_calls += 1
+        return super().get(key)
+
+
+def test_sweep_deletes_unreferenced_blob_older_than_grace() -> None:
+    """orphan sweep · an unreferenced blob older than the grace period is planned and deleted."""
+    backend = InMemoryObjectStore()
+    backend.put(OLD_ORPHAN, b"old", "image/png")
+    listing = [StoredObject(key=OLD_ORPHAN, last_modified=NOW - timedelta(days=30))]
+
+    plan = plan_orphans(listing, referenced=set(), now=NOW, grace=GRACE)
+    delete_orphans(backend, plan)
+
+    assert plan.orphans == (OLD_ORPHAN,)
+    assert backend.stored_keys() == []
+
+
+def test_sweep_keeps_referenced_blob_and_young_orphan() -> None:
+    """orphan sweep · a referenced blob and an unreferenced blob inside the grace period both stay."""
+    backend = InMemoryObjectStore()
+    backend.put(REFERENCED, b"referenced", "image/png")
+    backend.put(YOUNG_ORPHAN, b"young", "image/png")
+    listing = [
+        StoredObject(key=REFERENCED, last_modified=NOW - timedelta(days=30)),
+        StoredObject(key=YOUNG_ORPHAN, last_modified=NOW - timedelta(days=1)),
+    ]
+
+    plan = plan_orphans(listing, referenced={REFERENCED}, now=NOW, grace=GRACE)
+    delete_orphans(backend, plan)
+
+    assert plan.orphans == ()
+    assert plan.kept_referenced == 1
+    assert plan.kept_young == 1
+    assert backend.stored_keys() == [REFERENCED, YOUNG_ORPHAN]
+
+
+def test_cached_read_skips_second_r2_get() -> None:
+    """read cache · a second read of one pointer is served from the cache and makes no second get."""
+    backend = _CountingObjectStore()
+    store = StaticContentStore(backend)
+    pointer = store.put_json("catalogue", "service-42", {"title": "Kinderzuschlag"})
+
+    assert store.get_json(pointer) == {"title": "Kinderzuschlag"}
+    assert store.get_json(pointer) == {"title": "Kinderzuschlag"}
+
+    assert backend.get_calls == 1
+
+
+def _seed_rows(db_session: Session, *, days_ago: int) -> None:
+    """Insert one claim, one mention and one edge, each created ``days_ago`` days before NOW."""
+    catalogue = _catalogue(db_session, external_id=f"svc-{days_ago}")
+    entity = DiscoveryEntity(catalogue_service_id=catalogue.id, canonical_url=f"https://portal.example/{days_ago}")
+    parent = _candidate(db_session, catalogue, key=f"parent-{days_ago}")
+    required = _candidate(db_session, catalogue, key=f"required-{days_ago}")
+    db_session.add(entity)
+    db_session.flush()
+    claim = DiscoveryClaim(
+        discovery_entity_id=entity.id,
+        kind=DiscoveryClaimKind.METADATA,
+        payload={},
+        payload_fingerprint=f"fp-{days_ago}",
+    )
+    mention = _mention(db_session, parent, catalogue, field=f"details[{days_ago}]")
+    edge = DiscoveryCandidateEdge(
+        parent_candidate_id=parent.id,
+        required_candidate_id=required.id,
+        catalogue_service_id=catalogue.id,
+        excerpt="Bitte mitbringen",
+        basis=DiscoveryEdgeBasis.EXPLICIT,
+        extractor="pvog_payload",
+        extractor_version="1",
+    )
+    db_session.add_all([claim, edge])
+    db_session.flush()
+    for row in (claim, mention, edge):
+        row.created_at = NOW - timedelta(days=days_ago)
+    db_session.flush()
+
+
+def _count(db_session: Session, model: type[Base]) -> int:
+    """Return the number of rows of ``model``."""
+    return int(db_session.scalar(select(func.count()).select_from(model)) or 0)
+
+
+def _row_counts(db_session: Session) -> tuple[int, int, int]:
+    """Return the number of claim, mention and edge rows."""
+    return (
+        _count(db_session, DiscoveryClaim),
+        _count(db_session, DiscoveryCandidateMention),
+        _count(db_session, DiscoveryCandidateEdge),
+    )
+
+
+def test_retention_with_no_window_deletes_nothing(db_session: Session) -> None:
+    """retention windows · with every window unset, the prune deletes no claim, mention or edge row."""
+    _seed_rows(db_session, days_ago=400)
+    service = DiscoveryRetentionService(DiscoveryRepository(db_session), retention=WINDOW, windows=RetentionWindows())
+
+    service.prune(now=NOW)
+
+    assert _row_counts(db_session) == (1, 1, 1)
+
+
+def test_retention_window_deletes_rows_older_than_window_only(db_session: Session) -> None:
+    """retention windows · with a window set, claim, mention and edge rows older than it go and younger rows stay."""
+    _seed_rows(db_session, days_ago=400)
+    _seed_rows(db_session, days_ago=1)
+    year = timedelta(days=365)
+    windows = RetentionWindows(claims=year, mentions=year, edges=year)
+    service = DiscoveryRetentionService(DiscoveryRepository(db_session), retention=WINDOW, windows=windows)
+
+    service.prune(now=NOW)
+
+    assert _row_counts(db_session) == (1, 1, 1)
