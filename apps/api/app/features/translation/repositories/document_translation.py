@@ -9,15 +9,13 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.documents.services.promotion import store_description_texts
 from app.features.translation.domain.translation_index import IndexState
 from app.models.document import Document
 from app.models.translation import DocumentTranslation, TranslationSource
-from app.shared.object_store import ObjectStore
 
 
 class DocumentTranslationRepository(SessionRepository):
-    """Read the index rows of document translations, write them, and write the translated text."""
+    """Read and write the index rows of document translations, and lock the document row a description write needs."""
 
     def index_states(self, document_ids: Sequence[UUID], locales: Sequence[str]) -> dict[tuple[UUID, str], IndexState]:
         """Return the hash and provenance of every stored translation of ``document_ids`` in ``locales``."""
@@ -59,22 +57,7 @@ class DocumentTranslationRepository(SessionRepository):
         )
         self._session.execute(upsert)
 
-    def write_description(
-        self, *, object_store: ObjectStore | None, document_id: UUID, locale: str, description: str
-    ) -> bool:
-        """Set ``description_i18n[locale]`` and point the document at the blob of the whole map; return whether it exists.
-
-        The other locales stay as they are. The document row is locked until the transaction ends, so two writers
-        cannot merge into the same map. The blob is put before the columns change, so a failed put leaves the row as it was.
-        """
-        document = self._locked_document(document_id)
-        if document is None:
-            return False
-        store_description_texts(object_store, document, {**(document.description_i18n or {}), locale: description})
-        self._session.flush()
-        return True
-
-    def _locked_document(self, document_id: UUID) -> Document | None:
+    def locked_document(self, document_id: UUID) -> Document | None:
         """Return the document with its row locked until the transaction ends, or ``None`` when there is none.
 
         The session flushes first, because autoflush is off and the read below would discard pending changes to the row.

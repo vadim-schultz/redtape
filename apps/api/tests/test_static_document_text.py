@@ -10,9 +10,10 @@ from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.resolution.services.documents import SummaryWrite, write_summary
+from app.features.search.domain.clock import utc_now
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
-from app.features.translation.repositories.document_translation import DocumentTranslationRepository
+from app.features.translation.services.document_completion import DocumentCompletion
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.suggestion.payload import NewDocumentPayload
@@ -196,8 +197,8 @@ def test_write_description_puts_blob_and_card_reads_it(
     promotion = DocumentPromotion(DocumentRepository(db_session), object_store=in_memory_object_store)
     document = promotion.create_document(_payload(), jurisdiction.id, SLUG)
 
-    written = DocumentTranslationRepository(db_session).write_description(
-        object_store=in_memory_object_store, document_id=document.id, locale=ENGLISH, description=ENGLISH_TEXT
+    written = DocumentCompletion(db_session, utc_now, in_memory_object_store).write_description(
+        document.id, ENGLISH, ENGLISH_TEXT
     )
 
     assert written is True
@@ -221,8 +222,8 @@ def test_write_description_with_store_unavailable_changes_neither_pointer_nor_co
     before = _pointer_and_column(document)
 
     with pytest.raises(ObjectStoreUnavailableError):
-        DocumentTranslationRepository(db_session).write_description(
-            object_store=_UnavailableStore(), document_id=document.id, locale=ENGLISH, description=ENGLISH_TEXT
+        DocumentCompletion(db_session, utc_now, _UnavailableStore()).write_description(
+            document.id, ENGLISH, ENGLISH_TEXT
         )
 
     assert _pointer_and_column(document) == before

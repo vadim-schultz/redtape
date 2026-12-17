@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from sqlalchemy.orm import Session
 
+from app.features.documents.services.promotion import store_description_texts
 from app.features.search.domain.clock import Clock
 from app.features.search.services.task_settle import complete_task
 from app.features.translation.domain.checks import Facts, first_refusal
@@ -46,15 +49,25 @@ class DocumentCompletion:
     def _store(self, facts: Facts) -> TranslationItemResult:
         task, item = facts.task, facts.item
         document_id = Subject.of_task(task).row_id
-        self._index.write_description(
-            object_store=self._object_store,
-            document_id=document_id,
-            locale=task.locale,
-            description=clean(item).description,
-        )
+        self.write_description(document_id, task.locale, clean(item).description)
         self._index.upsert_row(document_id, task.locale, item.source_hash, item.engine, item.model)
         complete_task(task)
         return TranslationItemResult(task_id=task.id, outcome=TranslationOutcome.STORED)
+
+    def write_description(self, document_id: UUID, locale: str, description: str) -> bool:
+        """Set ``description_i18n[locale]`` and point the document at the blob of the whole map; return whether it exists.
+
+        The other locales stay as they are. The document row is locked until the transaction ends, so two writers
+        cannot merge into the same map. The blob is put before the columns change, so a failed put leaves the row as it was.
+        """
+        document = self._index.locked_document(document_id)
+        if document is None:
+            return False
+        store_description_texts(
+            self._object_store, document, {**(document.description_i18n or {}), locale: description}
+        )
+        self._session.flush()
+        return True
 
     def _requeue(self, task: TranslationTask) -> None:
         self._session.flush()
