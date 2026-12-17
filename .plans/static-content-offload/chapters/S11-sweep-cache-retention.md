@@ -104,7 +104,11 @@ Expected: the narrow run reports the new tests passed, and the S1 store tests st
 
 ## Refactor report
 
-_Filled in by the implementer: the walk shared by the sweep and the retention, if one was extracted, and the branch count of `retention.py` before and after._
+- **Shared walk.** None extracted. The retention walk repeats a delete per table and stops at the first batch that is not full. The sweep reference read pages on the storage key and yields key lists. The cursor and the result type differ, so one shared helper would have one caller per shape.
+- **Branch count, `services/retention.py`.** Before: one arm, the `is_full` stop in the walk. After the window arguments, first draft: four arms (three `is None` guards and the stop). After the refactor: one arm (the stop in the walk). Unset windows leave the table list by a filter, not by an arm.
+- **Deviation from the work item.** The work item asks for one helper per window. The three windows share one shape, so one helper takes the model and the cutoff. A helper per window would repeat the guard three times, which is the duplicated-code smell.
+- **Other smells applied.** `retention.py` (repository): `PruneBatch` counts the windowed rows in one field. `sweep.py`: `plan_orphans` derives the kept counts from the set difference, so the verdict enum is gone.
+- **Narrow suite.** `tests/test_static_content_sweep.py`, `tests/test_static_content_store.py` and `tests/test_discovery_retention.py`: green after each step.
 
 ## Git workflow
 
