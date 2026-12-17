@@ -23,7 +23,7 @@ def machine_service(
         repository,
         CatalogueUpsertService(repository, store),
         TaskQueue(repository),
-        ClaimIngest(repository),
+        ClaimIngest(repository, store),
         refresh_max_age=timedelta(days=30),
     )
 

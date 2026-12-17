@@ -18,7 +18,7 @@ def test_discovery_machine_service_receives_its_collaborators(db_session: Sessio
     repo = DiscoveryRepository(db_session)
     upserts = CatalogueUpsertService(repo)
     queue = TaskQueue(repo)
-    claim_ingest = ClaimIngest(repo)
+    claim_ingest = ClaimIngest(repo, None)
 
     service = DiscoveryMachineService(repo, upserts, queue, claim_ingest, refresh_max_age=timedelta(days=30))
 

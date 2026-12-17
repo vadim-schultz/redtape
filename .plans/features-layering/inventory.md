@@ -83,6 +83,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/claim_fingerprint.py` | domain | `discovery/domain/claim_fingerprint.py` | F14 | 19 | no |
 | `discovery/services/claim_ingest.py` | service | `discovery/services/claim_ingest.py` | F13 | 71 | no |
 | `discovery/services/claim.py` | service | `discovery/services/claim.py` | F13 | 77 | no |
+| `discovery/services/claim_drafts.py` | service | `discovery/services/claim_drafts.py` | F13 | 81 | no |
 | `discovery/domain/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
 | `discovery/repositories/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
 | `discovery/controllers/database_headroom.py` | controller | `discovery/controllers/database_headroom.py`, `discovery/services/database_headroom.py`, `discovery/domain/database_limit.py`, `discovery/repositories/database_size.py` | F12 | 26 | no |

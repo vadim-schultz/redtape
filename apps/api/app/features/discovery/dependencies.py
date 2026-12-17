@@ -71,7 +71,7 @@ def provide_discovery_machine_service(
         discovery_repository,
         CatalogueUpsertService(discovery_repository, object_store),
         TaskQueue(discovery_repository),
-        ClaimIngest(discovery_repository),
+        ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),
     )
 

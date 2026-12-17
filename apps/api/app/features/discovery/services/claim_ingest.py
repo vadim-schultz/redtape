@@ -1,50 +1,30 @@
-"""Machine claim ingest: validate, append, advance the stage, record lineage."""
+"""Machine claim ingest: validate, store metadata payloads as blobs, append, advance the stage, record lineage."""
 
 from __future__ import annotations
 
-from decimal import Decimal
-
-from pydantic import ValidationError
-
-from app.features.discovery.domain.errors import (
-    DiscoveryEntityNotFoundError,
-    InvalidDiscoveryInputError,
-)
+from app.features.discovery.domain.errors import DiscoveryEntityNotFoundError
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent
-from app.features.discovery.services.claim import ClaimDraft, ClaimService
+from app.features.discovery.services.claim import ClaimService
+from app.features.discovery.services.claim_drafts import claim_handler_for
 from app.features.discovery.services.stage_sync import advance_stage
 from app.models.discovery import DiscoveryClaim, DiscoveryEntity, DiscoveryEventType
-from app.schema.discovery.claim_payloads import validate_claim_payload
 from app.schema.discovery.machine import ClaimAppendRequest, ClaimAppendResponse
-
-
-def draft_from_request(body: ClaimAppendRequest) -> ClaimDraft:
-    """Validate the payload and build a claim draft; raise on invalid payloads."""
-    try:
-        payload = validate_claim_payload(body.kind, body.payload)
-    except ValidationError as err:
-        raise InvalidDiscoveryInputError(str(err)) from err
-    confidence = None if body.confidence is None else Decimal(str(body.confidence))
-    return ClaimDraft(
-        discovery_entity_id=body.discovery_entity_id,
-        kind=body.kind,
-        payload=payload,
-        confidence=confidence,
-    )
+from app.shared.object_store import ObjectStore
 
 
 class ClaimIngest:
     """Append machine-submitted claims and keep the pipeline stage current."""
 
-    def __init__(self, repository: DiscoveryRepository) -> None:
-        """Bind the ingest to ``repository``."""
+    def __init__(self, repository: DiscoveryRepository, object_store: ObjectStore | None) -> None:
+        """Bind the ingest to ``repository`` and to the object store that holds metadata payload blobs."""
         self._repo = repository
         self._claims = ClaimService(repository)
+        self._store = object_store
 
     def append(self, body: ClaimAppendRequest) -> ClaimAppendResponse:
         """Append one claim; record a lineage event only when it is new."""
         entity = self._require_entity(body)
-        draft = draft_from_request(body)
+        draft = claim_handler_for(body.kind, self._store).draft(body)
         row, created = self._claims.append_claim(draft)
         self._advance(entity)
         if created:
