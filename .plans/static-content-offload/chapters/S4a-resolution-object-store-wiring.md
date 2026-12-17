@@ -92,7 +92,12 @@ Expected: the narrow run passes, and the gate exits 0.
 
 ## Refactor report
 
-_Filled in by the implementer: the branch counts of `router.py` and `resolver.py` before and after, and any helper extracted._
+Status: not run. The refactor step runs on green, and the branch is not green (see the blockers in the implementer report).
+
+- `router.py`: 67 lines before, 75 after. Branch arms: 0 before, 0 after. The provider gained one parameter and one `require_store` call. Smells found: none. No helper extracted.
+- `resolver.py`: 94 lines before, 97 after. Branch arms (`if`, `elif`, `else` lines): 4 before, 4 after. The constructor gained one keyword collaborator.
+- Smell, `CandidateResolver.__init__`: six keyword-only collaborators (was five). The rule for more than three arguments calls for a typed dataclass. Chosen refactoring: group the collaborators in one frozen dataclass. Not applied, because it changes every constructor call site and must run on green.
+- Smell, `resolver.py`: 97 lines in one module, at the module size guideline. Not changed. It is outside the wiring scope.
 
 ## Git workflow
 
