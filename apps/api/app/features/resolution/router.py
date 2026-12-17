@@ -19,7 +19,7 @@ from app.features.resolution.domain.settings import ResolutionSettings
 from app.features.resolution.services.known_links import KnownLinks, load_seed
 from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.queue import ResolutionQueue
-from app.features.resolution.services.resolver import CandidateResolver
+from app.features.resolution.services.resolver import CandidateResolver, ResolverCollaborators
 from app.shared.object_store.http import InjectedObjectStore
 from app.shared.object_store.provider import require_store
 
@@ -47,12 +47,14 @@ def provide_candidate_resolver(
     annotations, and the scan is a protocol that such a check cannot use.
     """
     return CandidateResolver(
-        policy=resolution_policy,
-        weights=ResolutionSettings.from_settings(settings),
-        calibration=UNCALIBRATED,
-        known=_known_links(),
-        scan=provide_vector_scan(),
-        object_store=require_store(object_store),
+        ResolverCollaborators(
+            policy=resolution_policy,
+            weights=ResolutionSettings.from_settings(settings),
+            calibration=UNCALIBRATED,
+            known=_known_links(),
+            scan=provide_vector_scan(),
+            object_store=require_store(object_store),
+        )
     )
 
 
