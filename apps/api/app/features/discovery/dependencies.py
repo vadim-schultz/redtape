@@ -63,13 +63,15 @@ def provide_discovery_repository(session: Session) -> DiscoveryRepository:
     return DiscoveryRepository(session)
 
 
-def provide_discovery_machine_service(discovery_repository: DiscoveryRepository) -> DiscoveryMachineService:
+def provide_discovery_machine_service(
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
+) -> DiscoveryMachineService:
     """Build the machine service with its upsert, queue and claim collaborators and the refresh age of fetched pages."""
     return DiscoveryMachineService(
         discovery_repository,
         CatalogueUpsertService(discovery_repository),
         TaskQueue(discovery_repository),
-        ClaimIngest(discovery_repository),
+        ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),
     )
 

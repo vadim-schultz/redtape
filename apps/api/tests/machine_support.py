@@ -9,14 +9,15 @@ from app.features.discovery.services.catalogue_upsert import CatalogueUpsertServ
 from app.features.discovery.services.claim_ingest import ClaimIngest
 from app.features.discovery.services.machine import DiscoveryMachineService
 from app.features.discovery.services.task_queue import TaskQueue
+from app.shared.object_store import InMemoryObjectStore
 
 
 def machine_service(repository: DiscoveryRepository) -> DiscoveryMachineService:
-    """Build the machine service the way the app's dependency provider does."""
+    """Build the machine service the way the app's dependency provider does, with an in-memory object store."""
     return DiscoveryMachineService(
         repository,
         CatalogueUpsertService(repository),
         TaskQueue(repository),
-        ClaimIngest(repository),
+        ClaimIngest(repository, InMemoryObjectStore()),
         refresh_max_age=timedelta(days=30),
     )

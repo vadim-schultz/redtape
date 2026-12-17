@@ -11,16 +11,23 @@ from sqlalchemy.exc import IntegrityError
 from app.features.discovery.domain.claim_fingerprint import claim_payload_fingerprint
 from app.features.discovery.repositories import DiscoveryRepository
 from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind
+from app.schema.discovery.claim_payloads import pointer_column
+from app.shared.static_content import StaticContentPointer
 
 
 @dataclass(frozen=True, slots=True)
 class ClaimDraft:
-    """A validated claim ready to be appended to an entity."""
+    """A validated claim ready to be appended to an entity.
+
+    ``payload`` always fingerprints the claim. When ``payload_pointer`` is set, the bytes live in the blob it points to,
+    and the row's ``payload`` column stays empty.
+    """
 
     discovery_entity_id: UUID
     kind: DiscoveryClaimKind
     payload: dict[str, object]
     confidence: Decimal | None
+    payload_pointer: StaticContentPointer | None = None
 
 
 class ClaimService:
@@ -61,7 +68,8 @@ class ClaimService:
         return self._refresh(raced, draft)
 
     def _refresh(self, row: DiscoveryClaim, draft: ClaimDraft) -> DiscoveryClaim:
-        row.payload = draft.payload
+        row.payload = _column_payload(draft)
+        row.payload_pointer = pointer_column(draft.payload_pointer)
         row.confidence = draft.confidence
         self._repo.flush()
         return row
@@ -71,7 +79,13 @@ def _new_row(draft: ClaimDraft, fingerprint: str) -> DiscoveryClaim:
     return DiscoveryClaim(
         discovery_entity_id=draft.discovery_entity_id,
         kind=draft.kind,
-        payload=draft.payload,
+        payload=_column_payload(draft),
+        payload_pointer=pointer_column(draft.payload_pointer),
         payload_fingerprint=fingerprint,
         confidence=draft.confidence,
     )
+
+
+def _column_payload(draft: ClaimDraft) -> dict[str, object]:
+    """Return what the row's ``payload`` column keeps: nothing when the payload lives in the blob."""
+    return {} if draft.payload_pointer is not None else draft.payload

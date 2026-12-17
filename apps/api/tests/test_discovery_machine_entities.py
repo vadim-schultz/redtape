@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 import app.features.auth.controllers.guard_session as guard_session_module
+import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.config import settings
 from app.main import create_app
@@ -19,6 +20,8 @@ from app.models.discovery import (
     DiscoveryEventType,
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.shared.object_store import InMemoryObjectStore
+from app.shared.object_store.port import noop_meter
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
@@ -217,9 +220,13 @@ def _stored_stage(db_session: Session, catalogue_id: uuid.UUID) -> str:
 
 
 def test_post_claims_metadata_claim_persists_stage_t3(
-    client: TestClient[Litestar], db_session: Session, country: Jurisdiction
+    client: TestClient[Litestar],
+    db_session: Session,
+    country: Jurisdiction,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """POST /claims · unresolvable claim persists T3."""
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: InMemoryObjectStore())
     catalogue_id = _post_claim(client, db_session, country, kind="metadata", payload={"kurztext": "x"})
 
     assert _stored_stage(db_session, catalogue_id) == "T3"
