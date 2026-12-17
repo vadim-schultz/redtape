@@ -25,12 +25,17 @@ from app.features.search.domain.text import TS_CONFIG_BY_LOCALE
 from app.features.search.repositories.search import LengthStats, SearchTextRepository
 from app.features.search.services.search import SearchTextService
 from app.models.search import CANONICAL_LOCALE
-from app.shared.object_store import ObjectStore
+from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from sqlalchemy.orm import Session
 
 from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
-from scripts.backfill_search_locale import LocaleBackfillOptions, format_locale_report, run_locale_backfill
+from scripts.backfill_search_locale import (
+    LocaleBackfillOptions,
+    LocaleBackfillReport,
+    format_locale_report,
+    run_locale_backfill,
+)
 
 __all__ = ["DEFAULT_BATCH_SIZE", "Headroom", "StopReason"]
 
@@ -123,7 +128,19 @@ def _backfill_locales(session: Session, options: BackfillOptions) -> None:
     store = _object_store(session)
     for locale in options.locales:
         locale_options = LocaleBackfillOptions(locale, options.after, options.batch_size)
-        print(format_locale_report(run_locale_backfill(session, store, locale_options, db_headroom)))
+        print(format_locale_report(_run_locale(session, store, locale_options)))
+
+
+def _run_locale(
+    session: Session, store: ObjectStore | None, locale_options: LocaleBackfillOptions
+) -> LocaleBackfillReport:
+    """Run one locale backfill; with no store, report the stop the same way a refused store does."""
+    try:
+        return run_locale_backfill(session, store, locale_options, db_headroom)
+    except ObjectStoreUnavailableError:
+        return LocaleBackfillReport(
+            locale_options.locale, last_id=locale_options.after, stopped=StopReason.STORE_UNAVAILABLE
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
