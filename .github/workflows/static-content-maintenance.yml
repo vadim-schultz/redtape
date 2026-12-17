@@ -95,9 +95,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
+      - name: Write the bucket listing
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OBJECT_STORE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OBJECT_STORE_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.OBJECT_STORE_REGION }}
+        run: |
+          set -euo pipefail
+          aws s3api list-objects-v2 --endpoint-url "$OBJECT_STORE_ENDPOINT_URL" --bucket "$OBJECT_STORE_BUCKET" \
+            --query 'Contents[].{key: Key, size: Size, last_modified: LastModified}' --output json \
+            | jq -c '(. // [])[]' > "$RUNNER_TEMP/listing.jsonl"
+
       - name: Sweep orphan blobs
         run: |
           cd apps/api
-          args=(--grace-days "$GRACE_DAYS")
+          if [ -z "$GRACE_DAYS" ]; then echo "sweep: the grace_days input is required" >&2; exit 1; fi
+          args=(--grace-days "$GRACE_DAYS" --listing "$RUNNER_TEMP/listing.jsonl")
           if [ "$APPLY" = "true" ]; then args+=(--apply); fi
           python scripts/sweep_static_content.py "${args[@]}"
