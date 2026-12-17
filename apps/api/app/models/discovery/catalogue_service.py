@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint, Uuid, text
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, UniqueConstraint, Uuid, text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -47,6 +47,13 @@ class CatalogueService(TimestampMixin, Base):
     description_i18n: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     portal_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     raw_payload: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    raw_payload_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    raw_payload_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    raw_payload_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    description_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    description_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    description_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    steckbrief_key: Mapped[str | None] = mapped_column(String(14), nullable=True)
     pipeline_stage: Mapped[str] = mapped_column(String(2), nullable=False)
 
     entities: Mapped[list[DiscoveryEntity]] = relationship(
