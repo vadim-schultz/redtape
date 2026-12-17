@@ -51,7 +51,7 @@ This chapter is gated on D-4. The default moves the description and the notes, a
 - **Q2. Notes blob.** `DocumentPromotion.create_requirement` writes the notes blob before the requirement row. `suggestions/services/new_requirement_handler.py` does not change, and `suggestions/dependencies.py` stays out of scope.
 - **Q3. Summary and translation writers.** `write_summary` and `DocumentTranslationRepository.write_description` also dual write. Each puts the blob first, then sets the pointer and the column in one transaction (INV-3). Last writer wins, as the column already does. **Accepted risk.** Trigger: a concurrent writer to the same description is observed.
 - **Q4. Migration.** Revision `20261217_static_document_text`, with `down_revision` `20261217_static_claim`. Rebase onto S5's head if S5 merges first.
-- **Read path.** The card reads the description through the pointer. With no pointer, it reads the column.
+- **Read path.** The card reads the description through the pointer. With no pointer, it reads the column. It also reads the column when the store is not configured or unavailable (`ObjectStoreUnavailableError`). Dual write keeps the column equal to the blob. An invalid blob still fails. This fallback goes beyond the chief's decisions, and the chief should confirm it.
 - **Store seam.** `DocumentPromotion(repository, *, object_store)` and `provide_document_cards` take the app-wide `object_store` dependency. The argument is required, so no caller skips the blob without notice.
 
 ### Touches added in this decision
@@ -145,7 +145,12 @@ Expected: the narrow run reports the new tests passed, and the existing document
 
 ## Refactor report
 
-_Filled in by the implementer: the document builder that both paths now call, and the branch count of `promotion.py` before and after._
+- **`DocumentPromotion` in `promotion.py`.** Smell: `create_document` and `create_requirement` repeat one blob put (canonical JSON under a kind and the row id). Refactoring: extract `_put_text_map`. Commit `418e01aa`. The narrow suite stays green. Branch arms in `promotion.py`: 2 before, 3 after. The new arm is the notes guard `if notes_i18n is not None`.
+- **`DocumentCardAssembler` in `document_cards.py`.** The new `_descriptions_of` method has one `if` and one `except`, with one level of nesting. Module size: 98 lines before, 125 after. Observed: the module is over the size guide. Split candidate, not done in this chapter.
+- **Parameter count.** `DocumentCardAssembler.__init__` takes six arguments, five before and one keyword-only store now. Rule of three parameters: use a DTO. Not applied, because the constructor is called by four test files and by a test that asserts the `is_fragment` error. Trigger: the next dependency added to this constructor.
+- **`models/document.py`.** Size: 164 lines before, 203 after. Observed, pre-existing over the size guide.
+- **Duplication across features.** `_stored_pointer` in `models/document.py` repeats `_pointer` in `discovery/services/catalogue_upsert.py` (S2). The shared home is `app/shared/static_content`, which S1 owns and is outside the touches list. Observed.
+- **Shared builder (original work item 3).** Not done. `resolution/services/documents.py` `_document_row` sets no description or notes. Its summary is written later by `write_summary`, which needs the Q3 callers. A shared builder would create pointer-less documents. Revisit with Q3.
 
 ## Git workflow
 
