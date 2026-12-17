@@ -9,8 +9,16 @@ touches:
   - apps/api/app/features/search/repositories/embedding.py
   - apps/api/app/features/search/repositories/search.py
   - apps/api/app/features/search/router.py
+  - apps/api/app/features/search/services/queue.py
+  - apps/api/app/features/search/services/complete.py
   - apps/api/alembic/versions/
+  - apps/api/tests/conftest.py
+  - apps/api/tests/search_support.py
   - apps/api/tests/test_static_search_text.py
+  - apps/api/tests/test_embedding_queue.py
+  - apps/api/tests/test_embedding_complete.py
+  - apps/api/tests/test_embedding_machine_api.py
+  - apps/api/tests/features/resolution/controllers/test_embedding_hook.py
 execution: chapter-implementer
 isProject: false
 ---
