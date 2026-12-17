@@ -28,6 +28,7 @@ from app.schema.discovery.machine import (
     ClaimAppendRequest,
     FetchLogAppendRequest,
 )
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
@@ -66,7 +67,7 @@ def _catalogue(
         title_i18n={"de": "Alt"},
         portal_url=portal_url,
     )
-    row, _ = CatalogueUpsertService(repo).upsert(item)
+    row, _ = CatalogueUpsertService(repo, InMemoryObjectStore()).upsert(item)
     return row
 
 

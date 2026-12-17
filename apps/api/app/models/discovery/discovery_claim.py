@@ -41,6 +41,7 @@ class DiscoveryClaim(CreatedAtMixin, Base):
         nullable=False,
     )
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    payload_pointer: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
     payload_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(3, 2), nullable=True)
 

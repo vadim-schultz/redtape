@@ -8,6 +8,7 @@ import pytest
 from app.config import settings
 from app.db import engine as db_engine
 from app.models import Base
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
@@ -89,6 +90,12 @@ def db_session() -> Generator[Session, None, None]:
         session.close()
         outer_transaction.rollback()
         connection.close()
+
+
+@pytest.fixture(scope="function")
+def in_memory_object_store() -> InMemoryObjectStore:
+    """Return a fresh in-memory object store, so unit tests make no R2 call (INV-8)."""
+    return InMemoryObjectStore()
 
 
 @pytest.fixture(autouse=True)

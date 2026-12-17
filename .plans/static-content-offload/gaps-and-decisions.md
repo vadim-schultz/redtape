@@ -10,6 +10,8 @@
 | P-1 | The production backfill runs move to S12, after R1 deploys. | The pointer columns exist in production only after R1 deploys. | S9, S12, R1 |
 | P-2 | S13 documentation ships before R1. | Docs ship with the code they describe. The runbook covers the cutover steps before they run. | S13, R1 |
 | P-3 | Plan S12 splits. S12 is the live cutover. S14 is the contract code. R2 is the contract release. S15 is the live disk reclaim. | Column drops run on every API boot (`apps/api/scripts/start.sh`). The drop must wait for the backfill counts to match. | S12, S14, R2, S15 |
+| D-8 | The compute is Nano. Move to Micro only if reducing the database size is unavoidable. | Owner answer, 2026-12-17. Reduction comes first. The limits are in `probes/out/result-note.md`. | S0, S12, S15 |
+| D-13 | The organization is on the Free plan. The binding limits are the 500 MB organization quota and the 2 GB disk. | Owner answer, 2026-12-17. The owner runs everything on free plans. | S12, S13, S15 |
 
 ## Open
 
@@ -20,7 +22,7 @@
 | D-3 | Excerpts: one bundle per candidate in R2, or keep them in Postgres? | Owner | S6 | Bundle in R2. |
 | D-4 | Which document fields move? | Owner | S7 | Description and notes move. Title and slug stay. |
 | D-7 | How is the bucket backed up? | Owner | S11, R1 | Second-bucket copy of kinds that cannot be re-fetched. The owner creates the second bucket. |
-| D-8 | What is the Supabase plan, and is Nano kept? | Owner | S0 (record), S12 (launch timing) | Confirm in S0. Move Nano to Micro before the social layer launches. |
 | D-10 | Retention windows for claims, mentions and edges. | Owner | S11 | The owner sets the values in S11. S11 ships the mechanism with no window set. |
 | D-11 | Do the column drops ship in the first release or in a second release? | Owner | S14, R2 | Second release (R2), after the S12 gate passes. |
 | D-12 | Which version tag does the release use? The repository has no `v*` tags. | Owner | R1, R2 | The chief of staff asks at the R1 gate. |
+| D-14 | On the Free plan, embeddings in Postgres cannot reach ten times the current size. Which path: move embeddings out of Postgres, shrink them in Postgres, or move to a paid plan? | Owner | D-2, S12, S15 | none. The suite runs the reduction steps, and the ten-times target is recorded as out of reach on Free. |
