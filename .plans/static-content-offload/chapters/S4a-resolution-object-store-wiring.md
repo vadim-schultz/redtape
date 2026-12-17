@@ -1,6 +1,6 @@
 ---
 name: Chapter S4a - Object store wiring for the resolution pass
-overview: "The resolution pass receives the metered object store through the Litestar dependency map, as discovery and candidates do, so S4 can write decision blobs through the meter. No behaviour changes."
+overview: "The resolution pass receives the metered object store through the Litestar dependency map, as discovery and candidates do, so S4 can write decision blobs through the meter. One behaviour change: with no store configured, the resolution routes answer 503."
 id: S4a
 depends_on: [S1]
 touches:
@@ -8,8 +8,10 @@ touches:
   - apps/api/app/features/resolution/router.py
   - apps/api/app/features/resolution/services/resolver.py
   - apps/api/app/features/resolution/services/queue.py
+  - apps/api/scripts/resolve_enqueue_all.py
   - apps/api/tests/features/resolution/
   - apps/api/tests/test_resolution_object_store_wiring.py
+  - apps/api/tests/test_resolve_enqueue_all.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -20,7 +22,7 @@ isProject: false
 
 ## Goal
 
-After S4a, the resolution pass receives the metered object store through the Litestar dependency map, the same way discovery and candidates do. `provide_candidate_resolver` takes the store and hands it to `CandidateResolver`. Nothing reads or writes R2 yet, and no behaviour changes. S4 uses the store to write decision blobs. A default store would bypass the meter, which the cap behaviour in the architecture forbids.
+After S4a, the resolution pass receives the metered object store through the Litestar dependency map, the same way discovery and candidates do. `provide_candidate_resolver` takes the store and hands it to `CandidateResolver`. Nothing reads or writes R2 yet. The one behaviour change is a 503 when no store is configured, listed under Behaviour change. S4 uses the store to write decision blobs. A default store would bypass the meter, which the cap behaviour in the architecture forbids.
 
 ## Read first
 
@@ -36,14 +38,16 @@ After S4a, the resolution pass receives the metered object store through the Lit
 **Add:**
 
 - `apps/api/tests/test_resolution_object_store_wiring.py`.
+- `apps/api/tests/test_resolve_enqueue_all.py`: the enqueue script with and without a configured store.
 
 **Edit:**
 
-- `apps/api/app/features/resolution/dependencies.py`: add the `object_store` entry, using the same metered provider that discovery uses.
+- `apps/api/app/features/resolution/dependencies.py`: add the `object_store` entry, using the same metered provider that discovery uses. The metered provider needs the discovery budget service and repository, so those two entries are added too.
 - `apps/api/app/features/resolution/router.py`: `provide_candidate_resolver` takes `object_store` as a parameter.
-- `apps/api/app/features/resolution/services/resolver.py`: `CandidateResolver` takes the store in its constructor and keeps it. The parameter has no default, so no call site gets a silent store.
+- `apps/api/app/features/resolution/services/resolver.py`: `CandidateResolver` takes its collaborators, including the store, as one typed dataclass, `ResolverCollaborators`. The store has no default, so no call site gets a silent store.
 - `apps/api/app/features/resolution/services/queue.py`: only where `ResolutionQueue` builds a resolver or must pass the store through. Keep the change to wiring.
-- Resolution tests under `apps/api/tests/features/resolution/` that build `CandidateResolver` or `ResolutionQueue` directly. The support modules `controllers/support.py` (`make_queue`) and `services/support.py` (`make_resolver`) pass an `InMemoryObjectStore()`. Change constructor arguments only. Do not change any assertion.
+- `apps/api/scripts/resolve_enqueue_all.py`: the store comes from the discovery provider and budget meter, as the routes use it, and is passed to `provide_candidate_resolver`. No default store, and no hard-coded `None`. Added to the touches by the chief of staff (blocker 1).
+- Resolution tests under `apps/api/tests/features/resolution/` that build `CandidateResolver` or `ResolutionQueue` directly. The support modules `controllers/support.py` (`make_queue`) and `services/support.py` (`make_resolver`) pass an `InMemoryObjectStore()`. Change constructor arguments only. Do not change any assertion. The three tests that answer 503 without a store get one monkeypatch each, as the review gate states.
 
 **Do not edit:**
 
@@ -54,24 +58,31 @@ After S4a, the resolution pass receives the metered object store through the Lit
 ## Work items
 
 1. **Red.** Write two tests in `test_resolution_object_store_wiring.py`:
-   - Happy: `test_candidate_resolver_provider_receives_object_store`. Calling `provide_candidate_resolver` with an in-memory store returns a resolver that holds that same store instance. Red: the provider takes no store, so the call fails with `TypeError`.
-   - Negative: `test_candidate_resolver_provider_without_store_raises_unavailable`. When the store is `None`, the provider raises `ObjectStoreUnavailableError`. It does not return a resolver with a default store. Red: the provider returns a resolver instead of raising.
+   - Happy: `test_candidate_resolver_provider_receives_object_store`. Calling `provide_candidate_resolver` with an in-memory store returns a resolver that holds that same store instance.
+   - Negative: `test_candidate_resolver_provider_without_store_raises_unavailable`. When the store is `None`, the provider raises `ObjectStoreUnavailableError`. It does not return a resolver with a default store.
    Run the file and confirm that both tests fail for the missing behaviour.
-2. **Green.** Add the dependency entry. Add the `object_store` parameter to the provider. Add the constructor argument to `CandidateResolver`. Make the two tests pass. The existing resolution tests pass with only constructor arguments changed in the helpers.
-3. **Refactor.** Walk the audit checklist over `router.py` and `resolver.py`, the containing modules. Check the dependency map for repeated entries. Extract a helper only if the audit finds one. Re-run the tests after each change.
+   **Red reason, as observed (deviation):** both tests fail with `TypeError`, because the provider has no `object_store` parameter yet, so the call fails before it can return a resolver. The earlier wording, "the provider returns a resolver instead of raising", did not match the run. The missing parameter is the missing behaviour, and the negative test can pass only after the provider raises `ObjectStoreUnavailableError`.
+2. **Green.** Add the dependency entries. Add the `object_store` parameter to the provider. Add the store to `CandidateResolver`. Make the two tests pass. The existing resolution tests pass with only constructor arguments changed in the helpers, plus the three monkeypatches in the review gate.
+3. **Script, red.** Write two tests in `test_resolve_enqueue_all.py` for `run_enqueue_all`:
+   - Happy: `test_enqueue_all_runs_with_a_configured_store`. With a configured store, the run enqueues the embedded candidate and returns its counts.
+   - Negative: `test_enqueue_all_without_a_store_raises_and_enqueues_nothing`. With no store, the run raises `ObjectStoreUnavailableError` and creates no resolution task.
+   Run them and confirm that both fail for the missing behaviour.
+4. **Script, green.** The script builds its store through the discovery provider and budget meter, as the routes do, and passes it to `provide_candidate_resolver`. Make the two script tests pass.
+5. **Refactor.** Walk the audit checklist over `router.py` and `resolver.py`, the containing modules. The finding on `CandidateResolver.__init__` (six keyword collaborators, more than three arguments) is applied: the collaborators become the typed dataclass `ResolverCollaborators` in `services/resolver.py`. The provider, `make_resolver` and the script use it. Behaviour does not change. Re-run the tests after each change.
 
 ## Tests or document checks
 
 | Check | Happy path | Negative path |
 | --- | --- | --- |
 | Resolver provider | `test_candidate_resolver_provider_receives_object_store` | `test_candidate_resolver_provider_without_store_raises_unavailable` |
-| Existing resolution tests | Pass unchanged, except constructor arguments in the helpers | Not applicable |
+| Enqueue script | `test_enqueue_all_runs_with_a_configured_store` | `test_enqueue_all_without_a_store_raises_and_enqueues_nothing` |
+| Existing resolution tests | Pass with constructor arguments and the three monkeypatches | Not applicable |
 
 ## Review gate
 
 - Both loops have a happy and a negative test, and each fails before the green change.
 - No default store exists in the resolution feature. `InMemoryObjectStore(` appears in no file under `apps/api/app/features/resolution/`.
-- The diff of the existing resolution tests changes only constructor arguments.
+- The diff of the existing resolution tests changes only constructor arguments, plus one `monkeypatch.setattr` of `app.features.discovery.dependencies.get_object_store` in each of the three tests that answer 503 without a store: `test_claim_over_http_returns_the_packet` (`controllers/test_routes.py`), `test_completion_route_enqueues_one_open_resolution_task` and `test_second_completion_at_the_same_text_enqueues_nothing_new` (`controllers/test_embedding_hook.py`). The monkeypatch returns an in-memory store under the ledger meter, as the discovery tests do. No other change to those tests.
 - `./ci.sh` passes, including the single-head migration check.
 
 ## Out of scope
@@ -80,11 +91,31 @@ After S4a, the resolution pass receives the metered object store through the Lit
 - Storing the verdict. S4 owns the threading in `queue.py`.
 - The pointer columns. S4 owns them.
 
+## Behaviour change
+
+With no object store configured, `provide_candidate_resolver` raises `ObjectStoreUnavailableError`, and the app answers 503 Service Unavailable. Nothing is written. The routes that build the resolver answer 503:
+
+- `POST /api/v1/discovery/machine/resolution/claim`
+- `POST /api/v1/discovery/machine/resolution/complete`
+- `POST /api/v1/discovery/machine/embeddings/complete`, which enqueues resolution when a vector is stored.
+
+This is the one behaviour change in S4a. There is no dev fallback. The owner must confirm that R2 is configured before R1 deploys.
+
+## Decisions
+
+Recorded by the chief of staff for S4a:
+
+- Blocker 1: `apps/api/scripts/resolve_enqueue_all.py` is in the touches. Its store comes from the discovery provider and budget meter, as the routes use it.
+- Blocker 2: the three named tests get one monkeypatch each, as the review gate states. Nothing else in them changes.
+- Blocker 3: the 503 is the one behaviour change, listed above.
+- Refactor: `CandidateResolver` takes one typed dataclass, `ResolverCollaborators`. The six collaborators are the same. Behaviour does not change.
+- Red deviation: see work item 1.
+
 ## Verification
 
 ```bash
 # Run from the repository root.
-cd apps/api && PYTHONPATH=. uv run pytest tests/test_resolution_object_store_wiring.py tests/features/resolution -q
+cd apps/api && PYTHONPATH=. uv run pytest tests/test_resolution_object_store_wiring.py tests/test_resolve_enqueue_all.py tests/features/resolution -q
 cd ../.. && flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./ci.sh
 ```
 
