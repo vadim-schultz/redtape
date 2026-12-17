@@ -19,7 +19,7 @@ from app.models.discovery import (
 from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import StaticContentStore
 from app.shared.static_content.sweep import StoredObject, delete_orphans, plan_orphans
-from scripts.sweep_static_content import parse_options
+from scripts.sweep_static_content import POINTER_SOURCES, collect_references, parse_options
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -54,10 +54,36 @@ def test_sweep_deletes_unreferenced_blob_older_than_grace() -> None:
     listing = [StoredObject(key=OLD_ORPHAN, last_modified=NOW - timedelta(days=30))]
 
     plan = plan_orphans(listing, referenced=set(), now=NOW, grace=GRACE)
-    delete_orphans(backend, plan)
+    delete_orphans(backend, plan, still_unreferenced=lambda key: True)
 
     assert plan.orphans == (OLD_ORPHAN,)
     assert backend.stored_keys() == []
+
+
+def test_recheck_before_delete_deletes_orphan_still_unreferenced() -> None:
+    """orphan sweep · an orphan that is still unreferenced at its delete is deleted and counted."""
+    backend = InMemoryObjectStore()
+    backend.put(OLD_ORPHAN, b"old", "image/png")
+    listing = [StoredObject(key=OLD_ORPHAN, last_modified=NOW - timedelta(days=30))]
+    plan = plan_orphans(listing, referenced=set(), now=NOW, grace=GRACE)
+
+    deleted = delete_orphans(backend, plan, still_unreferenced=lambda key: True)
+
+    assert deleted == 1
+    assert backend.stored_keys() == []
+
+
+def test_recheck_before_delete_keeps_orphan_that_gained_a_pointer() -> None:
+    """orphan sweep · an orphan that gains a pointer between the plan and its delete is kept."""
+    backend = InMemoryObjectStore()
+    backend.put(OLD_ORPHAN, b"old", "image/png")
+    listing = [StoredObject(key=OLD_ORPHAN, last_modified=NOW - timedelta(days=30))]
+    plan = plan_orphans(listing, referenced=set(), now=NOW, grace=GRACE)
+
+    deleted = delete_orphans(backend, plan, still_unreferenced=lambda key: False)
+
+    assert deleted == 0
+    assert backend.stored_keys() == [OLD_ORPHAN]
 
 
 def test_sweep_keeps_referenced_blob_and_young_orphan() -> None:
@@ -71,7 +97,7 @@ def test_sweep_keeps_referenced_blob_and_young_orphan() -> None:
     ]
 
     plan = plan_orphans(listing, referenced={REFERENCED}, now=NOW, grace=GRACE)
-    delete_orphans(backend, plan)
+    delete_orphans(backend, plan, still_unreferenced=lambda key: True)
 
     assert plan.orphans == ()
     assert plan.kept_referenced == 1
@@ -91,6 +117,27 @@ def test_sweep_refuses_grace_below_one_day() -> None:
     """sweep grace · a grace period below one day is refused before the listing or any delete runs."""
     with pytest.raises(SystemExit):
         parse_options(["--grace-days", "0"])
+
+
+def test_reference_set_includes_catalogue_pointers(db_session: Session) -> None:
+    """reference set · the raw payload and description pointers of a catalogue row are references."""
+    catalogue = _catalogue(db_session)
+    catalogue.raw_payload_storage_key = "catalogue/v1/service-1/raw.json"
+    catalogue.description_storage_key = "catalogue/v1/service-1/description.json"
+    db_session.flush()
+
+    references = collect_references(db_session, POINTER_SOURCES)
+
+    assert {"catalogue/v1/service-1/raw.json", "catalogue/v1/service-1/description.json"} <= references
+
+
+def test_reference_set_adds_nothing_for_catalogue_row_without_pointers(db_session: Session) -> None:
+    """reference set · a catalogue row with no pointer adds no reference to the set."""
+    before = collect_references(db_session, POINTER_SOURCES)
+
+    _catalogue(db_session)
+
+    assert collect_references(db_session, POINTER_SOURCES) == before
 
 
 def test_cached_read_skips_second_r2_get() -> None:
