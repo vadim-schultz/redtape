@@ -23,12 +23,14 @@ from app.models.discovery import (
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.discovery.machine import CatalogueBatchItem
+from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from machine_support import serve_object_store
 from test_discovery_machine_api import BATCH_URL, _batch_item, _issue_key
 from test_discovery_machine_entities import CLAIMS_URL, ENTITIES_URL
 
@@ -46,6 +48,7 @@ def _keep_open(session: Session) -> Iterator[Session]:
 @pytest.fixture
 def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
     monkeypatch.setattr(settings, "discovery_machine_opt_in", True)
+    serve_object_store(monkeypatch)
     monkeypatch.setattr(guard_session_module, "SessionLocal", lambda: _keep_open(db_session))
     monkeypatch.setattr("app.main.provide_session", lambda: db_session)
     app = create_app()
@@ -164,7 +167,7 @@ def test_concurrent_catalogue_insert_integrity_error_recovers_to_update(
 ) -> None:
     """concurrent catalogue insert · IntegrityError recovers to update."""
     repo = DiscoveryRepository(db_session)
-    upserts = CatalogueUpsertService(repo)
+    upserts = CatalogueUpsertService(repo, InMemoryObjectStore())
     item = CatalogueBatchItem(
         source=DiscoverySource.GOVDATA,
         external_id="race-key",

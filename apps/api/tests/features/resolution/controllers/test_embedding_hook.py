@@ -9,14 +9,21 @@ from app.features.search.services.resolution_subscriber import enqueue_resolutio
 from app.models.resolution import ResolutionTask
 from app.models.search import CANONICAL_LOCALE, EmbeddingTask, WorkTaskStatus
 from app.schema.search.machine import EmbeddingCompleteItem, EmbeddingOutcome
+from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, claimed_by, current_hash, make_key, queued, unit_vector
-from features.resolution.controllers.support import make_queue, open_task_count, open_task_for, task_for
+from features.resolution.controllers.support import (
+    make_queue,
+    open_task_count,
+    open_task_for,
+    task_for,
+)
 from features.resolution.repositories.support import TEXT_HASH
+from search_support import search_store
 from test_discovery_machine_api import _issue_key
 from test_discovery_machine_api import client as client  # noqa: F401
 
@@ -29,7 +36,7 @@ def test_embedding_completion_enqueues_one_open_task(db_session: Session) -> Non
     key = make_key(db_session, "hook-happy")
     claimed_by(db_session, task, key)
     hook = enqueue_resolution_on_embedded(make_queue(db_session))
-    completion = EmbeddingCompletion(db_session, subscribers=(hook,))
+    completion = EmbeddingCompletion(db_session, subscribers=(hook,), object_store=search_store())
     item = EmbeddingCompleteItem(
         task_id=task.id, text_hash=current_hash(db_session, task), model=MODEL, vector=unit_vector()
     )
@@ -70,7 +77,11 @@ def _complete(client: TestClient[Litestar], headers: dict[str, str], item: dict[
     return result
 
 
-def test_completion_route_enqueues_one_open_resolution_task(client: TestClient[Litestar], db_session: Session) -> None:
+def test_completion_route_enqueues_one_open_resolution_task(
+    client: TestClient[Litestar],
+    search_route_store: InMemoryObjectStore,
+    db_session: Session,
+) -> None:
     """Happy path: a German vector posted through the embedding route queues its candidate once for resolution."""
     candidate, _ = queued(db_session, "Kindergeldantrag")
     headers = {"X-API-Key": _issue_key(db_session)}
@@ -84,7 +95,9 @@ def test_completion_route_enqueues_one_open_resolution_task(client: TestClient[L
 
 
 def test_second_completion_at_the_same_text_enqueues_nothing_new(
-    client: TestClient[Litestar], db_session: Session
+    client: TestClient[Litestar],
+    search_route_store: InMemoryObjectStore,
+    db_session: Session,
 ) -> None:
     """Negative path: a second vector at the same text, posted through the route, leaves the one open task alone."""
     candidate, _ = queued(db_session, "Kindergeldantrag")

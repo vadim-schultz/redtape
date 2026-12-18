@@ -8,6 +8,7 @@ import pytest
 from app.config import settings
 from app.db import engine as db_engine
 from app.models import Base
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
@@ -91,6 +92,12 @@ def db_session() -> Generator[Session, None, None]:
         connection.close()
 
 
+@pytest.fixture(scope="function")
+def in_memory_object_store() -> InMemoryObjectStore:
+    """Return a fresh in-memory object store, so unit tests make no R2 call (INV-8)."""
+    return InMemoryObjectStore()
+
+
 @pytest.fixture(autouse=True)
 def _set_test_environment() -> None:
     """
@@ -114,4 +121,5 @@ def _release_route_caches() -> Generator[None, None, None]:
 pytest_plugins = ("discovery_support",)
 
 from search_api_fixtures import embedder, search_client, search_scene  # noqa: E402,F401
+from search_support import search_route_store  # noqa: E402,F401
 from translation_read_support import read_client, store_slot  # noqa: E402,F401

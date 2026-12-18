@@ -48,8 +48,8 @@ BLOCKS: Final = [
 
 
 @pytest.fixture
-def api(slot: StoreSlot, client: TestClient[Litestar]) -> Iterator[TestClient[Litestar]]:  # noqa: F811
-    """The shared machine test client, built after the store override is in place."""
+def api(client: TestClient[Litestar], slot: StoreSlot) -> Iterator[TestClient[Litestar]]:  # noqa: F811
+    """The shared machine test client; ``slot`` is requested last so its store serves the routes."""
     yield client
 
 

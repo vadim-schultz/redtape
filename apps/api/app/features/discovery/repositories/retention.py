@@ -10,23 +10,38 @@ from sqlalchemy import ColumnElement, Select, delete, exists, select
 from sqlalchemy.orm import aliased
 
 from app.features.discovery.repositories.base import SessionRepository
-from app.models.discovery import DiscoveryEvent, DiscoveryFetchLog, DiscoveryTask
+from app.models.discovery import (
+    DiscoveryCandidateEdge,
+    DiscoveryCandidateMention,
+    DiscoveryClaim,
+    DiscoveryEvent,
+    DiscoveryFetchLog,
+    DiscoveryTask,
+)
+
+WindowedRow = DiscoveryClaim | DiscoveryCandidateMention | DiscoveryCandidateEdge
+"""The append-only tables that a retention window may prune."""
 
 
 @dataclass(frozen=True, slots=True)
 class PruneBatch:
-    """Rows a prune deleted: fetch logs and events, from one batch or summed over several."""
+    """Rows a prune deleted: fetch logs, events and windowed rows, from one batch or summed over several."""
 
     fetch_logs: int = 0
     events: int = 0
+    windowed: int = 0
 
     def plus(self, other: PruneBatch) -> PruneBatch:
         """Return the rows of both batches added together."""
-        return PruneBatch(fetch_logs=self.fetch_logs + other.fetch_logs, events=self.events + other.events)
+        return PruneBatch(
+            fetch_logs=self.fetch_logs + other.fetch_logs,
+            events=self.events + other.events,
+            windowed=self.windowed + other.windowed,
+        )
 
     def is_full(self, limit: int) -> bool:
-        """Return whether either table filled the batch, so that another batch may still find rows."""
-        return max(self.fetch_logs, self.events) >= limit
+        """Return whether the batch filled its table, so that another batch may still find rows."""
+        return max(self.fetch_logs, self.events, self.windowed) >= limit
 
 
 def _has_newer_fetch_of_target() -> ColumnElement[bool]:
@@ -56,8 +71,20 @@ def _expired_event_ids(cutoff: datetime, limit: int) -> Select[tuple[uuid.UUID]]
     return select(DiscoveryEvent.id).where(DiscoveryEvent.created_at < cutoff).limit(limit)
 
 
+def _expired_ids(model: type[WindowedRow], cutoff: datetime, limit: int) -> Select[tuple[uuid.UUID]]:
+    """Return up to ``limit`` ids of ``model`` rows created before ``cutoff``."""
+    return select(model.id).where(model.created_at < cutoff).limit(limit)
+
+
 class RetentionRepository(SessionRepository):
     """Delete the fetch logs and events that have aged out of the retention window."""
+
+    def prune_expired(self, model: type[WindowedRow], cutoff: datetime, *, limit: int) -> int:
+        """Delete up to ``limit`` rows of ``model`` created before ``cutoff`` and return how many were deleted."""
+        rows = self._session.scalars(
+            delete(model).where(model.id.in_(_expired_ids(model, cutoff, limit))).returning(model.id)
+        ).all()
+        return len(rows)
 
     def prune_batch(self, cutoff: datetime, *, limit: int) -> PruneBatch:
         """Delete up to ``limit`` aged-out fetch logs and up to ``limit`` aged-out events, keeping every target's latest fetch."""

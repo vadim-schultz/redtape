@@ -25,11 +25,17 @@ from app.features.search.domain.text import TS_CONFIG_BY_LOCALE
 from app.features.search.repositories.search import LengthStats, SearchTextRepository
 from app.features.search.services.search import SearchTextService
 from app.models.search import CANONICAL_LOCALE
+from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from sqlalchemy.orm import Session
 
 from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
-from scripts.backfill_search_locale import LocaleBackfillOptions, format_locale_report, run_locale_backfill
+from scripts.backfill_search_locale import (
+    LocaleBackfillOptions,
+    LocaleBackfillReport,
+    format_locale_report,
+    run_locale_backfill,
+)
 
 __all__ = ["DEFAULT_BATCH_SIZE", "Headroom", "StopReason"]
 
@@ -56,9 +62,11 @@ class BackfillReport:
     lengths: LengthStats = LengthStats(0, 0, 0)
 
 
-def run_backfill(session: Session, options: BackfillOptions, headroom: Headroom) -> BackfillReport:
+def run_backfill(
+    session: Session, store: ObjectStore | None, options: BackfillOptions, headroom: Headroom
+) -> BackfillReport:
     """Refresh every candidate after ``options.after``, one committed batch at a time."""
-    repo, service = SearchTextRepository(session), SearchTextService.for_session(session)
+    repo, service = SearchTextRepository(session), SearchTextService.for_session(session, store)
     report = BackfillReport(last_id=options.after)
     while ids := repo.candidate_ids_after(report.last_id, options.batch_size):
         if not _has_room(headroom, report):
@@ -110,12 +118,29 @@ def _parse_options(argv: Sequence[str] | None) -> BackfillOptions:
     return BackfillOptions(args.after, args.batch_size, tuple(args.locale))
 
 
+def _object_store(session: Session) -> ObjectStore | None:
+    """Return the object store whose every operation is counted in the budget ledger of ``session``."""
+    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
+
+
 def _backfill_locales(session: Session, options: BackfillOptions) -> None:
     """Backfill each translated locale from the ledger-metered object store and print one report per locale."""
-    store = get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
+    store = _object_store(session)
     for locale in options.locales:
         locale_options = LocaleBackfillOptions(locale, options.after, options.batch_size)
-        print(format_locale_report(run_locale_backfill(session, store, locale_options, db_headroom)))
+        print(format_locale_report(_run_locale(session, store, locale_options)))
+
+
+def _run_locale(
+    session: Session, store: ObjectStore | None, locale_options: LocaleBackfillOptions
+) -> LocaleBackfillReport:
+    """Run one locale backfill; with no store, report the stop the same way a refused store does."""
+    try:
+        return run_locale_backfill(session, store, locale_options, db_headroom)
+    except ObjectStoreUnavailableError:
+        return LocaleBackfillReport(
+            locale_options.locale, last_id=locale_options.after, stopped=StopReason.STORE_UNAVAILABLE
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -125,7 +150,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if options.locales:
             _backfill_locales(session, options)
         else:
-            print(format_report(run_backfill(session, options, db_headroom)))
+            print(format_report(run_backfill(session, _object_store(session), options, db_headroom)))
     return 0
 
 
