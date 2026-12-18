@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261218_static_excerpt_bundle"
-down_revision: str | None = "20261217_static_document_text"
+down_revision: str | None = "20261217_static_resolution"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
