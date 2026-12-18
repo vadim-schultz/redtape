@@ -16,7 +16,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, claimed_by, current_hash, make_key, queued, unit_vector
-from features.resolution.controllers.support import make_queue, open_task_count, open_task_for, task_for
+from features.resolution.controllers.support import (
+    make_queue,
+    open_task_count,
+    open_task_for,
+    task_for,
+)
 from features.resolution.repositories.support import TEXT_HASH
 from search_support import search_store
 from test_discovery_machine_api import _issue_key
@@ -73,7 +78,9 @@ def _complete(client: TestClient[Litestar], headers: dict[str, str], item: dict[
 
 
 def test_completion_route_enqueues_one_open_resolution_task(
-    client: TestClient[Litestar], search_route_store: InMemoryObjectStore, db_session: Session
+    client: TestClient[Litestar],
+    search_route_store: InMemoryObjectStore,
+    db_session: Session,
 ) -> None:
     """Happy path: a German vector posted through the embedding route queues its candidate once for resolution."""
     candidate, _ = queued(db_session, "Kindergeldantrag")
@@ -88,7 +95,9 @@ def test_completion_route_enqueues_one_open_resolution_task(
 
 
 def test_second_completion_at_the_same_text_enqueues_nothing_new(
-    client: TestClient[Litestar], search_route_store: InMemoryObjectStore, db_session: Session
+    client: TestClient[Litestar],
+    search_route_store: InMemoryObjectStore,
+    db_session: Session,
 ) -> None:
     """Negative path: a second vector at the same text, posted through the route, leaves the one open task alone."""
     candidate, _ = queued(db_session, "Kindergeldantrag")

@@ -14,7 +14,7 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 | S3 | integrated (merge d9aa0605; chapter head b063a088; migration 20261217_static_claim) | d9aa0605 | Chapter head b063a088: `gate_exit=0`. Merged head d9aa0605: `gate_exit=0` (API 2745 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S4 | blocked after red (branch feat/static-content-s4 at 17eea62a, red tests only); waits for S4a integration (item 4 decided: read-after-write) | none | not run | not run (policy) | none (integrated locally) |
 | S4a | pending (prerequisite of S4, added 2026-12-17 by owner decision B) | none | not run | not run (policy) | none (integrated locally) |
-| S5 | ready: S5a is integrated. Branch feat/static-content-s5 at 35465209 holds red tests only and must rebase onto the loop head before Green | none | not run | not run (policy) | none (integrated locally) |
+| S5 | integrated (merge 58350eaf; chapter head cdfb4f19; migration 20261217_static_search_text) | 58350eaf | Chapter head cdfb4f19: `gate_exit=0` (API 2764 passed, 29 skipped, 2 xfailed). Merged head 58350eaf: `gate_exit=0` (same counts; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S5a | integrated (merge d2e9eaba; chapter head 2a62d912) | d2e9eaba | Chapter head 2a62d912: `gate_exit=0` (API 2742 passed, 29 skipped, 2 xfailed). Merged head d2e9eaba: `gate_exit=0` | not run (policy) | none (integrated locally) |
 | S6 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S7 | pending | none | not run | not run (policy) | none (integrated locally) |

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
@@ -21,26 +22,32 @@ from app.features.resolution.services.policy import ResolutionPolicy
 from app.features.resolution.services.retrieval import Retriever
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import DocumentMember, ResolutionRun
+from app.shared.object_store.port import ObjectStore
+
+
+@dataclass(frozen=True, slots=True)
+class ResolverCollaborators:
+    """The collaborators of one :class:`CandidateResolver`: policy, weights, calibration, known links, scan and store."""
+
+    policy: ResolutionPolicy
+    weights: ResolutionSettings
+    calibration: Calibration
+    known: KnownLinks
+    scan: VectorScanSetup
+    object_store: ObjectStore
 
 
 class CandidateResolver:
-    """Plan and apply the resolution of one candidate, with its policy, weights, calibration and known links injected."""
+    """Plan and apply the resolution of one candidate, with its collaborators injected."""
 
-    def __init__(
-        self,
-        *,
-        policy: ResolutionPolicy,
-        weights: ResolutionSettings,
-        calibration: Calibration,
-        known: KnownLinks,
-        scan: VectorScanSetup,
-    ) -> None:
-        """Hold the injected policy, signal weights, calibration, known links and vector scan setup."""
-        self.policy = policy
-        self.weights = weights
-        self.calibration = calibration
-        self.known = known
-        self.retriever = Retriever(policy=policy, scan=scan)
+    def __init__(self, collaborators: ResolverCollaborators) -> None:
+        """Hold the injected collaborators and build the retriever over their policy and vector scan."""
+        self.policy = collaborators.policy
+        self.weights = collaborators.weights
+        self.calibration = collaborators.calibration
+        self.known = collaborators.known
+        self.object_store = collaborators.object_store
+        self.retriever = Retriever(policy=collaborators.policy, scan=collaborators.scan)
 
     def plan(self, session: Session, candidate_id: uuid.UUID) -> ResolutionPlan:
         """Return the plan for ``candidate_id``. It writes no row. A fragment plans no outcome and no retrieval."""

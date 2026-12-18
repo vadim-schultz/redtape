@@ -9,7 +9,7 @@ from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
-from features.resolution.controllers.support import ambiguous_candidate, make_queue, task_for
+from features.resolution.controllers.support import ambiguous_candidate, make_queue, stub_object_store, task_for
 from features.resolution.repositories.support import EMBEDDING_MODEL, TEXT_HASH
 from test_discovery_machine_api import _issue_key
 from test_discovery_machine_api import client as client  # noqa: F401
@@ -47,6 +47,7 @@ def test_claim_over_http_returns_the_packet(
 ) -> None:
     """Happy path: a claim with a machine key returns the ambiguous candidate as one packet."""
     _pin_test_policy(monkeypatch)
+    stub_object_store(monkeypatch)
     candidate, documents = ambiguous_candidate(db_session)
     make_queue(db_session).enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
 

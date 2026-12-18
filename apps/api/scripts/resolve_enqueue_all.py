@@ -12,11 +12,16 @@ from dataclasses import dataclass
 
 from app.config import Settings, settings
 from app.db import SessionLocal
+from app.features.discovery.dependencies import (
+    provide_discovery_budget_service,
+    provide_discovery_repository,
+    provide_metered_object_store,
+)
 from app.features.resolution.dependencies import build_policy
 from app.features.resolution.router import provide_candidate_resolver
 from app.features.resolution.services.queue import ResolutionQueue
 from app.models.search import CANONICAL_LOCALE, CandidateEmbedding
-from app.shared.object_store.provider import get_object_store
+from app.shared.object_store import ObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -34,11 +39,21 @@ class EnqueueCounts:
 
 
 def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCounts:
-    """Queue every embedded candidate of ``source.embedding_model`` and return the counts of the run."""
+    """Queue every embedded candidate of ``source.embedding_model`` and return the counts of the run.
+
+    The resolver and the queue get the same metered store as the routes. Without a store the resolver provider raises,
+    and nothing is queued.
+    """
     model = source.embedding_model
-    queue = ResolutionQueue(session, provide_candidate_resolver(build_policy(source)), object_store=get_object_store())
-    enqueued = queue.enqueue_all(model)
+    store = provide_script_store(session)
+    resolver = provide_candidate_resolver(build_policy(source), store)
+    enqueued = ResolutionQueue(session, resolver, object_store=store).enqueue_all(model)
     return EnqueueCounts(enqueued=enqueued, skipped=embedded_count(session, model) - enqueued)
+
+
+def provide_script_store(session: Session) -> ObjectStore | None:
+    """Return the metered object store of the routes, built on the session's budget ledger."""
+    return provide_metered_object_store(provide_discovery_budget_service(provide_discovery_repository(session)))
 
 
 def embedded_count(session: Session, model: str) -> int:

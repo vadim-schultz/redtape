@@ -14,7 +14,7 @@ from app.features.resolution.domain.calibration import Calibration, CalibrationP
 from app.features.resolution.domain.settings import ResolutionSettings
 from app.features.resolution.services.known_links import KnownLinks
 from app.features.resolution.services.policy import ResolutionPolicy
-from app.features.resolution.services.resolver import CandidateResolver
+from app.features.resolution.services.resolver import CandidateResolver, ResolverCollaborators
 from app.features.search.repositories.vector_scan import apply_vector_scan
 from app.models.discovery.catalogue_service import CatalogueService
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
@@ -23,6 +23,7 @@ from app.models.discovery.enums import DiscoveryMentionRole
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction
 from app.models.resolution import DocumentAlias, DocumentMember, ResolutionDecision
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -70,11 +71,14 @@ def make_resolver(
 ) -> CandidateResolver:
     """Return a resolver with the test policy, weights and calibration, and the real vector scan."""
     return CandidateResolver(
-        policy=policy,
-        weights=weights,
-        calibration=CALIBRATION,
-        known=KnownLinks.empty() if known is None else known,
-        scan=apply_vector_scan,
+        ResolverCollaborators(
+            policy=policy,
+            weights=weights,
+            calibration=CALIBRATION,
+            known=KnownLinks.empty() if known is None else known,
+            scan=apply_vector_scan,
+            object_store=InMemoryObjectStore(),
+        )
     )
 
 
