@@ -8,8 +8,14 @@ from pydantic import JsonValue
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.features.resolution.services.decision_blob import DecisionBlob, put_decision_blob, read_blob
-from app.features.resolution.services.decisions import Decision, claim_decision, describe
+from app.features.resolution.services.decisions import (
+    Decision,
+    DecisionBlob,
+    claim_decision,
+    describe,
+    put_decision_blob,
+    read_blob,
+)
 from app.features.resolution.services.documents import create_singleton
 from app.features.resolution.services.errors import CandidateRejected, ResolutionBlobMissingError
 from app.features.resolution.services.merge import merge_documents
