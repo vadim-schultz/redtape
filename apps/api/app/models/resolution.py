@@ -20,6 +20,7 @@ from app.models.base import Base
 from app.models.discovery.enums import enum_values
 from app.models.discovery.mixins import CreatedAtMixin, TimestampMixin
 from app.models.search import WorkTaskStatus
+from app.shared.static_content import StaticContentPointer
 
 
 class DocumentOrigin(enum.StrEnum):
@@ -120,6 +121,18 @@ class ResolutionDecision(CreatedAtMixin, Base):
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
     evidence: Mapped[dict[str, JsonValue]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     adjudication: Mapped[dict[str, JsonValue] | None] = mapped_column(JSONB, nullable=True)
+    storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    @property
+    def evidence_pointer(self) -> StaticContentPointer | None:
+        """Return the pointer to the decision blob, or ``None`` when no blob has been written for this decision."""
+        if self.storage_key is None or self.content_sha256 is None or self.size_bytes is None:
+            return None
+        return StaticContentPointer(
+            storage_key=self.storage_key, content_sha256=self.content_sha256, size_bytes=self.size_bytes
+        )
 
 
 class DocumentMember(Base):

@@ -19,6 +19,7 @@ from app.schema.resolution.machine import (
     ResolutionSummaryResponse,
     SummaryCompleteRequest,
 )
+from app.shared.object_store.http import object_store_exception_handlers
 
 
 class ResolutionMachineController(Controller):
@@ -35,7 +36,13 @@ class ResolutionMachineController(Controller):
         """Lease up to ``limit`` candidates to the calling key; each ambiguous one comes back as a packet."""
         return resolution_queue.claim(machine_principal.api_key.id, data.limit)
 
-    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post(
+        "/complete",
+        sync_to_thread=True,
+        status_code=HTTP_200_OK,
+        guards=DB_WRITE_GUARDS,
+        exception_handlers=object_store_exception_handlers,
+    )
     def complete(
         self,
         resolution_queue: ResolutionQueue,
