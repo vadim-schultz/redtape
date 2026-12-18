@@ -7,6 +7,11 @@ from typing import Final
 from litestar.di import Provide
 
 from app.config import Settings, settings
+from app.features.discovery.dependencies import (
+    provide_discovery_budget_service,
+    provide_discovery_repository,
+    provide_metered_object_store,
+)
 from app.features.resolution.repositories.ports import VectorScanSetup
 from app.features.resolution.services.groups import GroupPass
 from app.features.resolution.services.policy import ResolutionPolicy
@@ -51,4 +56,7 @@ def provide_vector_scan() -> VectorScanSetup:
 resolution_dependencies = {
     "resolution_policy": Provide(provide_resolution_policy, sync_to_thread=False),
     "resolution_vector_scan": Provide(provide_vector_scan, sync_to_thread=False),
+    "discovery_repository": Provide(provide_discovery_repository, sync_to_thread=False),
+    "discovery_budget_service": Provide(provide_discovery_budget_service, sync_to_thread=False),
+    "object_store": Provide(provide_metered_object_store, sync_to_thread=False),
 }
