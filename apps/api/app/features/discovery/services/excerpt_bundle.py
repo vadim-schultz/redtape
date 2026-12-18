@@ -31,11 +31,11 @@ class ExcerptBundleWriter:
 
     def put_for_mentions(self, body: CandidateMentionsRequest) -> list[PendingBundle]:
         """Put the bundles that ``body`` changes; call before the mention rows are written."""
-        return self._put_all(mention_targets(self._repo, body.items))
+        return [self._put(target) for target in mention_targets(self._repo, body.items)]
 
     def put_for_edges(self, body: CandidateEdgesRequest) -> list[PendingBundle]:
         """Put the bundles that ``body`` changes; call before the edge rows are written."""
-        return self._put_all(edge_targets(self._repo, body.items))
+        return [self._put(target) for target in edge_targets(self._repo, body.items)]
 
     def attach(self, pending: Sequence[PendingBundle]) -> None:
         """Point each candidate at its bundle; call after the rows are written, in the same transaction."""
@@ -45,10 +45,6 @@ class ExcerptBundleWriter:
                 raise CandidateNotFoundError()
             candidate.set_excerpt_bundle_pointer(bundle.pointer)
         self._repo.flush()
-
-    def _put_all(self, targets: Sequence[BundleTarget]) -> list[PendingBundle]:
-        """Put the bundle of each target, in order."""
-        return [self._put(target) for target in targets]
 
     def _put(self, target: BundleTarget) -> PendingBundle:
         """Put the bundle of ``target``: its stored excerpts merged with the request's, under its content hash."""

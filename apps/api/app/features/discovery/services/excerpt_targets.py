@@ -14,24 +14,44 @@ from app.models.discovery import DiscoveryDocumentCandidate
 from app.schema.discovery.candidate_edges import CandidateEdgeItem
 from app.schema.discovery.candidates import CandidateMentionItem
 
-Slots = dict[tuple[UUID, str], BundleTarget]
+
+class TargetSet:
+    """The candidates one batch writes into: one target each, in first-seen order."""
+
+    def __init__(self, repository: DiscoveryRepository) -> None:
+        """Bind the set to ``repository``, which finds the candidate row of each target that exists."""
+        self._repo = repository
+        self._slots: dict[tuple[UUID, str], BundleTarget] = {}
+
+    def at(self, jurisdiction_id: UUID, key: str) -> BundleTarget:
+        """Return the target of (``jurisdiction_id``, ``key``), created on first use with the id of its row, if any."""
+        slot = (jurisdiction_id, key)
+        if slot not in self._slots:
+            existing = self._repo.get_candidate_by_key(jurisdiction_id=jurisdiction_id, key=key)
+            known = None if existing is None else existing.id
+            self._slots[slot] = BundleTarget(jurisdiction_id=jurisdiction_id, key=key, candidate_id=known)
+        return self._slots[slot]
+
+    def targets(self) -> list[BundleTarget]:
+        """Return the targets in first-seen order."""
+        return list(self._slots.values())
 
 
 def mention_targets(repository: DiscoveryRepository, items: Sequence[CandidateMentionItem]) -> list[BundleTarget]:
     """Return one target per candidate that ``items`` mention, each with the excerpts of its mentions."""
-    slots: Slots = {}
+    targets = TargetSet(repository)
     for item in items:
         jurisdiction_id = require_catalogue(repository, item.catalogue_service_id).jurisdiction_id
-        target = _slot(repository, slots, jurisdiction_id, candidate_key(item.title_i18n))
+        target = targets.at(jurisdiction_id, candidate_key(item.title_i18n))
         target.texts[mention_key(item.catalogue_service_id, item.role, item.source_field)] = BundleText(
             item.excerpt, item.condition
         )
-    return list(slots.values())
+    return targets.targets()
 
 
 def edge_targets(repository: DiscoveryRepository, items: Sequence[CandidateEdgeItem]) -> list[BundleTarget]:
     """Return one target per endpoint of each edge that the edge service writes, each with the edge's excerpt."""
-    slots: Slots = {}
+    targets = TargetSet(repository)
     for item in items:
         ends = _endpoints(repository, item)
         if ends is None:
@@ -40,8 +60,8 @@ def edge_targets(repository: DiscoveryRepository, items: Sequence[CandidateEdgeI
         key = edge_key(parent.id, required.id, item.catalogue_service_id)
         text = BundleText(item.excerpt, item.condition)
         for end in ends:
-            _slot_of(repository, slots, end).texts[key] = text
-    return list(slots.values())
+            targets.at(end.jurisdiction_id, end.key).texts[key] = text
+    return targets.targets()
 
 
 def _endpoints(
@@ -67,30 +87,3 @@ def _find(
     except InvalidDiscoveryInputError:
         return None
     return repository.get_candidate_by_key(jurisdiction_id=jurisdiction_id, key=key)
-
-
-def _slot_of(repository: DiscoveryRepository, slots: Slots, candidate: DiscoveryDocumentCandidate) -> BundleTarget:
-    """Return the target of an existing ``candidate``, created on first use."""
-    return _slot(repository, slots, candidate.jurisdiction_id, candidate.key, candidate_id=candidate.id)
-
-
-def _slot(
-    repository: DiscoveryRepository,
-    slots: Slots,
-    jurisdiction_id: UUID,
-    key: str,
-    *,
-    candidate_id: UUID | None = None,
-) -> BundleTarget:
-    """Return the target of (``jurisdiction_id``, ``key``), created on first use with the row's id when one exists."""
-    slot = (jurisdiction_id, key)
-    if slot not in slots:
-        known = candidate_id if candidate_id is not None else _existing_id(repository, jurisdiction_id, key)
-        slots[slot] = BundleTarget(jurisdiction_id=jurisdiction_id, key=key, candidate_id=known)
-    return slots[slot]
-
-
-def _existing_id(repository: DiscoveryRepository, jurisdiction_id: UUID, key: str) -> UUID | None:
-    """Return the id of the candidate row of (``jurisdiction_id``, ``key``), or ``None`` for a new candidate."""
-    existing = repository.get_candidate_by_key(jurisdiction_id=jurisdiction_id, key=key)
-    return None if existing is None else existing.id
