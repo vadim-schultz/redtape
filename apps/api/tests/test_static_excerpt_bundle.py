@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 import app.features.discovery.dependencies as discovery_dependencies
 import pytest
+from app.db import engine as db_engine
 from app.models.discovery import (
     CatalogueService,
     DiscoveryCandidateEdge,
@@ -15,7 +20,8 @@ from app.shared.static_content import StaticContentPointer, StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from pydantic import JsonValue
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
@@ -206,3 +212,51 @@ def test_unconfigured_store_refuses_edges_before_any_row(
 
     assert response.status_code == 503
     assert _count(db_session, DiscoveryCandidateEdge) == 0
+
+
+@contextmanager
+def _captured_sql() -> Iterator[list[str]]:
+    """Record, in order, the SQL statements that the engine runs inside the block."""
+    statements: list[str] = []
+
+    def record(_conn: Connection, _cursor: object, statement: str, *_rest: object) -> None:
+        statements.append(statement)
+
+    event.listen(db_engine, "before_cursor_execute", record)
+    try:
+        yield statements
+    finally:
+        event.remove(db_engine, "before_cursor_execute", record)
+
+
+def test_existing_candidate_is_locked_before_its_excerpts_are_read(
+    client: TestClient[Litestar],  # noqa: F811
+    db_session: Session,
+) -> None:
+    key = _issue_key(db_session)
+    catalogue = _catalogue(db_session)
+    _post_mentions(client, key, _mention_item(catalogue))
+
+    with _captured_sql() as statements:
+        _post_mentions(client, key, _mention_item(catalogue, excerpt="Neuer Text."))
+
+    locks = [index for index, sql in enumerate(statements) if "FOR UPDATE" in sql]
+    reads = [index for index, sql in enumerate(statements) if "discovery_candidate_mention" in sql and "SELECT" in sql]
+    assert locks, "the candidate row is not locked before its stored excerpts are read"
+    assert locks[0] < reads[0]
+
+
+def test_unknown_catalogue_row_takes_no_lock_and_writes_no_bundle(
+    client: TestClient[Litestar],  # noqa: F811
+    store: InMemoryObjectStore,
+    db_session: Session,
+) -> None:
+    key = _issue_key(db_session)
+    catalogue = _catalogue(db_session)
+
+    with _captured_sql() as statements:
+        response = _post_mentions(client, key, _mention_item(catalogue, catalogue_service_id=str(uuid.uuid4())))
+
+    assert response.status_code >= 400
+    assert not [sql for sql in statements if "FOR UPDATE" in sql]
+    assert _bundle_keys(store) == []
