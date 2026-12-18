@@ -1,6 +1,6 @@
 # Static content offload - run ledger
 
-Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5, S5a, S11 and S4a are integrated, and each merged head passed its gate (exit 0). S4 is in Green and refactor, launched after S4a integrated. S7 is at its merged-head gate on the loop head 1fe25517 integration (chapter head 05d5256f). S7's migration must chain to 20261217_static_search_text, and S4's migration must chain to whichever loop head is current when S4 integrates.
+Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5, S5a, S11, S4a and S7 are integrated, and each merged head passed its gate (exit 0). S4 is in Green and refactor on feat/static-content-s4, with the loop head c3a90f07 merged in; its migration must chain to 20261217_static_document_text. The S7 integration is merge c3a90f07 (chapter head 05d5256f).
 
 S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft limit (57.0 MB headroom). Open items: D-8, and `candidate_translation` (26.0 MB, not in the inventory). Details are in `probes/out/result-note.md`.
 
@@ -17,7 +17,7 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 | S5 | integrated (merge 58350eaf; chapter head cdfb4f19; migration 20261217_static_search_text) | 58350eaf | Chapter head cdfb4f19: `gate_exit=0` (API 2764 passed, 29 skipped, 2 xfailed). Merged head 58350eaf: `gate_exit=0` (same counts; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S5a | integrated (merge d2e9eaba; chapter head 2a62d912) | d2e9eaba | Chapter head 2a62d912: `gate_exit=0` (API 2742 passed, 29 skipped, 2 xfailed). Merged head d2e9eaba: `gate_exit=0` | not run (policy) | none (integrated locally) |
 | S6 | pending | none | not run | not run (policy) | none (integrated locally) |
-| S7 | pending | none | not run | not run (policy) | none (integrated locally) |
+| S7 | integrated (merge c3a90f07; chapter head 05d5256f; migration 20261217_static_document_text) | c3a90f07 | Chapter head 05d5256f: `gate_exit=0` (API 2778 passed, 29 skipped, 2 xfailed). Merged head c3a90f07: `gate_exit=0` in a clean worktree (API 2778 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S8 | deferred (D-6) | none | not run | not run (policy) | none |
 | S9 | pending | none | not run | not run (policy) | none (integrated locally) |
 | S10 | pending | none | not run | not run (policy) | none (integrated locally) |
