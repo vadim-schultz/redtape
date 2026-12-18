@@ -6,13 +6,14 @@ import uuid
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import ForeignKey, String, UniqueConstraint, Uuid, text
+from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 from app.models.discovery.enums import DiscoveryCandidateStatus, enum_values
 from app.models.discovery.mixins import TimestampMixin
+from app.shared.static_content.pointer import StaticContentPointer
 
 if TYPE_CHECKING:
     from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
@@ -43,7 +44,17 @@ class DiscoveryDocumentCandidate(TimestampMixin, Base):
         server_default=text("'staged'"),
     )
     suggestion_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    # Pointer to the excerpt bundle blob (S6). NULL until a write after S6 puts the bundle of this candidate.
+    excerpt_bundle_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    excerpt_bundle_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    excerpt_bundle_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     mentions: Mapped[list[DiscoveryCandidateMention]] = relationship(
         "DiscoveryCandidateMention", back_populates="candidate", passive_deletes=True
     )
+
+    def set_excerpt_bundle_pointer(self, pointer: StaticContentPointer) -> None:
+        """Point the excerpt bundle columns at the blob ``pointer`` names."""
+        self.excerpt_bundle_storage_key = pointer.storage_key
+        self.excerpt_bundle_sha256 = pointer.content_sha256
+        self.excerpt_bundle_size_bytes = pointer.size_bytes

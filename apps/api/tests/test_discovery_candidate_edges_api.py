@@ -17,10 +17,17 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from discovery_support import _auth, _catalogue, client  # noqa: F401
+from machine_support import serve_object_store
 from test_db_headroom import LIMIT, SizeProbe, probe  # noqa: F401
 from test_discovery_machine_api import _issue_key
 
 EDGES_URL = "/api/v1/discovery/machine/candidates/edges"
+
+
+@pytest.fixture(autouse=True)
+def _served_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve an in-memory store to the edge route, which puts each excerpt bundle before its rows (S6)."""
+    serve_object_store(monkeypatch)
 
 
 def _candidate(db_session: Session, catalogue: CatalogueService, key: str) -> DiscoveryDocumentCandidate:
