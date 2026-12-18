@@ -10,6 +10,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion, PromotionPort
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 APP_ROOT = Path(__file__).resolve().parent.parent / "app"
@@ -63,7 +64,7 @@ def test_promotion_port_covers_every_call_the_suggestion_feature_makes() -> None
 
 
 def test_document_promotion_satisfies_the_port_at_runtime(db_session: Session) -> None:
-    promotion = DocumentPromotion(DocumentRepository(db_session))
+    promotion = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
 
     assert isinstance(promotion, PromotionPort)
 
@@ -74,7 +75,7 @@ def test_resolve_jurisdiction_id_by_municipality_code_by_id_and_unknown(db_sessi
     municipality = Jurisdiction(kind=JurisdictionKind.MUNICIPALITY, name_i18n={"en": "Town"}, code=code)
     db_session.add_all([country, municipality])
     db_session.flush()
-    promotion = DocumentPromotion(DocumentRepository(db_session))
+    promotion = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
 
     by_code = promotion.resolve_jurisdiction_id(jurisdiction_id=None, municipality_code=code)
     by_id = promotion.resolve_jurisdiction_id(jurisdiction_id=country.id, municipality_code=None)

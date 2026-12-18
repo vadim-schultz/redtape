@@ -16,6 +16,7 @@ from app.models.discovery import DiscoveryMentionRole
 from app.schema.document.read import DocumentCard
 from app.shared.card.rating import RatingWeights
 from app.shared.locale import ResolvedLocale
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
@@ -50,6 +51,7 @@ def _card_of(
         DocumentRepository(session),
         TaxonomyService(TaxonomyRepository(session)),
         PublicCandidateRepository(session),
+        object_store=InMemoryObjectStore(),
     )
     (card,) = cards.cards([document], locale=LOCALE, category_codes=[])
     return card
@@ -92,4 +94,10 @@ def test_assembler_without_a_fragment_check_is_rejected(db_session: Session) -> 
         PublicCandidateRepository(db_session), taxonomy, RetrievalParams.from_settings(settings).min_similarity
     )
     with pytest.raises(TypeError, match="is_fragment"):
-        DocumentCardAssembler(DocumentRepository(db_session), contexts, taxonomy, RatingWeights.from_settings())
+        DocumentCardAssembler(
+            DocumentRepository(db_session),
+            contexts,
+            taxonomy,
+            RatingWeights.from_settings(),
+            object_store=InMemoryObjectStore(),
+        )

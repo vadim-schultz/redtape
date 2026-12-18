@@ -12,6 +12,9 @@ from app.config import settings
 from app.features.candidates.domain.links import sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
+from app.features.discovery.adapters.budget_meter import ledger_meter
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
@@ -31,6 +34,9 @@ from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
 from app.shared.card.rating import RatingWeights
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.http import InjectedObjectStore
+from app.shared.object_store.provider import get_object_store
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
@@ -68,14 +74,16 @@ def provide_document_cards(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
+    object_store: InjectedObjectStore,
 ) -> DocumentCardAssembler:
-    """Build the card assembler over the candidate read model, the taxonomy, the rating weights and the fragment check."""
+    """Build the card assembler over the candidate read model, the taxonomy, the rating weights, the fragment check and the store."""
     return DocumentCardAssembler(
         document_repository,
         _card_contexts(member_candidate_repository, taxonomy_service),
         taxonomy_service,
         RatingWeights.from_settings(),
         _is_fragment,
+        object_store=object_store,
     )
 
 
@@ -115,18 +123,29 @@ def provide_document_list_service(
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
     document_search: InjectedDocumentSearch,
+    object_store: InjectedObjectStore,
 ) -> DocumentListService:
     """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository)
+    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository, object_store)
     return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
 def provide_document_promotion(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> DocumentPromotion:
-    """Build the promotion workflow on the repository and the taxonomy lookups."""
-    return DocumentPromotion(document_repository)
+    """Build the promotion workflow on the repository, the taxonomy lookups and the store that holds the blobs."""
+    return DocumentPromotion(document_repository, object_store=object_store)
+
+
+def provide_metered_document_store(session: Session) -> ObjectStore | None:
+    """Override the shared ``object_store`` for the document routes: each operation reserves its budget first.
+
+    Built from discovery's ledger meter and budget service, not its provider: discovery's dependencies import this
+    module, so importing them back would be a cycle.
+    """
+    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
 
 
 def provide_document_related_repository(session: Session) -> DocumentRelatedRepository:
@@ -145,6 +164,7 @@ def provide_document_related_service(
 
 router_dependencies = {
     **taxonomy_dependencies,
+    "object_store": Provide(provide_metered_document_store, sync_to_thread=False),
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
     "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
     "document_cards": Provide(provide_document_cards, sync_to_thread=False),

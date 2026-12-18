@@ -26,6 +26,7 @@ from app.models.discovery import (
 )
 from app.models.document import Document
 from app.models.suggestion import Suggestion, SuggestionSource, SuggestionStatus
+from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
@@ -252,7 +253,7 @@ def api_key(db_session: Session) -> ApiKey:
 
 def _tagged_service(db_session: Session, tags: SuggestedTags) -> DiscoveryCandidateEmitService:
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     events = EventLogService(EventLogRepository(db_session))
     suggestions = compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
     return DiscoveryCandidateEmitService(
@@ -319,7 +320,7 @@ def _categorised_mention(
 
 def _default_service(db_session: Session) -> DiscoveryCandidateEmitService:
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     events = EventLogService(EventLogRepository(db_session))
     suggestions = compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
     return DiscoveryCandidateEmitService(DiscoveryRepository(db_session), suggestions)

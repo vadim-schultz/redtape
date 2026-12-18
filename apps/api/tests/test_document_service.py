@@ -14,6 +14,7 @@ from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.schema.suggestion.payload import NewDocumentPayload
+from app.shared.object_store import InMemoryObjectStore
 from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -39,7 +40,7 @@ def document_service(db_session: Session) -> DocumentService:
 @pytest.fixture
 def document_promotion(db_session: Session) -> DocumentPromotion:
     seed_canonical_taxonomy(db_session)
-    return DocumentPromotion(DocumentRepository(db_session))
+    return DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
 
 
 def _payload(**overrides: object) -> NewDocumentPayload:

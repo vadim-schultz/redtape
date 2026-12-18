@@ -11,6 +11,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.promotion import DocumentPromotion
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.shared.object_store import InMemoryObjectStore
 from app.url_normalization import normalize_url
 from sqlalchemy import event
 from sqlalchemy.orm import Session
@@ -25,7 +26,7 @@ def jurisdiction(db_session: Session) -> Jurisdiction:
 
 
 def _promotion(db_session: Session) -> DocumentPromotion:
-    return DocumentPromotion(DocumentRepository(db_session))
+    return DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
 
 
 def _document(db_session: Session, jurisdiction: Jurisdiction, slug: str, official_url: str | None = None) -> Document:

@@ -22,6 +22,7 @@ from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, 
 from app.models.user import AppUser
 from app.schema.suggestion.create import SuggestionCreate
 from app.schema.suggestion.payload import NewDocumentPayload
+from app.shared.object_store import InMemoryObjectStore
 from app.url_normalization import normalize_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -59,7 +60,7 @@ def user(db_session: Session) -> AppUser:
 
 @pytest.fixture
 def service(db_session: Session) -> SuggestionService:
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
     events = EventLogService(EventLogRepository(db_session))
     return compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)

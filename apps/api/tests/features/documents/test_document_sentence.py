@@ -16,6 +16,7 @@ from app.features.taxonomy.service import TaxonomyService
 from app.models.discovery import DiscoveryMentionRole
 from app.schema.document.read import DocumentCard
 from app.shared.locale import ResolvedLocale
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
@@ -93,6 +94,7 @@ def _card_of_one_source(session: Session, scene: Scene, *, representative_text: 
         DocumentRepository(session),
         TaxonomyService(TaxonomyRepository(session)),
         PublicCandidateRepository(session),
+        object_store=InMemoryObjectStore(),
     )
     (card,) = cards.cards([document], locale=LOCALE, category_codes=[])
     return card

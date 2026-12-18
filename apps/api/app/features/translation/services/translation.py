@@ -61,7 +61,7 @@ class TranslationCompletion:
         self._source = SourceRepository(session)
         self._events = TranslationStoredEvents(session, subscribers)
         self._replaced = AfterCommitDeletes(session, store)
-        self._documents = DocumentCompletion(session, clock)
+        self._documents = DocumentCompletion(session, clock, store)
         self._by_kind: dict[SubjectKind, Handler] = {
             SubjectKind.CANDIDATE: self._complete_candidate,
             SubjectKind.DOCUMENT: self._documents.complete,
