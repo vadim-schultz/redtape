@@ -17,6 +17,7 @@ from app.features.discovery.dependencies import (
     provide_metered_object_store,
 )
 from app.features.discovery.services.artifact_read import ArtifactReadService
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
@@ -39,10 +40,15 @@ def provide_search_planner(query_embedder: InjectedQueryEmbedder) -> SearchPlann
 
 
 def provide_candidate_service(
-    candidate_repository: PublicCandidateRepository, taxonomy_service: TaxonomyService, search_planner: SearchPlanner
+    candidate_repository: PublicCandidateRepository,
+    taxonomy_service: TaxonomyService,
+    search_planner: SearchPlanner,
+    object_store: InjectedObjectStore,
 ) -> CandidateReadService:
-    """Bind the public candidate read service to its repository, the taxonomy service and the search planner."""
-    return CandidateReadService(candidate_repository, taxonomy_service, search_planner)
+    """Bind the public candidate read service to its repository, the taxonomy, the search planner and the bundles."""
+    return CandidateReadService(
+        candidate_repository, taxonomy_service, search_planner, ExcerptBundleReader(object_store)
+    )
 
 
 def provide_candidate_screenshot_service(

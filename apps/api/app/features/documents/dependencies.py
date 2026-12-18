@@ -15,6 +15,7 @@ from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.discovery.adapters.budget_meter import ledger_meter
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.budgets import BudgetService
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
@@ -52,11 +53,16 @@ def _is_fragment(text: str) -> bool:
 
 
 def _card_contexts(
-    member_candidate_repository: PublicCandidateRepository, taxonomy_service: TaxonomyService
+    member_candidate_repository: PublicCandidateRepository,
+    taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> CardContextBuilder:
-    """Build the candidate card context over the read model and the taxonomy, with the search similarity cut-off."""
+    """Build the candidate card context over the read model, the taxonomy and the bundles, with the similarity cut-off."""
     return CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+        member_candidate_repository,
+        taxonomy_service,
+        RetrievalParams.from_settings(settings).min_similarity,
+        ExcerptBundleReader(object_store),
     )
 
 
@@ -79,7 +85,7 @@ def provide_document_cards(
     """Build the card assembler over the candidate read model, the taxonomy, the rating weights, the fragment check and the store."""
     return DocumentCardAssembler(
         document_repository,
-        _card_contexts(member_candidate_repository, taxonomy_service),
+        _card_contexts(member_candidate_repository, taxonomy_service, object_store),
         taxonomy_service,
         RatingWeights.from_settings(),
         _is_fragment,
@@ -91,13 +97,15 @@ def provide_document_member_reader(
     document_repository: DocumentRepository,
     member_candidate_repository: PublicCandidateRepository,
     taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> DocumentMemberReader:
-    """Build the member reader on the document rows, the candidate reads, the card context and the source rule."""
+    """Build the member reader on the document rows, the candidate reads, the card context, the bundles and the source rule."""
     reads = MemberReads(
         candidates=member_candidate_repository,
-        contexts=_card_contexts(member_candidate_repository, taxonomy_service),
+        contexts=_card_contexts(member_candidate_repository, taxonomy_service, object_store),
         sources_of=sources_of,
         screenshot_limit=settings.screenshot_keep_per_page,
+        excerpts=ExcerptBundleReader(object_store),
     )
     return DocumentMemberReader(document_repository, reads)
 

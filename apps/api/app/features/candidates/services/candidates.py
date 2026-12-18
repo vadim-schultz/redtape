@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 from uuid import UUID
@@ -15,7 +15,9 @@ from app.features.candidates.domain.search_plan import SearchPlanner
 from app.features.candidates.repositories import CardRow, PublicCandidateFilter, PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.discovery.domain.errors import CandidateNotFoundError
+from app.features.discovery.domain.excerpt_bundle import BundleText
 from app.features.discovery.repositories import EdgeRow, Page
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.taxonomy.service import TaxonomyService
 from app.schema.candidate import CandidateDetail, CandidateListResponse
 from app.shared.list_query.errors import InvalidParam, raise_if_any
@@ -56,12 +58,18 @@ def _unknown_codes(key: str, codes: Sequence[str], known: Callable[[Sequence[str
 class CandidateReadService:
     """Read staged candidates for anyone: cards ranked by completeness, and one candidate with its evidence."""
 
-    def __init__(self, repository: PublicCandidateRepository, taxonomy: TaxonomyService, search: SearchPlanner) -> None:
-        """Bind the service to the public ``repository``, the taxonomy lookups and the ``search`` planner."""
+    def __init__(
+        self,
+        repository: PublicCandidateRepository,
+        taxonomy: TaxonomyService,
+        search: SearchPlanner,
+        excerpts: ExcerptBundleReader,
+    ) -> None:
+        """Bind the service to the public ``repository``, the taxonomy lookups, the ``search`` planner and the bundles."""
         self._repo = repository
         self._taxonomy = taxonomy
         self._search = search
-        self._contexts = CardContextBuilder(repository, taxonomy, search.params.min_similarity)
+        self._contexts = CardContextBuilder(repository, taxonomy, search.params.min_similarity, excerpts)
 
     def list_candidates(
         self, card_filter: PublicCandidateFilter, page: PageWindow, locale: ResolvedLocale
@@ -82,13 +90,14 @@ class CandidateReadService:
         row = self._require_row(candidate_id)
         edges = self._repo.list_candidate_edges(candidate_id)
         context = self._contexts.for_candidates([candidate_id, *_ends(edges, candidate_id)], locale)
-        return detail_of(card_for(row, context), self._evidence(candidate_id, edges, locale), context)
+        evidence = self._evidence(candidate_id, edges, locale, context.excerpts)
+        return detail_of(card_for(row, context), evidence, context)
 
     def best_mention(self, candidate_id: UUID) -> BestMention | None:
         """Return the page of the mention whose excerpt the card shows, or ``None`` when there is none; 404 when unknown."""
         self._require_row(candidate_id)
-        row = self._repo.best_descriptions([candidate_id]).get(candidate_id)
-        return None if row is None else BestMention(row.catalogue_service_id, public_url(row.source_url))
+        ref = self._repo.best_mentions([candidate_id]).get(candidate_id)
+        return None if ref is None else BestMention(ref.catalogue_service_id, public_url(ref.source_url))
 
     def _require_row(self, candidate_id: UUID) -> CardRow:
         row = self._repo.get_card_row(candidate_id)
@@ -96,10 +105,12 @@ class CandidateReadService:
             raise CandidateNotFoundError()
         return row
 
-    def _evidence(self, candidate_id: UUID, edges: Sequence[EdgeRow], locale: ResolvedLocale) -> Evidence:
+    def _evidence(
+        self, candidate_id: UUID, edges: Sequence[EdgeRow], locale: ResolvedLocale, texts: Mapping[str, BundleText]
+    ) -> Evidence:
         mentions = self._repo.list_candidate_mentions(candidate_id)
         screenshots = self._repo.list_screenshots(candidate_id, settings.screenshot_keep_per_page)
-        translations = self._repo.evidence_translations_for(evidence_keys(mentions, edges), locale.code)
+        translations = self._repo.evidence_translations_for(evidence_keys(texts, mentions, edges), locale.code)
         return Evidence(edges, mentions, screenshots, translations)
 
     def _resolve_filter(self, card_filter: PublicCandidateFilter) -> PublicCandidateFilter:
