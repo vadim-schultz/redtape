@@ -64,6 +64,7 @@ from app.schema.resolution.machine import (
     SummaryCompleteItem,
     SummaryText,
 )
+from app.shared.object_store import ObjectStore
 
 NOT_OWNED: Final = "task is not claimed by this key"
 LEASE_EXPIRED: Final = "lease expired"
@@ -157,12 +158,20 @@ class ResolutionPass:
 class ResolutionQueue:
     """Enqueue candidates for resolution, lease their packets to machine keys, settle the verdicts and count the queue."""
 
-    def __init__(self, session: Session, planner: CandidatePlanner, clock: Clock = utc_now) -> None:
-        """Bind the queue to ``session``, the resolver ``planner`` and the ``clock`` that supplies the current time."""
+    def __init__(
+        self,
+        session: Session,
+        planner: CandidatePlanner,
+        clock: Clock = utc_now,
+        *,
+        object_store: ObjectStore | None,
+    ) -> None:
+        """Bind the queue to ``session``, the resolver ``planner``, the ``clock`` and the ``object_store`` for summaries."""
         self._session = session
         self._planner = planner
         self._leased = LeasedQueue(session, ResolutionTask)
         self._clock = clock
+        self._object_store = object_store
 
     def enqueue(self, candidate_id: UUID, model: str, text_hash: str) -> bool:
         """Queue ``candidate_id`` at ``text_hash``; return whether an open task now carries that hash.
@@ -320,10 +329,11 @@ class ResolutionQueue:
         if self._current_summary_hash(document) != task.text_hash:
             return _rejected(task.id, STALE_INPUT)
         written = write_summary(
-            self._session, document.id, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
+            self._object_store, document, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
         )
         complete_task(task)
         if written:
+            self._session.flush()
             DocumentEnqueuer(self._session).enqueue_document(document.id)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 

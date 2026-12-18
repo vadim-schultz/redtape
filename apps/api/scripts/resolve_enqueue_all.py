@@ -41,12 +41,13 @@ class EnqueueCounts:
 def run_enqueue_all(session: Session, source: Settings = settings) -> EnqueueCounts:
     """Queue every embedded candidate of ``source.embedding_model`` and return the counts of the run.
 
-    The resolver gets the same metered store as the routes. Without a store the resolver provider raises, and nothing is
-    queued.
+    The resolver and the queue get the same metered store as the routes. Without a store the resolver provider raises,
+    and nothing is queued.
     """
     model = source.embedding_model
-    resolver = provide_candidate_resolver(build_policy(source), provide_script_store(session))
-    enqueued = ResolutionQueue(session, resolver).enqueue_all(model)
+    store = provide_script_store(session)
+    resolver = provide_candidate_resolver(build_policy(source), store)
+    enqueued = ResolutionQueue(session, resolver, object_store=store).enqueue_all(model)
     return EnqueueCounts(enqueued=enqueued, skipped=embedded_count(session, model) - enqueued)
 
 

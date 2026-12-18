@@ -37,6 +37,7 @@ from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, SuggestionStatus
 from app.schema.discovery.emit import SkipReason
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -46,7 +47,7 @@ from suggestion_support import compose_suggestion_service
 
 def _service(db_session: Session) -> DiscoveryEmitService:
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     events = EventLogService(EventLogRepository(db_session))
     suggestions = compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
     return DiscoveryEmitService(DiscoveryRepository(db_session), suggestions)
@@ -213,7 +214,7 @@ def test_emit_catalogue_reports_a_claim_without_its_entity_as_skipped(
     repo = DiscoveryRepository(db_session)
     monkeypatch.setattr(repo, "list_catalogue_entities", lambda _id: [])
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     events = EventLogService(EventLogRepository(db_session))
     suggestions = compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
     service = DiscoveryEmitService(repo, suggestions)

@@ -22,6 +22,7 @@ from app.models.suggestion import SuggestionKind, SuggestionSource, SuggestionSt
 from app.models.user import AppUser
 from app.schema.suggestion.create import SuggestionCreate
 from app.schema.suggestion.payload import NewDocumentPayload
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from suggestion_support import compose_suggestion_service
@@ -63,7 +64,7 @@ def api_key(db_session: Session) -> ApiKey:
 def service(db_session: Session) -> SuggestionService:
     events = EventLogService(EventLogRepository(db_session))
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     return compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
 
 

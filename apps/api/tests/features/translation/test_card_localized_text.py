@@ -24,6 +24,7 @@ from app.models.translation import EvidenceTranslation
 from app.schema.candidate import CandidateCard, CandidateNeighbour, CandidateSource
 from app.schema.document.read import DocumentCard, DocumentDetail
 from app.shared.locale import ResolvedLocale
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
@@ -159,7 +160,10 @@ def test_stale_translation_is_still_served(db_session: Session, scene: Scene) ->
 def _cards_of(session: Session, documents: list[Document], code: str) -> list[DocumentCard]:
     """Return the document cards of ``documents`` for a reader of locale ``code``, from the provider."""
     assembler = provide_document_cards(
-        DocumentRepository(session), TaxonomyService(TaxonomyRepository(session)), PublicCandidateRepository(session)
+        DocumentRepository(session),
+        TaxonomyService(TaxonomyRepository(session)),
+        PublicCandidateRepository(session),
+        object_store=InMemoryObjectStore(),
     )
     return assembler.cards(documents, locale=ResolvedLocale(code=code, enabled={"de", "en"}), category_codes=[])
 
