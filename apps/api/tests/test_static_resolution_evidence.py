@@ -8,7 +8,7 @@ from app.features.resolution.services import apply as apply_service
 from app.features.resolution.services import decisions as decisions_service
 from app.models.document import Document
 from app.models.resolution import DocumentAlias, DocumentMember, ResolutionDecision
-from app.shared.object_store import InMemoryObjectStore
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from app.shared.static_content import StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -30,6 +30,14 @@ class _LosingStore(InMemoryObjectStore):
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Acknowledge the put and drop the bytes."""
+
+
+class _RefusingPutStore(InMemoryObjectStore):
+    """A store that refuses every put with the typed unavailable error, so no object is ever written."""
+
+    def put(self, key: str, data: bytes, content_type: str) -> None:
+        """Refuse the put, as an unreachable bucket does."""
+        raise ObjectStoreUnavailableError("Object storage refused the put")
 
 
 def _document_rows(session: Session) -> tuple[int, int, int]:
@@ -80,6 +88,21 @@ def test_apply_raises_missing_blob_error_and_applies_nothing(db_session: Session
         apply_service.write_outcome(db_session, store, plan, run, adjudication={"verdict": "new"})
 
     assert _document_rows(db_session) == before
+
+
+def test_decision_refused_put_writes_no_decision_or_pointer(db_session: Session) -> None:
+    """Negative path: a refused put raises the typed object store error, and no decision row or pointer column is written."""
+    store = StaticContentStore(_RefusingPutStore())
+    jurisdiction = make_jurisdiction(db_session)
+    run = make_run(db_session)
+    candidate = make_titled_candidate(db_session, jurisdiction, "Geburtsurkunde")
+    plan = make_resolver().plan(db_session, candidate.id)
+    before = (_decision_count(db_session), _pointer_count(db_session))
+
+    with pytest.raises(ObjectStoreUnavailableError):
+        apply_service.write_outcome(db_session, store, plan, run, adjudication=None)
+
+    assert (_decision_count(db_session), _pointer_count(db_session)) == before
 
 
 def test_decision_answers_503_and_writes_no_pointer_when_store_unavailable(
