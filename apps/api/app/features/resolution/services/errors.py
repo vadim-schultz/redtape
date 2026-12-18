@@ -13,3 +13,7 @@ class MergeRefused(ValueError):
 
 class RunVersionMismatch(ValueError):
     """A resolution run created under another algorithm version than the resolver applies."""
+
+
+class ResolutionBlobMissingError(Exception):
+    """A decision whose evidence blob is absent from the store, or does not match what was written."""

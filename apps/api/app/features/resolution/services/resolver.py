@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
+from pydantic import JsonValue
 from sqlalchemy.orm import Session
 
 from app.features.resolution.domain.calibration import Calibration
@@ -23,6 +24,7 @@ from app.features.resolution.services.retrieval import Retriever
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import DocumentMember, ResolutionRun
 from app.shared.object_store.port import ObjectStore
+from app.shared.static_content import StaticContentStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +49,7 @@ class CandidateResolver:
         self.calibration = collaborators.calibration
         self.known = collaborators.known
         self.object_store = collaborators.object_store
+        self.static_store = StaticContentStore(collaborators.object_store)
         self.retriever = Retriever(policy=collaborators.policy, scan=collaborators.scan)
 
     def plan(self, session: Session, candidate_id: uuid.UUID) -> ResolutionPlan:
@@ -79,18 +82,21 @@ class CandidateResolver:
         )
         return score_documents(session, context)
 
-    def apply(self, session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
+    def apply(
+        self, session: Session, plan: ResolutionPlan, run: ResolutionRun, *, adjudication: JsonValue = None
+    ) -> bool:
         """Write the outcome of ``plan`` under ``run``, once per candidate and run; return whether this call wrote it.
 
-        A run of another algorithm version is refused. The write is :func:`write_outcome`: it claims the decision of the
-        run and candidate first, then sets the membership and copies the representative's title in the same transaction.
-        A second apply of the same run and candidate, or an apply that loses the claim, writes nothing.
+        A run of another algorithm version is refused. The write is :func:`write_outcome`: it puts the evidence blob, claims
+        the decision of the run and candidate, then sets the membership and copies the representative's title in the same
+        transaction. A second apply of the same run and candidate, or an apply that loses the claim, writes nothing.
+        ``adjudication`` is the verdict that decided the plan, or ``None`` when no verdict was posted.
         """
         if run.algorithm_version != self.policy.algorithm_version:
             raise RunVersionMismatch(
                 f"run {run.id} is {run.algorithm_version!r}, not {self.policy.algorithm_version!r}"
             )
-        return write_outcome(session, plan, run)
+        return write_outcome(session, self.static_store, plan, run, adjudication=adjudication)
 
 
 def _load_candidate(session: Session, candidate_id: uuid.UUID) -> DiscoveryDocumentCandidate:

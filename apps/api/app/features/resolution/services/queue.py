@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Final, Protocol
 from uuid import UUID, uuid4
 
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 from sqlalchemy import ColumnElement, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -94,8 +94,10 @@ class CandidatePlanner(Protocol):
     def plan(self, session: Session, candidate_id: UUID) -> ResolutionPlan:
         """Return the plan for ``candidate_id``; it writes no row."""
 
-    def apply(self, session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
-        """Write the outcome of ``plan`` under ``run``; return whether this call wrote it."""
+    def apply(
+        self, session: Session, plan: ResolutionPlan, run: ResolutionRun, *, adjudication: JsonValue = None
+    ) -> bool:
+        """Write the outcome of ``plan`` under ``run``, with the verdict that decided it; return whether this call wrote it."""
 
 
 class VerdictRefused(ValueError):
@@ -122,14 +124,14 @@ class ResolutionPass:
         """Return the time this pass runs at: the lease checks and the run's end read it."""
         return self._now
 
-    def apply(self, plan: ResolutionPlan) -> None:
+    def apply(self, plan: ResolutionPlan, *, adjudication: JsonValue = None) -> None:
         """Write ``plan`` under the run of this pass, opening that run on the first write.
 
-        A fragment has no outcome to write, so it opens no run.
+        A fragment has no outcome to write, so it opens no run. ``adjudication`` is the posted verdict, or ``None``.
         """
         if isinstance(plan.outcome, Fragment):
             return
-        if self._planner.apply(self._session, plan, self._open_run()):
+        if self._planner.apply(self._session, plan, self._open_run(), adjudication=adjudication):
             self._applied += 1
 
     def close(self) -> None:
@@ -417,7 +419,7 @@ class ResolutionQueue:
             plan = self._verdict_plan(task, verdict)
         except (ClaimRefused, VerdictRefused, CandidateRejected) as error:
             return _rejected(item.task_id, str(error))
-        resolver_pass.apply(plan)
+        resolver_pass.apply(plan, adjudication=item.verdict)
         self._complete(task)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 
