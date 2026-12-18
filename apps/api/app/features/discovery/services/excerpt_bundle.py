@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from sqlalchemy import select
+
 from app.features.discovery.domain.errors import CandidateNotFoundError
 from app.features.discovery.domain.excerpt_bundle import (
     EXCERPT_BUNDLE_KIND,
@@ -15,6 +17,7 @@ from app.features.discovery.domain.excerpt_bundle import (
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.excerpt_stored import stored_texts
 from app.features.discovery.services.excerpt_targets import edge_targets, mention_targets
+from app.models.discovery import DiscoveryDocumentCandidate
 from app.schema.discovery.candidate_edges import CandidateEdgesRequest
 from app.schema.discovery.candidates import CandidateMentionsRequest
 from app.shared.object_store import ObjectStore
@@ -31,11 +34,11 @@ class ExcerptBundleWriter:
 
     def put_for_mentions(self, body: CandidateMentionsRequest) -> list[PendingBundle]:
         """Put the bundles that ``body`` changes; call before the mention rows are written."""
-        return [self._put(target) for target in mention_targets(self._repo, body.items)]
+        return self._put_targets(mention_targets(self._repo, body.items))
 
     def put_for_edges(self, body: CandidateEdgesRequest) -> list[PendingBundle]:
         """Put the bundles that ``body`` changes; call before the edge rows are written."""
-        return [self._put(target) for target in edge_targets(self._repo, body.items)]
+        return self._put_targets(edge_targets(self._repo, body.items))
 
     def attach(self, pending: Sequence[PendingBundle]) -> None:
         """Point each candidate at its bundle; call after the rows are written, in the same transaction."""
@@ -45,6 +48,24 @@ class ExcerptBundleWriter:
                 raise CandidateNotFoundError()
             candidate.set_excerpt_bundle_pointer(bundle.pointer)
         self._repo.flush()
+
+    def _put_targets(self, targets: Sequence[BundleTarget]) -> list[PendingBundle]:
+        """Lock the existing candidates of ``targets``, then put each bundle from the excerpts the locks leave stored."""
+        self._lock_existing(targets)
+        return [self._put(target) for target in targets]
+
+    def _lock_existing(self, targets: Sequence[BundleTarget]) -> None:
+        """Lock the rows of the existing candidates in id order, so concurrent writers queue and none misses an excerpt."""
+        ids = sorted(target.candidate_id for target in targets if target.candidate_id is not None)
+        if not ids:
+            return
+        stmt = (
+            select(DiscoveryDocumentCandidate.id)
+            .where(DiscoveryDocumentCandidate.id.in_(ids))
+            .order_by(DiscoveryDocumentCandidate.id)
+            .with_for_update()
+        )
+        self._repo.session.execute(stmt).all()
 
     def _put(self, target: BundleTarget) -> PendingBundle:
         """Put the bundle of ``target``: its stored excerpts merged with the request's, under its content hash."""
