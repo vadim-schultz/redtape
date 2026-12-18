@@ -1,6 +1,6 @@
 # Static content offload - run ledger
 
-Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5a and S11 are integrated, and each merged head passed its gate (exit 0). S4a is at its gate, queued on the lock. S4 waits for S4a to integrate. S5 is ready for its Green phase, after a rebase onto the loop head. S7 is not launched.
+Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5, S5a, S11 and S4a are integrated, and each merged head passed its gate (exit 0). S4 is in Green and refactor, launched after S4a integrated. S7 is at its merged-head gate on the loop head 1fe25517 integration (chapter head 05d5256f). S7's migration must chain to 20261217_static_search_text, and S4's migration must chain to whichever loop head is current when S4 integrates.
 
 S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft limit (57.0 MB headroom). Open items: D-8, and `candidate_translation` (26.0 MB, not in the inventory). Details are in `probes/out/result-note.md`.
 
@@ -12,8 +12,8 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 | S1 | done (merge d909cac1; chapter head 424a581e) | d909cac1 | `./ci.sh @ d909cac1` passed in a clean worktree at d909cac1. The main checkout gate fails on the deleted document-resolution run-ledger.md (see follow-ups). | not run (policy) | none (integrated locally) |
 | S2 | integrated (merge 9e77c043; chapter head a76a31d9; migration 20261217_static_catalogue) | 9e77c043 | Chapter head a76a31d9: `./ci.sh` exit 0 (API 2739 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed). Merged head 9e77c043: `gate_exit=0` in a clean worktree (API 2739 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S3 | integrated (merge d9aa0605; chapter head b063a088; migration 20261217_static_claim) | d9aa0605 | Chapter head b063a088: `gate_exit=0`. Merged head d9aa0605: `gate_exit=0` (API 2745 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
-| S4 | blocked after red (branch feat/static-content-s4 at 17eea62a, red tests only); waits for S4a integration (item 4 decided: read-after-write) | none | not run | not run (policy) | none (integrated locally) |
-| S4a | pending (prerequisite of S4, added 2026-12-17 by owner decision B) | none | not run | not run (policy) | none (integrated locally) |
+| S4 | in progress: Green and refactor from red commit 17eea62a, on feat/static-content-s4 with the loop head merged in; S4a is integrated (item 4 decided: read-after-write) | none | not run | not run (policy) | none (integrated locally) |
+| S4a | integrated (merge 1fe25517; chapter head 33d4171f) | 1fe25517 | Chapter head 33d4171f: `gate_exit=0`. Merged head 1fe25517: `gate_exit=0` in a clean worktree (API 2768 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S5 | integrated (merge 58350eaf; chapter head cdfb4f19; migration 20261217_static_search_text) | 58350eaf | Chapter head cdfb4f19: `gate_exit=0` (API 2764 passed, 29 skipped, 2 xfailed). Merged head 58350eaf: `gate_exit=0` (same counts; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S5a | integrated (merge d2e9eaba; chapter head 2a62d912) | d2e9eaba | Chapter head 2a62d912: `gate_exit=0` (API 2742 passed, 29 skipped, 2 xfailed). Merged head d2e9eaba: `gate_exit=0` | not run (policy) | none (integrated locally) |
 | S6 | pending | none | not run | not run (policy) | none (integrated locally) |
