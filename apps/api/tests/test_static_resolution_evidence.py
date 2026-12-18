@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import pytest
+from app.features.discovery import dependencies as discovery_dependencies
 from app.features.resolution.services import apply as apply_service
 from app.features.resolution.services import decisions as decisions_service
 from app.models.document import Document
 from app.models.resolution import DocumentAlias, DocumentMember, ResolutionDecision
-from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import StaticContentStore
+from litestar import Litestar
+from litestar.testing import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from features.resolution.repositories.support import make_jurisdiction, make_run
+from features.resolution.controllers.support import ambiguous_candidate, make_queue, task_for
+from features.resolution.repositories.support import EMBEDDING_MODEL, TEXT_HASH, make_jurisdiction, make_run
 from features.resolution.services.support import make_resolver, make_titled_candidate
+from test_discovery_machine_api import _issue_key
+from test_discovery_machine_api import client as client  # noqa: F401
+
+COMPLETE_URL = "/api/v1/discovery/machine/resolution/complete"
+"""The machine route that settles the verdicts a worker posts."""
 
 
 class _LosingStore(InMemoryObjectStore):
@@ -21,14 +30,6 @@ class _LosingStore(InMemoryObjectStore):
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Acknowledge the put and drop the bytes."""
-
-
-class _UnavailableStore(InMemoryObjectStore):
-    """A store whose every put is refused, as an unconfigured or unreachable bucket refuses it."""
-
-    def put(self, key: str, data: bytes, content_type: str) -> None:
-        """Refuse the put with the unavailable error that the routes answer with 503."""
-        raise ObjectStoreUnavailableError("Object storage is not configured")
 
 
 def _document_rows(session: Session) -> tuple[int, int, int]:
@@ -40,6 +41,12 @@ def _document_rows(session: Session) -> tuple[int, int, int]:
 def _decision_count(session: Session) -> int:
     """Return how many resolution decisions exist."""
     return session.scalar(select(func.count()).select_from(ResolutionDecision)) or 0
+
+
+def _pointer_count(session: Session) -> int:
+    """Return how many resolution decisions name an evidence blob."""
+    stmt = select(func.count()).select_from(ResolutionDecision).where(ResolutionDecision.storage_key.is_not(None))
+    return session.scalar(stmt) or 0
 
 
 def test_decision_stores_blob_and_apply_reads_it_back(db_session: Session) -> None:
@@ -75,16 +82,21 @@ def test_apply_raises_missing_blob_error_and_applies_nothing(db_session: Session
     assert _document_rows(db_session) == before
 
 
-def test_decision_answers_503_and_writes_no_pointer_when_store_unavailable(db_session: Session) -> None:
-    """Negative path: when the store refuses the put, the decision raises the unavailable error and writes no pointer row."""
-    store = StaticContentStore(_UnavailableStore())
-    jurisdiction = make_jurisdiction(db_session)
-    run = make_run(db_session)
-    candidate = make_titled_candidate(db_session, jurisdiction, "Geburtsurkunde")
-    plan = make_resolver().plan(db_session, candidate.id)
-    decisions_before = _decision_count(db_session)
+def test_decision_answers_503_and_writes_no_pointer_when_store_unavailable(
+    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Negative path: with no object store configured, POST /resolution/complete answers 503 and writes no decision, pointer or document row."""
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter: None)
+    candidate, _ = ambiguous_candidate(db_session)
+    make_queue(db_session).enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
+    task_id = task_for(db_session, candidate.id).id
+    before = (_decision_count(db_session), _pointer_count(db_session), _document_rows(db_session))
 
-    with pytest.raises(ObjectStoreUnavailableError):
-        apply_service.write_outcome(db_session, store, plan, run, adjudication=None)
+    response = client.post(
+        COMPLETE_URL,
+        json={"items": [{"task_id": str(task_id), "verdict": {"verdict": "new"}}]},
+        headers={"X-API-Key": _issue_key(db_session)},
+    )
 
-    assert _decision_count(db_session) == decisions_before
+    assert response.status_code == 503
+    assert (_decision_count(db_session), _pointer_count(db_session), _document_rows(db_session)) == before
