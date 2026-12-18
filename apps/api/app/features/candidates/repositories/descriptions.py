@@ -40,6 +40,10 @@ class MentionRef(NamedTuple):
     source_url: str | None
 
 
+_BEST_FIRST = (Mention.candidate_id, role_rank_column(), Mention.created_at.asc(), Mention.id.asc())
+"""The order that puts the best mention of each candidate first: role, then age, then id (D4)."""
+
+
 class DescriptionRepository(SessionRepository):
     """Pick one mention per candidate, for a page of ids only."""
 
@@ -59,7 +63,7 @@ class DescriptionRepository(SessionRepository):
             .join(CatalogueService, CatalogueService.id == Mention.catalogue_service_id)
             .where(Mention.candidate_id.in_(candidate_ids))
             .distinct(Mention.candidate_id)
-            .order_by(Mention.candidate_id, role_rank_column(), Mention.created_at.asc(), Mention.id.asc())
+            .order_by(*_BEST_FIRST)
         )
         refs = [
             MentionRef(
@@ -104,7 +108,7 @@ class DescriptionRepository(SessionRepository):
             .join(CatalogueService, CatalogueService.id == Mention.catalogue_service_id)
             .where(Mention.candidate_id.in_(candidate_ids))
             .distinct(Mention.candidate_id)
-            .order_by(Mention.candidate_id, role_rank_column(), Mention.created_at.asc(), Mention.id.asc())
+            .order_by(*_BEST_FIRST)
         )
         rows = (DescriptionRow(*row) for row in self._session.execute(stmt).all())
         return {row.candidate_id: row for row in rows}
