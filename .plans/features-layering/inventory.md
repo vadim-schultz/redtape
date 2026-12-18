@@ -76,7 +76,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/candidate_emit_skip.py` | domain | `discovery/domain/candidate_emit_skip.py` | F14 | 18 | no |
 | `discovery/domain/candidate_key.py` | domain | `discovery/domain/candidate_key.py` | F14 | 14 | no |
 | `discovery/services/candidate_list_items.py` | service | `discovery/services/candidate_list_items.py` | F14 | 34 | no |
-| `discovery/controllers/candidate_machine.py` | controller | `discovery/controllers/candidate_machine.py` | F12 | 102 | yes |
+| `discovery/controllers/candidate_machine.py` | controller | `discovery/controllers/candidate_machine.py` | F12 | 126 | yes |
 | `discovery/services/candidate.py` | service | `discovery/services/candidate.py`, `discovery/domain/mention_outcome.py` | F13 | 121 | yes |
 | `discovery/domain/candidate_tags.py` | domain | `discovery/domain/candidate_tags.py` | F14 | 26 | no |
 | `discovery/services/catalogue_upsert.py` | service | `discovery/services/catalogue_upsert.py` | F13 | 77 | no |
@@ -87,13 +87,17 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
 | `discovery/repositories/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
 | `discovery/controllers/database_headroom.py` | controller | `discovery/controllers/database_headroom.py`, `discovery/services/database_headroom.py`, `discovery/domain/database_limit.py`, `discovery/repositories/database_size.py` | F12 | 26 | no |
-| `discovery/dependencies.py` | dependencies | `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` | F12 | 179 | yes |
+| `discovery/dependencies.py` | dependencies | `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` | F12 | 255 | yes |
 | `discovery/domain/edge_rows.py` | domain | `discovery/domain/edge_rows.py` | F14 | 29 | no |
 | `discovery/services/edge.py` | service | `discovery/services/edge.py` | F13 | 87 | no |
 | `discovery/services/emit.py` | service | `discovery/services/emit.py` | F13 | 117 | yes |
 | `discovery/domain/emit_preview.py` | domain | `discovery/domain/emit_preview.py` | F14 | 56 | no |
 | `discovery/services/emit_submit.py` | service | `discovery/services/emit_submit.py` | F13 | 43 | no |
+| `discovery/services/excerpt_bundle.py` | service | `discovery/services/excerpt_bundle.py` | F13 | 75 | no |
+| `discovery/services/excerpt_stored.py` | service | `discovery/services/excerpt_stored.py` | F13 | 35 | no |
+| `discovery/services/excerpt_targets.py` | service | `discovery/services/excerpt_targets.py` | F13 | 89 | no |
 | `discovery/domain/errors.py` | domain | `discovery/domain/errors.py` | F14 | 101 | yes |
+| `discovery/domain/excerpt_bundle.py` | domain | `discovery/domain/excerpt_bundle.py` | F14 | 68 | no |
 | `discovery/services/fanout.py` | service | `discovery/services/fanout.py` | F14 | 92 | no |
 | `discovery/flow/__init__.py` | init | `discovery/flow/__init__.py` | F14 | 1 | no |
 | `discovery/flow/domain/context.py` | domain | `discovery/flow/domain/context.py` | F14 | 38 | no |
@@ -471,7 +475,7 @@ The split units named below are the seams. The owning chapter keeps each seam an
 | `discovery/candidate_emit.py` | 104 | service | keep: one service class, 104 lines |
 | `discovery/candidate_service.py` | 130 | service | split: `discovery/domain/mention_outcome.py`, `discovery/services/candidate.py` |
 | `discovery/db_headroom.py` | 101 | controller | split: `discovery/controllers/database_headroom.py`, `discovery/repositories/database_size.py`, `discovery/domain/database_limit.py` |
-| `discovery/dependencies.py` | 179 | dependencies | split: `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` |
+| `discovery/dependencies.py` | 255 | dependencies | split: `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` |
 | `discovery/emit.py` | 116 | service | keep: one service class; _EmitContext is private to it |
 | `discovery/errors.py` | 101 | domain | keep: one error family, all subclass DiscoveryError |
 | `discovery/flow/present.py` | 119 | domain | keep: one mapping class, one concern |
