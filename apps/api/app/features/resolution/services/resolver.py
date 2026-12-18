@@ -3,40 +3,22 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 
 from pydantic import JsonValue
 from sqlalchemy.orm import Session
 
-from app.features.resolution.domain.calibration import Calibration
 from app.features.resolution.domain.fragments import is_document_name
-from app.features.resolution.domain.settings import ResolutionSettings
-from app.features.resolution.repositories.ports import VectorScanSetup
 from app.features.resolution.services.apply import write_outcome
 from app.features.resolution.services.decide import choose
 from app.features.resolution.services.errors import CandidateRejected, RunVersionMismatch
 from app.features.resolution.services.evidence import DocumentScore, ScoringContext, score_documents
 from app.features.resolution.services.identity import CandidateIdentity, identify
-from app.features.resolution.services.known_links import KnownLinks
 from app.features.resolution.services.outcomes import Fragment, ResolutionPlan
-from app.features.resolution.services.policy import ResolutionPolicy
+from app.features.resolution.services.resolver_collaborators import ResolverCollaborators
 from app.features.resolution.services.retrieval import Retriever
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import DocumentMember, ResolutionRun
-from app.shared.object_store.port import ObjectStore
 from app.shared.static_content import StaticContentStore
-
-
-@dataclass(frozen=True, slots=True)
-class ResolverCollaborators:
-    """The collaborators of one :class:`CandidateResolver`: policy, weights, calibration, known links, scan and store."""
-
-    policy: ResolutionPolicy
-    weights: ResolutionSettings
-    calibration: Calibration
-    known: KnownLinks
-    scan: VectorScanSetup
-    object_store: ObjectStore
 
 
 class CandidateResolver:
@@ -87,10 +69,10 @@ class CandidateResolver:
     ) -> bool:
         """Write the outcome of ``plan`` under ``run``, once per candidate and run; return whether this call wrote it.
 
-        A run of another algorithm version is refused. The write is :func:`write_outcome`: it puts the evidence blob, claims
-        the decision of the run and candidate, then sets the membership and copies the representative's title in the same
-        transaction. A second apply of the same run and candidate, or an apply that loses the claim, writes nothing.
-        ``adjudication`` is the verdict that decided the plan, or ``None`` when no verdict was posted.
+        A run of another algorithm version is refused. The write is :func:`write_outcome`: it puts the evidence blob,
+        claims the decision of the run and candidate, then sets the membership and copies the representative's title in
+        the same transaction. A second apply of the same run and candidate, or an apply that loses the claim, writes
+        nothing. ``adjudication`` is the verdict that decided the plan, or ``None`` when no verdict was posted.
         """
         if run.algorithm_version != self.policy.algorithm_version:
             raise RunVersionMismatch(
@@ -105,3 +87,6 @@ def _load_candidate(session: Session, candidate_id: uuid.UUID) -> DiscoveryDocum
     if candidate is None:
         raise CandidateRejected(f"no candidate {candidate_id}")
     return candidate
+
+
+__all__ = ["CandidateResolver", "ResolverCollaborators"]

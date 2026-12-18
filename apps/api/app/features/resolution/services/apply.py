@@ -8,14 +8,8 @@ from pydantic import JsonValue
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.features.resolution.services.decisions import (
-    Decision,
-    DecisionBlob,
-    claim_decision,
-    describe,
-    put_decision_blob,
-    read_blob,
-)
+from app.features.resolution.services.decision_blob import DecisionBlob, put_decision_blob, read_blob
+from app.features.resolution.services.decisions import Decision, claim_decision, describe
 from app.features.resolution.services.documents import create_singleton
 from app.features.resolution.services.errors import CandidateRejected, ResolutionBlobMissingError
 from app.features.resolution.services.merge import merge_documents
@@ -37,10 +31,10 @@ def write_outcome(
     then merges the bridged documents. The stored title of a document follows its representative inside that write, and
     only when the representative changes. A hold writes no membership. An adjudication and a fragment have no decision.
     """
-    recorded = describe(plan)
+    recorded = describe(plan, adjudication=adjudication)
     if recorded is None:
         return False
-    pointer = put_decision_blob(store, DecisionBlob(evidence=recorded.evidence, adjudication=adjudication))
+    pointer = put_decision_blob(store, recorded.blob)
     decision = Decision(
         run_id=run.id,
         candidate_id=plan.candidate_id,
