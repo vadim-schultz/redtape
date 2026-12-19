@@ -23,7 +23,9 @@ from sqlalchemy.orm import Session
 from discovery_support import _catalogue
 from features.resolution.repositories.support import make_run
 from scripts.backfill_common import ColumnSource, StopReason, WalkOptions, format_walk, pending_count, walk_source
-from scripts.backfill_static_catalogue import RAW_SOURCE
+from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
+from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
+from scripts.backfill_static_documents import NOTES_SOURCE
 from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
 from search_support import make_candidate, make_mention, search_service
 
@@ -236,6 +238,58 @@ def test_backfill_rerun_changes_nothing(db_session: Session) -> None:
     second = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
 
     assert (second.processed, store.puts) == (0, puts_after_first)
+
+
+def test_json_null_description_is_not_pending(db_session: Session) -> None:
+    """Negative path: a description stored as JSON null has nothing to back up, so the row is not pending and no put runs."""
+    row = _catalogue_rows(db_session, 1)[0]
+    row.description_i18n = {"de": "Beschreibung"}
+    db_session.flush()
+    row.description_i18n = None
+    db_session.flush()
+    store = ScriptedStore()
+
+    report = walk_source(db_session, DESCRIPTION_SOURCE, store, WalkOptions(), OpenHeadroom())
+
+    assert (report.processed, store.puts, pending_count(db_session, DESCRIPTION_SOURCE)) == (0, 0, 0)
+
+
+def test_json_null_claim_pointer_is_still_backfilled(db_session: Session) -> None:
+    """Happy path: a metadata claim whose pointer is stored as JSON null is a missing pointer, and the backfill fills it."""
+    catalogue = _catalogue(db_session, external_id=f"svc-{uuid.uuid4().hex[:8]}")
+    entity = DiscoveryEntity(catalogue_service_id=catalogue.id, canonical_url="https://example.test/null")
+    db_session.add(entity)
+    db_session.flush()
+    db_session.add(
+        DiscoveryClaim(
+            discovery_entity_id=entity.id,
+            kind=DiscoveryClaimKind.METADATA,
+            payload={"kurztext": "Kurztext"},
+            payload_fingerprint="b" * 64,
+            payload_pointer=None,
+        )
+    )
+    db_session.flush()
+    store = ScriptedStore()
+
+    report = walk_source(db_session, CLAIM_SOURCE, store, WalkOptions(), OpenHeadroom())
+
+    assert (report.processed, store.puts) == (1, 1)
+
+
+def test_json_null_notes_are_not_pending(db_session: Session) -> None:
+    """Negative path: requirement notes stored as JSON null are not pending, and no put runs."""
+    _seed_notes(db_session)
+    requirement = db_session.scalars(select(DocumentRequirement)).one()
+    requirement.notes_i18n = {"de": "Bitte vorab einreichen."}
+    db_session.flush()
+    requirement.notes_i18n = None
+    db_session.flush()
+    store = ScriptedStore()
+
+    report = walk_source(db_session, NOTES_SOURCE, store, WalkOptions(), OpenHeadroom())
+
+    assert (report.processed, store.puts, pending_count(db_session, NOTES_SOURCE)) == (0, 0, 0)
 
 
 @pytest.mark.parametrize("cause", ["soft_limit", "r2_cap"])
