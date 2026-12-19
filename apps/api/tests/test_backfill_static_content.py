@@ -1,0 +1,296 @@
+"""Static content backfills: one resumable walk per moved column, and one verify over every pointer (S9)."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Callable
+
+import pytest
+from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
+from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import DocumentPromotion
+from app.models.discovery import CatalogueService, DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
+from app.models.document import Document, DocumentRequirement
+from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.models.resolution import ResolutionDecision, ResolutionOutcome
+from app.models.search import CandidateSearchText
+from app.schema.suggestion.payload import NewDocumentPayload
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
+from app.shared.static_content import content_sha256
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from discovery_support import _catalogue
+from features.resolution.repositories.support import make_run
+from scripts.backfill_common import ColumnSource, StopReason, WalkOptions, format_walk, pending_count, walk_source
+from scripts.backfill_static_catalogue import RAW_SOURCE
+from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
+from search_support import make_candidate, make_mention, search_service
+
+
+class OpenHeadroom:
+    """Room for every write."""
+
+    def ensure_room(self) -> None:
+        """Never raise."""
+
+
+class FullAfter:
+    """Has room for ``batches`` checks, then reports the database at its soft limit."""
+
+    def __init__(self, batches: int) -> None:
+        """Allow ``batches`` checks before the limit."""
+        self.left = batches
+
+    def ensure_room(self) -> None:
+        """Raise once the allowed checks are used up."""
+        if self.left <= 0:
+            raise DatabaseSoftLimitError("database_soft_limit")
+        self.left -= 1
+
+
+class ScriptedStore(InMemoryObjectStore):
+    """Counts the puts that reach it; after ``allowed`` puts it refuses the rest, as the monthly R2 cap does."""
+
+    def __init__(self, allowed: int | None = None) -> None:
+        """Start empty; ``allowed`` is the number of puts accepted, or ``None`` for no cap."""
+        super().__init__()
+        self.allowed = allowed
+        self.puts = 0
+
+    def put(self, key: str, data: bytes, content_type: str) -> None:
+        """Store the object, or raise the quota error and store nothing once the cap is reached."""
+        if self.allowed is not None and self.puts >= self.allowed:
+            raise ObjectStoreQuotaError("monthly object store cap reached")
+        self.puts += 1
+        super().put(key, data, content_type)
+
+
+def _catalogue_rows(session: Session, count: int) -> list[CatalogueService]:
+    """Add ``count`` catalogue rows with a source record and no pointer, sorted by id."""
+    rows = [_catalogue(session, external_id=f"svc-{uuid.uuid4().hex[:8]}") for _ in range(count)]
+    return sorted(rows, key=lambda row: row.id)
+
+
+def _raw_key(session: Session, row_id: uuid.UUID) -> str | None:
+    """Return the raw payload key of ``row_id`` as the database holds it now."""
+    return session.scalar(select(CatalogueService.raw_payload_storage_key).where(CatalogueService.id == row_id))
+
+
+def _seed_raw(session: Session) -> None:
+    """Add one catalogue row that has a source record and no pointer."""
+    _catalogue_rows(session, 1)
+
+
+def _seed_description(session: Session) -> None:
+    """Add one catalogue row that has a source description and no pointer."""
+    row = _catalogue(session, external_id=f"svc-{uuid.uuid4().hex[:8]}")
+    row.description_i18n = {"de": "Beschreibung"}
+    session.flush()
+
+
+def _seed_claim(session: Session) -> None:
+    """Add one metadata claim whose payload sits in the row and whose pointer is empty."""
+    catalogue = _catalogue(session, external_id=f"svc-{uuid.uuid4().hex[:8]}")
+    entity = DiscoveryEntity(catalogue_service_id=catalogue.id, canonical_url="https://example.test/leistung")
+    session.add(entity)
+    session.flush()
+    session.add(
+        DiscoveryClaim(
+            discovery_entity_id=entity.id,
+            kind=DiscoveryClaimKind.METADATA,
+            payload={"kurztext": "Kurztext"},
+            payload_fingerprint="a" * 64,
+        )
+    )
+    session.flush()
+
+
+def _seed_decision(session: Session) -> None:
+    """Add one resolution decision whose evidence sits in the row and whose pointer is empty."""
+    candidate = make_candidate(session, title="Geburtsurkunde")
+    session.add(
+        ResolutionDecision(
+            run_id=make_run(session).id,
+            candidate_id=candidate.id,
+            outcome=ResolutionOutcome.CREATED,
+            raw_score=1.0,
+            confidence=1.0,
+            evidence={"method": "singleton"},
+            adjudication={"verdict": "new"},
+        )
+    )
+    session.flush()
+
+
+def _seed_search_text(session: Session) -> None:
+    """Add one candidate whose search text row has its pointer cleared, as rows written before S5 look."""
+    candidate = make_candidate(session, title="Kindergeldantrag")
+    search_service(session).refresh(candidate.id)
+    for text_row in session.scalars(select(CandidateSearchText).where(CandidateSearchText.candidate_id == candidate.id)):
+        text_row.text_storage_key = None
+        text_row.text_content_sha256 = None
+        text_row.text_size_bytes = None
+    session.flush()
+
+
+def _seed_excerpts(session: Session) -> None:
+    """Add one candidate with one mention and no bundle pointer."""
+    candidate = make_candidate(session, title="Antrag")
+    make_mention(session, candidate, "Bitte Ausweis mitbringen", score=0.7)
+
+
+def _jurisdiction(session: Session) -> Jurisdiction:
+    """Add a fresh country."""
+    row = Jurisdiction(kind=JurisdictionKind.COUNTRY, name_i18n={"en": "Testland"}, code=f"T{uuid.uuid4().hex[:8]}")
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _document(session: Session, jurisdiction: Jurisdiction, slug: str) -> Document:
+    """Add a document whose description sits in the row and whose pointer is empty."""
+    row = Document(
+        jurisdiction_id=jurisdiction.id,
+        slug=slug,
+        title_i18n={"de": slug.title()},
+        description_i18n={"de": "Beschreibung"},
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _seed_document(session: Session) -> None:
+    """Add one document with a description and no pointer."""
+    _document(session, _jurisdiction(session), f"dokument-{uuid.uuid4().hex[:6]}")
+
+
+def _seed_notes(session: Session) -> None:
+    """Add one requirement whose notes sit in the row and whose pointer is empty."""
+    jurisdiction = _jurisdiction(session)
+    parent = _document(session, jurisdiction, f"antrag-{uuid.uuid4().hex[:6]}")
+    required = _document(session, jurisdiction, f"nachweis-{uuid.uuid4().hex[:6]}")
+    session.add(
+        DocumentRequirement(
+            parent_document_id=parent.id,
+            required_document_id=required.id,
+            jurisdiction_id=jurisdiction.id,
+            source="community",
+            notes_i18n={"de": "Bitte vorab einreichen."},
+        )
+    )
+    session.flush()
+
+
+SEEDERS: dict[str, Callable[[Session], None]] = {
+    "catalogue_service.raw_payload": _seed_raw,
+    "catalogue_service.description": _seed_description,
+    "discovery_claim.payload": _seed_claim,
+    "resolution_decision.evidence": _seed_decision,
+    "candidate_search_text.text": _seed_search_text,
+    "discovery_document_candidate.excerpt_bundle": _seed_excerpts,
+    "document.description": _seed_document,
+    "document_requirement.notes": _seed_notes,
+}
+
+
+def test_backfill_dry_run_counts_rows_and_writes_nothing(db_session: Session) -> None:
+    """Happy path: a dry run reports the pending rows, and neither the store nor the database changes."""
+    rows = _catalogue_rows(db_session, 2)
+    store = ScriptedStore()
+
+    report = walk_source(db_session, RAW_SOURCE, store, WalkOptions(dry_run=True), OpenHeadroom())
+
+    assert report.pending == 2
+    assert (store.puts, store.stored_keys()) == (0, [])
+    assert [_raw_key(db_session, row.id) for row in rows] == [None, None]
+
+
+def test_backfill_writes_blob_and_pointer_and_resumes_after(db_session: Session) -> None:
+    """Happy path: a real run writes one blob and one pointer per row, and ``--after`` starts after the given id."""
+    first, second = _catalogue_rows(db_session, 2)
+    store = ScriptedStore()
+
+    resumed = walk_source(db_session, RAW_SOURCE, store, WalkOptions(after=first.id), OpenHeadroom())
+
+    assert (resumed.processed, resumed.last_id) == (1, second.id)
+    assert _raw_key(db_session, first.id) is None
+    key = _raw_key(db_session, second.id)
+    assert key is not None and store.exists(key)
+    assert content_sha256(store.get(key)) == db_session.scalar(
+        select(CatalogueService.raw_payload_sha256).where(CatalogueService.id == second.id)
+    )
+    rest = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
+    assert (rest.processed, store.puts) == (1, 2)
+
+
+def test_backfill_rerun_changes_nothing(db_session: Session) -> None:
+    """Negative path: a second run writes no blob and updates no pointer."""
+    _catalogue_rows(db_session, 2)
+    store = ScriptedStore()
+    first = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
+    puts_after_first = store.puts
+    assert (first.processed, puts_after_first) == (2, 2)
+
+    second = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
+
+    assert (second.processed, store.puts) == (0, puts_after_first)
+
+
+@pytest.mark.parametrize("cause", ["soft_limit", "r2_cap"])
+def test_backfill_stops_cleanly_at_soft_limit_or_r2_cap(db_session: Session, cause: str) -> None:
+    """Negative path: at the soft limit or an R2 cap the run stops, reports the last id and leaves no half-written row."""
+    first, second = _catalogue_rows(db_session, 2)
+    if cause == "soft_limit":
+        store, headroom, expected = ScriptedStore(), FullAfter(1), StopReason.DB_LIMIT
+    else:
+        store, headroom, expected = ScriptedStore(allowed=1), OpenHeadroom(), StopReason.STORE_UNAVAILABLE
+
+    report = walk_source(db_session, RAW_SOURCE, store, WalkOptions(batch_size=1), headroom)
+
+    assert (report.stopped, report.processed, report.last_id) == (expected, 1, first.id)
+    assert str(first.id) in format_walk(report, dry_run=False)
+    assert _raw_key(db_session, second.id) is None
+    assert store.stored_keys() == [_raw_key(db_session, first.id)]
+
+
+@pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)
+def test_each_moved_column_backfills_to_pointers_that_resolve(
+    db_session: Session, in_memory_object_store: InMemoryObjectStore, source: ColumnSource
+) -> None:
+    """Happy path: each moved column's backfill writes pointers that the verify command resolves."""
+    SEEDERS[source.name](db_session)
+
+    report = walk_source(db_session, source, in_memory_object_store, WalkOptions(), OpenHeadroom())
+    check = verify_source(db_session, in_memory_object_store, source)
+
+    assert (report.processed >= 1, report.stopped, pending_count(db_session, source)) == (True, StopReason.FINISHED, 0)
+    assert check.pointers >= 1 and check.ok
+
+
+def test_verify_passes_when_every_pointer_resolves(
+    db_session: Session, in_memory_object_store: InMemoryObjectStore
+) -> None:
+    """Happy path: after the backfills, verify counts the pointers and passes."""
+    _catalogue_rows(db_session, 2)
+    walk_source(db_session, RAW_SOURCE, in_memory_object_store, WalkOptions(), OpenHeadroom())
+
+    checks = verify_all(db_session, in_memory_object_store, ALL_SOURCES)
+
+    assert sum(check.pointers for check in checks) == 2
+    assert all_ok(checks)
+
+
+def test_verify_fails_on_pointer_without_blob(db_session: Session, in_memory_object_store: InMemoryObjectStore) -> None:
+    """Negative path: a pointer whose blob is gone makes verify fail and names the missing blob."""
+    first, _ = _catalogue_rows(db_session, 2)
+    walk_source(db_session, RAW_SOURCE, in_memory_object_store, WalkOptions(), OpenHeadroom())
+    key = _raw_key(db_session, first.id)
+    assert key is not None
+    in_memory_object_store.delete(key)
+
+    checks = verify_all(db_session, in_memory_object_store, ALL_SOURCES)
+
+    assert not all_ok(checks)
+    assert sum(check.missing for check in checks) == 1
