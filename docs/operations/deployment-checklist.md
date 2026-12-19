@@ -95,7 +95,7 @@ variable only to tighten it.
 | `BUDGET_ACTIONS_MINUTES_MONTHLY` | 2000 | Not binding (D17): this repository is public, so its standard runners are not metered. The stage prechecks still read it |
 | `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | 1900000 | Azure AI Translator characters a month (free tier F0 2 million). The card, snapshot and interface-string drains reserve from it before each Azure call; documents keep to `AZURE_DOCUMENT_BUDGET_SHARE` (0.6) of it. See [translation-engines.md](translation-engines.md) |
 | `ACTIONS_CI_RESERVE_MINUTES` | 1000 | Not binding (D17). The ledger still reads it |
-| `DB_SOFT_LIMIT_BYTES` | 475000000 | Database size above which machine writes that create rows answer 507 (Supabase goes read-only at 500 MB) |
+| `DB_SOFT_LIMIT_BYTES` | 475000000 | Database size above which machine writes that create rows answer 507. The 500 MB read-only figure in earlier notes is open for the owner. See [static-content-runbook.md](static-content-runbook.md) (Limits) |
 
 - [ ] Minutes: nothing to set. D17 makes this repository's standard runners unmetered, so the minute variables do not bind. Leave them at their defaults.
 
@@ -123,6 +123,17 @@ Checks:
 - [ ] The same call to `…/machine/budgets` returns six resources (`r2_class_a`, `r2_class_b`, `browser_seconds`, `neurons`, `actions_minutes`, `azure_translator_chars`) with their caps.
 - [ ] `GET …/machine/taxonomy` returns 200 with the active canonical category vocabulary.
 - [ ] The storage probe passes (S6). It runs on a laptop with the Render values exported: `cd apps/api && set -a; source <env file>; set +a; .venv/bin/python -m scripts.object_store_probe`. Do not commit the env file.
+
+### Static content offload (cutover)
+
+The move of static payloads to R2 runs in the order of [static-content-runbook.md](static-content-runbook.md). Run no
+step out of that order.
+
+- [ ] **R2 cap check.** Before each backfill step, the budget view (`GET …/machine/budgets`) shows `r2_class_a` and
+  `r2_class_b` with room for the run. At an R2 cap, the static route answers `503` and writes nothing. The backfill
+  stops with `object_store_unavailable`.
+- [ ] **Verify command.** `cd apps/api && uv run python -m scripts.verify_static_content` exits `0` only when every
+  pointer resolves and no moved row lacks a pointer. It exits `1` on any failure. A failure blocks the contract step.
 
 ### Worker-origin discovery probe sequence
 

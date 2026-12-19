@@ -173,6 +173,29 @@ Set these under **Settings → Secrets and variables → Actions → Variables**
 | `DISCOVERY_SCREENSHOT_SCHEDULE` | Set to `enabled` to turn on the daily `capture_screenshot` drain. Any other value leaves only manual dispatch. |
 | `DISCOVERY_LLM_MODEL` | The Workers AI model id a scheduled run extracts with (a model with a price row). Unset means a scheduled run skips. |
 
+## Static content maintenance
+
+Workflow: [`static-content-maintenance.yml`](../../.github/workflows/static-content-maintenance.yml). It has two jobs,
+and each job has a job timeout of 120 minutes. The cutover steps that use these jobs are in
+[static-content-runbook.md](static-content-runbook.md).
+
+| Job | When it runs | What it does |
+| --- | --- | --- |
+| `backup` (default) | Weekly, on Sunday at 02:00 UTC, from the default branch. Also on demand. | Copies the blobs that cannot be fetched again to the second bucket. It writes only to the backup bucket. |
+| `sweep` | On demand only (`job=sweep`). | Plans the deletion of orphan blobs past the grace period. Deletes them only with `apply` on. |
+
+Sweep inputs:
+
+- `apply` defaults to off. Off means a dry run. The run prints the plan and deletes nothing.
+- `grace_days` is required for a sweep. The minimum is 1 day.
+
+Caps:
+
+- The job timeout is 120 minutes for each job.
+- The backup and the sweep do not reserve from the budget ledger. Their R2 operations count against the R2 free-tier
+  allowances, not against `BUDGET_R2_CLASS_A_MONTHLY` or `BUDGET_R2_CLASS_B_MONTHLY`. The allowances are in the runbook.
+- The backup job reads the `STATIC_BACKUP_*` secrets. The second bucket is created by the owner (D-7).
+
 ## Probe and fixture workflows (manual only)
 
 | Workflow | Needs | Purpose |
