@@ -78,9 +78,7 @@ def _blob_state(store: ObjectStore, key: str, digest: str | None) -> _BlobState:
 def verify_source(session: Session, store: ObjectStore, source: ColumnSource) -> PointerCheck:
     """Check every pointer of ``source`` against ``store`` and count the rows of ``source`` that lack one."""
     columns = source.pointer
-    rows = session.execute(
-        select(columns.storage_key, columns.sha256).where(columns.storage_key.is_not(None))
-    ).all()
+    rows = session.execute(select(columns.storage_key, columns.sha256).where(columns.storage_key.is_not(None))).all()
     states = Counter(_blob_state(store, key, digest) for key, digest in rows if key is not None)
     return PointerCheck(
         name=source.name,

@@ -21,7 +21,7 @@ from app.features.discovery.services.database_headroom import (
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from app.shared.static_content import StaticContentStore
-from sqlalchemy import distinct, func, select
+from sqlalchemy import Select, distinct, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -60,8 +60,8 @@ RowWriter = Callable[[Session, StaticContentStore, uuid.UUID], None]
 class PointerColumns:
     """The columns of one pointer: the storage key and the SHA-256 of the blob."""
 
-    storage_key: ColumnElement[str | None]
-    sha256: ColumnElement[str | None]
+    storage_key: InstrumentedAttribute[str | None] | ColumnElement[str | None]
+    sha256: InstrumentedAttribute[str | None] | ColumnElement[str | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +95,11 @@ class WalkReport:
     stopped: StopReason = StopReason.FINISHED
 
 
+def _pending_rows(source: ColumnSource) -> Select[tuple[uuid.UUID]]:
+    """Return the statement that selects the id of each pending row of ``source``."""
+    return select(source.id_column).where(source.pending)
+
+
 def pending_count(session: Session, source: ColumnSource) -> int:
     """Return how many distinct rows of ``source`` still lack a pointer."""
     return int(session.scalar(select(func.count(distinct(source.id_column))).where(source.pending)) or 0)
@@ -102,11 +107,10 @@ def pending_count(session: Session, source: ColumnSource) -> int:
 
 def pending_ids(session: Session, source: ColumnSource, after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
     """Return up to ``limit`` ids of pending rows of ``source`` after ``after``, ascending and without repeats."""
-    column = source.id_column
-    stmt = select(column).where(source.pending)
+    stmt = _pending_rows(source)
     if after is not None:
-        stmt = stmt.where(column > after)
-    return list(session.scalars(stmt.distinct().order_by(column).limit(limit)))
+        stmt = stmt.where(source.id_column > after)
+    return list(session.scalars(stmt.distinct().order_by(source.id_column).limit(limit)))
 
 
 def walk_source(
@@ -119,36 +123,44 @@ def walk_source(
     """Write the blob and pointer of each pending row of ``source`` after ``options.after``, one batch at a time."""
     if options.dry_run:
         return WalkReport(source.name, pending=pending_count(session, source), last_id=options.after)
-    blobs = StaticContentStore(store)
+    walk = _Walk(session, source, StaticContentStore(store), headroom)
     report = WalkReport(source.name, last_id=options.after)
     while ids := pending_ids(session, source, report.last_id, options.batch_size):
-        if (stop := room_stop(headroom)) is not None:
+        if (stop := _run_batch(walk, ids)) is not None:
             report.stopped = stop
             break
-        if not _write_batch(session, source, blobs, ids, report):
-            break
+        report.processed += len(ids)
+        report.last_id = ids[-1]
     return report
 
 
-def _write_batch(
-    session: Session,
-    source: ColumnSource,
-    blobs: StaticContentStore,
-    ids: Sequence[uuid.UUID],
-    report: WalkReport,
-) -> bool:
-    """Write and commit one batch; on a refused store roll the batch back and stop. Return whether the walk goes on."""
+@dataclass(frozen=True, slots=True)
+class _Walk:
+    """One source's walk in progress: the session it writes through, its source, its blob store and its headroom."""
+
+    session: Session
+    source: ColumnSource
+    blobs: StaticContentStore
+    headroom: Headroom
+
+
+def _run_batch(walk: _Walk, ids: Sequence[uuid.UUID]) -> StopReason | None:
+    """Write one batch unless the database is at its soft limit; return why the walk must stop, or ``None``."""
+    if (stop := room_stop(walk.headroom)) is not None:
+        return stop
+    return _commit_batch(walk, ids)
+
+
+def _commit_batch(walk: _Walk, ids: Sequence[uuid.UUID]) -> StopReason | None:
+    """Write and commit one batch; on a refused store roll the batch back and return why the walk stops."""
     try:
         for row_id in ids:
-            source.writer(session, blobs, row_id)
-        session.commit()
+            walk.source.writer(walk.session, walk.blobs, row_id)
+        walk.session.commit()
     except ObjectStoreUnavailableError:
-        session.rollback()
-        report.stopped = StopReason.STORE_UNAVAILABLE
-        return False
-    report.processed += len(ids)
-    report.last_id = ids[-1]
-    return True
+        walk.session.rollback()
+        return StopReason.STORE_UNAVAILABLE
+    return None
 
 
 def format_walk(report: WalkReport, *, dry_run: bool) -> str:

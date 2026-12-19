@@ -13,6 +13,7 @@ from app.models.discovery import DiscoveryCandidateEdge, DiscoveryCandidateMenti
 from app.shared.static_content import StaticContentStore
 from sqlalchemy import exists, or_
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from scripts.backfill_common import ColumnSource, PointerColumns, run_cli
 
@@ -30,7 +31,7 @@ def _write_bundle(session: Session, blobs: StaticContentStore, candidate_id: uui
     candidate.set_excerpt_bundle_pointer(pointer)
 
 
-def _has_excerpts() -> object:
+def _has_excerpts() -> ColumnElement[bool]:
     """Return the condition that the candidate has a mention or an edge at either end."""
     return or_(
         exists().where(DiscoveryCandidateMention.candidate_id == DiscoveryDocumentCandidate.id),

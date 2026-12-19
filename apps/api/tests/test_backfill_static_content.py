@@ -7,26 +7,23 @@ from collections.abc import Callable
 
 import pytest
 from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
-from app.features.documents.repository import DocumentRepository
-from app.features.documents.services.promotion import DocumentPromotion
 from app.models.discovery import CatalogueService, DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import ResolutionDecision, ResolutionOutcome
 from app.models.search import CandidateSearchText
-from app.schema.suggestion.payload import NewDocumentPayload
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
 from app.shared.static_content import content_sha256
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from discovery_support import _catalogue
-from features.resolution.repositories.support import make_run
 from scripts.backfill_common import ColumnSource, StopReason, WalkOptions, format_walk, pending_count, walk_source
 from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
 from scripts.backfill_static_documents import NOTES_SOURCE
 from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from discovery_support import _catalogue
+from features.resolution.repositories.support import make_run
 from search_support import make_candidate, make_mention, search_service
 
 
@@ -129,7 +126,9 @@ def _seed_search_text(session: Session) -> None:
     """Add one candidate whose search text row has its pointer cleared, as rows written before S5 look."""
     candidate = make_candidate(session, title="Kindergeldantrag")
     search_service(session).refresh(candidate.id)
-    for text_row in session.scalars(select(CandidateSearchText).where(CandidateSearchText.candidate_id == candidate.id)):
+    for text_row in session.scalars(
+        select(CandidateSearchText).where(CandidateSearchText.candidate_id == candidate.id)
+    ):
         text_row.text_storage_key = None
         text_row.text_content_sha256 = None
         text_row.text_size_bytes = None
