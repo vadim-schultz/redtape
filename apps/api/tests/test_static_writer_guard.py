@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import NamedTuple, TypeGuard
 
 import pytest
 
@@ -123,14 +123,21 @@ class InlineWrite(NamedTuple):
     column: str
 
 
+class _Hit(NamedTuple):
+    """A static column that one node writes, before the walk names the module it came from."""
+
+    line: int
+    column: str
+
+
 def inline_writes(source: str, origin: str) -> list[InlineWrite]:
     """Return the writes of static columns in ``source``, in line order, labelled with ``origin``."""
     tree = ast.parse(source)
-    found = sorted(write for node in ast.walk(tree) for write in _writes_of(node))
-    return [InlineWrite(origin, line, column) for line, column in found]
+    hits = sorted(hit for node in ast.walk(tree) for hit in _writes_of(node))
+    return [InlineWrite(origin, hit.line, hit.column) for hit in hits]
 
 
-def _writes_of(node: ast.AST) -> list[tuple[int, str]]:
+def _writes_of(node: ast.AST) -> list[_Hit]:
     """Return the ``(line, column)`` writes that ``node`` makes, when it is an assignment or a call."""
     match node:
         case ast.Assign(targets=targets, value=value):
@@ -143,20 +150,25 @@ def _writes_of(node: ast.AST) -> list[tuple[int, str]]:
             return []
 
 
-def _assignment_writes(targets: list[ast.expr], value: ast.expr | None, line: int) -> list[tuple[int, str]]:
+def _assignment_writes(targets: list[ast.expr], value: ast.expr | None, line: int) -> list[_Hit]:
     """Return the attribute writes of an assignment, and the columns keyed in a dict bound to ``values``."""
     writes = _attribute_writes(targets, line)
-    if isinstance(value, ast.Dict) and any(
-        isinstance(target, ast.Name) and target.id == "values" for target in targets
-    ):
-        writes += [(line, column) for column in _dict_columns(value)]
+    if _binds_values_dict(targets, value):
+        writes += [_Hit(line, column) for column in _dict_columns(value)]
     return writes
 
 
-def _attribute_writes(targets: list[ast.expr], line: int) -> list[tuple[int, str]]:
-    """Return ``(line, column)`` for each target that assigns an attribute named as a static column."""
+def _binds_values_dict(targets: list[ast.expr], value: ast.expr | None) -> TypeGuard[ast.Dict]:
+    """Return whether ``value`` is a dict literal bound to the name ``values``, the shape of an upsert payload."""
+    return isinstance(value, ast.Dict) and any(
+        isinstance(target, ast.Name) and target.id == "values" for target in targets
+    )
+
+
+def _attribute_writes(targets: list[ast.expr], line: int) -> list[_Hit]:
+    """Return a hit for each target that assigns an attribute named as a static column."""
     return [
-        (line, target.attr)
+        _Hit(line, target.attr)
         for target in _flatten(targets)
         if isinstance(target, ast.Attribute) and target.attr in STATIC_COLUMNS
     ]
@@ -173,12 +185,12 @@ def _flatten(targets: list[ast.expr]) -> list[ast.expr]:
     return flat
 
 
-def _call_writes(call: ast.Call) -> list[tuple[int, str]]:
+def _call_writes(call: ast.Call) -> list[_Hit]:
     """Return the static columns that ``call`` writes through keywords, when it builds or inserts an ORM row."""
     if _written_model(call.func) not in ORM_WRITE_CLASSES:
         return []
     return [
-        (call.lineno, keyword.arg)
+        _Hit(call.lineno, keyword.arg)
         for keyword in call.keywords
         if keyword.arg is not None and keyword.arg in STATIC_COLUMNS
     ]
