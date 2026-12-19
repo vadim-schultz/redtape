@@ -9,8 +9,9 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
 from app.features.search.domain.results import RefreshResult, RefreshStatus, RefreshTotals
-from app.features.search.domain.text import BuiltText, build, build_translated
+from app.features.search.domain.text import BuiltText, MentionExcerpt, build, build_translated
 from app.features.search.repositories.search import SearchTextRepository
 from app.features.search.services.enqueue import EmbeddingEnqueuer, EnqueueOutcome
 from app.features.translation.domain.translation_payload import TranslationPayload
@@ -34,6 +35,7 @@ class SearchTextService:
         self._enqueuer = enqueuer
         self._object_store = object_store
         self._blobs = StaticContentStore(object_store)
+        self._excerpts = ExcerptBundleReader(object_store)
 
     @property
     def object_store(self) -> ObjectStore:
@@ -55,7 +57,7 @@ class SearchTextService:
     def refresh(self, candidate_id: UUID) -> RefreshResult:
         """Refresh the canonical-locale text of one candidate in the caller's transaction."""
         titles = self._repo.candidate_titles(candidate_id) or {}
-        built = build(titles, self._repo.mention_excerpts(candidate_id), CANONICAL_LOCALE)
+        built = build(titles, self._mention_excerpts(candidate_id), CANONICAL_LOCALE)
         if built is None:
             return RefreshResult(RefreshStatus.SKIPPED_EMPTY)
         if not self._write(candidate_id, built):
@@ -74,6 +76,12 @@ class SearchTextService:
             return RefreshResult(RefreshStatus.SKIPPED_EMPTY)
         written = self._write(candidate_id, built)
         return self._queue(candidate_id, built, RefreshStatus.WRITTEN if written else RefreshStatus.UNCHANGED)
+
+    def _mention_excerpts(self, candidate_id: UUID) -> list[MentionExcerpt]:
+        """Return the excerpt of each mention of the candidate, read from its bundle, with the score that ranks it."""
+        mentions = self._repo.mention_bundles(candidate_id)
+        texts = bundled_excerpts(self._excerpts, [mention.bundled for mention in mentions])
+        return [MentionExcerpt(mention.id, text, mention.score) for mention, text in zip(mentions, texts, strict=True)]
 
     def _write(self, candidate_id: UUID, built: BuiltText) -> bool:
         """Put the blob, then write the row, when the stored hash differs; return whether the row changed.

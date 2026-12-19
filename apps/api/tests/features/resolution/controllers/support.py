@@ -31,6 +31,7 @@ from features.resolution.repositories.support import (
     unit_vector,
 )
 from features.resolution.services.support import make_resolver, make_titled_candidate
+from search_support import search_store
 
 NOW: Final = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 """The instant the fixed clocks of these tests return."""
@@ -54,7 +55,7 @@ def fixed_clock(at: datetime = NOW) -> Callable[[], datetime]:
 
 def make_queue(session: Session, at: datetime = NOW) -> ResolutionQueue:
     """Return a queue over the test resolver, reading the time from :func:`fixed_clock`, with an in-memory store."""
-    return ResolutionQueue(session, make_resolver(), clock=fixed_clock(at), object_store=InMemoryObjectStore())
+    return ResolutionQueue(session, make_resolver(), clock=fixed_clock(at), object_store=search_store())
 
 
 def ambiguous_candidate(

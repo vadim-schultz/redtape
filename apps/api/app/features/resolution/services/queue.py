@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.features.discovery.domain.task_retry import FailureKind
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.resolution.services.documents import (
     SummaryWrite,
     load_document_for_update,
@@ -174,6 +175,7 @@ class ResolutionQueue:
         self._leased = LeasedQueue(session, ResolutionTask)
         self._clock = clock
         self._object_store = object_store
+        self._excerpts = ExcerptBundleReader(object_store)
 
     def enqueue(self, candidate_id: UUID, model: str, text_hash: str) -> bool:
         """Queue ``candidate_id`` at ``text_hash``; return whether an open task now carries that hash.
@@ -286,7 +288,7 @@ class ResolutionQueue:
 
     def _due_summary(self, document: Document) -> SummaryPacket | None:
         """Return the packet of ``document`` when its excerpts hash differently from the stored summary, else ``None``."""
-        built = build_summary_packet(member_excerpts(self._session, document.id))
+        built = build_summary_packet(member_excerpts(self._session, self._excerpts, document.id))
         if built is None or built.input_hash == document.summary_input_hash:
             return None
         return built
@@ -353,7 +355,7 @@ class ResolutionQueue:
 
     def _current_summary_hash(self, document: Document) -> str | None:
         """Return the hash that the current excerpts of ``document`` give, or ``None`` when none is usable."""
-        built = build_summary_packet(member_excerpts(self._session, document.id))
+        built = build_summary_packet(member_excerpts(self._session, self._excerpts, document.id))
         return None if built is None else built.input_hash
 
     def _summary_settled_at(self, candidate_id: UUID, text_hash: str) -> bool:

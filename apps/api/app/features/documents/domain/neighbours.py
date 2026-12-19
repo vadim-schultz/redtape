@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from app.features.discovery.domain.excerpt_bundle import BundledMention
 from app.models.discovery import DiscoveryEdgeBasis
 
 
@@ -22,6 +23,33 @@ class LiftedEdge:
     is_optional: bool | None
     basis: DiscoveryEdgeBasis
     procedure_title_i18n: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class LiftedEdgeRef:
+    """A lifted edge before its excerpt is read: the excerpt sits in the bundle slot ``bundled``."""
+
+    far_document_id: UUID
+    edge_id: UUID
+    created_at: datetime
+    condition: str | None
+    is_optional: bool | None
+    basis: DiscoveryEdgeBasis
+    procedure_title_i18n: dict[str, str]
+    bundled: BundledMention
+
+    def lifted(self, excerpt: str) -> LiftedEdge:
+        """Return the lifted edge with ``excerpt`` as its text, read from the bundle."""
+        return LiftedEdge(
+            far_document_id=self.far_document_id,
+            edge_id=self.edge_id,
+            created_at=self.created_at,
+            excerpt=excerpt,
+            condition=self.condition,
+            is_optional=self.is_optional,
+            basis=self.basis,
+            procedure_title_i18n=self.procedure_title_i18n,
+        )
 
 
 @dataclass(frozen=True, slots=True)

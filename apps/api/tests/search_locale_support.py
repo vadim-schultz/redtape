@@ -8,7 +8,9 @@ from app.features.search.domain.query import NormalisedQuery
 from app.features.search.repositories.keyword import keyword_leg
 from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
+from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.repositories.translation import TranslationRepository
+from app.features.translation.services.units import CandidateUnits
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText, EmbeddingTask
 from app.models.translation import CandidateTranslation, TranslationSource
@@ -17,7 +19,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from search_query_world import params
-from translation_support import unit_hash
 
 TURKISH_TITLE = "Çocuk parası başvurusu"
 TURKISH_DESCRIPTION = "Kimlikler ve evrak getirin"
@@ -48,9 +49,13 @@ def store_translation(
     candidate: DiscoveryDocumentCandidate,
     translated: TranslationPayload,
 ) -> StoredObject:
-    """Write ``translated`` to ``backend`` and add its index row, as chapter 14's completion does."""
+    """Write ``translated`` to ``backend`` and add its index row, as chapter 14's completion does.
+
+    The source hash reads the candidate's bundle from ``backend``, where the test wrote it.
+    """
     stored = TranslationStore(backend).write(candidate.id, translated)
-    current = translated.model_copy(update={"source_hash": unit_hash(session, candidate)})
+    unit = CandidateUnits(SourceRepository(session), backend).units_for([candidate.id])[candidate.id]
+    current = translated.model_copy(update={"source_hash": unit.source_hash})
     TranslationRepository(session).upsert_row(candidate.id, current, stored, None)
     return stored
 

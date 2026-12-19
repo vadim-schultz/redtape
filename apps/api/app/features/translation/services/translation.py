@@ -25,6 +25,7 @@ from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.events import TranslationStoredEvents
 from app.features.translation.services.refusal import settle_refusal
 from app.features.translation.services.snapshot_enqueue import SnapshotPageReads
+from app.features.translation.services.units import CandidateUnits
 from app.models.translation import CandidateTranslation, SubjectKind, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
@@ -58,7 +59,7 @@ class TranslationCompletion:
         self._leased = LeasedQueue(session, TranslationTask)
         self._index = TranslationRepository(session)
         self._evidence = EvidenceTranslationRepository(session)
-        self._source = SourceRepository(session)
+        self._units = CandidateUnits(SourceRepository(session), store)
         self._events = TranslationStoredEvents(session, subscribers)
         self._replaced = AfterCommitDeletes(session, store)
         self._documents = DocumentCompletion(session, clock, store)
@@ -84,7 +85,11 @@ class TranslationCompletion:
     def _complete_candidate(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
         candidate_id = Subject.of_task(task).row_id
         existing = self._index.locked_row(candidate_id, task.locale)
-        facts = Facts(task, item, self._current_hash(candidate_id), existing)
+        try:
+            current = self._current_hash(candidate_id)
+        except ObjectStoreUnavailableError as err:
+            return self._hand_back(task, err)
+        facts = Facts(task, item, current, existing)
         refusal = first_refusal(facts)
         if refusal is None:
             return self._store_text(facts, existing)
@@ -106,12 +111,12 @@ class TranslationCompletion:
         return _result(task.id, TranslationOutcome.STORED)
 
     def _current_hash(self, candidate_id: UUID) -> str | None:
-        unit = self._source.units_for([candidate_id]).get(candidate_id)
+        unit = self._units.units_for([candidate_id]).get(candidate_id)
         return unit.source_hash if unit else None
 
     def _requeue(self, task: TranslationTask) -> None:
         self._session.flush()
-        TranslationEnqueuer(self._session, [task.locale], pages=self._pages).enqueue_many(
+        TranslationEnqueuer(self._session, [task.locale], pages=self._pages, object_store=self._store).enqueue_many(
             [Subject.of_task(task).row_id]
         )
 

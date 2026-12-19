@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, NamedTuple
 from uuid import UUID
 
 from pydantic import JsonValue
@@ -22,6 +22,29 @@ class BundleText:
 
     excerpt: str
     condition: str | None
+
+
+class BundledMention(NamedTuple):
+    """Where one mention's excerpt sits: its candidate's bundle pointer, and the key of the mention in that bundle.
+
+    A candidate without a bundle has no pointer, so its excerpt reads as empty.
+    """
+
+    pointer: StaticContentPointer | None
+    key: str
+
+
+NO_MENTION: Final = BundledMention(None, "")
+"""The slot of a candidate with no mention: nothing to read, so its excerpt is empty."""
+
+
+def bundle_pointer(
+    storage_key: str | None, content_sha256: str | None, size_bytes: int | None
+) -> StaticContentPointer | None:
+    """Return the pointer the candidate columns hold, or ``None`` when the candidate has no bundle yet."""
+    if storage_key is None or content_sha256 is None or size_bytes is None:
+        return None
+    return StaticContentPointer(storage_key=storage_key, content_sha256=content_sha256, size_bytes=size_bytes)
 
 
 @dataclass(slots=True)

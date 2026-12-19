@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from uuid import UUID
 
 from litestar import Controller, get, post
@@ -54,9 +55,8 @@ class DiscoveryCandidateMachineController(Controller):
     ) -> CandidateMentionsResponse:
         """Record where documents are mentioned; each candidate's bundle is put before its rows, so a refused put writes none."""
         pending = discovery_excerpt_bundle_writer.put_for_mentions(data)
-        response = discovery_candidate_service.record_mentions(data)
-        discovery_excerpt_bundle_writer.attach(pending)
-        return response
+        attach = partial(discovery_excerpt_bundle_writer.attach, pending)
+        return discovery_candidate_service.record_mentions(data, attach)
 
     @post("/procedure-categories", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
     def record_procedure_categories(

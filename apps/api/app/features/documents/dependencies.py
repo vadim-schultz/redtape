@@ -114,9 +114,12 @@ def provide_document_service(
     document_repository: DocumentRepository,
     document_cards: DocumentCardAssembler,
     document_members: DocumentMemberReader,
+    object_store: InjectedObjectStore,
 ) -> DocumentService:
-    """Build the document detail service on the repository, the card assembler and the member reader."""
-    return DocumentService(document_repository, document_cards, document_members)
+    """Build the document detail service on the repository, the card assembler, the member reader and the bundles."""
+    return DocumentService(
+        document_repository, document_cards, document_members, excerpts=ExcerptBundleReader(object_store)
+    )
 
 
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:

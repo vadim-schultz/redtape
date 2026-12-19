@@ -16,11 +16,11 @@ from app.features.taxonomy.service import TaxonomyService
 from app.models.discovery import DiscoveryMentionRole
 from app.schema.document.read import DocumentCard
 from app.shared.locale import ResolvedLocale
-from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
+from search_support import search_store
 
 WORDS = SentenceWords(
     finite_verbs=frozenset({"ist", "wird", "steigt", "muss"}),
@@ -94,7 +94,7 @@ def _card_of_one_source(session: Session, scene: Scene, *, representative_text: 
         DocumentRepository(session),
         TaxonomyService(TaxonomyRepository(session)),
         PublicCandidateRepository(session),
-        object_store=InMemoryObjectStore(),
+        object_store=search_store(),
     )
     (card,) = cards.cards([document], locale=LOCALE, category_codes=[])
     return card

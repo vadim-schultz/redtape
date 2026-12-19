@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -12,8 +12,9 @@ from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.sql.dml import ReturningInsert
 
+from app.features.discovery.domain.excerpt_bundle import BundledMention, bundle_pointer, mention_key
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.search.domain.text import TS_CONFIG_BY_LOCALE, BuiltText, MentionExcerpt
+from app.features.search.domain.text import TS_CONFIG_BY_LOCALE, BuiltText
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText as SearchText
 from app.shared.static_content import StaticContentPointer
@@ -77,6 +78,14 @@ def _upsert_statement(
     ).returning(SearchText.candidate_id)
 
 
+class MentionBundle(NamedTuple):
+    """One mention's id and score, and the slot of its excerpt in its candidate's bundle."""
+
+    id: UUID
+    score: float | None
+    bundled: BundledMention
+
+
 class SearchTextRepository(SessionRepository):
     """Read candidate inputs and write ``candidate_search_text`` rows."""
 
@@ -85,13 +94,36 @@ class SearchTextRepository(SessionRepository):
         stmt = select(DiscoveryDocumentCandidate.title_i18n).where(DiscoveryDocumentCandidate.id == candidate_id)
         return self._session.scalar(stmt)
 
-    def mention_excerpts(self, candidate_id: UUID) -> list[MentionExcerpt]:
-        """Return the excerpt and score of every mention of the candidate."""
-        mention = DiscoveryCandidateMention
-        stmt = select(mention.id, mention.excerpt, mention.direct_category_confidence).where(
-            mention.candidate_id == candidate_id
+    def mention_bundles(self, candidate_id: UUID) -> list[MentionBundle]:
+        """Return every mention of the candidate with its score and the slot of its excerpt in the candidate's bundle."""
+        mention, candidate = DiscoveryCandidateMention, DiscoveryDocumentCandidate
+        stmt = (
+            select(
+                mention.id,
+                mention.direct_category_confidence,
+                mention.catalogue_service_id,
+                mention.role,
+                mention.source_field,
+                candidate.excerpt_bundle_storage_key,
+                candidate.excerpt_bundle_sha256,
+                candidate.excerpt_bundle_size_bytes,
+            )
+            .join(candidate, candidate.id == mention.candidate_id)
+            .where(mention.candidate_id == candidate_id)
         )
-        return [MentionExcerpt(*row) for row in self._session.execute(stmt).all()]
+        return [
+            MentionBundle(
+                row.id,
+                row.direct_category_confidence,
+                BundledMention(
+                    bundle_pointer(
+                        row.excerpt_bundle_storage_key, row.excerpt_bundle_sha256, row.excerpt_bundle_size_bytes
+                    ),
+                    mention_key(row.catalogue_service_id, row.role, row.source_field),
+                ),
+            )
+            for row in self._session.execute(stmt).all()
+        ]
 
     def stored_hash(self, candidate_id: UUID, locale: str) -> str | None:
         """Return the content hash stored for the candidate's ``locale`` text, or ``None`` when there is no row."""
