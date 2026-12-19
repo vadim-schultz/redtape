@@ -26,6 +26,10 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.elements import ColumnElement
 
 DEFAULT_BATCH_SIZE = 200
+EXIT_FINISHED = 0
+"""Exit status of a run whose walks all finished."""
+EXIT_STOPPED = 2
+"""Exit status of a run in which a walk stopped early: soft limit, R2 cap or store unavailable."""
 
 
 class Headroom(Protocol):
@@ -196,11 +200,31 @@ def ledger_object_store(session: Session) -> ObjectStore | None:
     return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
 
 
+def _exit_status(reports: Sequence[WalkReport]) -> int:
+    """Return :data:`EXIT_STOPPED` when any walk stopped before it finished, else :data:`EXIT_FINISHED`."""
+    if all(report.stopped is StopReason.FINISHED for report in reports):
+        return EXIT_FINISHED
+    return EXIT_STOPPED
+
+
+def _walk_and_print(session: Session, sources: Sequence[ColumnSource], options: WalkOptions) -> list[WalkReport]:
+    """Walk each source in order, print its line as soon as it ends, and return the reports."""
+    store = None if options.dry_run else ledger_object_store(session)
+    reports: list[WalkReport] = []
+    for source in sources:
+        report = walk_source(session, source, store, options, db_headroom)
+        print(format_walk(report, dry_run=options.dry_run))
+        reports.append(report)
+    return reports
+
+
 def run_cli(argv: Sequence[str] | None, description: str, sources: Sequence[ColumnSource]) -> int:
-    """Walk each source of one script in order, print one line per source, and return the exit status."""
+    """Walk each source of one script in order, print one line per source, and return the exit status.
+
+    The status is :data:`EXIT_STOPPED` when any walk stopped early, so a scheduler sees the stop
+    without reading the ``stopped=`` field.
+    """
     options = parse_options(argv, description)
     with SessionLocal() as session:
-        store = None if options.dry_run else ledger_object_store(session)
-        for source in sources:
-            print(format_walk(walk_source(session, source, store, options, db_headroom), dry_run=options.dry_run))
-    return 0
+        reports = _walk_and_print(session, sources, options)
+    return _exit_status(reports)

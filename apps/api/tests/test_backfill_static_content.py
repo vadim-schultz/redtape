@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 import pytest
 from app.db import engine as db_engine
@@ -18,11 +18,13 @@ from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
 from app.shared.static_content import StaticContentStore, content_sha256
 from scripts.backfill_common import (
     ColumnSource,
+    Headroom,
     StopReason,
     WalkOptions,
     format_walk,
     pending_count,
     pending_ids,
+    run_cli,
     walk_source,
 )
 from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
@@ -317,6 +319,54 @@ def test_backfill_stops_cleanly_at_soft_limit_or_r2_cap(db_session: Session, cau
     assert str(first.id) in format_walk(report, dry_run=False)
     assert _raw_key(db_session, second.id) is None
     assert store.stored_keys() == [_raw_key(db_session, first.id)]
+
+
+def _run_cli_over_raw_column(
+    monkeypatch: pytest.MonkeyPatch,
+    session: Session,
+    *,
+    argv: list[str],
+    store: InMemoryObjectStore,
+    headroom: Headroom,
+) -> int:
+    """Run the script entry point over the raw column, on the test session, store and headroom given."""
+    monkeypatch.setattr("scripts.backfill_common.SessionLocal", lambda: nullcontext(session))
+    monkeypatch.setattr("scripts.backfill_common.ledger_object_store", lambda _session: store)
+    monkeypatch.setattr("scripts.backfill_common.db_headroom", headroom)
+    return run_cli(argv, "test backfill", (RAW_SOURCE,))
+
+
+@pytest.mark.parametrize("argv", [[], ["--dry-run"]], ids=["real_run", "dry_run"])
+def test_backfill_cli_exits_zero_when_every_walk_finishes(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, argv: list[str]
+) -> None:
+    """Happy path: a real run or a dry run that finishes every walk exits 0."""
+    _catalogue_rows(db_session, 2)
+
+    status = _run_cli_over_raw_column(
+        monkeypatch, db_session, argv=argv, store=ScriptedStore(), headroom=OpenHeadroom()
+    )
+
+    assert status == 0
+
+
+@pytest.mark.parametrize("cause", ["soft_limit", "r2_cap"])
+def test_backfill_cli_exits_two_when_a_walk_stops_early(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], cause: str
+) -> None:
+    """Negative path: a run that stops on the soft limit or the R2 cap exits 2 and still prints its ``stopped=`` line."""
+    _catalogue_rows(db_session, 2)
+    if cause == "soft_limit":
+        store, headroom, expected = ScriptedStore(), FullAfter(1), StopReason.DB_LIMIT
+    else:
+        store, headroom, expected = ScriptedStore(allowed=1), OpenHeadroom(), StopReason.STORE_UNAVAILABLE
+
+    status = _run_cli_over_raw_column(
+        monkeypatch, db_session, argv=["--batch-size", "1"], store=store, headroom=headroom
+    )
+
+    assert status == 2
+    assert f"stopped={expected.value}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)
