@@ -207,6 +207,17 @@ def _exit_status(reports: Sequence[WalkReport]) -> int:
     return EXIT_STOPPED
 
 
+def _walk_and_print(session: Session, sources: Sequence[ColumnSource], options: WalkOptions) -> list[WalkReport]:
+    """Walk each source in order, print its line as soon as it ends, and return the reports."""
+    store = None if options.dry_run else ledger_object_store(session)
+    reports: list[WalkReport] = []
+    for source in sources:
+        report = walk_source(session, source, store, options, db_headroom)
+        print(format_walk(report, dry_run=options.dry_run))
+        reports.append(report)
+    return reports
+
+
 def run_cli(argv: Sequence[str] | None, description: str, sources: Sequence[ColumnSource]) -> int:
     """Walk each source of one script in order, print one line per source, and return the exit status.
 
@@ -214,11 +225,6 @@ def run_cli(argv: Sequence[str] | None, description: str, sources: Sequence[Colu
     without reading the ``stopped=`` field.
     """
     options = parse_options(argv, description)
-    reports: list[WalkReport] = []
     with SessionLocal() as session:
-        store = None if options.dry_run else ledger_object_store(session)
-        for source in sources:
-            report = walk_source(session, source, store, options, db_headroom)
-            print(format_walk(report, dry_run=options.dry_run))
-            reports.append(report)
+        reports = _walk_and_print(session, sources, options)
     return _exit_status(reports)
