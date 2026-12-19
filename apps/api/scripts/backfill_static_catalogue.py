@@ -19,10 +19,15 @@ DESCRIPTION: Final = "Backfill the catalogue source record and source descriptio
 _JSON_VALUE: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
 
 
+def _locked_row(session: Session, row_id: uuid.UUID) -> CatalogueService | None:
+    """Return the row of ``row_id`` read under a row lock, so a live writer cannot change it until this batch commits."""
+    return session.get(CatalogueService, row_id, with_for_update=True, populate_existing=True)
+
+
 def _write_raw(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
     """Put the source record of ``row_id`` as a blob, then point the row at it."""
-    row = session.get(CatalogueService, row_id)
-    if row is None:
+    row = _locked_row(session, row_id)
+    if row is None or row.raw_payload_storage_key is not None:
         return
     body = canonical_json(_JSON_VALUE.validate_python(row.raw_payload))
     pointer = blobs.put_bytes(PAYLOAD_KIND, str(row.id), body)
@@ -33,8 +38,8 @@ def _write_raw(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -
 
 def _write_description(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
     """Put the source description of ``row_id`` as a blob, then point the row at it."""
-    row = session.get(CatalogueService, row_id)
-    if row is None or row.description_i18n is None:
+    row = _locked_row(session, row_id)
+    if row is None or row.description_i18n is None or row.description_storage_key is not None:
         return
     body = canonical_json(_JSON_VALUE.validate_python(row.description_i18n))
     pointer = blobs.put_bytes(DESCRIPTION_KIND, str(row.id), body)

@@ -21,8 +21,8 @@ _TEXT_MAP: Final[TypeAdapter[dict[str, str]]] = TypeAdapter(dict[str, str])
 
 def _write_description(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
     """Put the description of document ``row_id`` as a blob, then point the document at it."""
-    document = session.get(Document, row_id)
-    if document is None:
+    document = session.get(Document, row_id, with_for_update=True, populate_existing=True)
+    if document is None or document.description_storage_key is not None:
         return
     texts = _TEXT_MAP.validate_python(document.description_i18n)
     document.set_description_pointer(put_text_map(blobs, DESCRIPTION_KIND, document.id, texts))
@@ -30,8 +30,8 @@ def _write_description(session: Session, blobs: StaticContentStore, row_id: uuid
 
 def _write_notes(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
     """Put the notes of requirement ``row_id`` as a blob, then point the requirement at it."""
-    requirement = session.get(DocumentRequirement, row_id)
-    if requirement is None or requirement.notes_i18n is None:
+    requirement = session.get(DocumentRequirement, row_id, with_for_update=True, populate_existing=True)
+    if requirement is None or requirement.notes_i18n is None or requirement.notes_storage_key is not None:
         return
     texts = _TEXT_MAP.validate_python(requirement.notes_i18n)
     requirement.set_notes_pointer(put_text_map(blobs, NOTES_KIND, requirement.id, texts))

@@ -24,10 +24,13 @@ DESCRIPTION: Final = "Backfill the search text blob of each candidate and locale
 def _write_candidate(session: Session, blobs: StaticContentStore, candidate_id: uuid.UUID) -> None:
     """Put the stored text of each locale of ``candidate_id`` that has no pointer, then point its row at it."""
     rows = session.scalars(
-        select(CandidateSearchText).where(
+        select(CandidateSearchText)
+        .where(
             CandidateSearchText.candidate_id == candidate_id,
             CandidateSearchText.text_storage_key.is_(None),
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     ).all()
     for row in rows:
         pointer = blobs.put_json(SEARCH_TEXT_KIND, f"{row.candidate_id}/{row.locale}", {"text": row.text})

@@ -18,8 +18,8 @@ DESCRIPTION: Final = "Backfill the evidence and verdict blob of each resolution 
 
 def _write_decision(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
     """Put the evidence and verdict of decision ``row_id`` as one blob, read it back, then point the row at it."""
-    decision = session.get(ResolutionDecision, row_id)
-    if decision is None:
+    decision = session.get(ResolutionDecision, row_id, with_for_update=True, populate_existing=True)
+    if decision is None or decision.storage_key is not None:
         return
     pointer = put_decision_blob(blobs, DecisionBlob(evidence=decision.evidence, adjudication=decision.adjudication))
     decision.storage_key = pointer.storage_key

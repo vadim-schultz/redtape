@@ -22,8 +22,8 @@ _JSON_VALUE: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
 
 def _write_claim(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
     """Put the payload of metadata claim ``row_id`` as a blob, then keep only its pointer in the row."""
-    claim = session.get(DiscoveryClaim, row_id)
-    if claim is None:
+    claim = session.get(DiscoveryClaim, row_id, with_for_update=True, populate_existing=True)
+    if claim is None or claim.payload_pointer is not None:
         return
     payload = _JSON_VALUE.validate_python(claim.payload)
     pointer = blobs.put_json(CLAIM_METADATA_KIND, str(claim.discovery_entity_id), payload)

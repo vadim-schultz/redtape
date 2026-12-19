@@ -22,8 +22,8 @@ DESCRIPTION: Final = "Backfill the excerpt bundle of each candidate that has men
 
 def _write_bundle(session: Session, blobs: StaticContentStore, candidate_id: uuid.UUID) -> None:
     """Put the excerpts of ``candidate_id`` as one bundle, then point the candidate at it."""
-    candidate = session.get(DiscoveryDocumentCandidate, candidate_id)
-    if candidate is None:
+    candidate = session.get(DiscoveryDocumentCandidate, candidate_id, with_for_update=True, populate_existing=True)
+    if candidate is None or candidate.excerpt_bundle_storage_key is not None:
         return
     texts = stored_texts(DiscoveryRepository(session), candidate.id)
     entity = f"{candidate.jurisdiction_id}/{candidate.key}"
