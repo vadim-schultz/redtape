@@ -8,6 +8,7 @@ relative to the machine router that mounts it.
 
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -38,6 +39,7 @@ ORM_WRITE_CLASSES: frozenset[str] = frozenset(
         "DiscoveryCandidateEdge",
         "ResolutionDecision",
         "CandidateSearchText",
+        "SearchText",  # the alias that features/search/repositories/search.py imports
         "Document",
         "DocumentRequirement",
     }
@@ -123,7 +125,83 @@ class InlineWrite(NamedTuple):
 
 def inline_writes(source: str, origin: str) -> list[InlineWrite]:
     """Return the writes of static columns in ``source``, in line order, labelled with ``origin``."""
-    raise NotImplementedError
+    tree = ast.parse(source)
+    found = sorted(write for node in ast.walk(tree) for write in _writes_of(node))
+    return [InlineWrite(origin, line, column) for line, column in found]
+
+
+def _writes_of(node: ast.AST) -> list[tuple[int, str]]:
+    """Return the ``(line, column)`` writes that ``node`` makes, when it is an assignment or a call."""
+    match node:
+        case ast.Assign(targets=targets, value=value):
+            return _assignment_writes(targets, value, node.lineno)
+        case ast.AugAssign(target=target) | ast.AnnAssign(target=target):
+            return _attribute_writes([target], node.lineno)
+        case ast.Call():
+            return _call_writes(node)
+        case _:
+            return []
+
+
+def _assignment_writes(targets: list[ast.expr], value: ast.expr | None, line: int) -> list[tuple[int, str]]:
+    """Return the attribute writes of an assignment, and the columns keyed in a dict bound to ``values``."""
+    writes = _attribute_writes(targets, line)
+    if isinstance(value, ast.Dict) and any(
+        isinstance(target, ast.Name) and target.id == "values" for target in targets
+    ):
+        writes += [(line, column) for column in _dict_columns(value)]
+    return writes
+
+
+def _attribute_writes(targets: list[ast.expr], line: int) -> list[tuple[int, str]]:
+    """Return ``(line, column)`` for each target that assigns an attribute named as a static column."""
+    return [
+        (line, target.attr)
+        for target in _flatten(targets)
+        if isinstance(target, ast.Attribute) and target.attr in STATIC_COLUMNS
+    ]
+
+
+def _flatten(targets: list[ast.expr]) -> list[ast.expr]:
+    """Return the assignment targets with tuple and list unpacking expanded."""
+    flat: list[ast.expr] = []
+    for target in targets:
+        if isinstance(target, (ast.Tuple, ast.List)):
+            flat.extend(_flatten(list(target.elts)))
+        else:
+            flat.append(target)
+    return flat
+
+
+def _call_writes(call: ast.Call) -> list[tuple[int, str]]:
+    """Return the static columns that ``call`` writes through keywords, when it builds or inserts an ORM row."""
+    if _written_model(call.func) not in ORM_WRITE_CLASSES:
+        return []
+    return [
+        (call.lineno, keyword.arg)
+        for keyword in call.keywords
+        if keyword.arg is not None and keyword.arg in STATIC_COLUMNS
+    ]
+
+
+def _written_model(func: ast.expr) -> str:
+    """Return the ORM class a call writes: the class of a constructor, or the model of ``insert(Model).values``."""
+    match func:
+        case ast.Name(id=name):
+            return name
+        case ast.Attribute(attr="values", value=ast.Call(args=[ast.Name(id=model), *_])):
+            return model
+        case _:
+            return ""
+
+
+def _dict_columns(node: ast.Dict) -> list[str]:
+    """Return the string keys of ``node`` that name a static column."""
+    return [
+        key.value
+        for key in node.keys
+        if isinstance(key, ast.Constant) and isinstance(key.value, str) and key.value in STATIC_COLUMNS
+    ]
 
 
 def check_route(source: str, route: str) -> None:
@@ -144,9 +222,25 @@ def _app_writes() -> list[InlineWrite]:
     ]
 
 
-@pytest.mark.parametrize("unit", WRITE_UNITS, ids=[unit.module for unit in WRITE_UNITS])
+def _unit_param(unit: WriteUnit) -> pytest.ParameterSet:
+    """Return the case for ``unit``; a unit that still dual-writes is an expected failure of its owner.
+
+    The expectation is strict. When the owner removes the write, the case passes, the strict marker fails the
+    run, and the owner removes the expectation in the same change.
+    """
+    if not unit.columns:
+        return pytest.param(unit, id=unit.module)
+    reason = (
+        f"{unit.owner} still writes {', '.join(unit.columns)} inline during expand (dual write); "
+        f"{unit.owner} owns the route and removes the write when S14 drops the column"
+    )
+    marker = pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason)
+    return pytest.param(unit, id=unit.module, marks=marker)
+
+
+@pytest.mark.parametrize("unit", [_unit_param(unit) for unit in WRITE_UNITS])
 def test_every_write_route_writes_listed_columns_through_store(unit: WriteUnit) -> None:
-    """Each write route passes the walk: its module writes no static column inline."""
+    """Each write route passes the walk, or its owner's expand write is recorded as an expected failure."""
     check_route((APP_ROOT / unit.module).read_text(encoding="utf8"), unit.label)
 
 
