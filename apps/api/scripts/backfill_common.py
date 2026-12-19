@@ -1,15 +1,27 @@
-"""What the backfill scripts share: the database headroom check, the stop reasons and the resumable row walk."""
+"""What the backfill scripts share: the stop reasons, the pointer columns and the resumable row walk."""
 
 from __future__ import annotations
 
+import argparse
 import enum
 import uuid
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
-from app.features.discovery.services.database_headroom import SOFT_LIMIT_DETAIL, DatabaseSoftLimitError
+from app.db import SessionLocal
+from app.features.discovery.adapters.budget_meter import ledger_meter
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
+from app.features.discovery.services.database_headroom import (
+    SOFT_LIMIT_DETAIL,
+    DatabaseSoftLimitError,
+    db_headroom,
+)
+from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store.provider import get_object_store
 from app.shared.static_content import StaticContentStore
+from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -41,7 +53,7 @@ def room_stop(headroom: Headroom) -> StopReason | None:
 
 
 RowWriter = Callable[[Session, StaticContentStore, uuid.UUID], None]
-"""Writes the blob and the pointer of one row; it runs inside the walk's batch."""
+"""Writes the blob and then the pointer of one row; it runs inside the walk's batch."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,21 +96,99 @@ class WalkReport:
 
 
 def pending_count(session: Session, source: ColumnSource) -> int:
-    """Stub until the green change: counts the rows still without a pointer."""
-    return 0
+    """Return how many distinct rows of ``source`` still lack a pointer."""
+    return int(session.scalar(select(func.count(distinct(source.id_column))).where(source.pending)) or 0)
+
+
+def pending_ids(session: Session, source: ColumnSource, after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """Return up to ``limit`` ids of pending rows of ``source`` after ``after``, ascending and without repeats."""
+    column = source.id_column
+    stmt = select(column).where(source.pending)
+    if after is not None:
+        stmt = stmt.where(column > after)
+    return list(session.scalars(stmt.distinct().order_by(column).limit(limit)))
 
 
 def walk_source(
     session: Session,
     source: ColumnSource,
-    store: object,
+    store: ObjectStore | None,
     options: WalkOptions,
     headroom: Headroom,
 ) -> WalkReport:
-    """Stub until the green change: writes nothing and reports no rows."""
-    return WalkReport(source.name, last_id=options.after)
+    """Write the blob and pointer of each pending row of ``source`` after ``options.after``, one batch at a time."""
+    if options.dry_run:
+        return WalkReport(source.name, pending=pending_count(session, source), last_id=options.after)
+    blobs = StaticContentStore(store)
+    report = WalkReport(source.name, last_id=options.after)
+    while ids := pending_ids(session, source, report.last_id, options.batch_size):
+        if (stop := room_stop(headroom)) is not None:
+            report.stopped = stop
+            break
+        if not _write_batch(session, source, blobs, ids, report):
+            break
+    return report
+
+
+def _write_batch(
+    session: Session,
+    source: ColumnSource,
+    blobs: StaticContentStore,
+    ids: Sequence[uuid.UUID],
+    report: WalkReport,
+) -> bool:
+    """Write and commit one batch; on a refused store roll the batch back and stop. Return whether the walk goes on."""
+    try:
+        for row_id in ids:
+            source.writer(session, blobs, row_id)
+        session.commit()
+    except ObjectStoreUnavailableError:
+        session.rollback()
+        report.stopped = StopReason.STORE_UNAVAILABLE
+        return False
+    report.processed += len(ids)
+    report.last_id = ids[-1]
+    return True
 
 
 def format_walk(report: WalkReport, *, dry_run: bool) -> str:
-    """Stub until the green change: returns no text."""
-    return ""
+    """Return one line for ``report``: the pending count of a dry run, or what a real run wrote and where it stopped."""
+    if dry_run:
+        return f"{report.name} pending={report.pending}"
+    return (
+        f"{report.name} processed={report.processed} stopped={report.stopped.value} "
+        f"last_id={report.last_id}; resume with --after {report.last_id}"
+    )
+
+
+def _batch_size(text: str) -> int:
+    """Parse ``--batch-size``; raise :class:`argparse.ArgumentTypeError` below one row."""
+    size = int(text)
+    if size < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {size}")
+    return size
+
+
+def parse_options(argv: Sequence[str] | None, description: str) -> WalkOptions:
+    """Return the walk options of the command line: ``--after``, ``--batch-size`` and ``--dry-run``."""
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--after", type=uuid.UUID, default=None, help="resume after this row id")
+    parser.add_argument("--batch-size", type=_batch_size, default=DEFAULT_BATCH_SIZE, help="rows per commit")
+    parser.add_argument("--dry-run", action="store_true", help="count the pending rows and write nothing")
+    args = parser.parse_args(argv)
+    return WalkOptions(after=args.after, batch_size=args.batch_size, dry_run=args.dry_run)
+
+
+def ledger_object_store(session: Session) -> ObjectStore | None:
+    """Return the object store whose every operation is counted in the budget ledger of ``session``."""
+    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
+
+
+def run_cli(argv: Sequence[str] | None, description: str, sources: Sequence[ColumnSource]) -> int:
+    """Walk each source of one script in order, print one line per source, and return the exit status."""
+    options = parse_options(argv, description)
+    with SessionLocal() as session:
+        store = None if options.dry_run else ledger_object_store(session)
+        for source in sources:
+            print(format_walk(walk_source(session, source, store, options, db_headroom), dry_run=options.dry_run))
+    return 0
