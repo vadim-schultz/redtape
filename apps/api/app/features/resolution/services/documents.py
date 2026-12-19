@@ -9,6 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.features.candidates.domain.roles import role_rank_column
+from app.features.discovery.domain.excerpt_bundle import BundledMention, bundle_pointer, mention_key
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
 from app.features.documents.services.promotion import store_description_texts
 from app.features.resolution.services.identity import CandidateIdentity
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
@@ -48,15 +50,34 @@ def load_document_for_update(session: Session, document_id: uuid.UUID) -> Docume
     )
 
 
-def member_excerpts(session: Session, document_id: uuid.UUID) -> list[str]:
-    """Return the mention excerpts of the members of ``document_id``: the best role first, then the oldest mention."""
+def member_excerpts(session: Session, excerpts: ExcerptBundleReader, document_id: uuid.UUID) -> list[str]:
+    """Return the mention excerpts of the members of ``document_id``: the best role first, then the oldest mention.
+
+    Each text is read from its member's bundle; a member without a readable bundle gives an empty text.
+    """
+    return bundled_excerpts(excerpts, _member_slots(session, document_id))
+
+
+def _member_slots(session: Session, document_id: uuid.UUID) -> list[BundledMention]:
+    """Return the bundle slot of each mention of the members of ``document_id``, in the order the summary reads them."""
     stmt = (
-        select(DiscoveryCandidateMention.excerpt)
+        select(
+            DiscoveryCandidateMention.catalogue_service_id,
+            DiscoveryCandidateMention.role,
+            DiscoveryCandidateMention.source_field,
+            DiscoveryDocumentCandidate.excerpt_bundle_storage_key,
+            DiscoveryDocumentCandidate.excerpt_bundle_sha256,
+            DiscoveryDocumentCandidate.excerpt_bundle_size_bytes,
+        )
         .join(DocumentMember, DocumentMember.candidate_id == DiscoveryCandidateMention.candidate_id)
+        .join(DiscoveryDocumentCandidate, DiscoveryDocumentCandidate.id == DiscoveryCandidateMention.candidate_id)
         .where(DocumentMember.document_id == document_id)
         .order_by(role_rank_column(), DiscoveryCandidateMention.created_at, DiscoveryCandidateMention.id)
     )
-    return list(session.scalars(stmt).all())
+    return [
+        BundledMention(bundle_pointer(storage_key, sha256, size), mention_key(catalogue_id, role, source_field))
+        for catalogue_id, role, source_field, storage_key, sha256, size in session.execute(stmt).tuples()
+    ]
 
 
 @dataclass(frozen=True, slots=True)

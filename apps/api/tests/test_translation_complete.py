@@ -19,12 +19,13 @@ from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
-from app.shared.object_store import InMemoryObjectStore, ObjectStore, ObjectStoreQuotaError
+from app.shared.object_store import ObjectStore, ObjectStoreQuotaError
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from embedding_support import CommittedWorld
+from search_support import BundleServingStore, search_store
 from translation_support import (
     NOW,
     claimed_by,
@@ -42,14 +43,14 @@ from translation_support import (
 Subscriber = Callable[[UUID, str, TranslationPayload], None]
 
 
-class UnavailableStore(InMemoryObjectStore):
+class UnavailableStore(BundleServingStore):
     """A store whose writes fail the way an unreachable or capped R2 does."""
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         raise ObjectStoreQuotaError("Monthly r2_class_a budget is exhausted")
 
 
-class UntouchableStore(InMemoryObjectStore):
+class UntouchableStore(BundleServingStore):
     """A store that fails the test when anything reaches it."""
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
@@ -59,7 +60,7 @@ class UntouchableStore(InMemoryObjectStore):
         raise AssertionError("delete")
 
 
-class DeleteFails(InMemoryObjectStore):
+class DeleteFails(BundleServingStore):
     """A store whose deletes fail."""
 
     def delete(self, key: str) -> None:
@@ -91,7 +92,7 @@ def _rows(session: Session) -> list[CandidateTranslation]:
 
 def test_complete_writes_the_object_then_the_index_row_and_completes_the_task(db_session: Session) -> None:
     candidate, task, key = _claimed(db_session)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
     seen: list[tuple[UUID, str, TranslationPayload]] = []
 
     (result,) = _complete(
@@ -185,7 +186,7 @@ def test_empty_over_long_or_control_character_text_is_rejected_and_the_task_fail
 
 def test_the_text_at_the_bounds_is_stored_trimmed(db_session: Session) -> None:
     _, task, key = _claimed(db_session)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
 
     (result,) = _complete(
         db_session,
@@ -204,7 +205,7 @@ def test_one_bad_item_never_fails_the_others(db_session: Session) -> None:
     (_, good_a, key), (_, bad, _), (_, good_c, _) = (_claimed(db_session) for _ in range(3))
     for task in (bad, good_c):
         claimed_by(db_session, task, key)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
 
     results = _complete(
         db_session,
@@ -250,7 +251,7 @@ def test_completing_the_same_task_twice_stores_once_and_rejects_the_repeat(db_se
     _, task, key = _claimed(db_session)
     item = complete_item(task, db_session)
 
-    results = _complete(db_session, key, item, item, store=InMemoryObjectStore())
+    results = _complete(db_session, key, item, item, store=BundleServingStore())
 
     assert [result.outcome for result in results] == [TranslationOutcome.STORED, TranslationOutcome.REJECTED]
     assert len(_rows(db_session)) == 1
@@ -258,7 +259,7 @@ def test_completing_the_same_task_twice_stores_once_and_rejects_the_repeat(db_se
 
 def test_replacing_a_stale_translation_moves_the_index_row_and_deletes_the_old_object(db_session: Session) -> None:
     candidate = unit_candidate(db_session)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
     backend.put("k/old.json", b"{}", "application/json")
     old = stored_row(db_session, candidate, "en", "old-hash", key="k/old.json")
     enqueuer(db_session, ("en",)).enqueue_many([candidate.id])
@@ -295,7 +296,7 @@ def test_a_failing_delete_of_the_replaced_object_does_not_fail_the_item(db_sessi
 
 def test_the_replaced_object_is_not_deleted_when_the_transaction_rolls_back(db_session: Session) -> None:
     candidate = unit_candidate(db_session)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
     backend.put("k/old.json", b"{}", "application/json")
     stored_row(db_session, candidate, "en", "old-hash", key="k/old.json")
     enqueuer(db_session, ("en",)).enqueue_many([candidate.id])
@@ -311,7 +312,7 @@ def test_the_replaced_object_is_not_deleted_when_the_transaction_rolls_back(db_s
 
 def test_identical_text_replacing_itself_keeps_its_object(db_session: Session) -> None:
     candidate, task, key = _claimed(db_session)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
     _complete(db_session, key, complete_item(task, db_session), store=backend)
     db_session.commit()
     (first,) = _rows(db_session)
@@ -362,7 +363,7 @@ def test_a_failure_after_the_put_leaves_no_index_row_and_only_an_unreferenced_ob
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, task, key = _claimed(db_session)
-    backend = InMemoryObjectStore()
+    backend = BundleServingStore()
     from app.features.translation.services import translation as service
 
     def explode(*_: object, **__: object) -> None:
@@ -385,7 +386,7 @@ def test_a_failing_subscriber_does_not_lose_the_translation(db_session: Session)
         raise RuntimeError("search refresh failed")
 
     (result,) = _complete(
-        db_session, key, complete_item(task, db_session), store=InMemoryObjectStore(), subscribers=(refuse,)
+        db_session, key, complete_item(task, db_session), store=BundleServingStore(), subscribers=(refuse,)
     )
 
     assert result.outcome is TranslationOutcome.STORED
@@ -398,11 +399,11 @@ def test_a_worker_whose_lease_was_reclaimed_by_another_key_cannot_complete_the_t
     fast = make_key(db_session, "fast")
     from app.features.translation.services.queue import TranslationQueue
 
-    later = TranslationQueue(db_session, clock=lambda: NOW + timedelta(minutes=16))
+    later = TranslationQueue(db_session, clock=lambda: NOW + timedelta(minutes=16), object_store=search_store())
     (served,) = later.claim(fast.id, limit=1).items
 
     (late,) = _complete(db_session, slow, complete_item(task, db_session), store=UntouchableStore())
-    (timely,) = _complete(db_session, fast, complete_item(task, db_session), store=InMemoryObjectStore())
+    (timely,) = _complete(db_session, fast, complete_item(task, db_session), store=BundleServingStore())
 
     assert (served.task_id, late.outcome, timely.outcome) == (
         task.id,
@@ -426,7 +427,7 @@ def test_the_check_of_the_current_unit_blocks_a_concurrent_rewrite_until_the_bat
         with Session(bind=db_engine) as completing, Session(bind=db_engine) as rewriting:
             live = completing.get(TranslationTask, task.id)
             assert live is not None
-            _complete(completing, key, complete_item(live, completing), store=InMemoryObjectStore())
+            _complete(completing, key, complete_item(live, completing), store=BundleServingStore())
             rewriting.execute(text("SET LOCAL lock_timeout = '300ms'"))
 
             with pytest.raises(OperationalError):
@@ -450,7 +451,7 @@ def _forget_committed(world: CommittedWorld) -> None:
 def test_the_default_settings_name_the_locales_a_completion_may_store(db_session: Session) -> None:
     _, task, key = _claimed(db_session, "tr")
 
-    (result,) = _complete(db_session, key, complete_item(task, db_session), store=InMemoryObjectStore())
+    (result,) = _complete(db_session, key, complete_item(task, db_session), store=BundleServingStore())
 
     assert "tr" in settings.translation_target_locale_codes
     assert result.outcome is TranslationOutcome.STORED
@@ -465,7 +466,7 @@ def test_an_azure_upgrade_supersedes_an_llm_row_with_the_same_source_hash(db_ses
     claimed_by(db_session, task, key)
     item = complete_item(task, db_session, engine="azure-translator", model=None)
 
-    (result,) = _complete(db_session, key, item, store=InMemoryObjectStore())
+    (result,) = _complete(db_session, key, item, store=BundleServingStore())
 
     assert result.outcome is TranslationOutcome.STORED
     assert (row.engine, row.source, row.source_hash) == (

@@ -19,6 +19,8 @@ from app.features.translation.repositories.source import SourceRepository, get_p
 from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.repositories.translation import EvidenceTranslationRepository, TranslationRepository
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer, SnapshotPageReads
+from app.features.translation.services.units import CandidateUnits
+from app.shared.object_store import ObjectStore
 
 UPGRADE_SWEEP_LIMIT: Final = 200
 """Most tail rows one upgrade sweep queues; a sweep is bounded like a backfill, and the next run takes the rest."""
@@ -31,11 +33,19 @@ EVIDENCE_PRIORITY: Final = first_priority(EVIDENCE_CONFIDENCE)
 class TranslationEnqueuer:
     """Queue the translations a candidate's card unit needs; a repeat with nothing changed writes nothing."""
 
-    def __init__(self, session: Session, locales: Sequence[str] | None = None, *, pages: SnapshotPageReads) -> None:
-        """Bind the enqueuer to ``session``, the target ``locales`` (the configured ones by default) and ``pages``."""
+    def __init__(
+        self,
+        session: Session,
+        locales: Sequence[str] | None = None,
+        *,
+        pages: SnapshotPageReads,
+        object_store: ObjectStore | None,
+    ) -> None:
+        """Bind the enqueuer to ``session``, the target ``locales`` (the configured ones by default), ``pages`` and the bundles in ``object_store``."""
         self._session = session
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
         self._source = SourceRepository(session)
+        self._units = CandidateUnits(self._source, object_store)
         self._index = TranslationRepository(session)
         self._evidence = EvidenceTranslationRepository(session)
         self._tasks = TaskRepository(session)
@@ -67,7 +77,7 @@ class TranslationEnqueuer:
         self._snapshots.enqueue_pages(pages)
         if not self._locales:
             return EnqueueTotals()
-        units = self._source.units_for(candidate_ids)
+        units = self._units.units_for(candidate_ids)
         rows = self._index.index_states(candidate_ids, self._locales)
         slots = slots_for(candidate_ids, self._locales, units, rows)
         self._tasks.retire_pending([slot.key for slot in slots if slot.kind in _SETTLED])

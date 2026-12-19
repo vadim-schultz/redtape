@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import UUID
 
 from app.features.discovery.domain.candidate_key import candidate_key
@@ -53,10 +54,13 @@ class CandidateService:
         self._search_text = search_text
         self._translation = translation
 
-    def record_mentions(self, body: CandidateMentionsRequest) -> CandidateMentionsResponse:
-        """Record every item or none: lookups and keys are checked before the first write."""
+    def record_mentions(
+        self, body: CandidateMentionsRequest, attach_bundles: Callable[[], None]
+    ) -> CandidateMentionsResponse:
+        """Record every item or none; attach the bundles before the search refresh, so the refresh reads the new bundle."""
         prepared = self._prepare(body.items)
         outcomes = [self._record(entry) for entry in prepared]
+        attach_bundles()
         candidate_ids = sorted({outcome.candidate_id for outcome in outcomes})
         pages = sorted({entry.item.catalogue_service_id for entry in prepared})
         self._search_text.refresh_many(candidate_ids)

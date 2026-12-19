@@ -10,6 +10,7 @@ from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.features.translation.services.units import CandidateUnits
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
@@ -19,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import NOW, claimed_by, make_key
-from search_support import make_candidate, make_mention
+from search_support import make_candidate, make_mention, search_store
 
 __all__ = [
     "LOCALES",
@@ -57,13 +58,15 @@ def unit_candidate(
 
 def enqueuer(session: Session, locales: Sequence[str] = LOCALES) -> TranslationEnqueuer:
     """Return an enqueuer for ``locales``."""
-    return TranslationEnqueuer(session, locales, pages=ProcedurePageReads.for_session(session))
+    return TranslationEnqueuer(
+        session, locales, pages=ProcedurePageReads.for_session(session), object_store=search_store()
+    )
 
 
 def unit_hash(session: Session, candidate: DiscoveryDocumentCandidate) -> str:
     """Return the current source hash of the candidate's card unit."""
-    unit = SourceRepository(session).units_for([candidate.id])[candidate.id]
-    return unit.source_hash
+    unit = CandidateUnits(SourceRepository(session), search_store()).units_for([candidate.id])
+    return unit[candidate.id].source_hash
 
 
 def task_rows(session: Session, status: WorkTaskStatus | None = None) -> list[TranslationTask]:

@@ -15,11 +15,12 @@ from app.models.discovery import (
     DiscoveryMentionRole,
 )
 from app.models.search import CandidateEmbedding, EmbeddingTask
-from app.shared.object_store import InMemoryObjectStore
+from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
+from excerpt_bundle_support import write_bundle
 
 
 def make_candidate(session: Session, title: str = "Kindergeldantrag") -> DiscoveryDocumentCandidate:
@@ -51,10 +52,26 @@ def make_mention(
     )
     session.add(mention)
     session.flush()
+    write_bundle(search_store(), session, candidate)
     return mention
 
 
 _STORE = InMemoryObjectStore()
+
+
+class BundleServingStore(InMemoryObjectStore):
+    """An in-memory store that also serves the bundles the tests seed into the shared store.
+
+    A translation completion or enqueue reads the excerpt bundle of a candidate to hash its unit, so the stores the tests
+    hand to the app serve those reads. A key the store does not hold falls back to the shared store; writes stay here.
+    """
+
+    def get(self, key: str) -> bytes:
+        """Return the bytes at ``key`` from this store, else from the shared store where the bundles are seeded."""
+        try:
+            return super().get(key)
+        except ObjectNotFoundError:
+            return search_store().get(key)
 
 
 def search_store() -> InMemoryObjectStore:

@@ -6,10 +6,10 @@ from collections.abc import Sequence
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import Row, select
+from sqlalchemy import select
 
 from app.features.candidates.domain.roles import role_rank_column
-from app.features.discovery.domain.excerpt_bundle import mention_key
+from app.features.discovery.domain.excerpt_bundle import bundle_pointer, mention_key
 from app.features.discovery.repositories.base import SessionRepository
 from app.models.discovery import CatalogueService
 from app.models.discovery import DiscoveryCandidateMention as Mention
@@ -87,41 +87,9 @@ class DescriptionRepository(SessionRepository):
             Candidate.excerpt_bundle_sha256,
             Candidate.excerpt_bundle_size_bytes,
         ).where(Candidate.id.in_(candidate_ids))
-        return {row.id: _pointer(row) for row in self._session.execute(stmt).all()}
-
-    def best_descriptions(self, candidate_ids: Sequence[UUID]) -> dict[UUID, DescriptionRow]:
-        """Return the best mention of each id with the excerpt its row holds; kept for the translation source only.
-
-        The card reads take the excerpt from the bundle through :meth:`best_mentions`. This read still takes it from the
-        row, until the translation source reads the bundle too.
-        """
-        if not candidate_ids:
-            return {}
-        stmt = (
-            select(
-                Mention.candidate_id,
-                Mention.catalogue_service_id,
-                Mention.excerpt,
-                CatalogueService.title_i18n,
-                CatalogueService.portal_url,
+        return {
+            row.id: bundle_pointer(
+                row.excerpt_bundle_storage_key, row.excerpt_bundle_sha256, row.excerpt_bundle_size_bytes
             )
-            .join(CatalogueService, CatalogueService.id == Mention.catalogue_service_id)
-            .where(Mention.candidate_id.in_(candidate_ids))
-            .distinct(Mention.candidate_id)
-            .order_by(*_BEST_FIRST)
-        )
-        rows = (DescriptionRow(*row) for row in self._session.execute(stmt).all())
-        return {row.candidate_id: row for row in rows}
-
-
-def _pointer(row: Row[tuple[UUID, str | None, str | None, int | None]]) -> StaticContentPointer | None:
-    """Return the bundle pointer of a candidate row, or ``None`` when the candidate has no bundle yet."""
-    if row.excerpt_bundle_storage_key is None or row.excerpt_bundle_sha256 is None:
-        return None
-    if row.excerpt_bundle_size_bytes is None:
-        return None
-    return StaticContentPointer(
-        storage_key=row.excerpt_bundle_storage_key,
-        content_sha256=row.excerpt_bundle_sha256,
-        size_bytes=row.excerpt_bundle_size_bytes,
-    )
+            for row in self._session.execute(stmt).all()
+        }

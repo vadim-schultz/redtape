@@ -19,6 +19,8 @@ from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.search.repositories.search import SearchTextRepository
 from app.features.translation.domain.plan import EnqueueTotals
 from app.features.translation.services.enqueue import TranslationEnqueuer
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.provider import require_object_store
 from sqlalchemy.orm import Session
 
 from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
@@ -45,11 +47,14 @@ class BackfillReport:
     stopped: StopReason = StopReason.FINISHED
 
 
-def run_backfill(session: Session, options: BackfillOptions, headroom: Headroom) -> BackfillReport:
+def run_backfill(
+    session: Session, options: BackfillOptions, headroom: Headroom, object_store: ObjectStore
+) -> BackfillReport:
     """Queue the translations of every candidate after ``options.after``, one committed batch at a time."""
     locales = None if options.locale is None else [options.locale]
     pages = ProcedurePageReads.for_session(session)
-    enqueuer, candidates = TranslationEnqueuer(session, locales, pages=pages), SearchTextRepository(session)
+    enqueuer = TranslationEnqueuer(session, locales, pages=pages, object_store=object_store)
+    candidates = SearchTextRepository(session)
     report = BackfillReport(last_id=options.after)
     while ids := candidates.candidate_ids_after(report.last_id, options.batch_size):
         if (stop := room_stop(headroom)) is not None:
@@ -96,7 +101,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the backfill against the configured database and print its report."""
     options = _parse_options(argv)
     with SessionLocal() as session:
-        report = run_backfill(session, options, db_headroom)
+        report = run_backfill(session, options, db_headroom, require_object_store())
     print(format_report(report))
     return 0
 

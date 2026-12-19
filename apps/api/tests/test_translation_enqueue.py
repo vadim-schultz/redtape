@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import pytest
 from app.config import settings
 from app.features.discovery.services.page_reads import ProcedurePageReads
@@ -11,15 +13,18 @@ from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.queue import TranslationQueue
+from app.features.translation.services.units import CandidateUnits
+from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
+from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
-from search_support import make_candidate, make_mention
+from search_support import make_candidate, make_mention, search_store
 from test_discovery_candidates_api import MENTIONS_URL, _item
 from test_discovery_machine_api import _issue_key
 from test_discovery_machine_api import client as client  # noqa: F401
@@ -70,10 +75,10 @@ def test_a_candidate_without_a_german_title_queues_nothing(db_session: Session) 
 def test_the_unit_is_the_german_title_and_the_best_mention_excerpt_cut_to_the_card_length(db_session: Session) -> None:
     candidate = unit_candidate(db_session, "Antrag", excerpt="x" * 400)
 
-    unit = SourceRepository(db_session).units_for([candidate.id])[candidate.id]
+    unit = CandidateUnits(SourceRepository(db_session), search_store()).units_for([candidate.id])
 
-    assert unit == TranslationUnit("Antrag", "x" * 300)
-    assert unit.source_hash == unit_hash(db_session, candidate)
+    assert unit[candidate.id] == TranslationUnit("Antrag", "x" * 300)
+    assert unit[candidate.id].source_hash == unit_hash(db_session, candidate)
 
 
 def test_a_candidate_whose_translation_is_current_is_left_alone_and_a_stale_pending_task_is_retired(
@@ -153,7 +158,11 @@ def test_higher_confidence_candidates_are_claimed_first_and_all_locales_of_one_c
     )
     enqueuer(db_session).enqueue_many([low.id, high.id, middle.id])
 
-    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(make_key(db_session).id, limit=6).items
+    claimed = (
+        TranslationQueue(db_session, clock=lambda: NOW, object_store=search_store())
+        .claim(make_key(db_session).id, limit=6)
+        .items
+    )
 
     assert [item.candidate_id for item in claimed] == [high.id] * 2 + [middle.id] * 2 + [low.id] * 2
     assert sorted(item.locale for item in claimed[:2]) == sorted(LOCALES)
@@ -163,7 +172,11 @@ def test_a_candidate_without_any_score_ranks_after_scored_candidates(db_session:
     unscored, scored = unit_candidate(db_session, "Ohne"), unit_candidate(db_session, "Mit", score=0.3)
     enqueuer(db_session, ("en",)).enqueue_many([unscored.id, scored.id])
 
-    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(make_key(db_session).id, limit=2).items
+    claimed = (
+        TranslationQueue(db_session, clock=lambda: NOW, object_store=search_store())
+        .claim(make_key(db_session).id, limit=2)
+        .items
+    )
 
     assert [item.candidate_id for item in claimed] == [scored.id, unscored.id]
 
@@ -185,7 +198,9 @@ def test_a_pending_task_follows_the_confidence_of_its_candidate(db_session: Sess
 def test_the_default_enqueuer_translates_into_the_configured_target_locales(db_session: Session) -> None:
     candidate = unit_candidate(db_session)
 
-    TranslationEnqueuer(db_session, pages=ProcedurePageReads.for_session(db_session)).enqueue_many([candidate.id])
+    TranslationEnqueuer(
+        db_session, pages=ProcedurePageReads.for_session(db_session), object_store=search_store()
+    ).enqueue_many([candidate.id])
 
     assert {task.locale for task in task_rows(db_session)} == set(settings.translation_target_locale_codes)
     assert not db_session.scalars(select(CandidateTranslation)).all()
@@ -195,7 +210,11 @@ def test_candidates_of_equal_confidence_are_still_finished_one_at_a_time_across_
     candidates = [unit_candidate(db_session, f"Gleich {n}", score=0.5) for n in range(8)]
     enqueuer(db_session).enqueue_many([candidate.id for candidate in candidates])
 
-    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(make_key(db_session).id, limit=16).items
+    claimed = (
+        TranslationQueue(db_session, clock=lambda: NOW, object_store=search_store())
+        .claim(make_key(db_session).id, limit=16)
+        .items
+    )
 
     owners = [item.candidate_id for item in claimed]
     assert len(claimed) == 16
@@ -205,6 +224,7 @@ def test_candidates_of_equal_confidence_are_still_finished_one_at_a_time_across_
 def test_recording_a_mention_queues_one_translation_task_per_target_locale_and_a_repost_queues_nothing(
     client: TestClient[Litestar],
     db_session: Session,  # noqa: F811
+    search_route_store: InMemoryObjectStore,
 ) -> None:
     key, catalogue = _issue_key(db_session), _catalogue(db_session)
     body = {"items": [_item(catalogue)]}
@@ -217,9 +237,7 @@ def test_recording_a_mention_queues_one_translation_task_per_target_locale_and_a
     assert {task.locale for task in task_rows(db_session)} == set(settings.translation_target_locale_codes)
     assert snapshot == [(task.id, task.priority, task.updated_at) for task in task_rows(db_session)]
     assert {task.source_hash for task in task_rows(db_session)} == {
-        SourceRepository(db_session)
-        .units_for([task_rows(db_session)[0].candidate_id])[task_rows(db_session)[0].candidate_id]
-        .source_hash
+        unit_hash(db_session, _candidate_of(db_session, task_rows(db_session)[0].candidate_id))
     }
 
 
@@ -318,3 +336,10 @@ def test_a_re_enqueue_of_a_current_row_still_retires_a_pending_first_translation
     enqueuer(db_session, ("tr",)).enqueue_many([row.candidate_id])
 
     assert task_rows(db_session, WorkTaskStatus.PENDING) == []
+
+
+def _candidate_of(session: Session, candidate_id: UUID) -> DiscoveryDocumentCandidate:
+    """Return the candidate row with ``candidate_id``."""
+    candidate = session.get(DiscoveryDocumentCandidate, candidate_id)
+    assert candidate is not None
+    return candidate

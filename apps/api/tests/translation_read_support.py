@@ -9,7 +9,7 @@ import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.main import create_app
 from app.models.discovery import DiscoveryDocumentCandidate
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
@@ -18,12 +18,13 @@ from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from search_locale_support import payload, store_translation
+from search_support import BundleServingStore
 
 URL = "/api/v1/candidates"
 LOCALES = {"de", "en", "tr"}
 
 
-class CountingStore(InMemoryObjectStore):
+class CountingStore(BundleServingStore):
     """An in-memory store that counts the reads that reach it."""
 
     def __init__(self) -> None:

@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import NOW, make_key
+from search_support import search_store
 from translation_support import configured_locales, enqueuer
 
 GERMAN_TEXT = "Bitte Ausweis mitbringen"
@@ -99,7 +100,7 @@ def test_drain_writes_evidence_translation_for_the_text_and_locale(db_session: S
     locales = configured_locales()
     enqueuer(db_session, locales).enqueue_evidence([GERMAN_TEXT])
     key = make_key(db_session)
-    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(key.id, 50).items
+    claimed = TranslationQueue(db_session, clock=lambda: NOW, object_store=search_store()).claim(key.id, 50).items
     assert len(claimed) == len(locales)
 
     results = _completion(db_session).complete(
@@ -119,7 +120,7 @@ def test_completion_with_a_mismatched_text_hash_writes_nothing(db_session: Sessi
     locales = configured_locales()
     enqueuer(db_session, locales).enqueue_evidence([GERMAN_TEXT])
     key = make_key(db_session)
-    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(key.id, 50).items
+    claimed = TranslationQueue(db_session, clock=lambda: NOW, object_store=search_store()).claim(key.id, 50).items
     assert len(claimed) == len(locales)
     good, bad = claimed[0], claimed[1]
 

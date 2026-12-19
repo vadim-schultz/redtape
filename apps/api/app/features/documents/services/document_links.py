@@ -11,9 +11,9 @@ from app.features.candidates.domain.card_builder import CardContext, card_for, g
 from app.features.candidates.domain.detail import CAPTURE_PATH
 from app.features.candidates.domain.links import evidence_keys
 from app.features.candidates.repositories import PublicCandidateRepository
-from app.features.discovery.domain.excerpt_bundle import BundleText
+from app.features.discovery.domain.excerpt_bundle import BundleText, bundle_pointer
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
-from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundle_pointer
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.documents.repository import DocumentRepository

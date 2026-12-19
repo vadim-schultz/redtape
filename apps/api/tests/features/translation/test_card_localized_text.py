@@ -11,7 +11,8 @@ from app.features.candidates.domain.detail import Evidence, detail_of
 from app.features.candidates.domain.links import evidence_keys, merged_neighbours, sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
-from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundle_pointer
+from app.features.discovery.domain.excerpt_bundle import bundle_pointer
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
@@ -25,14 +26,14 @@ from app.models.translation import EvidenceTranslation
 from app.schema.candidate import CandidateCard, CandidateNeighbour, CandidateSource
 from app.schema.document.read import DocumentCard, DocumentDetail
 from app.shared.locale import ResolvedLocale
-from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
+from search_support import search_store
 from translation_support import stored_row, unit_hash
 
-BUNDLES = InMemoryObjectStore()
+BUNDLES = search_store()
 """The store that holds this module's candidate bundles; keys include each test's jurisdiction, so tests do not collide."""
 GERMAN_TITLE = "Kindergeldantrag"
 GERMAN_EXCERPT = "Bitte Ausweis mitbringen"

@@ -12,11 +12,11 @@ from app.features.search.repositories.embedding import EmbeddingRepository
 from app.features.search.repositories.search import SearchTextRepository
 from app.features.search.services.enqueue import EmbeddingEnqueuer
 from app.features.search.services.search import RefreshStatus, SearchTextService
-from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import ObjectStoreUnavailableError
 from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session
 
-from search_support import make_candidate, make_mention, open_tasks
+from search_support import BundleServingStore, make_candidate, make_mention, open_tasks
 
 _ROW_SQL = sql_text(
     "SELECT text, text_storage_key, text_content_sha256, text_size_bytes, "
@@ -25,8 +25,8 @@ _ROW_SQL = sql_text(
 )
 
 
-class ScriptedStore(InMemoryObjectStore):
-    """An in-memory store that counts its puts and refuses them while ``refusing`` is set, as a spent cap does."""
+class ScriptedStore(BundleServingStore):
+    """A store that counts its puts and refuses them while ``refusing`` is set, as a spent cap does."""
 
     def __init__(self) -> None:
         """Start empty, with no put yet and puts accepted."""

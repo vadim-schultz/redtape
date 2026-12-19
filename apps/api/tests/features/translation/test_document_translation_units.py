@@ -20,11 +20,11 @@ from app.models.jurisdiction import Jurisdiction
 from app.models.translation import DocumentTranslation, TranslationSource, TranslationTask
 from app.schema.resolution import machine as wire
 from app.schema.translation.machine import TranslationCompleteItem, TranslationOutcome
-from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import make_key
+from excerpt_bundle_support import write_bundle
 from features.resolution.controllers.support import make_queue, new_key_id
 from features.resolution.repositories.support import (
     assign,
@@ -34,6 +34,7 @@ from features.resolution.repositories.support import (
     make_run,
     make_service,
 )
+from search_support import search_store
 from translation_support import NOW, configured_locales
 
 EXCERPTS: Final = (
@@ -64,6 +65,7 @@ def _add_member(session: Session, document: Document, excerpt: str) -> Discovery
         )
     )
     session.flush()
+    write_bundle(search_store(), session, member)
     return member
 
 
@@ -163,7 +165,7 @@ def test_drain_writes_description_i18n_for_the_locale(db_session: Session) -> No
     _store_summary(db_session, document)
     key = make_key(db_session)
 
-    claimed = TranslationQueue(db_session, clock=lambda: NOW).claim(key.id, 50).items
+    claimed = TranslationQueue(db_session, clock=lambda: NOW, object_store=search_store()).claim(key.id, 50).items
     assert len(claimed) == len(configured_locales())
 
     items = [
@@ -178,7 +180,7 @@ def test_drain_writes_description_i18n_for_the_locale(db_session: Session) -> No
         for task in claimed
     ]
     completion = TranslationCompletion(
-        db_session, InMemoryObjectStore(), clock=lambda: NOW, pages=ProcedurePageReads.for_session(db_session)
+        db_session, search_store(), clock=lambda: NOW, pages=ProcedurePageReads.for_session(db_session)
     )
     results = completion.complete(key.id, items)
 

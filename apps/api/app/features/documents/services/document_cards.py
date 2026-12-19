@@ -9,6 +9,7 @@ from pydantic import TypeAdapter
 
 from app.features.candidates.domain.card_builder import german_title
 from app.features.candidates.services.card_context import CardContextBuilder
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.domain.card import DocumentFacts, DocumentText, text_in
 from app.features.documents.domain.card_builder import DocumentCardBuilder
 from app.features.documents.domain.card_categories import document_only_card
@@ -43,7 +44,7 @@ class DocumentCardAssembler:
         object_store: ObjectStore | None,
     ) -> None:
         """Bind the assembler to the repository, the card context, the taxonomy, the weights, the fragment check and the store."""
-        self._pages = DocumentPageReader(repository, contexts)
+        self._pages = DocumentPageReader(repository, contexts, ExcerptBundleReader(object_store))
         self._taxonomy = taxonomy
         self._weights = weights
         self._builder = DocumentCardBuilder(weights, is_fragment)

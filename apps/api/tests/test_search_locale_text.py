@@ -9,7 +9,6 @@ from app.features.search.domain.results import RefreshStatus
 from app.features.translation.router import provide_translation_completion
 from app.models.search import WorkTaskStatus
 from app.schema.translation.machine import TranslationOutcome
-from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from search_locale_support import (
@@ -20,7 +19,7 @@ from search_locale_support import (
     payload,
     search_text_row,
 )
-from search_support import make_candidate, search_service
+from search_support import make_candidate, search_service, search_store
 from translation_support import claimed_by, complete_item, make_key, queued_task
 
 
@@ -76,9 +75,7 @@ def test_a_stored_translation_is_keyword_searchable_without_the_embed_drain(db_s
     claimed_by(db_session, task, key)
     item = complete_item(task, db_session, title=TURKISH_TITLE, description=TURKISH_DESCRIPTION)
 
-    completion = provide_translation_completion(
-        db_session, InMemoryObjectStore(), ProcedurePageReads.for_session(db_session)
-    )
+    completion = provide_translation_completion(db_session, search_store(), ProcedurePageReads.for_session(db_session))
     (result,) = completion.complete(key.id, [item])
 
     assert result.outcome is TranslationOutcome.STORED
@@ -93,9 +90,7 @@ def test_a_stale_translation_writes_no_search_text(db_session: Session) -> None:
     claimed_by(db_session, task, key)
     item = complete_item(task, db_session, source_hash="not-the-current-hash", title=TURKISH_TITLE)
 
-    completion = provide_translation_completion(
-        db_session, InMemoryObjectStore(), ProcedurePageReads.for_session(db_session)
-    )
+    completion = provide_translation_completion(db_session, search_store(), ProcedurePageReads.for_session(db_session))
     (result,) = completion.complete(key.id, [item])
 
     assert result.outcome is TranslationOutcome.STALE

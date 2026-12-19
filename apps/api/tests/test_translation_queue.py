@@ -23,6 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from embedding_support import CommittedWorld, _forget
+from search_support import search_store
 from translation_support import (
     NOW,
     claimed_by,
@@ -38,7 +39,7 @@ LATER = NOW + timedelta(minutes=16)
 
 
 def _queue(session: Session) -> TranslationQueue:
-    return TranslationQueue(session, clock=lambda: NOW)
+    return TranslationQueue(session, clock=lambda: NOW, object_store=search_store())
 
 
 def _fail(queue: TranslationQueue, key_id: uuid.UUID, task_id: uuid.UUID, *, retryable: bool) -> None:
@@ -110,7 +111,11 @@ def test_claim_skips_a_task_held_back_by_not_before_until_it_is_due(db_session: 
     key = make_key(db_session)
 
     early = _queue(db_session).claim(key.id, limit=5).items
-    due = TranslationQueue(db_session, clock=lambda: NOW + timedelta(hours=2)).claim(key.id, limit=5).items
+    due = (
+        TranslationQueue(db_session, clock=lambda: NOW + timedelta(hours=2), object_store=search_store())
+        .claim(key.id, limit=5)
+        .items
+    )
 
     assert (early, [item.task_id for item in due]) == ([], [task.id])
 
@@ -121,7 +126,9 @@ def test_claim_reclaims_an_expired_lease_for_a_new_key_and_leaves_a_live_lease_a
     claimed_by(db_session, task, slow)
 
     live = _queue(db_session).claim(fast.id, limit=5).items
-    reclaimed = TranslationQueue(db_session, clock=lambda: LATER).claim(fast.id, limit=5).items
+    reclaimed = (
+        TranslationQueue(db_session, clock=lambda: LATER, object_store=search_store()).claim(fast.id, limit=5).items
+    )
 
     assert (live, [item.task_id for item in reclaimed]) == ([], [task.id])
     assert task.claimed_by_api_key_id == fast.id
@@ -228,8 +235,10 @@ def test_two_concurrent_claimers_never_receive_the_same_task(db_session: Session
     with _committed_candidates(6) as (world, (key_a, key_b)):
         with Session(bind=db_engine) as first, Session(bind=db_engine) as second:
             second.execute(text("SET LOCAL lock_timeout = '3s'"))
-            from_a = TranslationQueue(first, clock=lambda: NOW).claim(key_a, limit=3).items
-            from_b = TranslationQueue(second, clock=lambda: NOW).claim(key_b, limit=3).items
+            from_a = TranslationQueue(first, clock=lambda: NOW, object_store=search_store()).claim(key_a, limit=3).items
+            from_b = (
+                TranslationQueue(second, clock=lambda: NOW, object_store=search_store()).claim(key_b, limit=3).items
+            )
             first.commit()
             second.commit()
 
@@ -242,10 +251,10 @@ def test_two_concurrent_claimers_never_receive_the_same_task(db_session: Session
 def test_a_claim_committed_by_one_session_is_not_claimable_again() -> None:
     with _committed_candidates(2) as (_, (key_a, key_b)):
         with Session(bind=db_engine) as first:
-            TranslationQueue(first, clock=lambda: NOW).claim(key_a, limit=2)
+            TranslationQueue(first, clock=lambda: NOW, object_store=search_store()).claim(key_a, limit=2)
             first.commit()
         with Session(bind=db_engine) as second:
-            again = TranslationQueue(second, clock=lambda: NOW).claim(key_b, limit=2).items
+            again = TranslationQueue(second, clock=lambda: NOW, object_store=search_store()).claim(key_b, limit=2).items
 
         assert again == []
 

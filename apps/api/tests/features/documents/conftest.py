@@ -13,6 +13,7 @@ from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
+from search_support import search_store
 
 
 @pytest.fixture
@@ -26,8 +27,8 @@ def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tes
 
 @pytest.fixture
 def bundle_store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
-    """Serve one in-memory store to the document and candidate routes; the scene writes its bundles there."""
-    store = InMemoryObjectStore()
+    """Serve the shared search store to the document and candidate routes; the scene writes its bundles there."""
+    store = search_store()
     monkeypatch.setattr("app.features.documents.dependencies.get_object_store", lambda *_args, **_kwargs: store)
     monkeypatch.setattr("app.features.discovery.dependencies.get_object_store", lambda *_args, **_kwargs: store)
     return store
