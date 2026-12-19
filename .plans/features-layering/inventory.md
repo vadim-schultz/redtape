@@ -353,6 +353,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `translation/domain/priority.py` | domain | `translation/domain/priority.py` | F10 | 98 | no |
 | `translation/services/queue.py` | service | `translation/services/queue.py` | F10 | 105 | yes |
 | `translation/services/read.py` | service | `translation/services/read.py` | F10 | 96 | no |
+| `translation/services/units.py` | service | `translation/services/units.py` | F10 | 51 | no |
 | `translation/domain/translation_index.py` | domain | `translation/domain/translation_index.py`, `translation/repositories/translation.py` | F10 | 33 | no |
 | `translation/router.py` | router | `translation/router.py` | F10 | 60 | no |
 | `translation/services/translation.py` | service | `translation/services/translation.py` | F10 | 130 | yes |
