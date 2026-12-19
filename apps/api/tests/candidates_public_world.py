@@ -24,6 +24,7 @@ from app.shared.object_store import ObjectStore
 from sqlalchemy.orm import Session
 
 from discovery_support import _jurisdiction
+from excerpt_bundle_support import write_bundle
 
 BASE_TIME = datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
 HOUSING, MOVING = "home-and-housing", "moving-house"
@@ -37,9 +38,11 @@ def _at(days_old: int) -> datetime:
 class Scene:
     """Rows of one test, all in one jurisdiction; ``days_old`` makes row order explicit (the clock is frozen)."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, store: ObjectStore | None = None) -> None:
+        """Bind the scene to ``session``; with a ``store``, every mention and edge also writes its candidates' bundles."""
         self.session = session
         self.jurisdiction = _jurisdiction(session)
+        self._store = store
 
     def procedure(self, title: str = "Leistung", portal_url: str | None = None) -> CatalogueService:
         row = CatalogueService(
@@ -89,7 +92,9 @@ class Scene:
             direct_category_confidence=category_confidence,
             created_at=_at(days_old),
         )
-        return self._add(row)
+        added = self._add(row)
+        self._write_bundles(owner)
+        return added
 
     def edge(
         self,
@@ -114,7 +119,21 @@ class Scene:
             extractor_version="1",
             created_at=_at(days_old),
         )
-        return self._add(row)
+        added = self._add(row)
+        self._write_bundles(parent, required)
+        return added
+
+    @property
+    def store(self) -> ObjectStore | None:
+        """Return the store the scene writes its bundles to, or ``None`` when it writes none."""
+        return self._store
+
+    def _write_bundles(self, *candidates: DiscoveryDocumentCandidate) -> None:
+        """Rewrite the bundle of each candidate from its rows, when the scene has a store."""
+        if self._store is None:
+            return
+        for candidate in candidates:
+            write_bundle(self._store, self.session, candidate)
 
     def artifact(
         self,

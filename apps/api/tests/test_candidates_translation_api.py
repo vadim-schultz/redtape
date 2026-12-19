@@ -6,6 +6,12 @@ The card's served text (title, description and ``text_locale``) is covered by th
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
+import pytest
+from app.features.discovery.domain.budget_resources import BudgetResource
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
 from app.models.discovery import DiscoveryCandidateMention
 from app.models.translation import CandidateTranslation, TranslationSource
 from litestar import Litestar
@@ -14,14 +20,27 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
+from excerpt_bundle_support import write_bundle
 from translation_read_support import URL, StoreSlot, count_queries, translated
 
 TURKISH = {"locale": "tr", "source": "mt", "stale": False}
 TURKISH_TITLE = "Çocuk parası başvurusu"
 
+PER_CARD_STATEMENTS = 2
+"""Statements one card adds to a list page: the budget ledger's SELECT and INSERT for its metered bundle read."""
+
+BASE_LIST_STATEMENTS = 8
+"""Statements a list page issues whatever its size, measured on this module's fixtures."""
+
 
 def _item(body: dict, key: str) -> dict:
     return next(item for item in body["items"] if item["key"] == key)
+
+
+@pytest.fixture
+def search_scene(db_session: Session, store_slot: StoreSlot) -> Scene:
+    """The rows of one test; their bundles go to the store the routes read."""
+    return Scene(db_session, store_slot.memory)
 
 
 def test_a_turkish_reader_gets_the_translation_summary_on_list_and_detail(
@@ -59,6 +78,7 @@ def test_stale_is_true_after_the_german_description_changes(
     fresh = _item(read_client.get(URL, params={"locale": "tr"}).json(), owner.key)
     search_scene.session.scalars(select(DiscoveryCandidateMention)).one().excerpt = "Neuer Hinweis"
     search_scene.session.flush()
+    write_bundle(store_slot.memory, search_scene.session, owner)
 
     changed = _item(read_client.get(URL, params={"locale": "tr"}).json(), owner.key)
 
@@ -115,18 +135,40 @@ def test_a_locale_without_a_stored_translation_never_falls_back_to_another_local
     assert english["translation"] is None
 
 
-def test_the_list_issues_a_constant_number_of_queries_and_makes_no_object_store_call(
+def test_the_list_stays_within_its_statement_and_object_store_read_bound(
     read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot, db_session: Session
 ) -> None:
     for index in range(10):
         translated(search_scene, store_slot, f"doc-{index:02d}", title=f"Antrag {index:02d}")
 
+    reads_before = store_slot.memory.reads
     with count_queries(db_session) as small:
         small_page = read_client.get(URL, params={"locale": "tr", "limit": 2}).json()
+    small_reads = store_slot.memory.reads - reads_before
+
+    reads_before = store_slot.memory.reads
     with count_queries(db_session) as large:
         large_page = read_client.get(URL, params={"locale": "tr", "limit": 10}).json()
+    large_reads = store_slot.memory.reads - reads_before
 
     assert (len(small_page["items"]), len(large_page["items"])) == (2, 10)
     assert all(item["translation"] == TURKISH for item in large_page["items"])
-    assert len(small) == len(large)
-    assert store_slot.memory.reads == 0
+    assert len(small) <= BASE_LIST_STATEMENTS + PER_CARD_STATEMENTS * 2
+    assert len(large) <= BASE_LIST_STATEMENTS + PER_CARD_STATEMENTS * 10
+    assert small_reads <= 2
+    assert large_reads <= 10
+
+
+def test_the_list_answers_200_with_empty_descriptions_when_the_class_b_budget_is_exhausted(
+    read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot, db_session: Session
+) -> None:
+    owner = search_scene.candidate("exhausted", title={"de": "Antrag"})
+    search_scene.mention(owner, search_scene.procedure(), excerpt="Bitte Ausweis mitbringen")
+    BudgetService(DiscoveryRepository(db_session)).exhaust(BudgetResource.R2_CLASS_B, datetime.now(UTC))
+    reads_before = store_slot.memory.reads
+
+    response = read_client.get(URL, params={"locale": "de"})
+
+    assert response.status_code == 200
+    assert _item(response.json(), owner.key)["description"] == ""
+    assert store_slot.memory.reads == reads_before

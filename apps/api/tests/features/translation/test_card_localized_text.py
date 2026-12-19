@@ -11,6 +11,7 @@ from app.features.candidates.domain.detail import Evidence, detail_of
 from app.features.candidates.domain.links import evidence_keys, merged_neighbours, sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundle_pointer
 from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
@@ -31,6 +32,8 @@ from candidates_public_world import Scene
 from features.documents.support import resolved_document
 from translation_support import stored_row, unit_hash
 
+BUNDLES = InMemoryObjectStore()
+"""The store that holds this module's candidate bundles; keys include each test's jurisdiction, so tests do not collide."""
 GERMAN_TITLE = "Kindergeldantrag"
 GERMAN_EXCERPT = "Bitte Ausweis mitbringen"
 SENTENCE_EXCERPT = "Bitte bringen Sie Ihren Personalausweis und eine Geburtsurkunde mit."
@@ -45,8 +48,8 @@ ENGLISH_DOCUMENT_TITLE = "Identity card"
 
 @pytest.fixture
 def scene(db_session: Session) -> Scene:
-    """The rows of one test, in one jurisdiction."""
-    return Scene(db_session)
+    """The rows of one test, in one jurisdiction, with their bundles written to ``BUNDLES``."""
+    return Scene(db_session, BUNDLES)
 
 
 def _german_candidate(scene: Scene) -> DiscoveryDocumentCandidate:
@@ -69,6 +72,7 @@ def _context(session: Session, candidate_ids: list[UUID], code: str) -> CardCont
         PublicCandidateRepository(session),
         TaxonomyService(TaxonomyRepository(session)),
         RetrievalParams.from_settings(settings).min_similarity,
+        ExcerptBundleReader(BUNDLES),
     )
     return builder.for_candidates(candidate_ids, ResolvedLocale(code=code, enabled={"de", "en"}))
 
@@ -163,7 +167,7 @@ def _cards_of(session: Session, documents: list[Document], code: str) -> list[Do
         DocumentRepository(session),
         TaxonomyService(TaxonomyRepository(session)),
         PublicCandidateRepository(session),
-        object_store=InMemoryObjectStore(),
+        object_store=BUNDLES,
     )
     return assembler.cards(documents, locale=ResolvedLocale(code=code, enabled={"de", "en"}), category_codes=[])
 
@@ -383,7 +387,7 @@ def _ingress_of(session: Session, parent: DiscoveryDocumentCandidate, code: str)
     edges = repository.list_candidate_edges(parent.id)
     context = _context(session, [parent.id, *(row.required.id for row in edges)], code)
     ingress = [row for row in edges if row.parent.id == parent.id]
-    translations = repository.evidence_translations_for(evidence_keys(edges=ingress), code)
+    translations = repository.evidence_translations_for(evidence_keys(context.excerpts, edges=ingress), code)
     return merged_neighbours(ingress, lambda row: row.required, context, translations).items
 
 
@@ -455,8 +459,9 @@ def _source_of(session: Session, scene: Scene, procedure: CatalogueService, code
     scene.mention(candidate, procedure, excerpt=GERMAN_EXCERPT)
     repository = PublicCandidateRepository(session)
     mentions = repository.list_candidate_mentions(candidate.id)
-    translations = repository.evidence_translations_for(evidence_keys(mentions), code)
-    [source] = sources_of(mentions, ResolvedLocale(code=code, enabled={"de", "en"}), translations)
+    texts = ExcerptBundleReader(BUNDLES).texts(bundle_pointer(*_bundle_columns(candidate)))
+    translations = repository.evidence_translations_for(evidence_keys(texts, mentions), code)
+    [source] = sources_of(mentions, ResolvedLocale(code=code, enabled={"de", "en"}), translations, texts)
     return source
 
 
@@ -475,3 +480,8 @@ def test_source_names_german_when_its_procedure_title_has_no_english_value(db_se
 
     assert source.procedure_title == "Antrag"
     assert source.text_locale == "de"
+
+
+def _bundle_columns(candidate: DiscoveryDocumentCandidate) -> tuple[str | None, str | None, int | None]:
+    """Return the three bundle pointer columns of ``candidate``, in the order :func:`bundle_pointer` takes them."""
+    return candidate.excerpt_bundle_storage_key, candidate.excerpt_bundle_sha256, candidate.excerpt_bundle_size_bytes

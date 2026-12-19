@@ -108,6 +108,12 @@ def _write_counts(session: Session) -> tuple[int, ...]:
     return tuple(int(session.scalar(select(func.count()).select_from(model)) or 0) for model in models)
 
 
+@pytest.fixture
+def search_scene(db_session: Session, store_slot: StoreSlot) -> Scene:
+    """The rows of one test; their bundles go to the store the routes read."""
+    return Scene(db_session, store_slot.memory)
+
+
 def test_a_translated_page_returns_its_blocks_in_the_requested_locale(
     read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot
 ) -> None:

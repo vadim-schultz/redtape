@@ -55,7 +55,7 @@ def detail_of(card: CandidateCard, evidence: Evidence, context: CardContext) -> 
         ingress_truncated=ingress.truncated,
         egress=egress.items,
         egress_truncated=egress.truncated,
-        sources=sources_of(evidence.mentions, context.locale, evidence.translations),
+        sources=sources_of(evidence.mentions, context.locale, evidence.translations, context.excerpts),
         screenshot=screenshot,
         screenshots=screenshots,
     )

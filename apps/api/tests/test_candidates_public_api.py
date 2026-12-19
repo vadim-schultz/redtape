@@ -47,8 +47,8 @@ def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tes
 
 
 @pytest.fixture
-def scene(db_session: Session) -> Scene:
-    return Scene(db_session)
+def scene(db_session: Session, slot: StoreSlot) -> Scene:
+    return Scene(db_session, slot.store)
 
 
 class CountingStore(InMemoryObjectStore):

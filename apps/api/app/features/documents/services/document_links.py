@@ -11,7 +11,9 @@ from app.features.candidates.domain.card_builder import CardContext, card_for, g
 from app.features.candidates.domain.detail import CAPTURE_PATH
 from app.features.candidates.domain.links import evidence_keys
 from app.features.candidates.repositories import PublicCandidateRepository
+from app.features.discovery.domain.excerpt_bundle import BundleText
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundle_pointer
 from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.documents.repository import DocumentRepository
@@ -37,8 +39,11 @@ class CardContexts(Protocol):
         ...
 
 
-SourcesOf = Callable[[Sequence[CandidateMentionRow], ResolvedLocale, Mapping[str, str]], list[CandidateSource]]
-"""The candidate domain rule that reduces mentions to one source per procedure, given the evidence translations."""
+SourcesOf = Callable[
+    [Sequence[CandidateMentionRow], ResolvedLocale, Mapping[str, str], Mapping[str, BundleText]],
+    list[CandidateSource],
+]
+"""The candidate domain rule that reduces mentions to one source per procedure, given the translations and the bundle texts."""
 MemberRow = tuple[DocumentMember, DiscoveryDocumentCandidate]
 """One member of a document: its assignment and its candidate."""
 
@@ -51,6 +56,7 @@ class MemberReads:
     contexts: CardContexts
     sources_of: SourcesOf
     screenshot_limit: int
+    excerpts: ExcerptBundleReader
 
 
 class DetailMembers(TypedDict):
@@ -222,8 +228,21 @@ class DocumentMemberReader:
         mentions = [
             mention for _, candidate in rows for mention in self._reads.candidates.list_candidate_mentions(candidate.id)
         ]
-        translations = self._reads.candidates.evidence_translations_for(evidence_keys(mentions), locale.code)
-        return self._reads.sources_of(mentions, locale, translations)
+        texts = self._member_texts(rows)
+        translations = self._reads.candidates.evidence_translations_for(evidence_keys(texts, mentions), locale.code)
+        return self._reads.sources_of(mentions, locale, translations, texts)
+
+    def _member_texts(self, rows: Sequence[MemberRow]) -> dict[str, BundleText]:
+        """Return the excerpts of every member's bundle, merged; a member without a readable bundle adds none."""
+        texts: dict[str, BundleText] = {}
+        for _, candidate in rows:
+            pointer = bundle_pointer(
+                candidate.excerpt_bundle_storage_key,
+                candidate.excerpt_bundle_sha256,
+                candidate.excerpt_bundle_size_bytes,
+            )
+            texts.update(self._reads.excerpts.texts(pointer))
+        return texts
 
     def _captures(self, representative_id: UUID | None) -> list[CandidateScreenshot]:
         if representative_id is None:

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.features.candidates.domain.localize import localized
 from app.features.candidates.domain.translation_summary import translation_summary
 from app.features.candidates.repositories import CardRow, DescriptionRow, ScoredCode, TranslationIndexRow
+from app.features.discovery.domain.excerpt_bundle import BundleText
 from app.features.search.domain.scoring import displayed_score
 from app.features.search.domain.similarity import rescaled_similarity
 from app.features.translation.domain.unit import TranslationUnit
@@ -48,6 +49,8 @@ class CardContext:
     category_names: Mapping[str, str]
     min_similarity: float
     rating_weights: RatingWeights
+    excerpts: Mapping[str, BundleText] = field(default_factory=dict)
+    """The excerpts of the candidates' bundles, keyed by bundle key; the link readers take their texts from here (S6b)."""
 
     def describe(self, candidate_id: UUID) -> tuple[str | None, str | None]:
         """Return the German description (cut to 300 characters) and the title of its procedure, or two ``None``."""
