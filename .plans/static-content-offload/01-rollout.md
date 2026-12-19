@@ -105,7 +105,7 @@ Before R1 opens its pull request, all of the following must be true on the loop 
 - Every chapter in batches 1 to 5 is integrated, and the run ledger shows `done`.
 - `./ci.sh` passes on the loop branch head.
 - The Alembic history has one head (`scripts/check_migrations.sh`).
-- The writer guard (S10) passes, and no route writes a listed column inline.
+- The writer guard (S10) passes. Each inline write to a listed column is an expected failure in S10 that names its owner. These expand-step dual writes stay for as long as the expand, backfill and cutover need. The contract code (S14) removes them after the cutover, and the contract gate requires no expected failure left for a listed column (D-18).
 - The verify command (S9) runs in dry-run mode against a test database, and it reports no pointer without a blob.
 
 The release chapter, R1, runs this gate once. The chief of staff executes it, and no implementer does.
