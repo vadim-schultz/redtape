@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 import pytest
+from app.db import engine as db_engine
 from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import CatalogueService, DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
 from app.models.document import Document, DocumentRequirement
@@ -13,13 +15,22 @@ from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import ResolutionDecision, ResolutionOutcome
 from app.models.search import CandidateSearchText
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
-from app.shared.static_content import content_sha256
-from scripts.backfill_common import ColumnSource, StopReason, WalkOptions, format_walk, pending_count, walk_source
+from app.shared.static_content import StaticContentStore, content_sha256
+from scripts.backfill_common import (
+    ColumnSource,
+    StopReason,
+    WalkOptions,
+    format_walk,
+    pending_count,
+    pending_ids,
+    walk_source,
+)
 from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
 from scripts.backfill_static_documents import NOTES_SOURCE
 from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
-from sqlalchemy import select
+from sqlalchemy import event, select
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
@@ -320,6 +331,45 @@ def test_each_moved_column_backfills_to_pointers_that_resolve(
 
     assert (report.processed >= 1, report.stopped, pending_count(db_session, source)) == (True, StopReason.FINISHED, 0)
     assert check.pointers >= 1 and check.ok
+
+
+@contextmanager
+def _captured_sql() -> Iterator[list[str]]:
+    """Record, in order, the SQL statements that the engine runs inside the block."""
+    statements: list[str] = []
+
+    def record(_conn: Connection, _cursor: object, statement: str, *_rest: object) -> None:
+        statements.append(statement)
+
+    event.listen(db_engine, "before_cursor_execute", record)
+    try:
+        yield statements
+    finally:
+        event.remove(db_engine, "before_cursor_execute", record)
+
+
+@pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)
+def test_writer_leaves_a_pointer_that_landed_after_selection(db_session: Session, source: ColumnSource) -> None:
+    """Negative path: a row that gains its pointer after the walk selected it is not written again, and makes no put."""
+    SEEDERS[source.name](db_session)
+    store = ScriptedStore()
+    selected = pending_ids(db_session, source, None, 10)
+    walk_source(db_session, source, store, WalkOptions(), OpenHeadroom())
+    puts_before = store.puts
+
+    for row_id in selected:
+        source.writer(db_session, StaticContentStore(store), row_id)
+
+    assert store.puts == puts_before
+
+
+def test_writer_locks_its_row_before_it_reads_it(db_session: Session) -> None:
+    """Negative path: the writer reads its row under a row lock, so a live writer cannot change the row mid-batch."""
+    row_id = _catalogue_rows(db_session, 1)[0].id
+    with _captured_sql() as statements:
+        RAW_SOURCE.writer(db_session, StaticContentStore(ScriptedStore()), row_id)
+
+    assert any("FOR UPDATE" in statement for statement in statements)
 
 
 def test_verify_passes_when_every_pointer_resolves(
