@@ -150,6 +150,8 @@ def _seed_excerpts(session: Session) -> None:
     """Add one candidate with one mention and no bundle pointer."""
     candidate = make_candidate(session, title="Antrag")
     make_mention(session, candidate, "Bitte Ausweis mitbringen", score=0.7)
+    candidate.excerpt_bundle_storage_key = candidate.excerpt_bundle_sha256 = candidate.excerpt_bundle_size_bytes = None
+    session.flush()
 
 
 def _jurisdiction(session: Session) -> Jurisdiction:

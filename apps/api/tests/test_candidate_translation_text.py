@@ -12,6 +12,7 @@ from litestar.testing import TestClient
 from sqlalchemy import select
 
 from candidates_public_world import Scene
+from excerpt_bundle_support import write_bundle
 from translation_read_support import URL, StoreSlot, translated
 
 
@@ -85,6 +86,7 @@ def test_a_german_change_after_the_translation_changes_the_etag_and_flags_stale_
     fresh = read_client.get(_text_url(owner.id), params={"locale": "tr"})
     search_scene.session.scalars(select(DiscoveryCandidateMention)).one().excerpt = "Neuer Hinweis"
     search_scene.session.flush()
+    write_bundle(store_slot.memory, search_scene.session, owner)
 
     changed = read_client.get(
         _text_url(owner.id), params={"locale": "tr"}, headers={"If-None-Match": fresh.headers["etag"]}
