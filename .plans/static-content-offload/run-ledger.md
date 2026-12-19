@@ -24,7 +24,7 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 | S8 | deferred (D-6) | none | not run | not run (policy) | none |
 | S11 | integrated (merge 91222eff; chapter head b3687096; operator listing for the sweep) | 91222eff | Chapter head b3687096: `gate_exit=0` (log s11-gate3). Merged head 91222eff: `gate_exit=0` (API 2761 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S12 | pending (live, after R1) | none | not run | not run (policy) | none |
-| S13 | integrated (merge e726c887; chapter head 29e74b8f; docs only). Merged head gate queued | e726c887 | Chapter head 29e74b8f: `gate_exit=0` (API 2836 passed, 29 skipped, 8 xfailed). Merged head e726c887: gate queued | not run (policy) | none (integrated locally) |
+| S13 | integrated (merge e726c887; chapter head 29e74b8f; docs only) | e726c887 | Chapter head 29e74b8f: `gate_exit=0` (API 2836 passed, 29 skipped, 8 xfailed). Merged head e726c887: `gate_exit=0` in a clean worktree (API 2836 passed, 29 skipped, 8 xfailed) | not run (policy) | none (integrated locally) |
 | bugfix | backfill exit code on an early stop (S9): fix on fix/backfill-stop-exit, from e726c887, in progress | none | not run | not run (policy) | none (integrated locally) |
 | S14 | pending (after S12 gate) | none | not run | not run (policy) | none (integrated locally) |
 | S15 | pending (live, after R2) | none | not run | not run (policy) | none |
