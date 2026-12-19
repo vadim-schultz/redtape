@@ -6,6 +6,7 @@ The card's served text (title, description and ``text_locale``) is covered by th
 
 from __future__ import annotations
 
+import pytest
 from app.models.discovery import DiscoveryCandidateMention
 from app.models.translation import CandidateTranslation, TranslationSource
 from litestar import Litestar
@@ -14,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
+from excerpt_bundle_support import write_bundle
 from translation_read_support import URL, StoreSlot, count_queries, translated
 
 TURKISH = {"locale": "tr", "source": "mt", "stale": False}
@@ -22,6 +24,12 @@ TURKISH_TITLE = "Çocuk parası başvurusu"
 
 def _item(body: dict, key: str) -> dict:
     return next(item for item in body["items"] if item["key"] == key)
+
+
+@pytest.fixture
+def search_scene(db_session: Session, store_slot: StoreSlot) -> Scene:
+    """The rows of one test; their bundles go to the store the routes read."""
+    return Scene(db_session, store_slot.memory)
 
 
 def test_a_turkish_reader_gets_the_translation_summary_on_list_and_detail(
@@ -59,6 +67,7 @@ def test_stale_is_true_after_the_german_description_changes(
     fresh = _item(read_client.get(URL, params={"locale": "tr"}).json(), owner.key)
     search_scene.session.scalars(select(DiscoveryCandidateMention)).one().excerpt = "Neuer Hinweis"
     search_scene.session.flush()
+    write_bundle(store_slot.memory, search_scene.session, owner)
 
     changed = _item(read_client.get(URL, params={"locale": "tr"}).json(), owner.key)
 

@@ -10,6 +10,7 @@ from app.features.translation.domain.source_hash import evidence_key
 from app.main import create_app
 from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.translation import EvidenceTranslation
+from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
@@ -41,9 +42,17 @@ def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tes
 
 
 @pytest.fixture
-def scene(db_session: Session) -> Scene:
-    """The rows of one test, in one jurisdiction."""
-    return Scene(db_session)
+def bundle_store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
+    """Serve one in-memory store to the candidate routes; the scene writes its bundles there."""
+    store = InMemoryObjectStore()
+    monkeypatch.setattr("app.features.discovery.dependencies.get_object_store", lambda *_args, **_kwargs: store)
+    return store
+
+
+@pytest.fixture
+def scene(db_session: Session, bundle_store: InMemoryObjectStore) -> Scene:
+    """The rows of one test, in one jurisdiction, with their bundles in ``bundle_store``."""
+    return Scene(db_session, bundle_store)
 
 
 def _english_procedure(scene: Scene, german: str, english: str) -> CatalogueService:
