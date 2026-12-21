@@ -145,9 +145,9 @@ Run `--help` on each before you use it.
    cd apps/api && uv run python -m scripts.backfill_static_claims
    ```
 
-   The exit status is `0` even when a run stops early. Read the `stopped=` field of each line. `stopped=finished` means
-   that the column is done. Any other value is a stop. Record the `last_id`. Resume with `--after <last_id>` only after the
-   cause is cleared. See the stop conditions.
+   The exit status is `0` when a run finishes and `2` when it stops early. Read the `stopped=` field of each line to see
+   why it stopped. `stopped=finished` means that the column is done. Any other value is a stop. Record the `last_id`.
+   Resume with `--after <last_id>` only after the cause is cleared. See the stop conditions.
 
 6. Dry run each script again. Expected: `pending=0` for every source.
 
