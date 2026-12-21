@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class AfterCommitDeletes:
-    """Collect keys and delete them once the outermost transaction commits; a rollback forgets them, a failed delete is logged.
+    """Collect keys and delete them after the outermost commit; a rollback forgets them, a failed delete is logged.
 
     The replaced object is only garbage after the index row has moved, and only after the outer transaction has
     committed: SQLAlchemy also fires ``after_commit`` when a savepoint is released, so a savepoint release must not

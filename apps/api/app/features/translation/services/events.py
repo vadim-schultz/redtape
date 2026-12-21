@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -13,6 +14,15 @@ from app.features.translation.domain.translation_payload import TranslationPaylo
 from app.shared.object_store import ObjectStoreError
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _StoredTranslation:
+    """One stored translation: the candidate, the locale and the payload that every subscriber receives."""
+
+    candidate_id: UUID
+    locale: str
+    payload: TranslationPayload
 
 
 class TranslationStoredEvents:
@@ -30,14 +40,15 @@ class TranslationStoredEvents:
 
     def publish(self, candidate_id: UUID, locale: str, payload: TranslationPayload) -> None:
         """Call every subscriber once with the stored translation."""
+        stored = _StoredTranslation(candidate_id, locale, payload)
         for subscriber in self._subscribers:
-            self._call(subscriber, candidate_id, locale, payload)
+            self._call(subscriber, stored)
 
-    def _call(self, subscriber: StoredSubscriber, candidate_id: UUID, locale: str, payload: TranslationPayload) -> None:
+    def _call(self, subscriber: StoredSubscriber, stored: _StoredTranslation) -> None:
         try:
             with self._session.begin_nested():
-                subscriber(candidate_id, locale, payload)
+                subscriber(stored.candidate_id, stored.locale, stored.payload)
         except ObjectStoreError:
             raise
         except Exception:
-            logger.exception("translation-stored subscriber failed for %s %s", candidate_id, locale)
+            logger.exception("translation-stored subscriber failed for %s %s", stored.candidate_id, stored.locale)
