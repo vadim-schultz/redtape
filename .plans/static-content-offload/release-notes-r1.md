@@ -29,40 +29,40 @@ Six revisions. Each upgrade adds columns. No upgrade drops a column; the drops a
 - `20261217_static_document_text`
 - `20261218_static_excerpt_bundle`
 
-`alembic upgrade head` runs on every API boot. A downgrade drops the pointer columns. For `discovery_claim.payload_pointer`, a downgrade loses the pointer to the claim payload. A guard for that is an open decision (see the checklist).
+`alembic upgrade head` runs on every API boot. A downgrade drops the pointer columns. For `discovery_claim.payload_pointer`, a downgrade loses the pointer to the claim payload. The owner accepted this (D-31).
 
 ## Commands and jobs
 
 - `python -m scripts.backfill_static_{catalogue,claims,resolution,search,excerpts,documents}`: flags `--dry-run`, `--after`, `--limit`, `--batch-size`. Exit 0 when the run finishes, 2 when it stops early.
 - `python -m scripts.backfill_search`, `backfill_translations`, `backfill_search_locale`, `backfill_snapshot_translations`, `upgrade_tail_translations`: exit 2 on any stop.
 - `python -m scripts.verify_static_content`: exit 1 on failure. It has no options.
-- `scripts/sweep_static_content.py`: needs `--listing` and `--grace-days`. `--apply` is off by default, so the default run deletes nothing.
+- `scripts/sweep_static_content.py`: needs `--listing` and `--grace-days`. `--apply` is off by default, so the default run deletes nothing. The sweep plans deletions only under the static-kind prefixes (S11b).
 - `scripts/static_content_backup.py`: needs the `STATIC_BACKUP_*` environment variables.
-- `.github/workflows/static-content-maintenance.yml`: weekly backup on Sunday 02:00 UTC, and the sweep on demand.
+- `.github/workflows/static-content-maintenance.yml`: no schedule (D-30). Both jobs run on demand. The backup needs the `STATIC_BACKUP_*` secrets.
 
 The operator runbook is `docs/operations/static-content-runbook.md`. The deployment checklist is `docs/operations/deployment-checklist.md`.
 
-## Settings checklist (before merging this PR)
+## Settings
 
-| # | Item | Where | Action | Needed for R1? |
-|---|---|---|---|---|
-| 1 | R2 bucket | Cloudflare dashboard | Create the bucket. Create an R2 API token with read, write and delete on that bucket. | Yes |
-| 2 | Object store settings on the API | Render service environment | Set `OBJECT_STORE_ENDPOINT_URL` (`https://<account_id>.r2.cloudflarestorage.com`), `OBJECT_STORE_REGION` (`auto`), `OBJECT_STORE_BUCKET`, `OBJECT_STORE_ACCESS_KEY_ID`, `OBJECT_STORE_SECRET_ACCESS_KEY`. Without them, the four route groups above answer 503. | Yes |
-| 3 | Object store defaults | `apps/api/app/config.py` | Keep `OBJECT_STORE_FORCE_PATH_STYLE` (true), `OBJECT_STORE_MAX_BYTES` (9,500,000,000) and the R2 budgets (`BUDGET_R2_CLASS_A_MONTHLY` 950,000; `BUDGET_R2_CLASS_B_MONTHLY` 9,500,000). They are 95 percent of the free tier. | No; defaults are correct |
-| 4 | Soft limit | `DB_SOFT_LIMIT_BYTES` | Keep the default 475,000,000. Check the current database size before deploying. The last measure was 418,049,171 bytes on 2026-12-17. | Check |
-| 5 | GitHub Actions secrets for the maintenance workflow | Repository settings, Secrets | Set `OBJECT_STORE_ENDPOINT_URL`, `OBJECT_STORE_REGION`, `OBJECT_STORE_BUCKET`, `OBJECT_STORE_ACCESS_KEY_ID`, `OBJECT_STORE_SECRET_ACCESS_KEY` with the same values as item 2. `DATABASE_URL` already exists for the other workflows. | For the sweep |
-| 6 | Backup bucket (D-7) | GitHub Actions secrets | Not set. The weekly backup job in `static-content-maintenance.yml` fails every Sunday until the `STATIC_BACKUP_*` secrets exist. **Decision:** (a) leave the weekly failure, (b) disable the backup schedule in this PR, or (c) set the secrets when a paid plan adds automatic backups. The chief of staff recommends (b). | Decision |
-| 7 | Downgrade guard for the S3 migration | Migration `20261217_static_claim` | **Decision:** (a) accept that a downgrade loses the claim payload pointers, or (b) add a guard that blocks the downgrade. | Decision |
-| 8 | Version tag (D-12) | Git | None. The release uses no tag, and no workflow runs on a tag. | No |
-| 9 | Retention windows (D-10) | `apps/api/app/config.py` | None. No windows are set. | No |
-| 10 | Owner database credentials | Your secrets store | Not needed for R1. Needed for S12, the production backfill. | No, later |
-| 11 | Remote checks on the pull request | GitHub | After the PR opens, read the checks. If a check needs a secret, it fails there. | Check |
+Nothing needs to be set before merging. The five object store values, the database URL and the database size limit already exist in production, because the discovery artifact store and the existing workflows use them. Static content uses the same bucket under its own key prefixes.
 
-Do not merge the pull request until items 1, 2 and 5 are done. Items 6 and 7 are decisions for the owner.
+| Setting | Where | Status |
+|---|---|---|
+| `OBJECT_STORE_ENDPOINT_URL`, `OBJECT_STORE_REGION`, `OBJECT_STORE_BUCKET`, `OBJECT_STORE_ACCESS_KEY_ID`, `OBJECT_STORE_SECRET_ACCESS_KEY` | Render API environment | Already in place. The discovery artifact store reads them, and `docs/operations/deployment-checklist.md` documents them. |
+| The same five | GitHub Actions secrets | Already in place. `discovery-storage-probe.yml` reads them. |
+| `DATABASE_URL` | Render and GitHub Actions | Already in place. |
+| `DB_SOFT_LIMIT_BYTES` | Render API environment | Already in place (default 475,000,000). |
+| `STATIC_BACKUP_*` | GitHub Actions secrets | Not set, by decision (D-7). The backup job runs on demand only. |
+
+These are key names only. No values appear in this document. If the four route groups in the behaviour list answer 503 after the deploy, check the five Render values first.
 
 ## Decisions
 
-Full record: `.plans/static-content-offload/gaps-and-decisions.md`. The decisions that change behaviour in this release are D-5 to D-9, D-14, D-15 to D-24, D-26 and D-27.
+Full record: `.plans/static-content-offload/gaps-and-decisions.md`. The decisions that change behaviour in this release are D-5 to D-9, D-14, D-15 to D-24, D-26, D-27 and D-30 to D-31.
+
+- **D-7:** the backup bucket is deferred to a paid plan.
+- **D-30:** the weekly backup schedule is off. The backup runs on demand only.
+- **D-31:** the S3 migration downgrade loss is accepted.
 
 ## Chapters in this release
 
@@ -84,10 +84,13 @@ Full record: `.plans/static-content-offload/gaps-and-decisions.md`. The decision
 | S9b | 3d5bff4d | Backfill row limit and exit codes |
 | S10 | 65a36bb8 | Writer guard |
 | S11 | 91222eff | Sweep, read cache, backup |
+| S11b | in this PR | Sweep prefixes: static kinds only, `discovery/` removed |
 | S13 | e726c887 | Runbook and checklists |
 | backfill fix | e4ee72d0 | Backfill exits 2 on an early stop |
 
 S8 is deferred (D-6). S12, S14, S15 and R2 come after this release.
+
+Also in this PR: the weekly backup schedule removed (D-30), the runbook exit status correction (`e94d20a4`), and the decision answers in the plan documents.
 
 ## Verification
 
@@ -104,3 +107,4 @@ Each chapter passed its own gate, and each merged head passed a gate in a clean 
 - **Plain object-store errors from subscribers:** answer HTTP 500, not 503.
 - **Backfill on a missing bundle:** `backfill_search` stops with a traceback, and its batch rolls back.
 - **Backfill `--limit` equal to the pending count:** exits 2 with `stopped=limit`, though nothing remains.
+- **Backup kinds:** the backup script's kind list must match the sweep's after S11b, before the backup runs again (D-30).

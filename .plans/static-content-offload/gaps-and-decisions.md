@@ -20,6 +20,8 @@
 | D-26 | The S9 backfill takes a total row limit (`--limit`). Batch size stays the per-commit control. | Chief of staff default, accepted by the owner, 2026-12-21. S12 starts with a small limit. | S9, S12 |
 | D-27 | `verify_static_content --report` is not added. S12 uses the verify command's exit status and the documented count queries. | Chief of staff default, accepted by the owner, 2026-12-21. | S12, S13 |
 | D-28 | Backup and sweep do not reserve from the R2 budget ledger. | Owner answer, 2026-12-21: "ignore the ledger". | S11, S12 |
+| D-30 | The weekly backup schedule is off. Static content maintenance runs on demand only, and the backup needs the `STATIC_BACKUP_*` secrets. | Owner answer, 2026-12-21: disable the schedule; backups come with a paid plan. | S11, R1 |
+| D-31 | The S3 migration downgrade loss is accepted: a downgrade drops the claim payload pointers. | Owner answer, 2026-12-21. | S3, R1 |
 
 ## Open
 
