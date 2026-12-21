@@ -8,7 +8,6 @@ import pytest
 from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText, EmbeddingTask
-from app.shared.object_store import InMemoryObjectStore
 from scripts.backfill_search import (
     BackfillOptions,
     BackfillReport,
@@ -20,7 +19,7 @@ from scripts.backfill_search import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from search_support import make_candidate, make_mention, search_service
+from search_support import make_candidate, make_mention, search_service, search_store
 
 
 class OpenHeadroom:
@@ -57,7 +56,7 @@ def _count(session: Session, model: type) -> int:
 def _run(
     session: Session, headroom: OpenHeadroom | FullAfter, *, batch_size: int = 200, after: UUID | None = None
 ) -> BackfillReport:
-    store = InMemoryObjectStore()
+    store = search_store()
     return run_backfill(session, store, BackfillOptions(after=after, batch_size=batch_size), headroom)
 
 

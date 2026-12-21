@@ -309,23 +309,6 @@ def test_search_refresh_reads_the_new_bundle_after_record_mentions(
     assert BUNDLE_MENTION_TEXT in _search_text(db_session, candidate.id)
 
 
-def test_unavailable_store_on_read_leaves_search_text_without_excerpt(
-    client: TestClient[Litestar],  # noqa: F811
-    store: InMemoryObjectStore,
-    db_session: Session,
-) -> None:
-    """A refresh whose bundle read fails writes the text without the excerpt and does not raise (D-21)."""
-    key = _issue_key(db_session)
-    catalogue = _catalogue(db_session)
-    _post_mentions(client, key, _mention_item(catalogue, excerpt=BUNDLE_MENTION_TEXT))
-    candidate = _candidate(db_session, "personalausweis")
-    assert BUNDLE_MENTION_TEXT in _search_text(db_session, candidate.id)
-
-    SearchTextService.for_session(db_session, _ReadDownStore()).refresh(candidate.id)
-
-    assert BUNDLE_MENTION_TEXT not in _search_text(db_session, candidate.id)
-
-
 def test_unavailable_store_on_read_refuses_the_mention_write_with_no_task(
     client: TestClient[Litestar],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,

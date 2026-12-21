@@ -184,6 +184,20 @@ def test_refresh_fails_closed_and_keeps_the_row_when_r2_is_down(
     assert _mention_count(db_session) == mentions_before
 
 
+def test_refresh_with_r2_down_raises_and_keeps_the_excerpt_in_the_row(db_session: Session) -> None:
+    """Replaces the S6b test that pinned the lenient refresh (D-21): with R2 down the refresh raises (D-22)."""
+    store = InMemoryObjectStore()
+    candidate = _bundled_candidate(db_session, store)
+    SearchTextService.for_session(db_session, store).refresh(candidate.id)
+    before = _row(db_session, candidate.id)
+    assert EXCERPT in before[0]
+
+    with pytest.raises(ObjectStoreUnavailableError):
+        SearchTextService.for_session(db_session, _RefusingReadStore()).refresh(candidate.id)
+
+    assert _row(db_session, candidate.id) == before
+
+
 def test_refresh_after_an_outage_writes_the_row_once_r2_is_back(db_session: Session) -> None:
     store = InMemoryObjectStore()
     candidate = _bundled_candidate(db_session, store)
