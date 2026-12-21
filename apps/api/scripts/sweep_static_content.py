@@ -25,13 +25,18 @@ from pathlib import Path
 from typing import Final
 
 from app.db import SessionLocal
-from app.models.discovery import CatalogueService, DiscoveryArtifact
+from app.models.discovery import CatalogueService, DiscoveryArtifact, DiscoveryClaim, DiscoveryDocumentCandidate
+from app.models.document import Document, DocumentRequirement
+from app.models.resolution import ResolutionDecision
+from app.models.search import CandidateSearchText
 from app.models.snapshot_translation import SnapshotTranslation
 from app.models.translation import CandidateTranslation
 from app.shared.object_store.provider import require_object_store
 from app.shared.static_content.sweep import (
+    STATIC_KIND_PREFIXES,
     ListingError,
     StoredObject,
+    SweepConfigurationError,
     SweepPlan,
     delete_orphans,
     plan_orphans,
@@ -39,6 +44,7 @@ from app.shared.static_content.sweep import (
 )
 from sqlalchemy import exists, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.sql.elements import ColumnElement
 
 REFERENCE_BATCH_SIZE: Final = 1000
 """Pointer rows read per query when the reference set is collected."""
@@ -49,21 +55,79 @@ _FIRST_KEY: Final = ""
 
 @dataclass(frozen=True, slots=True)
 class PointerSource:
-    """One table that holds pointers to static blobs, and whether its bytes can be fetched again."""
+    """One source of static keys: the prefix its keys carry, the SQL expression that reads them, and refetchability.
+
+    ``storage_key`` is a column expression. A JSON source is one too, such as a key read out of a JSONB column.
+    """
 
     name: str
-    storage_key: InstrumentedAttribute[str] | InstrumentedAttribute[str | None]
+    prefix: str
+    storage_key: InstrumentedAttribute[str] | InstrumentedAttribute[str | None] | ColumnElement[str | None]
     refetchable: bool
 
 
 POINTER_SOURCES: Final[tuple[PointerSource, ...]] = (
-    PointerSource("candidate_translation", CandidateTranslation.storage_key, refetchable=True),
-    PointerSource("snapshot_translation", SnapshotTranslation.storage_key, refetchable=True),
-    PointerSource("discovery_artifact", DiscoveryArtifact.storage_key, refetchable=False),
-    PointerSource("catalogue_raw_payload", CatalogueService.raw_payload_storage_key, refetchable=False),
-    PointerSource("catalogue_description", CatalogueService.description_storage_key, refetchable=False),
+    PointerSource("candidate_translation", "translations/", CandidateTranslation.storage_key, refetchable=True),
+    PointerSource("snapshot_translation", "translations/", SnapshotTranslation.storage_key, refetchable=True),
+    PointerSource("discovery_artifact", "discovery/", DiscoveryArtifact.storage_key, refetchable=False),
+    PointerSource(
+        "catalogue_raw_payload",
+        "catalogue-payload/",
+        CatalogueService.raw_payload_storage_key,
+        refetchable=False,
+    ),
+    PointerSource(
+        "catalogue_description",
+        "catalogue-description/",
+        CatalogueService.description_storage_key,
+        refetchable=False,
+    ),
+    PointerSource(
+        "discovery_claim_payload",
+        "claim-metadata/",
+        DiscoveryClaim.payload_pointer["storage_key"].as_string(),
+        refetchable=False,
+    ),
+    PointerSource(
+        "document_description",
+        "document-description/",
+        Document.description_storage_key,
+        refetchable=True,
+    ),
+    PointerSource(
+        "document_requirement_notes",
+        "document-notes/",
+        DocumentRequirement.notes_storage_key,
+        refetchable=True,
+    ),
+    PointerSource(
+        "resolution_decision",
+        "resolution/",
+        ResolutionDecision.storage_key,
+        refetchable=False,
+    ),
+    PointerSource(
+        "candidate_search_text",
+        "search/",
+        CandidateSearchText.text_storage_key,
+        refetchable=True,
+    ),
+    PointerSource(
+        "discovery_document_candidate",
+        "excerpt-bundle/",
+        DiscoveryDocumentCandidate.excerpt_bundle_storage_key,
+        refetchable=True,
+    ),
 )
-"""Every pointer column that holds a storage key today. S3 to S7 add their pointer columns here."""
+"""Every pointer column that holds a storage key today. Each source declares the prefix that its keys carry."""
+
+
+def require_every_prefix_has_a_source(sources: Sequence[PointerSource]) -> None:
+    """Raise :class:`SweepConfigurationError` that names each static prefix that no source of ``sources`` declares."""
+    declared = {source.prefix for source in sources}
+    missing = [prefix for prefix in STATIC_KIND_PREFIXES if prefix not in declared]
+    if missing:
+        raise SweepConfigurationError(f"static prefixes with no pointer source: {', '.join(missing)}")
 
 
 def _page_keys(session: Session, source: PointerSource, after: str, limit: int) -> list[str]:
@@ -160,6 +224,7 @@ def _delete_planned(session: Session, plan: SweepPlan) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Plan the sweep from the listing and the pointer rows; print it, and delete only with ``--apply``."""
+    require_every_prefix_has_a_source(POINTER_SOURCES)
     options = parse_options(argv)
     listing = _read_listing_or_exit(options.listing)
     with SessionLocal() as session:

@@ -20,11 +20,11 @@ from app.models.discovery import (
     DiscoveryEntity,
 )
 from app.shared.static_content.sweep import STATIC_KIND_PREFIXES, StoredObject, plan_orphans
-from scripts import sweep_static_content as script
 from scripts.sweep_static_content import POINTER_SOURCES, collect_references
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
+from scripts import sweep_static_content as script
 
 NOW = datetime(2026, 12, 17, 12, tzinfo=UTC)
 GRACE = timedelta(days=7)

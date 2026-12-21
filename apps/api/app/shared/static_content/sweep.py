@@ -30,6 +30,10 @@ class ListingError(ValueError):
     """A line of a bucket listing that the sweep cannot read. The message names the line."""
 
 
+class SweepConfigurationError(ValueError):
+    """The sweep is configured so that it could delete a live blob: a static prefix has no pointer source."""
+
+
 @dataclass(frozen=True, slots=True)
 class StoredObject:
     """One object of a bucket listing: its key and the time it was last written, in UTC."""
