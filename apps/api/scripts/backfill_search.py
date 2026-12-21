@@ -29,7 +29,7 @@ from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
+from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, exit_status, room_stop
 from scripts.backfill_search_locale import (
     LocaleBackfillOptions,
     LocaleBackfillReport,
@@ -123,12 +123,16 @@ def _object_store(session: Session) -> ObjectStore | None:
     return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
 
 
-def _backfill_locales(session: Session, options: BackfillOptions) -> None:
-    """Backfill each translated locale from the ledger-metered object store and print one report per locale."""
+def _backfill_locales(session: Session, options: BackfillOptions) -> list[StopReason]:
+    """Backfill each translated locale, print one report per locale, and return the stop of each."""
     store = _object_store(session)
+    stops: list[StopReason] = []
     for locale in options.locales:
         locale_options = LocaleBackfillOptions(locale, options.after, options.batch_size)
-        print(format_locale_report(_run_locale(session, store, locale_options)))
+        report = _run_locale(session, store, locale_options)
+        print(format_locale_report(report))
+        stops.append(report.stopped)
+    return stops
 
 
 def _run_locale(
@@ -148,10 +152,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     options = _parse_options(argv)
     with SessionLocal() as session:
         if options.locales:
-            _backfill_locales(session, options)
+            stops = _backfill_locales(session, options)
         else:
-            print(format_report(run_backfill(session, _object_store(session), options, db_headroom)))
-    return 0
+            report = run_backfill(session, _object_store(session), options, db_headroom)
+            print(format_report(report))
+            stops = [report.stopped]
+    return exit_status(stops)
 
 
 if __name__ == "__main__":
