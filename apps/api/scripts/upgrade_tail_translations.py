@@ -21,7 +21,7 @@ from app.shared.object_store import ObjectStore
 from app.shared.object_store.provider import require_object_store
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import Headroom, StopReason, room_stop
+from scripts.backfill_common import Headroom, StopReason, exit_status, room_stop
 
 
 @dataclass(slots=True)
@@ -60,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     with SessionLocal() as session:
         report = run_upgrade(session, limit, db_headroom, require_object_store())
     print(format_report(report))
-    return 0
+    return exit_status([report.stopped])
 
 
 if __name__ == "__main__":

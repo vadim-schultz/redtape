@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, nullcontext
 
 import pytest
@@ -27,9 +27,13 @@ from scripts.backfill_common import (
     run_cli,
     walk_source,
 )
+from scripts.backfill_search import main as search_main
+from scripts.backfill_snapshot_translations import main as snapshot_main
 from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
 from scripts.backfill_static_documents import NOTES_SOURCE
+from scripts.backfill_translations import main as translations_main
+from scripts.upgrade_tail_translations import main as upgrade_main
 from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
 from sqlalchemy import event, select
 from sqlalchemy.engine import Connection
@@ -38,6 +42,8 @@ from sqlalchemy.orm import Session
 from discovery_support import _catalogue
 from features.resolution.repositories.support import make_run
 from search_support import make_candidate, make_mention, search_service
+from snapshot_machine_support import add_snapshot
+from translation_support import stored_row
 
 
 class OpenHeadroom:
@@ -369,6 +375,92 @@ def test_backfill_cli_exits_two_when_a_walk_stops_early(
 
     assert status == 2
     assert f"stopped={expected.value}" in capsys.readouterr().out
+
+
+def _seed_candidate(session: Session) -> None:
+    """Add one candidate, so the search and translation backfills have a batch to work on."""
+    make_candidate(session)
+
+
+def _seed_locale_translation(session: Session) -> None:
+    """Add one stored English translation index row, so the locale backfill has a batch to read."""
+    stored_row(session, make_candidate(session), "en", "h" * 64)
+
+
+def _seed_snapshot_page(session: Session) -> None:
+    """Add one procedure page with a latest snapshot, so the snapshot backfill has a batch to queue."""
+    add_snapshot(session, _catalogue(session, external_id=f"svc-{uuid.uuid4().hex[:8]}"))
+
+
+def _seed_nothing(session: Session) -> None:
+    """Add no rows: the upgrade sweep checks the database headroom before it reads any row."""
+
+
+SCRIPT_ENTRIES = [
+    pytest.param(search_main, (), "_object_store", _seed_candidate, id="backfill_search"),
+    pytest.param(
+        search_main, ("--locale", "en"), "_object_store", _seed_locale_translation, id="backfill_search_locale"
+    ),
+    pytest.param(translations_main, (), "require_object_store", _seed_candidate, id="backfill_translations"),
+    pytest.param(snapshot_main, (), None, _seed_snapshot_page, id="backfill_snapshot_translations"),
+    pytest.param(upgrade_main, (), "require_object_store", _seed_nothing, id="upgrade_tail_translations"),
+]
+
+
+def _wire_script(
+    monkeypatch: pytest.MonkeyPatch,
+    main: Callable[[Sequence[str] | None], int],
+    session: Session,
+    headroom: Headroom,
+    store_getter: str | None,
+    store: InMemoryObjectStore,
+) -> None:
+    """Point one backfill entry point at the test session, the headroom and, when it reads one, the object store."""
+    module = main.__module__
+    monkeypatch.setattr(f"{module}.SessionLocal", lambda: nullcontext(session))
+    monkeypatch.setattr(f"{module}.db_headroom", headroom)
+    if store_getter is not None:
+        monkeypatch.setattr(f"{module}.{store_getter}", lambda *_args: store)
+
+
+@pytest.mark.parametrize(("main", "argv", "store_getter", "seed"), SCRIPT_ENTRIES)
+def test_each_backfill_script_exits_zero_when_it_finishes(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    main: Callable[[Sequence[str] | None], int],
+    argv: tuple[str, ...],
+    store_getter: str | None,
+    seed: Callable[[Session], None],
+) -> None:
+    """Happy path: each backfill script exits 0 and prints ``stopped=finished`` when its run finishes."""
+    seed(db_session)
+    _wire_script(monkeypatch, main, db_session, OpenHeadroom(), store_getter, InMemoryObjectStore())
+
+    status = main(list(argv))
+
+    assert status == 0
+    assert "stopped=finished" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("main", "argv", "store_getter", "seed"), SCRIPT_ENTRIES)
+def test_each_backfill_script_exits_two_when_it_stops_early(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    main: Callable[[Sequence[str] | None], int],
+    argv: tuple[str, ...],
+    store_getter: str | None,
+    seed: Callable[[Session], None],
+) -> None:
+    """Negative path: a run that reaches the database soft limit exits 2 and prints its ``stopped=`` reason."""
+    seed(db_session)
+    _wire_script(monkeypatch, main, db_session, FullAfter(0), store_getter, InMemoryObjectStore())
+
+    status = main(list(argv))
+
+    assert status == 2
+    assert f"stopped={StopReason.DB_LIMIT.value}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)

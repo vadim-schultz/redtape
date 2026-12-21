@@ -24,7 +24,7 @@ from app.features.translation.domain.plan import EnqueueTotals
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
+from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, exit_status, room_stop
 
 __all__ = ["StopReason"]
 
@@ -130,7 +130,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     with SessionLocal() as session:
         report = run_backfill(session, options, db_headroom, announce=print)
     print(format_report(report))
-    return 0
+    return exit_status([report.stopped])
 
 
 if __name__ == "__main__":

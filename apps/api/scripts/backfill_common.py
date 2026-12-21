@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import enum
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -43,6 +43,7 @@ class StopReason(enum.StrEnum):
     """Why a run ended."""
 
     FINISHED = "finished"
+    LIMIT = "limit"
     DB_LIMIT = SOFT_LIMIT_DETAIL
     STORE_UNAVAILABLE = "object_store_unavailable"
 
@@ -81,11 +82,22 @@ class ColumnSource:
 
 @dataclass(frozen=True, slots=True)
 class WalkOptions:
-    """Where to resume, how many rows to commit at once, and whether to count instead of write."""
+    """Where to resume, how many rows to commit at once, whether to count instead of write, and the row limit."""
 
     after: uuid.UUID | None = None
     batch_size: int = DEFAULT_BATCH_SIZE
     dry_run: bool = False
+    limit: int | None = None
+
+    def batch_cap(self, processed: int) -> int:
+        """Return how many rows the next batch may take: the batch size, or fewer near the limit."""
+        if self.limit is None:
+            return self.batch_size
+        return min(self.batch_size, self.limit - processed)
+
+    def reaches_limit(self, processed: int) -> bool:
+        """Return whether ``processed`` rows have reached the limit."""
+        return self.limit is not None and processed >= self.limit
 
 
 @dataclass(slots=True)
@@ -129,12 +141,15 @@ def walk_source(
         return WalkReport(source.name, pending=pending_count(session, source), last_id=options.after)
     walk = _Walk(session, source, StaticContentStore(store), headroom)
     report = WalkReport(source.name, last_id=options.after)
-    while ids := pending_ids(session, source, report.last_id, options.batch_size):
+    while ids := pending_ids(session, source, report.last_id, options.batch_cap(report.processed)):
         if (stop := _run_batch(walk, ids)) is not None:
             report.stopped = stop
             break
         report.processed += len(ids)
         report.last_id = ids[-1]
+        if options.reaches_limit(report.processed):
+            report.stopped = StopReason.LIMIT
+            break
     return report
 
 
@@ -177,8 +192,8 @@ def format_walk(report: WalkReport, *, dry_run: bool) -> str:
     )
 
 
-def _batch_size(text: str) -> int:
-    """Parse ``--batch-size``; raise :class:`argparse.ArgumentTypeError` below one row."""
+def _positive_int(text: str) -> int:
+    """Parse a count option; raise :class:`argparse.ArgumentTypeError` below one."""
     size = int(text)
     if size < 1:
         raise argparse.ArgumentTypeError(f"must be at least 1, got {size}")
@@ -186,13 +201,14 @@ def _batch_size(text: str) -> int:
 
 
 def parse_options(argv: Sequence[str] | None, description: str) -> WalkOptions:
-    """Return the walk options of the command line: ``--after``, ``--batch-size`` and ``--dry-run``."""
+    """Return the walk options of the command line: ``--after``, ``--batch-size``, ``--limit`` and ``--dry-run``."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--after", type=uuid.UUID, default=None, help="resume after this row id")
-    parser.add_argument("--batch-size", type=_batch_size, default=DEFAULT_BATCH_SIZE, help="rows per commit")
+    parser.add_argument("--batch-size", type=_positive_int, default=DEFAULT_BATCH_SIZE, help="rows per commit")
+    parser.add_argument("--limit", type=_positive_int, default=None, help="stop after this many rows in this run")
     parser.add_argument("--dry-run", action="store_true", help="count the pending rows and write nothing")
     args = parser.parse_args(argv)
-    return WalkOptions(after=args.after, batch_size=args.batch_size, dry_run=args.dry_run)
+    return WalkOptions(after=args.after, batch_size=args.batch_size, dry_run=args.dry_run, limit=args.limit)
 
 
 def ledger_object_store(session: Session) -> ObjectStore | None:
@@ -200,9 +216,9 @@ def ledger_object_store(session: Session) -> ObjectStore | None:
     return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
 
 
-def _exit_status(reports: Sequence[WalkReport]) -> int:
-    """Return :data:`EXIT_STOPPED` when any walk stopped before it finished, else :data:`EXIT_FINISHED`."""
-    if all(report.stopped is StopReason.FINISHED for report in reports):
+def exit_status(stops: Iterable[StopReason]) -> int:
+    """Return :data:`EXIT_STOPPED` when any run stopped before it finished, else :data:`EXIT_FINISHED`."""
+    if all(stop is StopReason.FINISHED for stop in stops):
         return EXIT_FINISHED
     return EXIT_STOPPED
 
@@ -227,4 +243,4 @@ def run_cli(argv: Sequence[str] | None, description: str, sources: Sequence[Colu
     options = parse_options(argv, description)
     with SessionLocal() as session:
         reports = _walk_and_print(session, sources, options)
-    return _exit_status(reports)
+    return exit_status(report.stopped for report in reports)
