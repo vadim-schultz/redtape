@@ -62,7 +62,7 @@ class PointerSource:
 
     name: str
     prefix: str
-    storage_key: InstrumentedAttribute[str] | InstrumentedAttribute[str | None] | ColumnElement[str | None]
+    storage_key: InstrumentedAttribute[str | None] | ColumnElement[str | None]
     refetchable: bool
 
 
