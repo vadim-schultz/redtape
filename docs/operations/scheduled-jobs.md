@@ -181,7 +181,7 @@ and each job has a job timeout of 120 minutes. The cutover steps that use these 
 
 | Job | When it runs | What it does |
 | --- | --- | --- |
-| `backup` (default) | Weekly, on Sunday at 02:00 UTC, from the default branch. Also on demand. | Copies the blobs that cannot be fetched again to the second bucket. It writes only to the backup bucket. |
+| `backup` (default) | On demand only. The weekly schedule is off until a paid plan with automatic backups (D-7). | Copies the blobs that cannot be fetched again to the second bucket. It writes only to the backup bucket. It needs the `STATIC_BACKUP_*` secrets. |
 | `sweep` | On demand only (`job=sweep`). | Plans the deletion of orphan blobs past the grace period. Deletes them only with `apply` on. |
 
 Sweep inputs:
