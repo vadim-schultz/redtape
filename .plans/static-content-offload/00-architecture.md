@@ -74,8 +74,8 @@ Each item lists its default. The table in `gaps-and-decisions.md` holds the owne
 - **D-2.** Vector store at ten times. Default: keep pgvector. Decided outside this suite. A change of embedding model recomputes every vector. The Workers AI extraction model is deprecated from 2026-11-30, so a model change is likely.
 - **D-3.** Excerpt bundle per candidate. Default: bundle in R2. Gates S6.
 - **D-4.** Document fields that move. Default: description and notes move. Gates S7.
-- **D-7.** Bucket backup. Default: a second-bucket copy of kinds that cannot be re-fetched.
+- **D-7.** Bucket backup. Answered 2026-12-21: deferred. Automatic backups come with a paid plan.
 - **D-8.** Supabase plan and compute. Default: confirm in S0. Move Nano to Micro before the social layer launches.
-- **D-10.** Retention windows for claims, mentions and edges. Default: the owner sets the values in S11.
+- **D-10.** Retention windows for claims, mentions and edges. Answered 2026-12-21: no windows are set.
 - **D-11.** Contract release split. Default: a second release (R2) carries the column drops after the cutover.
-- **D-12.** Release version tag. The repository has no `v*` tags yet. Default: the chief of staff asks the owner at the R1 gate.
+- **D-12.** Release version tag. Answered 2026-12-21: no tag. No workflow runs on a tag.

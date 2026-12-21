@@ -1,6 +1,6 @@
 ---
 name: Chapter R2 - Release, contract step
-overview: "The second release opens one pull request into main that carries the contract code and its column drops, after the S12 gate passes, and tags the release once the checks pass."
+overview: "The second release opens one pull request into main that carries the contract code and its column drops, after the S12 gate passes, and records the merge once the checks pass."
 id: R2
 depends_on: [S14]
 touches: []
@@ -48,8 +48,8 @@ The chief of staff runs every step, from the repository root. No implementer run
 6. Open the pull request into `main` with `gh pr create --base main --head feat/static-content-offload --title "<subject>" --body "<body>"`. The body states that the first boot after deploy drops the moved columns, and it names the S12 ledger entry.
 7. Watch the remote checks with `gh pr checks --watch`.
 8. Merge the pull request with `gh pr merge --merge`, without `--delete-branch`. Then run `git checkout main && git pull`.
-9. Tag the release with `git tag -a v<VERSION> -m "v<VERSION>"` and push it. The version comes from the owner (D-12).
-10. Record the pull request URL, the merge commit and the tag in the run ledger.
+9. Create no tag. No workflow runs on a tag (D-12).
+10. Record the pull request URL and the merge commit in the run ledger.
 
 If remote CI fails, follow the same steps as R1. Ask the user before a third remote run.
 
@@ -78,10 +78,9 @@ If remote CI fails, follow the same steps as R1. Ask the user before a third rem
 # Run from the repository root.
 ./ci.sh
 gh pr view <NUMBER> --json state,mergedAt,baseRefName,headRefName,url
-git tag --list 'v*'
 ```
 
-Expected: `./ci.sh` exits 0. The pull request has `state` `MERGED` and `baseRefName` `main`. The new tag appears in the list.
+Expected: `./ci.sh` exits 0. The pull request has `state` `MERGED` and `baseRefName` `main`.
 
 ## Refactor report
 
