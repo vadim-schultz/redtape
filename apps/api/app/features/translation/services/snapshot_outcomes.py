@@ -14,7 +14,7 @@ from app.features.translation.domain.snapshot_rows import SnapshotRowValues, pag
 from app.features.translation.domain.translation_payload import StoredObject
 from app.features.translation.repositories.snapshot import SnapshotRepository
 from app.schema.translation.snapshot_machine import SnapshotAnswer, SnapshotItemResult
-from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import ObjectStore, ObjectStoreError
 
 
 def result(task_id: UUID, answer: SnapshotAnswer, reason: str | None = None) -> SnapshotItemResult:
@@ -62,11 +62,11 @@ class SnapshotOutcomes:
         self._replaced = AfterCommitDeletes(session, store)
 
     def translated(self, facts: Facts) -> SnapshotItemResult:
-        """Write the blocks as an object and point the index row at it; without a store the task is released."""
+        """Write the blocks as an object and point the index row at it; any object-store error releases the task."""
         payload = _payload(facts)
         try:
             stored = SnapshotStore(self._store).write(facts.task.catalogue_service_id, payload)
-        except ObjectStoreUnavailableError as err:
+        except ObjectStoreError as err:
             release_task(facts.task, str(err))
             return result(facts.task.id, SnapshotAnswer.UNAVAILABLE, str(err))
         self._finish(facts, _row(facts, payload, stored))

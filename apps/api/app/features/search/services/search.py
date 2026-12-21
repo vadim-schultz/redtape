@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, required_excerpts
 from app.features.search.domain.results import RefreshResult, RefreshStatus, RefreshTotals
 from app.features.search.domain.text import BuiltText, MentionExcerpt, build, build_translated
 from app.features.search.repositories.search import SearchTextRepository
@@ -78,9 +78,12 @@ class SearchTextService:
         return self._queue(candidate_id, built, RefreshStatus.WRITTEN if written else RefreshStatus.UNCHANGED)
 
     def _mention_excerpts(self, candidate_id: UUID) -> list[MentionExcerpt]:
-        """Return the excerpt of each mention of the candidate, read from its bundle, with the score that ranks it."""
+        """Return the excerpt of each mention, read from its bundle, with the score that ranks it.
+
+        A bundle that cannot be read raises, so the row keeps its previous text and hash (D-22).
+        """
         mentions = self._repo.mention_bundles(candidate_id)
-        texts = bundled_excerpts(self._excerpts, [mention.bundled for mention in mentions])
+        texts = required_excerpts(self._excerpts, [mention.bundled for mention in mentions])
         return [MentionExcerpt(mention.id, text, mention.score) for mention, text in zip(mentions, texts, strict=True)]
 
     def _write(self, candidate_id: UUID, built: BuiltText) -> bool:
