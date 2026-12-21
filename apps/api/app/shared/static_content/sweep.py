@@ -22,6 +22,12 @@ STATIC_KIND_PREFIXES: Final[tuple[str, ...]] = (
     "catalogue-payload/",
     "catalogue-description/",
     "discovery/",
+    "claim-metadata/",
+    "document-description/",
+    "document-notes/",
+    "resolution/",
+    "search/",
+    "excerpt-bundle/",
 )
 """Key prefixes of the static kinds. Only keys under these prefixes are sweep candidates."""
 
