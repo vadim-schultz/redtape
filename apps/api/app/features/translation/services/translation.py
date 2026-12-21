@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import TypeVar
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -28,15 +30,26 @@ from app.features.translation.services.snapshot_enqueue import SnapshotPageReads
 from app.features.translation.services.units import CandidateUnits
 from app.models.translation import CandidateTranslation, SubjectKind, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
-from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import ObjectStore, ObjectStoreError
 
 NOT_OWNED = "task is not claimed by this key"
 
 Handler = Callable[[TranslationTask, TranslationCompleteItem], TranslationItemResult]
 
+_T = TypeVar("_T")
+
 
 def _result(task_id: UUID, outcome: TranslationOutcome, reason: str | None = None) -> TranslationItemResult:
     return TranslationItemResult(task_id=task_id, outcome=outcome, reason=reason)
+
+
+@dataclass(frozen=True)
+class _TextWrite:
+    """A translated text that passed its checks: its task, its payload and the index row it replaces."""
+
+    task: TranslationTask
+    payload: TranslationPayload
+    existing: CandidateTranslation | None
 
 
 class TranslationCompletion:
@@ -85,15 +98,18 @@ class TranslationCompletion:
     def _complete_candidate(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
         candidate_id = Subject.of_task(task).row_id
         existing = self._index.locked_row(candidate_id, task.locale)
-        try:
-            current = self._current_hash(candidate_id)
-        except ObjectStoreUnavailableError as err:
-            return self._hand_back(task, err)
-        facts = Facts(task, item, current, existing)
+        return self._hand_back_on_store_error(
+            task,
+            lambda: self._current_hash(candidate_id),
+            lambda current: self._settle_candidate(Facts(task, item, current, existing), existing),
+        )
+
+    def _settle_candidate(self, facts: Facts, existing: CandidateTranslation | None) -> TranslationItemResult:
+        """Check the posted item against the current unit, then store it, refuse it or requeue it."""
         refusal = first_refusal(facts)
         if refusal is None:
             return self._store_text(facts, existing)
-        return settle_refusal(task, refusal, self._clock, lambda: self._requeue(task))
+        return settle_refusal(facts.task, refusal, self._clock, lambda: self._requeue(facts.task))
 
     def _complete_evidence(self, task: TranslationTask, item: TranslationCompleteItem) -> TranslationItemResult:
         """Store the translation of an evidence text, or refuse it when its hash is not the hash of the stored German text."""
@@ -121,31 +137,45 @@ class TranslationCompletion:
         )
 
     def _store_text(self, facts: Facts, existing: CandidateTranslation | None) -> TranslationItemResult:
-        task, payload = facts.task, self._payload(facts)
-        try:
-            stored = TranslationStore(self._store).write(Subject.of_task(task).row_id, payload)
-        except ObjectStoreUnavailableError as err:
-            return self._hand_back(task, err)
-        self._move_index_row(task, payload, stored, existing)
-        return _result(task.id, TranslationOutcome.STORED)
+        write = _TextWrite(facts.task, self._payload(facts), existing)
+        return self._hand_back_on_store_error(
+            write.task,
+            lambda: TranslationStore(self._store).write(Subject.of_task(write.task).row_id, write.payload),
+            lambda stored: self._finish_text(write, stored),
+        )
 
-    def _hand_back(self, task: TranslationTask, err: ObjectStoreUnavailableError) -> TranslationItemResult:
+    def _finish_text(self, write: _TextWrite, stored: StoredObject) -> TranslationItemResult:
+        """Move the index row to the stored object and complete the task."""
+        self._move_index_row(write, stored)
+        return _result(write.task.id, TranslationOutcome.STORED)
+
+    def _hand_back_on_store_error(
+        self,
+        task: TranslationTask,
+        read: Callable[[], _T],
+        then: Callable[[_T], TranslationItemResult],
+    ) -> TranslationItemResult:
+        """Run ``read`` against the store, then ``then`` with its value; an object-store error hands the task back.
+
+        ``then`` runs outside the guard, so a hand-back never follows a database write (D-24).
+        """
+        try:
+            value = read()
+        except ObjectStoreError as err:
+            return self._hand_back(task, err)
+        return then(value)
+
+    def _hand_back(self, task: TranslationTask, err: ObjectStoreError) -> TranslationItemResult:
         """Return the task to the queue without consuming an attempt: the store, not the text, stopped the work."""
         release_task(task, str(err))
         return _result(task.id, TranslationOutcome.UNAVAILABLE, str(err))
 
-    def _move_index_row(
-        self,
-        task: TranslationTask,
-        payload: TranslationPayload,
-        stored: StoredObject,
-        existing: CandidateTranslation | None,
-    ) -> None:
-        candidate_id = Subject.of_task(task).row_id
-        replaced_key = existing.storage_key if existing else None
-        self._index.upsert_row(candidate_id, payload, stored, existing)
-        complete_task(task)
-        self._events.publish(candidate_id, task.locale, payload)
+    def _move_index_row(self, write: _TextWrite, stored: StoredObject) -> None:
+        candidate_id = Subject.of_task(write.task).row_id
+        replaced_key = write.existing.storage_key if write.existing else None
+        self._index.upsert_row(candidate_id, write.payload, stored, write.existing)
+        complete_task(write.task)
+        self._events.publish(candidate_id, write.task.locale, write.payload)
         if replaced_key is not None and replaced_key != stored.key:
             self._replaced.add(replaced_key)
 

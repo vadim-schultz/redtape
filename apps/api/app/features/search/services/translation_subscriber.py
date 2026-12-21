@@ -15,8 +15,9 @@ from app.shared.object_store import ObjectStore
 def refresh_search_text_on_stored(session: Session, object_store: ObjectStore | None) -> StoredSubscriber:
     """Return the subscriber that refreshes the search text of the stored locale in the event's transaction.
 
-    The service is built inside each event. A stored event always follows a store write, so an unconfigured store
-    answers unavailable before any event fires, and the completion keeps its per-item outcome.
+    The service is built inside each event. A refused put raises the store error before the search row changes, so the
+    row keeps its previous text and hash (D-22). The event publisher, not this subscriber, decides what that failure
+    means for the completion.
     """
 
     def on_translation_stored(candidate_id: UUID, locale: str, payload: TranslationPayload) -> None:
