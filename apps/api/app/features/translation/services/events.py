@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.features.translation.domain.events import StoredSubscriber
 from app.features.translation.domain.translation_payload import TranslationPayload
+from app.shared.object_store import ObjectStoreError
 
 logger = logging.getLogger(__name__)
 
@@ -17,8 +18,9 @@ logger = logging.getLogger(__name__)
 class TranslationStoredEvents:
     """Tell every subscriber that a translation was stored, each in its own savepoint.
 
-    A subscriber failure is logged and rolled back to its savepoint: the translation stays stored, because the
-    derived data a subscriber maintains can always be rebuilt from it.
+    A subscriber failure other than an object-store error is logged and rolled back to its savepoint, and the other
+    subscribers still run. An object-store error propagates after its savepoint rolls back (D-24): the caller fails
+    the request, so no stored translation and no stale search row survive.
     """
 
     def __init__(self, session: Session, subscribers: Sequence[StoredSubscriber] = ()) -> None:
@@ -35,5 +37,7 @@ class TranslationStoredEvents:
         try:
             with self._session.begin_nested():
                 subscriber(candidate_id, locale, payload)
+        except ObjectStoreError:
+            raise
         except Exception:
             logger.exception("translation-stored subscriber failed for %s %s", candidate_id, locale)
