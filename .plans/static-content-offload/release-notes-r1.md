@@ -84,7 +84,7 @@ Full record: `.plans/static-content-offload/gaps-and-decisions.md`. The decision
 | S9b | 3d5bff4d | Backfill row limit and exit codes |
 | S10 | 65a36bb8 | Writer guard |
 | S11 | 91222eff | Sweep, read cache, backup |
-| S11b | in this PR | Sweep prefixes: static kinds only, `discovery/` removed |
+| S11b | 979c32ed | Sweep prefixes for the six static kinds; `discovery/` stays |
 | S13 | e726c887 | Runbook and checklists |
 | backfill fix | e4ee72d0 | Backfill exits 2 on an early stop |
 
@@ -107,4 +107,4 @@ Each chapter passed its own gate, and each merged head passed a gate in a clean 
 - **Plain object-store errors from subscribers:** answer HTTP 500, not 503.
 - **Backfill on a missing bundle:** `backfill_search` stops with a traceback, and its batch rolls back.
 - **Backfill `--limit` equal to the pending count:** exits 2 with `stopped=limit`, though nothing remains.
-- **Backup kinds:** the backup script's kind list must match the sweep's after S11b, before the backup runs again (D-30).
+- **Backup kinds:** resolved in S11b. The backup reads the same pointer sources as the sweep. The backup stays off until a paid plan (D-7, D-30).
