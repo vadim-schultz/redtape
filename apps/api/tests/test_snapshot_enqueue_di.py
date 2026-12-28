@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
 from layout_ast import APP_ROOT, module_imports
+from search_support import search_store
 from snapshot_machine_support import SHA_A, task_rows
 
 _DISCOVERY = "app.features.discovery"
@@ -59,7 +60,7 @@ def test_translation_enqueuer_queues_snapshot_pages_from_the_reads_it_is_given(d
     page = _catalogue(db_session, external_id="svc-injected-reads")
     reads = _FakePageReads(page.id, SHA_A)
 
-    TranslationEnqueuer(db_session, ("en", "de"), pages=reads).enqueue_many([], [page.id])
+    TranslationEnqueuer(db_session, ("en", "de"), pages=reads, object_store=search_store()).enqueue_many([], [page.id])
 
     for locale in ("en", "de"):
         (task,) = task_rows(db_session, page.id, locale)
@@ -88,7 +89,7 @@ def test_provide_translation_enqueuer_uses_the_procedure_reads_it_is_given(db_se
     page = _catalogue(db_session, external_id="svc-provided-reads")
     reads = _FakePageReads(page.id, SHA_A)
 
-    provide_translation_enqueuer(db_session, reads).enqueue_many([], [page.id])
+    provide_translation_enqueuer(db_session, reads, search_store()).enqueue_many([], [page.id])
 
     for locale in settings.translation_target_locale_codes:
         (task,) = task_rows(db_session, page.id, locale)

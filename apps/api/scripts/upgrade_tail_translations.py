@@ -17,9 +17,11 @@ from app.features.discovery.services.database_headroom import db_headroom
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.search.domain.clock import utc_now
 from app.features.translation.services.enqueue import UPGRADE_SWEEP_LIMIT, TranslationEnqueuer
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.provider import require_object_store
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import Headroom, StopReason, room_stop
+from scripts.backfill_common import Headroom, StopReason, exit_status, room_stop
 
 
 @dataclass(slots=True)
@@ -30,11 +32,11 @@ class UpgradeReport:
     stopped: StopReason = StopReason.FINISHED
 
 
-def run_upgrade(session: Session, limit: int, headroom: Headroom) -> UpgradeReport:
+def run_upgrade(session: Session, limit: int, headroom: Headroom, object_store: ObjectStore) -> UpgradeReport:
     """Queue up to ``limit`` upgrades and commit them, unless the database is at its soft limit."""
     if (stop := room_stop(headroom)) is not None:
         return UpgradeReport(stopped=stop)
-    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads.for_session(session))
+    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads.for_session(session), object_store=object_store)
     queued = enqueuer.enqueue_upgrades(utc_now(), limit)
     session.commit()
     return UpgradeReport(queued=queued)
@@ -56,9 +58,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run one upgrade sweep against the configured database and print its report."""
     limit = _parse_limit(argv)
     with SessionLocal() as session:
-        report = run_upgrade(session, limit, db_headroom)
+        report = run_upgrade(session, limit, db_headroom, require_object_store())
     print(format_report(report))
-    return 0
+    return exit_status([report.stopped])
 
 
 if __name__ == "__main__":

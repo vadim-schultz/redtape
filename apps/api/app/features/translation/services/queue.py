@@ -21,6 +21,7 @@ from app.features.translation.domain.unit import TranslationUnit
 from app.features.translation.repositories.document_source import DocumentSourceRepository
 from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.repositories.translation import TranslationRepository
+from app.features.translation.services.units import CandidateUnits
 from app.models.translation import SubjectKind, TranslationTask
 from app.schema.translation.machine import (
     ClaimedTranslationTask,
@@ -30,6 +31,7 @@ from app.schema.translation.machine import (
     TranslationReleaseResponse,
     TranslationSummaryResponse,
 )
+from app.shared.object_store import ObjectStore
 
 SOURCE_MISSING = "german source missing"
 
@@ -67,10 +69,10 @@ def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslat
 class TranslationQueue:
     """Lease translation tasks to a machine key and settle them when the worker gives up or hands them back."""
 
-    def __init__(self, session: Session, clock: Clock = utc_now) -> None:
-        """Bind the queue to ``session``; ``clock`` supplies the current time."""
+    def __init__(self, session: Session, clock: Clock = utc_now, *, object_store: ObjectStore | None) -> None:
+        """Bind the queue to ``session``, ``clock`` for the current time and ``object_store`` for the bundles of the units."""
         self._leased = LeasedQueue(session, TranslationTask)
-        self._source = SourceRepository(session)
+        self._units = CandidateUnits(SourceRepository(session), object_store)
         self._documents = DocumentSourceRepository(session)
         self._index = TranslationRepository(session)
         self._clock = clock
@@ -118,7 +120,7 @@ class TranslationQueue:
     def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
         """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""
         readers: dict[SubjectKind, Callable[[Sequence[Subject]], dict[SubjectKey, TranslationUnit]]] = {
-            SubjectKind.CANDIDATE: partial(_units_by_row, self._source.units_for),
+            SubjectKind.CANDIDATE: partial(_units_by_row, self._units.units_for),
             SubjectKind.DOCUMENT: partial(_units_by_row, self._documents.summary_units),
             SubjectKind.EVIDENCE: _evidence_units,
         }

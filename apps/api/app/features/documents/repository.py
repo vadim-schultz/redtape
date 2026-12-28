@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
-from typing import TypeVar
+from datetime import datetime
+from typing import NamedTuple, TypeVar
 from uuid import UUID
 
 from pydantic import JsonValue
@@ -17,17 +18,18 @@ from app.features.candidates.repositories.cards import CardRelations, CardRow
 from app.features.candidates.repositories.public_filter import PublicCandidateFilter
 from app.features.candidates.repositories.public_order import PublicSortKey
 from app.features.candidates.repositories.public_scores import best_scores
+from app.features.discovery.domain.excerpt_bundle import BundledMention, bundle_pointer, edge_key, mention_key
 from app.features.discovery.repositories.candidate_completeness import completeness_subquery
 from app.features.discovery.repositories.candidate_relations import mention_count_of, mention_stats
 from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
 from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.list_options import DocumentListOptions
-from app.features.documents.domain.neighbours import LiftedEdge
+from app.features.documents.domain.neighbours import LiftedEdgeRef
 from app.features.documents.domain.ranking import MemberHit
-from app.features.documents.domain.summary import MemberExcerpt
+from app.features.documents.domain.summary import MemberMentionRef
 from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
-from app.models.discovery import CatalogueService
+from app.models.discovery import CatalogueService, DiscoveryEdgeBasis, DiscoveryMentionRole
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryCandidateMention as Mention
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
@@ -285,35 +287,79 @@ _EGRESS = _LiftEnds(near=Edge.required_candidate_id, far=Edge.parent_candidate_i
 
 
 def _lifted_statement(document_id: UUID, ends: _LiftEnds) -> Select:
-    """Select the columns of :class:`LiftedEdge` in its field order, for the edges that ``ends`` lift to far documents."""
+    """Select the columns of :class:`LiftedEdgeRef` for the edges that ``ends`` lift to far documents.
+
+    The excerpt is not selected: it sits in the bundle of the near candidate, which the statement selects the pointer of.
+    """
     near_member, far_member = aliased(DocumentMember), aliased(DocumentMember)
+    near_candidate = aliased(Candidate)
     return (
         select(
             far_member.document_id,
             Edge.id,
             Edge.created_at,
-            Edge.excerpt,
             Edge.condition,
             Edge.is_optional,
             Edge.basis,
+            Edge.parent_candidate_id,
+            Edge.required_candidate_id,
+            Edge.catalogue_service_id,
             CatalogueService.title_i18n,
+            near_candidate.excerpt_bundle_storage_key,
+            near_candidate.excerpt_bundle_sha256,
+            near_candidate.excerpt_bundle_size_bytes,
         )
         .select_from(Edge)
         .join(near_member, near_member.candidate_id == ends.near)
         .join(far_member, far_member.candidate_id == ends.far)
+        .join(near_candidate, near_candidate.id == ends.near)
         .join(CatalogueService, CatalogueService.id == Edge.catalogue_service_id)
         .where(near_member.document_id == document_id, far_member.document_id != document_id)
         .order_by(Edge.created_at, Edge.id)
     )
 
 
-def _lifted_rows(session: Session, document_id: UUID, ends: _LiftEnds) -> list[LiftedEdge]:
+class _LiftRow(NamedTuple):
+    """One row of the lifted-edge statement, in the statement's column order."""
+
+    document_id: UUID
+    id: UUID
+    created_at: datetime
+    condition: str | None
+    is_optional: bool | None
+    basis: DiscoveryEdgeBasis
+    parent_candidate_id: UUID
+    required_candidate_id: UUID
+    catalogue_service_id: UUID
+    title_i18n: dict[str, str]
+    storage_key: str | None
+    sha256: str | None
+    size_bytes: int | None
+
+
+def _lifted_ref(row: _LiftRow) -> LiftedEdgeRef:
+    """Return the lifted edge of one statement row, with the bundle slot of its excerpt on the near candidate."""
+    key = edge_key(row.parent_candidate_id, row.required_candidate_id, row.catalogue_service_id)
+    pointer = bundle_pointer(row.storage_key, row.sha256, row.size_bytes)
+    return LiftedEdgeRef(
+        far_document_id=row.document_id,
+        edge_id=row.id,
+        created_at=row.created_at,
+        condition=row.condition,
+        is_optional=row.is_optional,
+        basis=row.basis,
+        procedure_title_i18n=row.title_i18n,
+        bundled=BundledMention(pointer, key),
+    )
+
+
+def _lifted_rows(session: Session, document_id: UUID, ends: _LiftEnds) -> list[LiftedEdgeRef]:
     """Return the edges whose ``ends.near`` end is a member of ``document_id`` and whose far end is another document's.
 
     An edge between two members of the same document is left out: it is not a requirement between documents.
     """
     stmt = _lifted_statement(document_id, ends)
-    return [LiftedEdge(*row) for row in session.execute(stmt).tuples()]
+    return [_lifted_ref(_LiftRow(*row)) for row in session.execute(stmt).tuples()]
 
 
 def _provenance(code: str, leaf_codes: dict[str, str]) -> dict[str, str]:
@@ -352,6 +398,31 @@ class DocumentSelection:
     category_codes: Sequence[str] = ()
     options: DocumentListOptions = DocumentListOptions()
     ranked_ids: tuple[UUID, ...] | None = None
+
+
+class _MemberRow(NamedTuple):
+    """One row of the member-mention statement, in the statement's column order."""
+
+    document_id: UUID
+    role_rank: int
+    catalogue_service_id: UUID
+    role: DiscoveryMentionRole
+    source_field: str
+    title_i18n: dict[str, str]
+    storage_key: str | None
+    sha256: str | None
+    size_bytes: int | None
+
+
+def _member_ref(row: _MemberRow) -> MemberMentionRef:
+    """Return the member mention of one statement row, with the bundle slot of its excerpt."""
+    pointer = bundle_pointer(row.storage_key, row.sha256, row.size_bytes)
+    return MemberMentionRef(
+        role_rank=row.role_rank,
+        source=row.catalogue_service_id,
+        source_title=_german_title(row.title_i18n),
+        bundled=BundledMention(pointer, mention_key(row.catalogue_service_id, row.role, row.source_field)),
+    )
 
 
 class DocumentRepository:
@@ -473,11 +544,11 @@ class DocumentRepository:
         )
         return self._session.scalar(stmt)
 
-    def ingress_edges(self, document_id: UUID) -> list[LiftedEdge]:
+    def ingress_edges(self, document_id: UUID) -> list[LiftedEdgeRef]:
         """Return the edges that a member of ``document_id`` has as parent, each seen from its required document."""
         return _lifted_rows(self._session, document_id, _INGRESS)
 
-    def egress_edges(self, document_id: UUID) -> list[LiftedEdge]:
+    def egress_edges(self, document_id: UUID) -> list[LiftedEdgeRef]:
         """Return the edges that a member of ``document_id`` is required by, each seen from its parent document."""
         return _lifted_rows(self._session, document_id, _EGRESS)
 
@@ -606,29 +677,35 @@ class DocumentRepository:
             grouped.setdefault(document_id, []).append(candidate_id)
         return grouped
 
-    def member_excerpts(self, document_ids: Sequence[UUID]) -> dict[UUID, list[MemberExcerpt]]:
-        """Return the mention excerpts of the members of each document, best role first, in one query.
+    def member_mentions(self, document_ids: Sequence[UUID]) -> dict[UUID, list[MemberMentionRef]]:
+        """Return the mentions of the members of each document, best role first, in one query; each names its bundle slot.
 
-        Each excerpt carries the German title of its procedure. A document with no member mention has no entry.
+        Each ref carries the German title of its procedure. A document with no member mention has no entry.
         """
         if not document_ids:
             return {}
         stmt = (
             select(
                 DocumentMember.document_id,
-                Mention.excerpt,
-                role_rank_column(),
+                role_rank_column().label("role_rank"),
                 Mention.catalogue_service_id,
+                Mention.role,
+                Mention.source_field,
                 CatalogueService.title_i18n,
+                Candidate.excerpt_bundle_storage_key,
+                Candidate.excerpt_bundle_sha256,
+                Candidate.excerpt_bundle_size_bytes,
             )
             .join(Mention, Mention.candidate_id == DocumentMember.candidate_id)
             .join(CatalogueService, CatalogueService.id == Mention.catalogue_service_id)
+            .join(Candidate, Candidate.id == DocumentMember.candidate_id)
             .where(DocumentMember.document_id.in_(document_ids))
             .order_by(role_rank_column(), Mention.created_at, Mention.id)
         )
-        grouped: dict[UUID, list[MemberExcerpt]] = {}
-        for document_id, excerpt, rank, source, title_i18n in self._session.execute(stmt).tuples():
-            grouped.setdefault(document_id, []).append(MemberExcerpt(excerpt, rank, source, _german_title(title_i18n)))
+        grouped: dict[UUID, list[MemberMentionRef]] = {}
+        for raw in self._session.execute(stmt).tuples():
+            row = _MemberRow(*raw)
+            grouped.setdefault(row.document_id, []).append(_member_ref(row))
         return grouped
 
     def member_card_rows(self, candidate_ids: Sequence[UUID], category_codes: Sequence[str]) -> list[CardRow]:

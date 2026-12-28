@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+import pytest
 from app.config import Settings, settings
+from app.features.discovery import dependencies as discovery_dependencies
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.resolution import ResolutionTask
+from app.shared.object_store import (
+    InMemoryObjectStore,
+    MeteredObjectStore,
+    ObjectStore,
+    ObjectStoreMeter,
+    ObjectStoreUnavailableError,
+)
 from scripts.resolve_enqueue_all import EnqueueCounts, run_enqueue_all
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from features.resolution.controllers.support import open_task_count
+from features.resolution.controllers.support import open_task_count, stub_object_store
 from features.resolution.repositories.support import EMBEDDING_MODEL, embed, make_jurisdiction, unit_vector
 from features.resolution.services.support import make_titled_candidate
 
@@ -29,8 +38,11 @@ def _embedded_candidates(session: Session) -> list[DiscoveryDocumentCandidate]:
     return embedded
 
 
-def test_enqueue_all_script_creates_one_task_per_embedded_candidate(db_session: Session) -> None:
+def test_enqueue_all_script_creates_one_task_per_embedded_candidate(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Happy path: the script queues each embedded candidate once and leaves the candidate without a vector alone."""
+    stub_object_store(monkeypatch)
     embedded = _embedded_candidates(db_session)
 
     counts = run_enqueue_all(db_session, _test_settings())
@@ -39,8 +51,11 @@ def test_enqueue_all_script_creates_one_task_per_embedded_candidate(db_session: 
     assert [open_task_count(db_session, candidate.id) for candidate in embedded] == [1, 1]
 
 
-def test_enqueue_all_script_run_twice_creates_no_duplicates(db_session: Session) -> None:
+def test_enqueue_all_script_run_twice_creates_no_duplicates(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Negative path: a second run queues nothing, skips both candidates, and keeps one task each."""
+    stub_object_store(monkeypatch)
     embedded = _embedded_candidates(db_session)
     run_enqueue_all(db_session, _test_settings())
 
@@ -53,3 +68,36 @@ def test_enqueue_all_script_run_twice_creates_no_duplicates(db_session: Session)
         .where(ResolutionTask.candidate_id.in_([candidate.id for candidate in embedded]))
     )
     assert task_rows == 2
+
+
+def test_enqueue_all_runs_with_a_configured_store(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Happy path: with a store configured, the script takes it from the discovery provider and queues each embedded candidate."""
+    meters: list[ObjectStoreMeter] = []
+    store = InMemoryObjectStore()
+
+    def configured(meter: ObjectStoreMeter) -> ObjectStore:
+        """Record the meter the script passes, and answer with a metered in-memory store."""
+        meters.append(meter)
+        return MeteredObjectStore(store, meter)
+
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", configured)
+    embedded = _embedded_candidates(db_session)
+
+    counts = run_enqueue_all(db_session, _test_settings())
+
+    assert counts == EnqueueCounts(enqueued=2, skipped=0)
+    assert len(meters) == 1
+    assert [open_task_count(db_session, candidate.id) for candidate in embedded] == [1, 1]
+
+
+def test_enqueue_all_without_a_store_raises_and_enqueues_nothing(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Negative path: with no store configured the script raises the unavailable error and queues no task."""
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter: None)
+    embedded = _embedded_candidates(db_session)
+
+    with pytest.raises(ObjectStoreUnavailableError):
+        run_enqueue_all(db_session, _test_settings())
+
+    assert [open_task_count(db_session, candidate.id) for candidate in embedded] == [0, 0]

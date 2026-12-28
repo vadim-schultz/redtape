@@ -28,6 +28,7 @@ from app.features.discovery.services.claim_ingest import ClaimIngest
 from app.features.discovery.services.dependency_helpers import artifact_upload_policy
 from app.features.discovery.services.edge import EdgeService
 from app.features.discovery.services.emit import DiscoveryEmitService
+from app.features.discovery.services.excerpt_bundle import ExcerptBundleWriter
 from app.features.discovery.services.machine import DiscoveryMachineService
 from app.features.discovery.services.machine_lists import (
     MachineArtifactQuery,
@@ -63,13 +64,15 @@ def provide_discovery_repository(session: Session) -> DiscoveryRepository:
     return DiscoveryRepository(session)
 
 
-def provide_discovery_machine_service(discovery_repository: DiscoveryRepository) -> DiscoveryMachineService:
+def provide_discovery_machine_service(
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
+) -> DiscoveryMachineService:
     """Build the machine service with its upsert, queue and claim collaborators and the refresh age of fetched pages."""
     return DiscoveryMachineService(
         discovery_repository,
-        CatalogueUpsertService(discovery_repository),
+        CatalogueUpsertService(discovery_repository, object_store),
         TaskQueue(discovery_repository),
-        ClaimIngest(discovery_repository),
+        ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),
     )
 
@@ -88,17 +91,28 @@ def provide_discovery_candidate_service(
     discovery_repository: DiscoveryRepository,
     taxonomy_service: TaxonomyService,
     translation_enqueuer: TranslationEnqueuer,
+    object_store: InjectedObjectStore,
 ) -> CandidateService:
-    """Build the candidate service with the taxonomy it tags against and the translation enqueuer it queues through."""
+    """Build the candidate service with the taxonomy it tags against, the translation enqueuer and the metered store."""
     session = discovery_repository.session
     return CandidateService(
-        discovery_repository, taxonomy_service, SearchTextService.for_session(session), translation_enqueuer
+        discovery_repository,
+        taxonomy_service,
+        SearchTextService.for_session(session, object_store),
+        translation_enqueuer,
     )
 
 
 def provide_discovery_edge_service(discovery_repository: DiscoveryRepository) -> EdgeService:
     """Build the edge service over the discovery repository."""
     return EdgeService(discovery_repository)
+
+
+def provide_excerpt_bundle_writer(
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
+) -> ExcerptBundleWriter:
+    """Build the writer of candidate excerpt bundles over the discovery repository and the metered store."""
+    return ExcerptBundleWriter(discovery_repository, object_store)
 
 
 def provide_discovery_procedure_category_service(
@@ -223,6 +237,7 @@ router_dependencies = {
     "discovery_retention_service": Provide(provide_discovery_retention_service, sync_to_thread=False),
     "discovery_candidate_service": Provide(provide_discovery_candidate_service, sync_to_thread=False),
     "discovery_edge_service": Provide(provide_discovery_edge_service, sync_to_thread=False),
+    "discovery_excerpt_bundle_writer": Provide(provide_excerpt_bundle_writer, sync_to_thread=False),
     "discovery_procedure_category_service": Provide(provide_discovery_procedure_category_service, sync_to_thread=False),
     "discovery_candidate_admin_service": Provide(provide_discovery_candidate_admin_service, sync_to_thread=False),
     "discovery_candidate_emit_service": Provide(provide_discovery_candidate_emit_service, sync_to_thread=False),

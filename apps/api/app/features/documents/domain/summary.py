@@ -12,9 +12,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Final
+from typing import Final, NamedTuple
 from uuid import UUID
 
+from app.features.discovery.domain.excerpt_bundle import BundledMention
 from app.features.documents.domain.summary_overlap import distinct_by_text
 from app.features.documents.domain.summary_text import FragmentCheck, passes_quality, usable
 
@@ -41,6 +42,15 @@ class MemberExcerpt:
     role_rank: int
     source: UUID
     source_title: str | None = None
+
+
+class MemberMentionRef(NamedTuple):
+    """One mention of a member before its text is read: the rank, source and source title, and its bundle slot."""
+
+    role_rank: int
+    source: UUID
+    source_title: str | None
+    bundled: BundledMention
 
 
 @dataclass(frozen=True, slots=True)

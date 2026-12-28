@@ -18,9 +18,9 @@ from app.features.translation.services.translation import TranslationCompletion
 from app.shared.object_store.http import InjectedObjectStore
 
 
-def provide_translation_queue(session: Session) -> TranslationQueue:
-    """Build the translation queue on the request session."""
-    return TranslationQueue(session)
+def provide_translation_queue(session: Session, object_store: InjectedObjectStore) -> TranslationQueue:
+    """Build the translation queue on the request session and the metered store its unit descriptions are read from."""
+    return TranslationQueue(session, object_store=object_store)
 
 
 def provide_snapshot_queue(session: Session, discovery_artifact_read_service: ArtifactReadService) -> SnapshotQueue:
@@ -42,7 +42,7 @@ def provide_translation_completion(
     return TranslationCompletion(
         session,
         object_store,
-        subscribers=(refresh_search_text_on_stored(session),),
+        subscribers=(refresh_search_text_on_stored(session, object_store),),
         pages=procedure_page_reads,
     )
 

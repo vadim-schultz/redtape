@@ -18,7 +18,7 @@ from scripts.backfill_translations import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from search_support import make_candidate
+from search_support import make_candidate, search_store
 from translation_support import human_row, stored_row, task_rows, unit_candidate, unit_hash
 
 
@@ -61,7 +61,7 @@ def _run(
     locale: str | None = "en",
 ) -> BackfillReport:
     options = BackfillOptions(after=after, batch_size=batch_size, locale=locale)
-    return run_backfill(session, options, headroom or OpenHeadroom())
+    return run_backfill(session, options, headroom or OpenHeadroom(), search_store())
 
 
 def _count(session: Session) -> int:

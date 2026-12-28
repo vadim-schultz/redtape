@@ -7,12 +7,15 @@ from datetime import UTC, datetime
 from typing import Final
 from uuid import UUID
 
+import pytest
+from app.features.discovery import dependencies as discovery_dependencies
 from app.features.resolution.services.queue import ResolutionQueue
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.resolution import ResolutionRun, ResolutionTask
 from app.models.search import CANONICAL_LOCALE, CandidateEmbedding, WorkTaskStatus
 from app.schema.resolution.machine import ResolutionCompleteItem
+from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,11 +31,21 @@ from features.resolution.repositories.support import (
     unit_vector,
 )
 from features.resolution.services.support import make_resolver, make_titled_candidate
+from search_support import search_store
 
 NOW: Final = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 """The instant the fixed clocks of these tests return."""
 BAND_COSINES: Final = (0.78, 0.75, 0.72, 0.70, 0.65, 0.60)
 """Six member cosines between the floor and accept of the test policy, in descending order."""
+
+
+def stub_object_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Answer the discovery ``object_store`` provider with an in-memory store under the ledger meter, as the discovery tests do."""
+    monkeypatch.setattr(
+        discovery_dependencies,
+        "get_object_store",
+        lambda meter: MeteredObjectStore(InMemoryObjectStore(), meter),
+    )
 
 
 def fixed_clock(at: datetime = NOW) -> Callable[[], datetime]:
@@ -41,8 +54,8 @@ def fixed_clock(at: datetime = NOW) -> Callable[[], datetime]:
 
 
 def make_queue(session: Session, at: datetime = NOW) -> ResolutionQueue:
-    """Return a queue over the test resolver, reading the time from :func:`fixed_clock`."""
-    return ResolutionQueue(session, make_resolver(), clock=fixed_clock(at))
+    """Return a queue over the test resolver, reading the time from :func:`fixed_clock`, with an in-memory store."""
+    return ResolutionQueue(session, make_resolver(), clock=fixed_clock(at), object_store=search_store())
 
 
 def ambiguous_candidate(

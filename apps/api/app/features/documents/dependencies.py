@@ -12,6 +12,10 @@ from app.config import settings
 from app.features.candidates.domain.links import sources_of
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
+from app.features.discovery.adapters.budget_meter import ledger_meter
+from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.budgets import BudgetService
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.controllers.query import provide_document_list_query
 from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
@@ -31,6 +35,9 @@ from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
 from app.shared.card.rating import RatingWeights
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.http import InjectedObjectStore
+from app.shared.object_store.provider import get_object_store
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
@@ -46,11 +53,16 @@ def _is_fragment(text: str) -> bool:
 
 
 def _card_contexts(
-    member_candidate_repository: PublicCandidateRepository, taxonomy_service: TaxonomyService
+    member_candidate_repository: PublicCandidateRepository,
+    taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> CardContextBuilder:
-    """Build the candidate card context over the read model and the taxonomy, with the search similarity cut-off."""
+    """Build the candidate card context over the read model, the taxonomy and the bundles, with the similarity cut-off."""
     return CardContextBuilder(
-        member_candidate_repository, taxonomy_service, RetrievalParams.from_settings(settings).min_similarity
+        member_candidate_repository,
+        taxonomy_service,
+        RetrievalParams.from_settings(settings).min_similarity,
+        ExcerptBundleReader(object_store),
     )
 
 
@@ -68,14 +80,16 @@ def provide_document_cards(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
+    object_store: InjectedObjectStore,
 ) -> DocumentCardAssembler:
-    """Build the card assembler over the candidate read model, the taxonomy, the rating weights and the fragment check."""
+    """Build the card assembler over the candidate read model, the taxonomy, the rating weights, the fragment check and the store."""
     return DocumentCardAssembler(
         document_repository,
-        _card_contexts(member_candidate_repository, taxonomy_service),
+        _card_contexts(member_candidate_repository, taxonomy_service, object_store),
         taxonomy_service,
         RatingWeights.from_settings(),
         _is_fragment,
+        object_store=object_store,
     )
 
 
@@ -83,13 +97,15 @@ def provide_document_member_reader(
     document_repository: DocumentRepository,
     member_candidate_repository: PublicCandidateRepository,
     taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> DocumentMemberReader:
-    """Build the member reader on the document rows, the candidate reads, the card context and the source rule."""
+    """Build the member reader on the document rows, the candidate reads, the card context, the bundles and the source rule."""
     reads = MemberReads(
         candidates=member_candidate_repository,
-        contexts=_card_contexts(member_candidate_repository, taxonomy_service),
+        contexts=_card_contexts(member_candidate_repository, taxonomy_service, object_store),
         sources_of=sources_of,
         screenshot_limit=settings.screenshot_keep_per_page,
+        excerpts=ExcerptBundleReader(object_store),
     )
     return DocumentMemberReader(document_repository, reads)
 
@@ -98,9 +114,12 @@ def provide_document_service(
     document_repository: DocumentRepository,
     document_cards: DocumentCardAssembler,
     document_members: DocumentMemberReader,
+    object_store: InjectedObjectStore,
 ) -> DocumentService:
-    """Build the document detail service on the repository, the card assembler and the member reader."""
-    return DocumentService(document_repository, document_cards, document_members)
+    """Build the document detail service on the repository, the card assembler, the member reader and the bundles."""
+    return DocumentService(
+        document_repository, document_cards, document_members, excerpts=ExcerptBundleReader(object_store)
+    )
 
 
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:
@@ -115,18 +134,29 @@ def provide_document_list_service(
     taxonomy_service: TaxonomyService,
     member_candidate_repository: PublicCandidateRepository,
     document_search: InjectedDocumentSearch,
+    object_store: InjectedObjectStore,
 ) -> DocumentListService:
     """Build the list service with the card assembler over the candidate read model, the taxonomy and the search port."""
-    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository)
+    cards = provide_document_cards(document_repository, taxonomy_service, member_candidate_repository, object_store)
     return DocumentListService(document_repository, taxonomy_service, cards, document_search)
 
 
 def provide_document_promotion(
     document_repository: DocumentRepository,
     taxonomy_service: TaxonomyService,
+    object_store: InjectedObjectStore,
 ) -> DocumentPromotion:
-    """Build the promotion workflow on the repository and the taxonomy lookups."""
-    return DocumentPromotion(document_repository)
+    """Build the promotion workflow on the repository, the taxonomy lookups and the store that holds the blobs."""
+    return DocumentPromotion(document_repository, object_store=object_store)
+
+
+def provide_metered_document_store(session: Session) -> ObjectStore | None:
+    """Override the shared ``object_store`` for the document routes: each operation reserves its budget first.
+
+    Built from discovery's ledger meter and budget service, not its provider: discovery's dependencies import this
+    module, so importing them back would be a cycle.
+    """
+    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
 
 
 def provide_document_related_repository(session: Session) -> DocumentRelatedRepository:
@@ -145,6 +175,7 @@ def provide_document_related_service(
 
 router_dependencies = {
     **taxonomy_dependencies,
+    "object_store": Provide(provide_metered_document_store, sync_to_thread=False),
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
     "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
     "document_cards": Provide(provide_document_cards, sync_to_thread=False),

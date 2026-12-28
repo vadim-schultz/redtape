@@ -21,6 +21,7 @@ from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, 
 from app.models.suggestion_event import EventType
 from app.models.suggestion_vote import SuggestionVote
 from app.models.user import AppUser
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -82,7 +83,7 @@ def event_log_service(db_session: Session) -> EventLogService:
 
 @pytest.fixture
 def suggestion_service(db_session: Session, event_log_service: EventLogService) -> SuggestionService:
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
     return compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, event_log_service)
 

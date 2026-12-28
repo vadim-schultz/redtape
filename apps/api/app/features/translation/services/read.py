@@ -16,6 +16,7 @@ from app.features.translation.domain.errors import (
 )
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.features.translation.repositories.source import SourceRepository
+from app.features.translation.services.units import CandidateUnits
 from app.schema.candidate import CandidateTranslationText
 from app.shared.object_store import ObjectStore
 
@@ -39,7 +40,7 @@ class TranslationReadService:
     def __init__(self, index: TranslationIndexRepository, sources: SourceRepository, store: ObjectStore | None) -> None:
         """Bind the service to the translation ``index``, the German ``sources`` and the metered, optional ``store``."""
         self._index = index
-        self._sources = sources
+        self._units = CandidateUnits(sources, store)
         self._store = store
 
     def serve(self, candidate_id: UUID, locale: str, if_none_match: str | None) -> TranslationReply:
@@ -62,7 +63,7 @@ class TranslationReadService:
         return row
 
     def _is_stale(self, row: TranslationIndexRow) -> bool:
-        unit = self._sources.units_for([row.candidate_id]).get(row.candidate_id)
+        unit = self._units.read_units([row.candidate_id]).get(row.candidate_id)
         return unit is None or unit.is_stale(row.source_hash)
 
     def _read(self, row: TranslationIndexRow) -> TranslationPayload:

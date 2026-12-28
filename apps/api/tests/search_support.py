@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from app.config import settings
+from app.features.discovery import dependencies as discovery_dependencies
 from app.features.search.services.search import SearchTextService
 from app.models.discovery import (
     CatalogueService,
@@ -13,10 +15,12 @@ from app.models.discovery import (
     DiscoveryMentionRole,
 )
 from app.models.search import CandidateEmbedding, EmbeddingTask
+from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
+from excerpt_bundle_support import write_bundle
 
 
 def make_candidate(session: Session, title: str = "Kindergeldantrag") -> DiscoveryDocumentCandidate:
@@ -48,12 +52,48 @@ def make_mention(
     )
     session.add(mention)
     session.flush()
+    write_bundle(search_store(), session, candidate)
     return mention
 
 
+_STORE = InMemoryObjectStore()
+
+
+class BundleServingStore(InMemoryObjectStore):
+    """An in-memory store that also serves the bundles the tests seed into the shared store.
+
+    A translation completion or enqueue reads the excerpt bundle of a candidate to hash its unit, so the stores the tests
+    hand to the app serve those reads. A key the store does not hold falls back to the shared store; writes stay here.
+    """
+
+    def get(self, key: str) -> bytes:
+        """Return the bytes at ``key`` from this store, else from the shared store where the bundles are seeded."""
+        try:
+            return super().get(key)
+        except ObjectNotFoundError:
+            return search_store().get(key)
+
+
+def search_store() -> InMemoryObjectStore:
+    """Return the one in-memory store the search helpers write blobs to and the embedding readers read them from.
+
+    Keys are content-addressed and candidate ids are fresh per test, so one store serves every test and no R2 call is
+    made (INV-8). Sharing it lets a test write with one session and read with another.
+    """
+    return _STORE
+
+
+@pytest.fixture
+def search_route_store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
+    """Serve the discovery routes the shared search store, so a route reads the blobs the test wrote (no R2 call)."""
+    store = search_store()
+    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=None: store)
+    return store
+
+
 def search_service(session: Session) -> SearchTextService:
-    """Return the service as the hooks build it."""
-    return SearchTextService.for_session(session)
+    """Return the service as the hooks build it, over the shared in-memory object store (no R2 call)."""
+    return SearchTextService.for_session(session, search_store())
 
 
 def open_tasks(session: Session) -> list[EmbeddingTask]:

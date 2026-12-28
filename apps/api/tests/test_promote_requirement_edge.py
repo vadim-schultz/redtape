@@ -20,6 +20,7 @@ from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, SuggestionStatus
 from app.models.suggestion_event import EventType
+from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
@@ -51,7 +52,7 @@ def taxonomy_service(db_session: Session) -> TaxonomyService:
 
 @pytest.fixture
 def document_promotion(db_session: Session, taxonomy_service: TaxonomyService) -> DocumentPromotion:
-    return DocumentPromotion(DocumentRepository(db_session))
+    return DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
 
 
 @pytest.fixture

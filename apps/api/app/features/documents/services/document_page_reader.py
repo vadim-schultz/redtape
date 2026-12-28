@@ -8,7 +8,9 @@ from uuid import UUID
 from app.features.candidates.domain.card_builder import CardContext, card_for, german_title
 from app.features.candidates.repositories import CardRow
 from app.features.candidates.services.card_context import CardContextBuilder
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
 from app.features.documents.domain.card import GermanText
+from app.features.documents.domain.summary import MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_page import DocumentPage
 from app.models.document import Document
@@ -16,13 +18,30 @@ from app.schema.candidate import CandidateCard
 from app.shared.locale import ResolvedLocale
 
 
+def member_excerpts(
+    repository: DocumentRepository, excerpts: ExcerptBundleReader, document_ids: Sequence[UUID]
+) -> dict[UUID, list[MemberExcerpt]]:
+    """Return the mention excerpts of each document's members, best role first; each text is read from its member's bundle."""
+    flat = [
+        (document_id, ref) for document_id, refs in repository.member_mentions(document_ids).items() for ref in refs
+    ]
+    texts = bundled_excerpts(excerpts, [ref.bundled for _, ref in flat])
+    grouped: dict[UUID, list[MemberExcerpt]] = {}
+    for (document_id, ref), text in zip(flat, texts, strict=True):
+        grouped.setdefault(document_id, []).append(MemberExcerpt(text, ref.role_rank, ref.source, ref.source_title))
+    return grouped
+
+
 class DocumentPageReader:
     """Read the members, cards, excerpts, links, groups, notes and translations of a page of documents."""
 
-    def __init__(self, repository: DocumentRepository, contexts: CardContextBuilder) -> None:
-        """Bind the reader to the document repository and the candidate card context."""
+    def __init__(
+        self, repository: DocumentRepository, contexts: CardContextBuilder, excerpts: ExcerptBundleReader
+    ) -> None:
+        """Bind the reader to the document repository, the candidate card context and the bundle reader of the members."""
         self._repo = repository
         self._contexts = contexts
+        self._excerpts = excerpts
 
     def read(
         self, documents: Sequence[Document], locale: ResolvedLocale, category_codes: Sequence[str]
@@ -35,7 +54,7 @@ class DocumentPageReader:
             members=members,
             cards=cards,
             sources=sources,
-            excerpts=self._repo.member_excerpts(document_ids),
+            excerpts=member_excerpts(self._repo, self._excerpts, document_ids),
             links=self._repo.category_links(_memberless_ids(documents, members)),
             groups=self._repo.groups_of(_group_ids(documents)),
             notes=self._repo.requirement_notes_of(document_ids),

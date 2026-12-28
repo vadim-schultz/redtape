@@ -14,22 +14,31 @@ Each item must hold before the chief of staff creates the loop branch.
 
 ## Scheduling matrix
 
+The status column is as of batch 1. `run-ledger.md` holds the current status, and it wins.
+
 | ID | Chapter | Depends on | Batch | Touches (summary) | Execution | Status |
 | --- | --- | --- | ---: | --- | --- | --- |
 | S0 | Measure (probe) | none | 1 | `.plans/static-content-offload/probes/` | chief-of-staff | pending |
 | S1 | Store and pointer type | none | 1 | `apps/api/app/shared/static_content/`, two translation adapters | chapter-implementer | pending |
 | S2 | Catalogue payload | S1 | 2 | catalogue model and upsert, discovery machine, fanout reader, one migration | chapter-implementer | pending |
 | S3 | Metadata claim payload | S1 | 2 | claim model, claim ingest, claim payload schema, one migration | chapter-implementer | pending |
-| S4 | Resolution evidence | S1 | 2 | resolution model, decisions, apply, resolution machine, one migration | chapter-implementer | pending |
-| S5 | Search text | S1 | 2 | search model, search service, embedding repository, search machine, one migration | chapter-implementer | pending |
-| S6 | Excerpt bundle | S1 (after D-3) | 3 | candidate readers, mention and edge models, candidate machine, one migration | chapter-implementer | pending |
+| S4a | Object store wiring for the resolution pass (prerequisite of S4) | S1 | 2 | resolution dependencies, router, resolver, queue, resolution test support | chapter-implementer | pending |
+| S4 | Resolution evidence | S1, S4a | 2 | resolution model, decisions, apply, resolution machine, one migration | chapter-implementer | pending |
+| S5a | Object store wiring for search text (prerequisite of S5) | S1 | 2 | search service, subscriber, discovery and translation dependencies, backfill call sites, test support | chapter-implementer | pending |
+| S5 | Search text | S1, S5a | 2 | search model, search service, search repository, search router, embedding repository, one migration | chapter-implementer | pending |
+| S6 | Excerpt bundle | S1 (after D-3) | 3 | candidate readers, mention and edge models, candidate machine, one migration | chapter-implementer | integrated, write side (d1a48f23) |
+| S6b | Excerpt readers (split from S6) | S6 | 3 | see chapter file | chapter-implementer | integrated (03aeb61b) |
+| S6c | Fail closed on an R2 outage | S5, S6b | 3 | see chapter file | chapter-implementer | integrated (0d93e119) |
+| S6d | Deferred deletes and subscribers | S6c | 3 | see chapter file | chapter-implementer | integrated (0e0e9810) |
 | S7 | Document text | S1 (after D-4) | 2 | document model, promotion, document cards and links, resolution documents, one migration | chapter-implementer | pending |
 | S8 | Interface strings | none | deferred | none (D-6) | n/a | deferred |
-| S9 | Backfill and verify scripts | S2, S3, S4, S5, S6, S7 | 4 | `apps/api/scripts/` backfill and verify scripts | chapter-implementer | pending |
+| S9 | Backfill and verify scripts | S2, S3, S4, S5, S6, S7 | 4 | `apps/api/scripts/` backfill and verify scripts | chapter-implementer | integrated (d54c1b9e) |
+| S9b | Backfill row limit and exit codes | S9 | 4 | see chapter file | chapter-implementer | integrated (3d5bff4d) |
 | S10 | Writer guard | S2, S3, S4, S5, S6, S7 | 4 | one new test file | chapter-implementer | pending |
-| S11 | Sweep, cache, retention | S1 | 2 | `static_content` sweep and cache, retention service, sweep script, workflow | chapter-implementer | pending |
+| S11 | Sweep, cache, retention | S1 | 2 | `static_content` sweep and cache, retention service, sweep script, workflow | chapter-implementer | integrated (91222eff) |
+| S11b | Sweep prefixes for the six static kinds | S11 | 2 | sweep script, `static_content_sources.py`, backup source list | chapter-implementer | integrated (979c32ed) |
 | S13 | Documentation | S0, S9, S10, S11 | 5 | `docs/operations/`, deployment checklist test | chapter-implementer | pending |
-| R1 | Release, expand | S1 to S7, S9, S10, S11, S13 | gate | none | chief-of-staff | pending |
+| R1 | Release, expand | S1 to S7, S9, S10, S11, S11b, S13 | gate | none | chief-of-staff | pending (D-32 to D-34) |
 | S12 | Cutover (live) | R1, S9 | live | none | chief-of-staff | pending |
 | S14 | Contract code | S12 | 6 | models, migrations, readers, one test file | chapter-implementer | pending |
 | R2 | Release, contract | S14 | gate | none | chief-of-staff | pending |
@@ -40,7 +49,7 @@ Each batch holds chapters whose `touches` paths do not overlap. The batch checks
 ## Parallel batches
 
 - Batch 1: S0 and S1. S0 writes only under `.plans/static-content-offload/probes/`. S1 adds a new package and edits two translation adapters. No path overlaps.
-- Batch 2: S2, S3, S4, S5, S7 and S11. Each chapter edits its own feature folder and adds one new file under `apps/api/alembic/versions/`. Two paths are shared, and each has a partition:
+- Batch 2: S2, S3, S4a, S5, S7 and S11. S4 waits for S4a to integrate. Its item 4 is decided: a read-after-write check. S5 waits for S5a to integrate. Each chapter edits its own feature folder and adds one new file under `apps/api/alembic/versions/`. Two paths are shared, and each has a partition:
   - `apps/api/alembic/versions/` is shared by every chapter that adds a revision. The integration order below fixes the chain of revisions, and each chapter rebases its `down_revision` onto the loop branch head before its gate.
   - `apps/api/app/features/discovery/controllers/machine_ingest.py` is shared by S2 and S3. S2 edits only the `POST /catalogue/batch` handler. S3 edits only the `POST /claims` handler. S3 integrates after S2 and rebases onto it before its gate.
 - Batch 3: S6. The plan places S6 here because it waits for the D-3 decision. It touches candidate readers and the mention and edge models, which no batch 2 chapter touches. If D-3 is confirmed before batch 2 starts, S6 may run in batch 2 with the same checks.
@@ -60,8 +69,8 @@ Integrate one chapter at a time with `git merge --no-ff`. Run `./ci.sh` after ea
 2. S1 - Static content store and pointer type
 3. S2 - Catalogue payload (first migration in the chain)
 4. S3 - Metadata claim payload (rebases onto S2's revision)
-5. S4 - Resolution evidence (rebases onto S3's revision)
-6. S5 - Search text (rebases onto S4's revision)
+5. S4a - Object store wiring (no migration), then S4 - Resolution evidence (rebases onto S3's revision)
+6. S5a - Search object store wiring (no migration), then S5 - Search text (rebases onto S4's revision)
 7. S7 - Document text (rebases onto S5's revision)
 8. S11 - Sweep, cache, retention (no migration)
 9. S6 - Excerpt bundle (rebases onto S7's revision)
@@ -103,7 +112,7 @@ Before R1 opens its pull request, all of the following must be true on the loop 
 - Every chapter in batches 1 to 5 is integrated, and the run ledger shows `done`.
 - `./ci.sh` passes on the loop branch head.
 - The Alembic history has one head (`scripts/check_migrations.sh`).
-- The writer guard (S10) passes, and no route writes a listed column inline.
+- The writer guard (S10) passes. Each inline write to a listed column is an expected failure in S10 that names its owner. These expand-step dual writes stay for as long as the expand, backfill and cutover need. The contract code (S14) removes them after the cutover, and the contract gate requires no expected failure left for a listed column (D-18).
 - The verify command (S9) runs in dry-run mode against a test database, and it reports no pointer without a blob.
 
 The release chapter, R1, runs this gate once. The chief of staff executes it, and no implementer does.

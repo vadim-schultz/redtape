@@ -8,7 +8,7 @@ and the rollback.
 Design: [00-architecture.md](../../.plans/document-resolution/00-architecture.md).
 Decisions and open questions:
 [gaps-and-decisions.md](../../.plans/document-resolution/gaps-and-decisions.md).
-Run history: [run-ledger.md](../../.plans/document-resolution/run-ledger.md).
+Run history: the run ledger was deleted from the repository on 2026-12-21.
 
 ## Status
 
@@ -355,7 +355,7 @@ calibration version is `uncalibrated`
 
 `RESOLUTION_FLOOR` (0.50) is a placeholder. The document-resolution ledger
 leaves `RESOLUTION_GROUP_THRESHOLD` (0.80) to be calibrated in D13 (D12, item
-g). See [its run ledger](../../.plans/document-resolution/run-ledger.md).
+g). Its run ledger was deleted from the repository on 2026-12-21.
 
 Each band acts as follows:
 

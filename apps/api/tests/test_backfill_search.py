@@ -19,7 +19,7 @@ from scripts.backfill_search import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from search_support import make_candidate, make_mention, search_service
+from search_support import make_candidate, make_mention, search_service, search_store
 
 
 class OpenHeadroom:
@@ -56,7 +56,8 @@ def _count(session: Session, model: type) -> int:
 def _run(
     session: Session, headroom: OpenHeadroom | FullAfter, *, batch_size: int = 200, after: UUID | None = None
 ) -> BackfillReport:
-    return run_backfill(session, BackfillOptions(after=after, batch_size=batch_size), headroom)
+    store = search_store()
+    return run_backfill(session, store, BackfillOptions(after=after, batch_size=batch_size), headroom)
 
 
 def test_backfill_writes_rows_and_tasks_for_all_candidates_and_is_idempotent(db_session: Session) -> None:

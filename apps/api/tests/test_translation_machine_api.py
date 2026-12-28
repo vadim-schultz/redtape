@@ -12,12 +12,13 @@ import pytest
 from app.features.discovery.services.database_headroom import DatabaseHeadroom
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from search_support import BundleServingStore
 from test_discovery_machine_api import _issue_key
 from test_discovery_machine_api import client as client  # noqa: F401
 from translation_support import enqueuer, queued_task, task_rows, unit_candidate, unit_hash
@@ -30,7 +31,7 @@ class StoreSlot:
     """The store the test app resolves for its ``object_store`` dependency."""
 
     def __init__(self) -> None:
-        self.store: ObjectStore | None = InMemoryObjectStore()
+        self.store: ObjectStore | None = BundleServingStore()
 
 
 @pytest.fixture
@@ -46,8 +47,8 @@ def slot(monkeypatch: pytest.MonkeyPatch) -> StoreSlot:
 
 
 @pytest.fixture
-def api(slot: StoreSlot, client: TestClient[Litestar]) -> Iterator[TestClient[Litestar]]:  # noqa: F811
-    """The shared machine test client, built after the store override is in place."""
+def api(client: TestClient[Litestar], slot: StoreSlot) -> Iterator[TestClient[Litestar]]:  # noqa: F811
+    """The shared machine test client; ``slot`` is requested last so its store serves the routes."""
     yield client
 
 

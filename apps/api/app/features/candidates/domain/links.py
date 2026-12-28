@@ -11,6 +11,7 @@ from uuid import UUID
 from app.features.candidates.domain.card_builder import CardContext, is_complete
 from app.features.candidates.domain.localize import localized
 from app.features.candidates.domain.roles import role_rank
+from app.features.discovery.domain.excerpt_bundle import BundleText, edge_key, mention_key
 from app.features.discovery.repositories import EdgeRow
 from app.features.discovery.repositories.candidate_listing import CandidateMentionRow
 from app.features.translation.domain.source_hash import evidence_key
@@ -57,19 +58,37 @@ def _served_locale(locale: ResolvedLocale, *texts: str | None) -> str:
     return locale.code if is_complete(*texts) else DEFAULT_LOCALE
 
 
-def evidence_keys(mentions: Sequence[CandidateMentionRow] = (), edges: Sequence[EdgeRow] = ()) -> list[str]:
-    """Return the distinct, sorted keys of the excerpts and conditions of ``mentions`` and ``edges``, for one batch read."""
-    texts = [text for row in mentions for text in _mention_evidence(row).present()]
-    texts += [text for row in edges for text in _edge_evidence(row).present()]
-    return sorted({evidence_key(text) for text in texts})
+def evidence_keys(
+    texts: Mapping[str, BundleText],
+    mentions: Sequence[CandidateMentionRow] = (),
+    edges: Sequence[EdgeRow] = (),
+) -> list[str]:
+    """Return the distinct, sorted keys of the bundle excerpts and conditions of ``mentions`` and ``edges``."""
+    present = [text for row in mentions for text in _mention_evidence(row, texts).present()]
+    present += [text for row in edges for text in _edge_evidence(row, texts).present()]
+    return sorted({evidence_key(text) for text in present})
 
 
-def _mention_evidence(row: CandidateMentionRow) -> EvidenceText:
-    return EvidenceText(row.mention.excerpt, row.mention.condition)
+def _evidence_of(texts: Mapping[str, BundleText], key: str) -> EvidenceText:
+    """Return the excerpt and condition the bundle holds under ``key``; an empty excerpt when it holds none."""
+    text = texts.get(key)
+    if text is None:
+        return EvidenceText("", None)
+    return EvidenceText(text.excerpt, text.condition)
 
 
-def _edge_evidence(row: EdgeRow) -> EvidenceText:
-    return EvidenceText(row.edge.excerpt, row.edge.condition)
+def _mention_evidence(row: CandidateMentionRow, texts: Mapping[str, BundleText]) -> EvidenceText:
+    """Return the evidence of a mention, read from the bundle by the mention's key (S6b)."""
+    mention = row.mention
+    return _evidence_of(texts, mention_key(mention.catalogue_service_id, mention.role, mention.source_field))
+
+
+def _edge_evidence(row: EdgeRow, texts: Mapping[str, BundleText]) -> EvidenceText:
+    """Return the evidence of an edge, read from the bundle by the edge's key (S6b)."""
+    edge = row.edge
+    return _evidence_of(
+        texts, edge_key(edge.parent_candidate_id, edge.required_candidate_id, edge.catalogue_service_id)
+    )
 
 
 def _companions(evidence: EvidenceText, translations: Mapping[str, str]) -> tuple[str | None, ...]:
@@ -101,7 +120,7 @@ def _merged(
     group: list[EdgeRow], far: Far, context: CardContext, translations: Mapping[str, str]
 ) -> CandidateNeighbour:
     oldest, neighbour = group[0], far(group[0])
-    evidence = _edge_evidence(oldest)
+    evidence = _edge_evidence(oldest, context.excerpts)
     description, _source = context.describe(neighbour.id)
     titles = oldest.procedure.title_i18n
     companions = _companions(evidence, translations)
@@ -141,10 +160,15 @@ def public_url(url: str | None) -> str | None:
     return url if url and urlparse(url).scheme in WEB_SCHEMES else None
 
 
-def _source(row: CandidateMentionRow, locale: ResolvedLocale, translations: Mapping[str, str]) -> CandidateSource:
+def _source(
+    row: CandidateMentionRow,
+    locale: ResolvedLocale,
+    translations: Mapping[str, str],
+    texts: Mapping[str, BundleText],
+) -> CandidateSource:
     mention = row.mention
     titles = row.procedure.title_i18n
-    text = served_evidence(_mention_evidence(row), translations, locale, (titles or {}).get(locale.code))
+    text = served_evidence(_mention_evidence(row, texts), translations, locale, (titles or {}).get(locale.code))
     return CandidateSource(
         procedure_title=localized(titles, ResolvedLocale(code=text.locale, enabled=locale.enabled)),
         text_locale=text.locale,
@@ -161,10 +185,13 @@ def _mention_rank(row: CandidateMentionRow) -> tuple[int, datetime, UUID]:
 
 
 def sources_of(
-    mentions: Sequence[CandidateMentionRow], locale: ResolvedLocale, translations: Mapping[str, str]
+    mentions: Sequence[CandidateMentionRow],
+    locale: ResolvedLocale,
+    translations: Mapping[str, str],
+    texts: Mapping[str, BundleText],
 ) -> list[CandidateSource]:
     """Return the best mention (role, then oldest) of each procedure, best procedures first, each in one language."""
     best: dict[UUID, CandidateMentionRow] = {}
     for row in sorted(mentions, key=_mention_rank):
         best.setdefault(row.procedure.id, row)
-    return [_source(row, locale, translations) for row in best.values()]
+    return [_source(row, locale, translations, texts) for row in best.values()]

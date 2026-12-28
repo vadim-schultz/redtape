@@ -44,8 +44,8 @@ The chief of staff runs every step from the repository root, on `main` after R1 
 2. Ask the owner for the production database credentials for the backfill. The probe env is for the named probe only (INV-9). The chief of staff does not reuse it for writes.
 3. Run the verify command in read-only mode. Record the count of moved rows that have no pointer, which is the starting point.
 4. Run each backfill script with `--dry-run`. Record the row count for each moved column. Stop when a count is zero for a column that holds data at S0.
-5. Run one small real batch with `--after` set to the first id and a small limit. Run the verify command. Stop on any failure.
-6. Run the full backfill for each column, one column at a time, with `--after` to resume after any stop. Stop at the soft limit or at an R2 cap. Record the last id.
+5. Run one small real batch with `--after` set to the first id and `--limit 100` (D-26). A run that reaches the limit exits 2 and prints `stopped=limit`; resume with `--after <last_id>`. Run the verify command. Stop on any failure.
+6. Run the full backfill for each column, one column at a time, with `--after` to resume after any stop. Stop at the soft limit or at an R2 cap. Any stop exits 2. Record the last id.
 7. Run the verify command again. It must report zero pointers without a blob and zero moved rows without a pointer.
 8. Compare the text of a sample of candidate cards and document pages, read before and after this chapter. Record the sample size and the result.
 9. Record the gate result in `run-ledger.md`, with the date, the counts and the verify output.
@@ -76,12 +76,12 @@ If step 7 fails, stop. Do not start S14. Fix the failing rows with the same scri
 
 ```bash
 # Run from the repository root, on main after R1 merges. The owner supplies the production DATABASE_URL in the environment.
-cd apps/api && uv run python -m scripts.verify_static_content --report
+cd apps/api && uv run python -m scripts.verify_static_content
 cd apps/api && uv run python -m scripts.backfill_static_catalogue --dry-run
-cd apps/api && uv run python -m scripts.verify_static_content --report
+cd apps/api && uv run python -m scripts.verify_static_content
 ```
 
-Expected: the verify command exits 0 after the full backfill. The dry runs report counts. The commands are the ones S9 defines. Check the exact flags against the S9 files before the first run.
+Expected: the verify command exits 0 after the full backfill. The dry runs report counts. The verify command has no report option (D-27); its counts are the output to record. The commands are the ones S9 defines. Check the exact flags against the S9 files before the first run.
 
 ## Refactor report
 

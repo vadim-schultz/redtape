@@ -86,10 +86,10 @@ Existing rule kept: only the API writes R2. Workers hold no storage credentials 
 | D-4 | Documents: which fields move | **Description and notes move. Title and slug stay.** |
 | D-5 | Read path | **API reads R2 and sets `Cache-Control`, as `translation/services/read.py` does. No public bucket.** |
 | D-6 | Interface strings and taxonomy labels | **Keep in Postgres.** Revisit if S0 shows size. |
-| D-7 | Bucket backup | **Second-bucket copy of non-re-fetchable kinds.** |
+| D-7 | Bucket backup | **Deferred to a paid plan (2026-12-21).** |
 | D-8 | Supabase plan and compute | **Confirm in S0; move Nano to Micro before social launch.** |
 | D-9 | `candidate_search_text.text` | **Move to R2.** The embed claim reads it. |
-| D-10 | Retention windows for claims, mentions, edges | **Owner sets values in S11.** |
+| D-10 | Retention windows for claims, mentions, edges | **No windows set (2026-12-21).** |
 
 ## Chapters (TDD: both tests are red first, then green, then the refactor audit)
 

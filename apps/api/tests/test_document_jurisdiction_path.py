@@ -12,6 +12,7 @@ from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.shared.object_store import InMemoryObjectStore
 
 
 def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
@@ -141,7 +142,9 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
 
     repository = DocumentRepository(session)
     taxonomy = TaxonomyService(TaxonomyRepository(session))
-    cards = provide_document_cards(repository, taxonomy, PublicCandidateRepository(session))
+    cards = provide_document_cards(
+        repository, taxonomy, PublicCandidateRepository(session), object_store=InMemoryObjectStore()
+    )
     service = DocumentService(repository, cards)
     detail = service.get_document_detail(document_id=target_doc_id, locale="de", enabled_locales={"de", "en"})
     assert detail is not None

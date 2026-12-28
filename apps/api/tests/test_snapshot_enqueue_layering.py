@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
 from layout_ast import APP_ROOT, module_imports
+from search_support import search_store
 from snapshot_machine_support import SHA_A, add_snapshot
 
 
@@ -126,6 +127,6 @@ def test_with_no_target_locales_nothing_is_enqueued(db_session: Session) -> None
 
     pages = ProcedurePageReads.for_session(db_session)
     SnapshotEnqueuer(db_session, (), pages=pages).enqueue_pages([page.id])
-    TranslationEnqueuer(db_session, (), pages=pages).enqueue_many([], [page.id])
+    TranslationEnqueuer(db_session, (), pages=pages, object_store=search_store()).enqueue_many([], [page.id])
 
     assert db_session.scalar(select(func.count()).select_from(SnapshotTranslationTask)) == 0

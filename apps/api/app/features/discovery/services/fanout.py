@@ -36,7 +36,7 @@ class FanoutTaskSpec:
 def _fim_enrich_spec(service: CatalogueService) -> FanoutTaskSpec | None:
     if service.source not in FIM_ENRICH_SOURCES:
         return None
-    key = steckbrief_key(service.raw_payload)
+    key = service.steckbrief_key or steckbrief_key(service.raw_payload)
     if key is None:
         return None
     return FanoutTaskSpec(

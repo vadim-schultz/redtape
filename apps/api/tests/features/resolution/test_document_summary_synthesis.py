@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from excerpt_bundle_support import write_bundle
 from features.resolution.controllers.support import make_queue, new_key_id
 from features.resolution.repositories.support import (
     assign,
@@ -28,6 +29,7 @@ from features.resolution.repositories.support import (
     make_run,
     make_service,
 )
+from search_support import search_store
 
 EXCERPTS: Final = (
     "Der Antrag auf einen Reisepass kostet 45 Euro.",
@@ -57,6 +59,7 @@ def _add_member(session: Session, document: Document, excerpt: str) -> Discovery
         )
     )
     session.flush()
+    write_bundle(search_store(), session, member)
     return member
 
 

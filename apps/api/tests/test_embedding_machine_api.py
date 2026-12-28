@@ -19,6 +19,7 @@ from test_discovery_machine_api import _issue_key
 
 BASE = "/api/v1/discovery/machine/embeddings"
 ROUTES = [("POST", "claim"), ("POST", "complete"), ("POST", "fail"), ("POST", "release"), ("GET", "summary")]
+pytestmark = pytest.mark.usefixtures("search_route_store")
 
 
 def _headers(db_session: Session) -> dict[str, str]:

@@ -82,7 +82,7 @@ def _embedding_figures(session: Session, now: datetime) -> QueueFigures:
 
 
 def _card_figures(session: Session, now: datetime) -> QueueFigures:
-    return sum_locales(TranslationQueue(session, _pinned(now)).summary().locales)
+    return sum_locales(TranslationQueue(session, _pinned(now), object_store=None).summary().locales)
 
 
 def _page_figures(session: Session, artifacts: ArtifactReadService, now: datetime) -> QueueFigures:

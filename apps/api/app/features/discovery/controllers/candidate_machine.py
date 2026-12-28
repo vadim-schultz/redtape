@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from uuid import UUID
 
 from litestar import Controller, get, post
@@ -19,6 +20,7 @@ from app.features.discovery.services.candidate import CandidateService
 from app.features.discovery.services.candidate_admin import CandidateAdminService
 from app.features.discovery.services.candidate_emit import DiscoveryCandidateEmitService
 from app.features.discovery.services.edge import EdgeService
+from app.features.discovery.services.excerpt_bundle import ExcerptBundleWriter
 from app.features.discovery.services.machine_lists import (
     MachineCandidateQuery,
     MachineCandidateSourceQuery,
@@ -48,10 +50,13 @@ class DiscoveryCandidateMachineController(Controller):
     def record_mentions(
         self,
         discovery_candidate_service: CandidateService,
+        discovery_excerpt_bundle_writer: ExcerptBundleWriter,
         data: CandidateMentionsRequest,
     ) -> CandidateMentionsResponse:
-        """Record where documents are mentioned on catalogue procedures; the batch is written all or nothing."""
-        return discovery_candidate_service.record_mentions(data)
+        """Record where documents are mentioned; each candidate's bundle is put before its rows, so a refused put writes none."""
+        pending = discovery_excerpt_bundle_writer.put_for_mentions(data)
+        attach = partial(discovery_excerpt_bundle_writer.attach, pending)
+        return discovery_candidate_service.record_mentions(data, attach)
 
     @post("/procedure-categories", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
     def record_procedure_categories(
@@ -66,10 +71,14 @@ class DiscoveryCandidateMachineController(Controller):
     def record_edges(
         self,
         discovery_edge_service: EdgeService,
+        discovery_excerpt_bundle_writer: ExcerptBundleWriter,
         data: CandidateEdgesRequest,
     ) -> CandidateEdgesResponse:
-        """Record staged edges between candidates; an unknown catalogue row rejects the batch before any write."""
-        return discovery_edge_service.record_edges(data)
+        """Record staged edges; each endpoint's bundle is put before the rows, so a refused put writes none."""
+        pending = discovery_excerpt_bundle_writer.put_for_edges(data)
+        response = discovery_edge_service.record_edges(data)
+        discovery_excerpt_bundle_writer.attach(pending)
+        return response
 
     @get(
         "/",

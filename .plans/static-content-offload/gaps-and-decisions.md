@@ -6,10 +6,26 @@
 | --- | --- | --- | --- |
 | D-5 | The API reads R2 and sets `Cache-Control`. The bucket is not public. | Matches `translation/services/read.py`. Keeps the bucket private. | S1, S2, S3, S4, S5, S6, S7 |
 | D-6 | Interface strings and taxonomy labels stay in Postgres. | Small, re-seeded from git. Plan default. | S8 (deferred) |
+| D-7 | No backup bucket for now. Automatic backups come with a paid plan. The S11 backup script stays unused until then. | Owner answer, 2026-12-21. The owner will not create a second bucket. | S11, R1 |
 | D-9 | `candidate_search_text.text` moves to R2. | The embed claim reads it. Keyword search keeps its tsvector columns. | S5, S9 |
-| P-1 | The production backfill runs move to S12, after R1 deploys. | The pointer columns exist in production only after R1 deploys. | S9, S12, R1 |
-| P-2 | S13 documentation ships before R1. | Docs ship with the code they describe. The runbook covers the cutover steps before they run. | S13, R1 |
-| P-3 | Plan S12 splits. S12 is the live cutover. S14 is the contract code. R2 is the contract release. S15 is the live disk reclaim. | Column drops run on every API boot (`apps/api/scripts/start.sh`). The drop must wait for the backfill counts to match. | S12, S14, R2, S15 |
+| D-10 | No retention windows are set. The mechanism ships with no window, and nothing sets one. | Owner answer, 2026-12-21: "do not set any retention limits for now". | S11 |
+| D-12 | No version tag. The repository has no `v*` tags, and the R1 gate does not require one. | Owner answer, 2026-12-21: "we don't use any tags afaik". | R1, R2 |
+| D-13 | The organization is on the Free plan. The binding limits are the 500 MB organization quota and the 2 GB disk. | Owner answer, 2026-12-17. The owner runs everything on free plans. | S12, S13, S15 |
+| D-14 | Stay on the Free plan. Run the reduction steps now. If the target cannot be met, move to a paid plan. | Owner answer, 2026-12-21. | D-2, S12, S15 |
+| D-8 | The compute is Nano. Move to Micro only if reducing the database size is unavoidable. | Owner answer, 2026-12-17. Reduction comes first. The limits are in `probes/out/result-note.md`. | S0, S12, S15 |
+| D-22 | On an R2 outage, the search refresh fails and leaves the search row untouched, so the row is correct once R2 is back. | Owner answer, 2026-12-21: fail rather than write a degraded row. The owner expects R2 to be available. | S5, S6b |
+| D-23 | On an R2 outage, a mention POST answers 503 and writes nothing. | Owner answer, 2026-12-21: an outage is an outage, so the write fails. The S6b round-2 test already pins this. | S6b |
+| D-24 | On an R2 outage, translation completion hands the task back on any `ObjectStoreError`, including a missing bundle object. | Owner answer, 2026-12-21: fail transparently, as with an unreachable database. | S6b, S6c |
+| D-25 | The "500 MB read-only" wording is accepted. Read-only on the free tier is acceptable. Production does not run yet, so this may change. | Owner answer, 2026-12-21. The wording check is closed. | S12, S13 |
+| D-26 | The S9 backfill takes a total row limit (`--limit`). Batch size stays the per-commit control. | Chief of staff default, accepted by the owner, 2026-12-21. S12 starts with a small limit. | S9, S12 |
+| D-27 | `verify_static_content --report` is not added. S12 uses the verify command's exit status and the documented count queries. | Chief of staff default, accepted by the owner, 2026-12-21. | S12, S13 |
+| D-28 | Backup and sweep do not reserve from the R2 budget ledger. | Owner answer, 2026-12-21: "ignore the ledger". | S11, S12 |
+| D-30 | The weekly backup schedule is off. Static content maintenance runs on demand only, and the backup needs the `STATIC_BACKUP_*` secrets. | Owner answer, 2026-12-21: disable the schedule; backups come with a paid plan. | S11, R1 |
+| D-31 | The S3 migration downgrade loss is accepted: a downgrade drops the claim payload pointers. | Owner answer, 2026-12-21. | S3, R1 |
+| D-15 | Each card reads one excerpt bundle, so a page costs one read per card. The list contract is a bounded read budget, and the metered rows count toward it. The test asserts the bound, not a constant query count. | Owner, 2026-12-19. Implemented in S6b round 1. | S6b |
+| D-19 | When the discovery budget runs out on the card list, the page answers 200 with blank descriptions, not 503. | Owner, 2026-12-19. Implemented in S6b. | S6b |
+| D-20 | The residual readers (translation source, documents member excerpts, resolution summary packet, search refresh) move into S6b. The search refresh attaches the pointer first. | Owner, 2026-12-19. Integrated at 03aeb61b. | S6b, R1 |
+| D-21 | A store failure on a read returns a silent empty excerpt, and the warning log records it. Operations watch the log. | Owner, 2026-12-19. Implemented in S6b. | S6b, S12 |
 
 ## Open
 
@@ -19,8 +35,15 @@
 | D-2 | Which vector store is used at ten times the documents? | Owner, after S0 measures | none (outside this suite) | Keep pgvector. |
 | D-3 | Excerpts: one bundle per candidate in R2, or keep them in Postgres? | Owner | S6 | Bundle in R2. |
 | D-4 | Which document fields move? | Owner | S7 | Description and notes move. Title and slug stay. |
-| D-7 | How is the bucket backed up? | Owner | S11, R1 | Second-bucket copy of kinds that cannot be re-fetched. The owner creates the second bucket. |
-| D-8 | What is the Supabase plan, and is Nano kept? | Owner | S0 (record), S12 (launch timing) | Confirm in S0. Move Nano to Micro before the social layer launches. |
-| D-10 | Retention windows for claims, mentions and edges. | Owner | S11 | The owner sets the values in S11. S11 ships the mechanism with no window set. |
 | D-11 | Do the column drops ship in the first release or in a second release? | Owner | S14, R2 | Second release (R2), after the S12 gate passes. |
-| D-12 | Which version tag does the release use? The repository has no `v*` tags. | Owner | R1, R2 | The chief of staff asks at the R1 gate. |
+| D-16 | Does the S9 backfill run for real by default, with `--dry-run` as opt-in? | Owner, 2026-12-19 | S9, S12 | Real run by default. `--dry-run` is opt-in. |
+| D-17 | Does `verify_static_content` also fail on rows with no pointer, or only on a pointer whose blob is missing? | Owner, 2026-12-19 | S9, S12 | Both. It fails on unpointed rows as well as on broken pointers. |
+| D-18 | When do the expand-step dual writes (inline column and pointer) end? | Owner, 2026-12-19 | R1, S10, S12, S14 | After the cutover, there are no dual writes. Dual writes stay for as long as the expand, backfill and cutover need. The contract code (S14) removes them and their expected failures in the S10 guard. The R1 gate checks each dual write against S10's expected failures, not for none. |
+| D-29 | Your 2026-12-21 rule ("fail when R2 is unavailable, do not simulate correctness") covers the search refresh, the mention POST and completion (D-22 to D-24). Does it also reverse D-19 and D-21 for the card list, GET translation, documents and the summary packet? | Owner | S6b, S12 | No. Keep D-19 and D-21: a silent empty excerpt on read, and 200 with blank cards. |
+| D-32 | Ship R1 now: push `feat/static-content-offload`, open the pull request into `main`, and merge it. The merge ships the expand code, and `alembic upgrade head` runs on every API boot, so the six expand revisions reach production. | Owner | R1, S12 | Do not push. Ship after the S11b gate passes and D-33 and D-34 are answered. |
+| D-33 | Production Render has the five `OBJECT_STORE_*` values (R1 precondition 1). Without them, four route groups answer 503. The release notes say they are set, because the discovery artifact store already reads them. | Owner checks Render | R1, S12 | Set. The owner checks the names on Render before the merge. |
+| D-34 | Re-run the read-only S0 probe before R1 merges. The last figure is 418.0 MB on 2026-12-17, against the 475.0 MB soft limit. Growth was about 15 MB a day in December, while the drain ran. Above the soft limit, machine writes answer 507. | Owner approves the read-only run | R1, S12 | Run it before the merge, and record the figures in the ledger. |
+| D-35 | Grace period for `sweep_static_content.py --apply`. The floor is one day, and the sweep runs on demand only. | Owner | S11 apply (not R1) | 14 days. |
+| D-36 | After S14 drops the inline columns, document description and notes, search text and excerpt bundles exist only in R2. No backup is configured (D-7, D-30), so they have no second copy. S14 sets these four to `refetchable=False` (S11b). | Owner | S14, R2 | Accept one copy in R2 until a paid plan. S14 sets the four flags. |
+| D-37 | `candidate_translation` has a `title` column (300 characters) and a `description` text column in Postgres. The inventory does not list them, and the plan says translated text is already in R2. | Owner go-ahead for a read-only count | S12, R2 scope | Run a read-only count of non-null rows before R2. If any are populated, add them to the plan. |
+| D-38 | `object_key()` and `KEY_PREFIX` in `app/features/translation/domain/translation_payload.py` have no callers (S1 follow-up). | Chief of staff default | none | Delete them in S14. |

@@ -14,24 +14,28 @@ logger = logging.getLogger(__name__)
 
 
 class AfterCommitDeletes:
-    """Collect keys and delete them once the session commits; a rollback forgets them, a failed delete is logged.
+    """Collect keys and delete them after the outermost commit; a rollback forgets them, a failed delete is logged.
 
-    The replaced object is only garbage after the index row has moved. Deleting it earlier could leave a row that
-    points at nothing; an orphan left by a failed delete is unreferenced, bounded and harmless.
+    The replaced object is only garbage after the index row has moved, and only after the outer transaction has
+    committed: SQLAlchemy also fires ``after_commit`` when a savepoint is released, so a savepoint release must not
+    delete (D-24). An orphan left by a failed delete is unreferenced, bounded and harmless.
     """
 
     def __init__(self, session: Session, store: ObjectStore | None) -> None:
-        """Watch ``session`` and delete through ``store`` after its commits."""
+        """Watch ``session`` and delete through ``store`` after its outermost commit."""
         self._store = store
         self._keys: list[str] = []
         event.listen(session, "after_commit", self._run)
         event.listen(session, "after_rollback", self._drop)
 
     def add(self, key: str) -> None:
-        """Schedule ``key`` for deletion after the next commit."""
+        """Schedule ``key`` for deletion after the next outermost commit."""
         self._keys.append(key)
 
-    def _run(self, _: Session) -> None:
+    def _run(self, session: Session) -> None:
+        """Delete the queued keys on the outermost commit; a savepoint release leaves them queued."""
+        if session.in_nested_transaction():
+            return
         keys, self._keys = self._keys, []
         for key in keys:
             self._delete(key)

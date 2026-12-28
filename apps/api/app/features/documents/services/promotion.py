@@ -7,14 +7,38 @@ own rows.
 
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
-from uuid import UUID
+from typing import Final, Protocol, runtime_checkable
+from uuid import UUID, uuid4
+
+from pydantic import JsonValue, TypeAdapter
 
 from app.features.documents.repository import DocumentRepository
 from app.models.document import Document, DocumentRequirement
 from app.schema.suggestion.payload import NewDocumentPayload
+from app.shared.object_store import ObjectStore
+from app.shared.static_content import StaticContentPointer, StaticContentStore
 
 COMMUNITY_SOURCE = "community"
+DESCRIPTION_KIND: Final = "document-description"
+"""Key kind of the blob that holds a document's ``description_i18n``."""
+NOTES_KIND: Final = "document-notes"
+"""Key kind of the blob that holds a requirement's ``notes_i18n``."""
+_JSON_VALUE: Final[TypeAdapter[JsonValue]] = TypeAdapter(JsonValue)
+
+
+def put_text_map(store: StaticContentStore, kind: str, row_id: UUID, texts: dict[str, str]) -> StaticContentPointer:
+    """Put the text map of one row as a blob under ``kind`` and return its pointer."""
+    return store.put_json(kind, str(row_id), _JSON_VALUE.validate_python(texts))
+
+
+def store_description_texts(object_store: ObjectStore | None, document: Document, texts: dict[str, str]) -> None:
+    """Put the description map ``texts`` of ``document`` as a blob, then point its columns at the blob and set the text.
+
+    The put runs first, so a store outage raises before any column changes.
+    """
+    pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document.id, texts)
+    document.description_i18n = texts
+    document.set_description_pointer(pointer)
 
 
 @runtime_checkable
@@ -65,9 +89,14 @@ class DocumentPromotion:
     The card reads never call this class: they depend on the repository's read methods only.
     """
 
-    def __init__(self, repository: DocumentRepository) -> None:
-        """Bind the promotion writes to the document repository."""
+    def __init__(self, repository: DocumentRepository, *, object_store: ObjectStore | None) -> None:
+        """Bind the promotion writes to the document repository and to the object store that holds the blobs.
+
+        ``object_store`` is ``None`` when storage is not configured. Every write then raises
+        :class:`ObjectStoreUnavailableError` before a row is created.
+        """
         self._repo = repository
+        self._object_store = object_store
 
     def find_conflicts(self, *, jurisdiction_id: UUID, slug: str, normalized_url: str | None) -> list[UUID]:
         """Ids of documents in `jurisdiction_id` whose slug or normalized official URL matches (slug only if no URL)."""
@@ -81,8 +110,12 @@ class DocumentPromotion:
         jurisdiction_id: UUID,
         slug: str,
     ) -> Document:
-        """Build and persist a document; `slug` is never recomputed."""
+        """Build and persist a document; `slug` is never recomputed. The description blob is put before the row."""
+        store = StaticContentStore(self._object_store)
         document = self._build_document(payload, jurisdiction_id, slug)
+        document.set_description_pointer(
+            put_text_map(store, DESCRIPTION_KIND, document.id, payload.description_i18n or {})
+        )
         return self._repo.add(
             document,
             category_scores=self._category_scores(payload),
@@ -92,14 +125,18 @@ class DocumentPromotion:
     def create_requirement(
         self, parent_id: UUID, required_id: UUID, jurisdiction_id: UUID, notes_i18n: dict[str, str] | None
     ) -> DocumentRequirement:
-        """Build and persist a `DocumentRequirement` from an approved suggestion's payload."""
+        """Build and persist a `DocumentRequirement`; the notes blob is put before the edge row."""
+        store = StaticContentStore(self._object_store)
         requirement = DocumentRequirement(
+            id=uuid4(),
             parent_document_id=parent_id,
             required_document_id=required_id,
             jurisdiction_id=jurisdiction_id,
             source=COMMUNITY_SOURCE,
             notes_i18n=notes_i18n,
         )
+        if notes_i18n is not None:
+            requirement.set_notes_pointer(put_text_map(store, NOTES_KIND, requirement.id, notes_i18n))
         return self._repo.add_requirement(requirement)
 
     def jurisdiction_of_document(self, document_id: UUID) -> UUID | None:
@@ -151,6 +188,7 @@ class DocumentPromotion:
 
     def _build_document(self, payload: NewDocumentPayload, jurisdiction_id: UUID, slug: str) -> Document:
         return Document(
+            id=uuid4(),
             jurisdiction_id=jurisdiction_id,
             slug=slug,
             title_i18n=payload.title_i18n,

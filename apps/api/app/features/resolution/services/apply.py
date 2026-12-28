@@ -4,43 +4,67 @@ from __future__ import annotations
 
 import uuid
 
+from pydantic import JsonValue
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.features.resolution.services.decisions import Decision, claim_decision, describe
+from app.features.resolution.services.decisions import (
+    Decision,
+    DecisionBlob,
+    claim_decision,
+    describe,
+    put_decision_blob,
+    read_blob,
+)
 from app.features.resolution.services.documents import create_singleton
-from app.features.resolution.services.errors import CandidateRejected
+from app.features.resolution.services.errors import CandidateRejected, ResolutionBlobMissingError
 from app.features.resolution.services.merge import merge_documents
 from app.features.resolution.services.outcomes import Adjudicate, Create, Fragment, Hold, Join, ResolutionPlan
 from app.features.resolution.services.representative import reselect
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
-from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionRun
+from app.models.resolution import AssignmentMethod, DocumentMember, ResolutionDecision, ResolutionRun
+from app.shared.static_content import StaticContentStore
 
 
-def write_outcome(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
-    """Claim the decision of ``plan`` under ``run``, then write its outcome. Return whether this call wrote it.
+def write_outcome(
+    session: Session, store: StaticContentStore, plan: ResolutionPlan, run: ResolutionRun, *, adjudication: JsonValue
+) -> bool:
+    """Put the evidence blob of ``plan``, claim its decision under ``run``, then write its outcome. Return whether this call wrote it.
 
-    The claim comes first, and the writes follow in the same transaction. A claim that another writer won writes
-    nothing. For a join, the write sets the membership, reselects the representative of each affected document, in id
-    order, and then merges the bridged documents. The stored title of a document follows its representative inside
-    that write, and only when the representative changes. A hold writes no membership. An adjudication and a fragment
-    have no decision.
+    The blob is put and read back before the claim, so a refused put or a failed read-back raises with no row written.
+    The claim comes next, and the writes follow in the same transaction. A claim that another writer won writes nothing.
+    For a join, the write sets the membership, reselects the representative of each affected document, in id order, and
+    then merges the bridged documents. The stored title of a document follows its representative inside that write, and
+    only when the representative changes. A hold writes no membership. An adjudication and a fragment have no decision.
     """
-    recorded = describe(plan)
+    recorded = describe(plan, adjudication=adjudication)
     if recorded is None:
         return False
+    pointer = put_decision_blob(store, recorded.blob)
     decision = Decision(
         run_id=run.id,
         candidate_id=plan.candidate_id,
         outcome=recorded.outcome,
         raw_score=plan.raw_score,
         confidence=recorded.confidence,
-        evidence=recorded.evidence,
+        pointer=pointer,
     )
     if not claim_decision(session, decision):
         return False
     _write(session, plan, run)
     return True
+
+
+def read_decision_blob(session: Session, store: StaticContentStore, decision: ResolutionDecision) -> DecisionBlob:
+    """Return the evidence and adjudication behind ``decision``, read through its pointer.
+
+    Raise :class:`ResolutionBlobMissingError` when the decision has no pointer or the store holds no matching blob.
+    """
+    del session
+    pointer = decision.evidence_pointer
+    if pointer is None:
+        raise ResolutionBlobMissingError(str(decision.id))
+    return read_blob(store, pointer)
 
 
 def _write(session: Session, plan: ResolutionPlan, run: ResolutionRun) -> None:

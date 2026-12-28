@@ -7,12 +7,13 @@ from datetime import datetime
 from typing import Final, Protocol
 from uuid import UUID, uuid4
 
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 from sqlalchemy import ColumnElement, delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.features.discovery.domain.task_retry import FailureKind
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.resolution.services.documents import (
     SummaryWrite,
     load_document_for_update,
@@ -64,6 +65,7 @@ from app.schema.resolution.machine import (
     SummaryCompleteItem,
     SummaryText,
 )
+from app.shared.object_store import ObjectStore
 
 NOT_OWNED: Final = "task is not claimed by this key"
 LEASE_EXPIRED: Final = "lease expired"
@@ -93,8 +95,10 @@ class CandidatePlanner(Protocol):
     def plan(self, session: Session, candidate_id: UUID) -> ResolutionPlan:
         """Return the plan for ``candidate_id``; it writes no row."""
 
-    def apply(self, session: Session, plan: ResolutionPlan, run: ResolutionRun) -> bool:
-        """Write the outcome of ``plan`` under ``run``; return whether this call wrote it."""
+    def apply(
+        self, session: Session, plan: ResolutionPlan, run: ResolutionRun, *, adjudication: JsonValue = None
+    ) -> bool:
+        """Write the outcome of ``plan`` under ``run``, with the verdict that decided it; return whether this call wrote it."""
 
 
 class VerdictRefused(ValueError):
@@ -121,14 +125,14 @@ class ResolutionPass:
         """Return the time this pass runs at: the lease checks and the run's end read it."""
         return self._now
 
-    def apply(self, plan: ResolutionPlan) -> None:
+    def apply(self, plan: ResolutionPlan, *, adjudication: JsonValue = None) -> None:
         """Write ``plan`` under the run of this pass, opening that run on the first write.
 
-        A fragment has no outcome to write, so it opens no run.
+        A fragment has no outcome to write, so it opens no run. ``adjudication`` is the posted verdict, or ``None``.
         """
         if isinstance(plan.outcome, Fragment):
             return
-        if self._planner.apply(self._session, plan, self._open_run()):
+        if self._planner.apply(self._session, plan, self._open_run(), adjudication=adjudication):
             self._applied += 1
 
     def close(self) -> None:
@@ -157,12 +161,21 @@ class ResolutionPass:
 class ResolutionQueue:
     """Enqueue candidates for resolution, lease their packets to machine keys, settle the verdicts and count the queue."""
 
-    def __init__(self, session: Session, planner: CandidatePlanner, clock: Clock = utc_now) -> None:
-        """Bind the queue to ``session``, the resolver ``planner`` and the ``clock`` that supplies the current time."""
+    def __init__(
+        self,
+        session: Session,
+        planner: CandidatePlanner,
+        clock: Clock = utc_now,
+        *,
+        object_store: ObjectStore | None,
+    ) -> None:
+        """Bind the queue to ``session``, the resolver ``planner``, the ``clock`` and the ``object_store`` for summaries."""
         self._session = session
         self._planner = planner
         self._leased = LeasedQueue(session, ResolutionTask)
         self._clock = clock
+        self._object_store = object_store
+        self._excerpts = ExcerptBundleReader(object_store)
 
     def enqueue(self, candidate_id: UUID, model: str, text_hash: str) -> bool:
         """Queue ``candidate_id`` at ``text_hash``; return whether an open task now carries that hash.
@@ -275,7 +288,7 @@ class ResolutionQueue:
 
     def _due_summary(self, document: Document) -> SummaryPacket | None:
         """Return the packet of ``document`` when its excerpts hash differently from the stored summary, else ``None``."""
-        built = build_summary_packet(member_excerpts(self._session, document.id))
+        built = build_summary_packet(member_excerpts(self._session, self._excerpts, document.id))
         if built is None or built.input_hash == document.summary_input_hash:
             return None
         return built
@@ -320,10 +333,11 @@ class ResolutionQueue:
         if self._current_summary_hash(document) != task.text_hash:
             return _rejected(task.id, STALE_INPUT)
         written = write_summary(
-            self._session, document.id, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
+            self._object_store, document, SummaryWrite(text=text, origin=SUMMARY_ORIGIN, input_hash=task.text_hash)
         )
         complete_task(task)
         if written:
+            self._session.flush()
             DocumentEnqueuer(self._session).enqueue_document(document.id)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 
@@ -341,7 +355,7 @@ class ResolutionQueue:
 
     def _current_summary_hash(self, document: Document) -> str | None:
         """Return the hash that the current excerpts of ``document`` give, or ``None`` when none is usable."""
-        built = build_summary_packet(member_excerpts(self._session, document.id))
+        built = build_summary_packet(member_excerpts(self._session, self._excerpts, document.id))
         return None if built is None else built.input_hash
 
     def _summary_settled_at(self, candidate_id: UUID, text_hash: str) -> bool:
@@ -407,7 +421,7 @@ class ResolutionQueue:
             plan = self._verdict_plan(task, verdict)
         except (ClaimRefused, VerdictRefused, CandidateRejected) as error:
             return _rejected(item.task_id, str(error))
-        resolver_pass.apply(plan)
+        resolver_pass.apply(plan, adjudication=item.verdict)
         self._complete(task)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 

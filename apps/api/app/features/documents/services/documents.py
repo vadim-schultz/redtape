@@ -6,8 +6,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
 from app.features.documents.domain.card import MemberTranslation, members_complete, response_locale
-from app.features.documents.domain.neighbours import merge_neighbours
+from app.features.documents.domain.neighbours import LiftedEdge, LiftedEdgeRef, merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader, listed_title
@@ -43,14 +44,18 @@ class DocumentService:
         repository: DocumentRepository,
         cards: DocumentCardAssembler,
         members: DocumentMemberReader | None = None,
+        *,
+        excerpts: ExcerptBundleReader | None = None,
     ) -> None:
-        """Bind the service to its repository, the card assembler and, for the member fields, the member reader.
+        """Bind the service to its repository, the card assembler, the member reader and the bundles of the neighbours.
 
         Without a ``members`` reader a detail carries its standing fields and no member cards, sources or captures.
+        Without ``excerpts`` the neighbours carry empty excerpts, as an unconfigured store gives.
         """
         self._repo = repository
         self._cards = cards
         self._members = members
+        self._excerpts = ExcerptBundleReader(None) if excerpts is None else excerpts
         self._reader = DocumentReadMapper()
         self._links = DocumentLinkMapper()
 
@@ -118,11 +123,16 @@ class DocumentService:
             aliases=self._repo.aliases_of(doc.id),
         )
 
+    def _lifted(self, refs: list[LiftedEdgeRef]) -> list[LiftedEdge]:
+        """Return the lifted edges of ``refs``, each excerpt read from the bundle of its near candidate."""
+        texts = bundled_excerpts(self._excerpts, [ref.bundled for ref in refs])
+        return [ref.lifted(text) for ref, text in zip(refs, texts, strict=True)]
+
     def _neighbours(
         self, document_id: UUID, locale: ResolvedLocale
     ) -> tuple[list[DocumentNeighbour], list[DocumentNeighbour]]:
         """Return the ingress and egress of ``document_id``: its candidate edges lifted to live documents and merged."""
-        ingress = merge_neighbours(self._repo.ingress_edges(document_id))
-        egress = merge_neighbours(self._repo.egress_edges(document_id))
+        ingress = merge_neighbours(self._lifted(self._repo.ingress_edges(document_id)))
+        egress = merge_neighbours(self._lifted(self._repo.egress_edges(document_id)))
         documents = self._repo.live_documents({fact.document_id for fact in (*ingress, *egress)})
         return self._links.neighbours(ingress, documents, locale), self._links.neighbours(egress, documents, locale)

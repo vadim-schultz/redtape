@@ -6,6 +6,7 @@ import pytest
 from app.config import settings
 from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
@@ -16,6 +17,7 @@ from app.models.discovery import DiscoveryMentionRole
 from app.schema.document.read import DocumentCard
 from app.shared.card.rating import RatingWeights
 from app.shared.locale import ResolvedLocale
+from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
@@ -50,6 +52,7 @@ def _card_of(
         DocumentRepository(session),
         TaxonomyService(TaxonomyRepository(session)),
         PublicCandidateRepository(session),
+        object_store=scene.store,
     )
     (card,) = cards.cards([document], locale=LOCALE, category_codes=[])
     return card
@@ -89,7 +92,16 @@ def test_assembler_without_a_fragment_check_is_rejected(db_session: Session) -> 
     """Constructing the assembler without the fragment check raises TypeError; the check is never silently defaulted."""
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
     contexts = CardContextBuilder(
-        PublicCandidateRepository(db_session), taxonomy, RetrievalParams.from_settings(settings).min_similarity
+        PublicCandidateRepository(db_session),
+        taxonomy,
+        RetrievalParams.from_settings(settings).min_similarity,
+        ExcerptBundleReader(InMemoryObjectStore()),
     )
     with pytest.raises(TypeError, match="is_fragment"):
-        DocumentCardAssembler(DocumentRepository(db_session), contexts, taxonomy, RatingWeights.from_settings())
+        DocumentCardAssembler(
+            DocumentRepository(db_session),
+            contexts,
+            taxonomy,
+            RatingWeights.from_settings(),
+            object_store=InMemoryObjectStore(),
+        )

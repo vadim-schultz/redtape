@@ -21,6 +21,7 @@ from app.models.taxonomy import Category
 from app.models.user import AppUser
 from app.schema.suggestion.create import SuggestionCreate
 from app.schema.suggestion.payload import NewDocumentPayload
+from app.shared.object_store import InMemoryObjectStore
 from app.url_normalization import normalize_url
 from pydantic import ValidationError
 from scripts.seed_taxonomy import seed_canonical_taxonomy
@@ -81,7 +82,7 @@ def event_log_service(db_session: Session) -> EventLogService:
 
 @pytest.fixture
 def service(db_session: Session, event_log_service: EventLogService) -> SuggestionService:
-    documents = DocumentPromotion(DocumentRepository(db_session))
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
     return compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, event_log_service)
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
@@ -15,7 +15,7 @@ from app.models.translation import DocumentTranslation, TranslationSource
 
 
 class DocumentTranslationRepository(SessionRepository):
-    """Read the index rows of document translations, write them, and write the translated text."""
+    """Read and write the index rows of document translations, and lock the document row a description write needs."""
 
     def index_states(self, document_ids: Sequence[UUID], locales: Sequence[str]) -> dict[tuple[UUID, str], IndexState]:
         """Return the hash and provenance of every stored translation of ``document_ids`` in ``locales``."""
@@ -57,11 +57,16 @@ class DocumentTranslationRepository(SessionRepository):
         )
         self._session.execute(upsert)
 
-    def write_description(self, document_id: UUID, locale: str, description: str) -> None:
-        """Set ``description_i18n[locale]`` of the document to ``description``; the other locales stay as they are."""
+    def locked_document(self, document_id: UUID) -> Document | None:
+        """Return the document with its row locked until the transaction ends, or ``None`` when there is none.
+
+        The session flushes first, because autoflush is off and the read below would discard pending changes to the row.
+        """
+        self._session.flush()
         stmt = (
-            update(Document)
+            select(Document)
             .where(Document.id == document_id)
-            .values(description_i18n=Document.description_i18n.concat(func.jsonb_build_object(locale, description)))
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        self._session.execute(stmt)
+        return self._session.scalars(stmt).first()

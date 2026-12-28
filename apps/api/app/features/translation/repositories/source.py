@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from typing import Final
+from typing import Final, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.features.candidates.domain.card_builder import DESCRIPTION_MAX_LENGTH
-from app.features.candidates.repositories.descriptions import DescriptionRepository, DescriptionRow
+from app.features.candidates.repositories.descriptions import DescriptionRepository, MentionRef
 from app.features.candidates.repositories.tag_scores import TagScoreRepository
+from app.features.discovery.domain.excerpt_bundle import NO_MENTION, BundledMention
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.translation.domain.unit import TranslationUnit, german_title
+from app.features.translation.domain.unit import german_title
 from app.models.discovery import DiscoveryDocumentCandidate as Candidate
 from app.models.fair_selection_state import FairSelectionState
+from app.shared.static_content import StaticContentPointer
 
 CANDIDATE_PIPELINE: Final = "translation"
 """The fair_selection_state pipeline of candidates, the entities of the translation queue."""
@@ -23,21 +24,29 @@ PAGE_PIPELINE: Final = "snapshot_translation"
 """The fair_selection_state pipeline of procedure pages, the entities of the snapshot translation queue."""
 
 
+class UnitSource(NamedTuple):
+    """The German title of a candidate and the bundle slot of its best mention, which holds the description."""
+
+    title: str
+    mention: BundledMention
+
+
 class SourceRepository(SessionRepository):
-    """Read the German unit and the confidence of candidates."""
+    """Read the German unit sources and the confidence of candidates."""
 
-    def units_for(self, candidate_ids: Sequence[UUID]) -> dict[UUID, TranslationUnit]:
-        """Return the unit of every candidate that has a German title; the others are absent.
+    def unit_sources(self, candidate_ids: Sequence[UUID]) -> dict[UUID, UnitSource]:
+        """Return the unit source of every candidate that has a German title; the others are absent.
 
-        The description is the excerpt of the best mention, cut as the card cuts it, and empty without a mention.
+        The description is not read here: it is the excerpt that the bundle holds under the mention's key.
         """
         if not candidate_ids:
             return {}
         stmt = select(Candidate.id, Candidate.title_i18n).where(Candidate.id.in_(candidate_ids))
         titles = dict(self._session.execute(stmt).tuples().all())
-        descriptions = DescriptionRepository(self._session).best_descriptions(candidate_ids)
+        mentions = DescriptionRepository(self._session)
+        best, pointers = mentions.best_mentions(candidate_ids), mentions.bundle_pointers(candidate_ids)
         return {
-            candidate_id: TranslationUnit(title, _description(descriptions.get(candidate_id)))
+            candidate_id: UnitSource(title, _slot(best.get(candidate_id), pointers.get(candidate_id)))
             for candidate_id, title_i18n in titles.items()
             if (title := german_title(title_i18n))
         }
@@ -51,9 +60,9 @@ class SourceRepository(SessionRepository):
         }
 
 
-def _description(row: DescriptionRow | None) -> str:
-    """Return the excerpt of ``row`` cut as the card cuts it, so the unit is the text the card shows."""
-    return "" if row is None else row.excerpt[:DESCRIPTION_MAX_LENGTH]
+def _slot(best: MentionRef | None, pointer: StaticContentPointer | None) -> BundledMention:
+    """Return where the best mention's excerpt sits in the candidate's bundle; a candidate without a mention has none."""
+    return NO_MENTION if best is None else BundledMention(pointer, best.key)
 
 
 def _phase_of(session: Session, pipeline: str, entity_id: UUID) -> int:
