@@ -14,6 +14,8 @@ Each item must hold before the chief of staff creates the loop branch.
 
 ## Scheduling matrix
 
+The status column is as of batch 1. `run-ledger.md` holds the current status, and it wins.
+
 | ID | Chapter | Depends on | Batch | Touches (summary) | Execution | Status |
 | --- | --- | --- | ---: | --- | --- | --- |
 | S0 | Measure (probe) | none | 1 | `.plans/static-content-offload/probes/` | chief-of-staff | pending |
@@ -24,14 +26,19 @@ Each item must hold before the chief of staff creates the loop branch.
 | S4 | Resolution evidence | S1, S4a | 2 | resolution model, decisions, apply, resolution machine, one migration | chapter-implementer | pending |
 | S5a | Object store wiring for search text (prerequisite of S5) | S1 | 2 | search service, subscriber, discovery and translation dependencies, backfill call sites, test support | chapter-implementer | pending |
 | S5 | Search text | S1, S5a | 2 | search model, search service, search repository, search router, embedding repository, one migration | chapter-implementer | pending |
-| S6 | Excerpt bundle | S1 (after D-3) | 3 | candidate readers, mention and edge models, candidate machine, one migration | chapter-implementer | pending |
+| S6 | Excerpt bundle | S1 (after D-3) | 3 | candidate readers, mention and edge models, candidate machine, one migration | chapter-implementer | integrated, write side (d1a48f23) |
+| S6b | Excerpt readers (split from S6) | S6 | 3 | see chapter file | chapter-implementer | integrated (03aeb61b) |
+| S6c | Fail closed on an R2 outage | S5, S6b | 3 | see chapter file | chapter-implementer | integrated (0d93e119) |
+| S6d | Deferred deletes and subscribers | S6c | 3 | see chapter file | chapter-implementer | integrated (0e0e9810) |
 | S7 | Document text | S1 (after D-4) | 2 | document model, promotion, document cards and links, resolution documents, one migration | chapter-implementer | pending |
 | S8 | Interface strings | none | deferred | none (D-6) | n/a | deferred |
-| S9 | Backfill and verify scripts | S2, S3, S4, S5, S6, S7 | 4 | `apps/api/scripts/` backfill and verify scripts | chapter-implementer | pending |
+| S9 | Backfill and verify scripts | S2, S3, S4, S5, S6, S7 | 4 | `apps/api/scripts/` backfill and verify scripts | chapter-implementer | integrated (d54c1b9e) |
+| S9b | Backfill row limit and exit codes | S9 | 4 | see chapter file | chapter-implementer | integrated (3d5bff4d) |
 | S10 | Writer guard | S2, S3, S4, S5, S6, S7 | 4 | one new test file | chapter-implementer | pending |
-| S11 | Sweep, cache, retention | S1 | 2 | `static_content` sweep and cache, retention service, sweep script, workflow | chapter-implementer | pending |
+| S11 | Sweep, cache, retention | S1 | 2 | `static_content` sweep and cache, retention service, sweep script, workflow | chapter-implementer | integrated (91222eff) |
+| S11b | Sweep prefixes for the six static kinds | S11 | 2 | sweep script, `static_content_sources.py`, backup source list | chapter-implementer | integrated (979c32ed) |
 | S13 | Documentation | S0, S9, S10, S11 | 5 | `docs/operations/`, deployment checklist test | chapter-implementer | pending |
-| R1 | Release, expand | S1 to S7, S9, S10, S11, S13 | gate | none | chief-of-staff | pending |
+| R1 | Release, expand | S1 to S7, S9, S10, S11, S11b, S13 | gate | none | chief-of-staff | pending (D-32 to D-34) |
 | S12 | Cutover (live) | R1, S9 | live | none | chief-of-staff | pending |
 | S14 | Contract code | S12 | 6 | models, migrations, readers, one test file | chapter-implementer | pending |
 | R2 | Release, contract | S14 | gate | none | chief-of-staff | pending |

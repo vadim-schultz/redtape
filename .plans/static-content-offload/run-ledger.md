@@ -1,6 +1,6 @@
 # Static content offload - run ledger
 
-Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5, S5a, S11, S4a and S7 are integrated, and each merged head passed its gate (exit 0). S4 is in Green and refactor on feat/static-content-s4, with the loop head c3a90f07 merged in; its migration must chain to 20261217_static_document_text. The S7 integration is merge c3a90f07 (chapter head 05d5256f).
+Loop branch `feat/static-content-offload` created from `main` at d586ab82 on 2026-12-17. Batch 1 is complete (S0, S1). Batch 2 status: S2, S3, S5, S5a, S11, S4a and S7 are integrated, and each merged head passed its gate (exit 0). S4 is integrated at 75b058aa. S11b was added after the first ledger and is integrated at 979c32ed. The S7 integration is merge c3a90f07 (chapter head 05d5256f).
 
 S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft limit (57.0 MB headroom). Open items: D-8, and `candidate_translation` (26.0 MB, not in the inventory). Details are in `probes/out/result-note.md`.
 
@@ -26,19 +26,20 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 | S7 | integrated (merge c3a90f07; chapter head 05d5256f; migration 20261217_static_document_text) | c3a90f07 | Chapter head 05d5256f: `gate_exit=0` (API 2778 passed, 29 skipped, 2 xfailed). Merged head c3a90f07: `gate_exit=0` in a clean worktree (API 2778 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
 | S8 | deferred (D-6) | none | not run | not run (policy) | none |
 | S11 | integrated (merge 91222eff; chapter head b3687096; operator listing for the sweep) | 91222eff | Chapter head b3687096: `gate_exit=0` (log s11-gate3). Merged head 91222eff: `gate_exit=0` (API 2761 passed, 29 skipped, 2 xfailed; discovery-ingest 2833 passed) | not run (policy) | none (integrated locally) |
+| S11b | integrated (merge 979c32ed; chapter head 8837c089; sweep prefixes for the six static kinds; new `scripts/static_content_sources.py`, added to touches) | 979c32ed | Chapter head 8837c089: `gate_exit=0` (API 2900 passed, 29 skipped, 8 xfailed; web 1109 passed; discovery-ingest 2833 passed). The merged code tree equals the chapter head; the merge differs only by two plan docs (1db8cb0f). Red confirmed against 76ecac81. Narrow pair: 36 passed on `redtape_s11b` | not run (policy) | none (integrated locally) |
 | S12 | pending (live, after R1) | none | not run | not run (policy) | none |
 | S13 | integrated (merge e726c887; chapter head 29e74b8f; docs only) | e726c887 | Chapter head 29e74b8f: `gate_exit=0` (API 2836 passed, 29 skipped, 8 xfailed). Merged head e726c887: `gate_exit=0` in a clean worktree (API 2836 passed, 29 skipped, 8 xfailed) | not run (policy) | none (integrated locally) |
 | bugfix | integrated (merge e4ee72d0; chapter head c49cd5ab; branch fix/backfill-stop-exit; backfill exit 2 on an early stop, 0 on finish; no migration) | e4ee72d0 | Chapter head c49cd5ab: `gate_exit=0` (API 2840 passed, 29 skipped, 8 xfailed; log bfix-gate.log). Merged head e4ee72d0: `gate_exit=0` in a clean worktree (API 2840 passed, 29 skipped, 8 xfailed; discovery-ingest 2833 passed; web 1109 passed; log gate-merge-e4ee72d0.log) | not run (policy) | none (integrated locally) |
 | S14 | pending (after S12 gate) | none | not run | not run (policy) | none (integrated locally) |
 | S15 | pending (live, after R2) | none | not run | not run (policy) | none |
-| R1 | pending | none | `./ci.sh` @ none | not verified | none |
+| R1 | pending: waits for D-32 to D-34 (owner) | none | `./ci.sh` @ none | not verified | none |
 | Final gate | pending | none | `./ci.sh` @ none | not verified | none |
 | Final gate (contract, R2) | pending | none | `./ci.sh` @ none | not verified | none |
 
 ## Open follow-ups
 
 - **Main checkout gate.** `scripts/tests/test_docs_drift.py` fails in the main checkout, because an operator doc links to `.plans/document-resolution/run-ledger.md`, and the owner deleted that file from the working tree. The committed loop head passes. The owner decides whether to restore the file or change the docs.
-- **S1 dead code.** `apps/api/app/features/translation/adapters/translation_payload.py` still holds `object_key` and `KEY_PREFIX`, with no caller. The file is outside S1's touches. The chief of staff assigns an owner.
+- **S1 dead code.** `apps/api/app/features/translation/domain/translation_payload.py` still holds `object_key` and `KEY_PREFIX`, with no caller (confirmed 2026-12-28; the path was `adapters/` in the first entry). The file is outside S1's touches. D-38 assigns the removal to S14.
 - **INV-5 gap.** S1 does not skip an unchanged put. S2 covers it (`test_unchanged_payload_skips_put`). The S5 gate must check `test_unchanged_payload_skips_put` and `test_unchanged_content_hash_makes_no_put`.
 - **S1 weak assertion.** `test_unconfigured_static_store_raises_unavailable_and_writes_nothing` checks a backend that the unconfigured store never receives. The chapter describes it that way, so it stays.
 - **S0 figures.** The database is 418.0 MB, against a 475.0 MB soft limit, with 57.0 MB headroom. It grew about 153 MB since 2026-12-07. `candidate_translation` (26.0 MB) is not in the inventory. See `probes/out/result-note.md`.
@@ -73,3 +74,6 @@ S0 probe run on 2026-12-17: exit 0, database 418.0 MB against the 475.0 MB soft 
 - **Default search backfill with no store (S5a).** Without `--locale`, `scripts/backfill_search.py` raises `ObjectStoreUnavailableError` at start and writes nothing. The chief of staff left this to S9, which owns the backfill scripts. S9 decides whether it stops cleanly, as the locale path does.
 - **S11 weak red (recorded).** The listing-path red failed at collection (ImportError), not per test. A bad-line mutation check confirmed the offset guard.
 - **Nano backfill pacing.** Nano has a baseline of 250 IOPS and 5 MB/s, with bursts to 11,800 IOPS and 261 MB/s. Micro doubles the baseline. S12 must watch the Disk IO balance during the backfill.
+- **Audit 2026-12-28.** Every implementable chapter is integrated, and S8 stays deferred (D-6). Remaining: R1 (after D-32 to D-34), then S12 (live, after R1 deploys), S14, R2 and S15. Open decisions and defaults are in `gaps-and-decisions.md` (D-29, D-32 to D-38).
+- **S14 must flip four refetchable flags.** The `document-description/`, `document-notes/`, `search/` and `excerpt-bundle/` sources are `refetchable=True` only while their inline columns exist. S14 sets them to `False` (D-36). The S14 chapter does not say so yet.
+- **Test database (2026-12-28).** An ad hoc pytest run used the default `DATABASE_URL`, which is the developer database `redtape`, not a test database. The failing `INSERT` rolled back, and no write is known. Chapters use private names, such as `redtape_s11b`, and the gate uses `redtape_pytest`.

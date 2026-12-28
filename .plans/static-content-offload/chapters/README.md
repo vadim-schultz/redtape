@@ -15,13 +15,18 @@ Each row names one chapter. The `Depends on` column lists the chapters that must
 | S5a | Object store wiring for search text (prerequisite of S5) | S1 | `S5a-search-object-store-wiring.md` |
 | S5 | Search text to R2 | S1, S5a | `S5-search-text.md` |
 | S6 | Excerpt bundle per candidate (after D-3) | S1 | `S6-excerpt-bundle.md` |
+| S6b | Excerpt readers, split from S6 | S6 | `S6b-excerpt-readers.md` |
+| S6c | Fail closed on an R2 outage | S5, S6b | `S6c-fail-closed-r2.md` |
+| S6d | Deferred deletes and subscribers | S6c | `S6d-deferred-deletes-and-subscribers.md` |
 | S7 | Document description and notes to R2 (after D-4) | S1 | `S7-document-text.md` |
 | S8 | Interface strings and labels (deferred, D-6) | none | none, deferred |
 | S9 | Backfill and verify scripts, one per moved column | S2, S3, S4, S5, S6, S7 | `S9-backfill-scripts.md` |
+| S9b | Backfill row limit and exit codes | S9 | `S9b-backfill-limit-and-exit.md` |
 | S10 | Writer guard | S2, S3, S4, S5, S6, S7 | `S10-writer-guard.md` |
 | S11 | Orphan sweep, read cache, retention, bucket backup | S1 | `S11-sweep-cache-retention.md` |
+| S11b | Sweep prefixes for the six static kinds | S11 | `S11b-sweep-prefixes.md` |
 | S13 | Documentation: checklist, limits, runbook | S0, S9, S10, S11 | `S13-docs.md` |
-| R1 | Release, expand step | S1, S2, S3, S4, S5, S6, S7, S9, S10, S11, S13 | `R1-release.md` |
+| R1 | Release, expand step | S1, S2, S3, S4, S5, S6, S7, S9, S10, S11, S11b, S13 | `R1-release.md` |
 | S12 | Cutover: production backfill and count check (live) | R1, S9 | `S12-cutover.md` |
 | S14 | Contract code: drop columns and fallback readers | S12 | `S14-contract-code.md` |
 | R2 | Release, contract step | S14 | `R2-contract-release.md` |
@@ -33,6 +38,9 @@ Each row names one chapter. The `Depends on` column lists the chapters that must
 S1 -> S2, S3, S4a, S5, S6, S7, S11
 S4a -> S4
 S5a -> S5
+S11 -> S11b
+S6 -> S6b -> S6c -> S6d
+S9 -> S9b
 S2, S3, S4, S5, S6, S7 -> S9
 S2, S3, S4, S5, S6, S7 -> S10
 S0, S9, S10, S11 -> S13
