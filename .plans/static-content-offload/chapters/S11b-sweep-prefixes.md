@@ -6,6 +6,7 @@ depends_on: [S11]
 touches:
   - apps/api/app/shared/static_content/sweep.py
   - apps/api/scripts/sweep_static_content.py
+  - apps/api/scripts/static_content_sources.py
   - apps/api/scripts/static_content_backup.py
   - apps/api/tests/test_static_sweep_prefixes.py
   - apps/api/tests/test_static_content_sweep.py
@@ -112,4 +113,18 @@ flock "$(git rev-parse --path-format=absolute --git-common-dir)/ci-gate.lock" ./
 
 ## Refactor report
 
-Filled in by the implementer.
+Filled in by the chief of staff. The refactor gate was not met when the chapter's commits were reviewed, so the extraction and this report were finished on the chapter branch.
+
+- **`scripts/sweep_static_content.py`:** `PointerSource`, `POINTER_SOURCES` and `require_every_prefix_has_a_source` moved to `scripts/static_content_sources.py`, which is added to `touches`. 175 lines before this chapter, 155 after. Still over the ~100-line guideline. The rest is keyset paging, reference collection, plan formatting, option parsing and the run, which is one entry-point script. Split it again when a later chapter touches it.
+- **`scripts/static_content_sources.py`:** 94 lines, one concern: the pointer sources and their configuration check.
+- **`app/shared/static_content/sweep.py`:** 137 lines, 127 before this chapter. Already over the guideline. This chapter adds constants and one exception class, so there is no change. Split the listing, plan and delete concerns when a chapter next touches it.
+- **Names:** `require_every_prefix_has_a_source` says what it checks.
+- **Types:** `PointerSource.storage_key` takes a column or a column expression, so the JSONB claim source has the same shape as the column sources. mypy passes on the three scripts.
+- **Branches and duplication:** the check has one `if`. The table has no branches. No duplication.
+- **Refetchable choices:**
+  - `claim-metadata/`: `False`. The blob is the only copy of the claim payload.
+  - `resolution/`: `False`. Evidence and verdict cannot be rebuilt from rows.
+  - `document-description/` and `document-notes/`: `True`, because the existing backfills rebuild them from the inline columns. This holds only while those columns exist. S14 drops them, so S14 must set these two to `False`. S14 does not say so yet.
+  - `search/` and `excerpt-bundle/`: `True` for the same reason, under the same condition. S14 must set these to `False` as well.
+  - `translations/`, `catalogue-payload/`, `catalogue-description/`, `discovery/`: unchanged.
+- **Tests:** `tests/test_static_sweep_prefixes.py` and `tests/test_static_content_sweep.py`: 36 passed on a private database, `redtape_s11b`. The new happy and negative tests were red before the change. Against the pre-chapter tree, the six prefix tests fail on an empty plan, the negative test fails on `ImportError`, and the kind-constant guard fails on the missing prefixes.

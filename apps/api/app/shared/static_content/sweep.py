@@ -22,12 +22,22 @@ STATIC_KIND_PREFIXES: Final[tuple[str, ...]] = (
     "catalogue-payload/",
     "catalogue-description/",
     "discovery/",
+    "claim-metadata/",
+    "document-description/",
+    "document-notes/",
+    "resolution/",
+    "search/",
+    "excerpt-bundle/",
 )
 """Key prefixes of the static kinds. Only keys under these prefixes are sweep candidates."""
 
 
 class ListingError(ValueError):
     """A line of a bucket listing that the sweep cannot read. The message names the line."""
+
+
+class SweepConfigurationError(ValueError):
+    """The sweep is configured so that it could delete a live blob: a static prefix has no pointer source."""
 
 
 @dataclass(frozen=True, slots=True)

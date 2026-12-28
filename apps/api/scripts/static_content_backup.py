@@ -19,7 +19,8 @@ from app.db import SessionLocal
 from app.shared.object_store import ObjectNotFoundError, ObjectStore, S3Config, S3ObjectStore
 from app.shared.object_store.provider import require_object_store
 
-from scripts.sweep_static_content import POINTER_SOURCES, PointerSource, iter_reference_batches
+from scripts.static_content_sources import POINTER_SOURCES, PointerSource
+from scripts.sweep_static_content import iter_reference_batches
 
 BACKUP_CONTENT_TYPE: Final = "application/octet-stream"
 """Pointer rows carry no content type, so every backup object is stored as opaque bytes."""

@@ -25,9 +25,6 @@ from pathlib import Path
 from typing import Final
 
 from app.db import SessionLocal
-from app.models.discovery import CatalogueService, DiscoveryArtifact
-from app.models.snapshot_translation import SnapshotTranslation
-from app.models.translation import CandidateTranslation
 from app.shared.object_store.provider import require_object_store
 from app.shared.static_content.sweep import (
     ListingError,
@@ -38,32 +35,15 @@ from app.shared.static_content.sweep import (
     read_listing,
 )
 from sqlalchemy import exists, select
-from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.orm import Session
+
+from scripts.static_content_sources import POINTER_SOURCES, PointerSource, require_every_prefix_has_a_source
 
 REFERENCE_BATCH_SIZE: Final = 1000
 """Pointer rows read per query when the reference set is collected."""
 
 _FIRST_KEY: Final = ""
 """Sorts before every storage key, so the first page needs no special case."""
-
-
-@dataclass(frozen=True, slots=True)
-class PointerSource:
-    """One table that holds pointers to static blobs, and whether its bytes can be fetched again."""
-
-    name: str
-    storage_key: InstrumentedAttribute[str] | InstrumentedAttribute[str | None]
-    refetchable: bool
-
-
-POINTER_SOURCES: Final[tuple[PointerSource, ...]] = (
-    PointerSource("candidate_translation", CandidateTranslation.storage_key, refetchable=True),
-    PointerSource("snapshot_translation", SnapshotTranslation.storage_key, refetchable=True),
-    PointerSource("discovery_artifact", DiscoveryArtifact.storage_key, refetchable=False),
-    PointerSource("catalogue_raw_payload", CatalogueService.raw_payload_storage_key, refetchable=False),
-    PointerSource("catalogue_description", CatalogueService.description_storage_key, refetchable=False),
-)
-"""Every pointer column that holds a storage key today. S3 to S7 add their pointer columns here."""
 
 
 def _page_keys(session: Session, source: PointerSource, after: str, limit: int) -> list[str]:
@@ -160,6 +140,7 @@ def _delete_planned(session: Session, plan: SweepPlan) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Plan the sweep from the listing and the pointer rows; print it, and delete only with ``--apply``."""
+    require_every_prefix_has_a_source(POINTER_SOURCES)
     options = parse_options(argv)
     listing = _read_listing_or_exit(options.listing)
     with SessionLocal() as session:
