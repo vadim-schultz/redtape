@@ -21,9 +21,9 @@ setting `DOCUMENTS_SOURCE` decides whether the public documents routes serve reg
 ## Read first
 
 - [00-architecture.md](../00-architecture.md): Invariants I3 and I4, Data model, Machine routes and Cutover. If this
-  chapter and the architecture disagree, the architecture wins. These additions are accepted: the route
-  `GET /descriptions/due`, the column `document.summary_model`, the field `DocumentDetail.item` and the setting
-  `ITEM_DESCRIBE_MODEL`.
+  chapter and the architecture disagree, the architecture wins. These additions are accepted: the routes
+  `GET /descriptions/due` and `GET /documents/{id}/used-for`, the column `document.summary_model`, the field
+  `DocumentDetail.item` and the setting `ITEM_DESCRIBE_MODEL`.
 - [01-rollout.md](../01-rollout.md): the scheduling matrix and the per-chapter gate.
 - The code that D1 and D2 added: `apps/api/app/features/items/`, their ORM models and wire models, and the `items`
   commands in `apps/discovery-ingest/`. Use their names. This chapter was written before that code existed.
@@ -41,7 +41,7 @@ gives `"DE"`. Every other row gives the first two characters of its code. A row 
 
 | Type | Fields |
 | --- | --- |
-| `ItemPage` | `kind` (`document` or `task`), `needs[]`, `used_for[]`, `services[]` |
+| `ItemPage` | `kind` (`document` or `task`), `needs[]`, `used_for[]` (at most 50), `used_for_total`, `services[]` |
 | `ItemLine` | `title`, `item_id` or null, `entry_kind` (`requirement` or `form`), `levels[]` (at least one), `evidence[]` (at least one), `service_count` |
 | `ItemEvidence` | `text`, `condition` or null, `level`, `service_title`, `source_url` or null, `form_url` or null |
 | `ItemService` | `title`, `level`, `source_url` or null |
@@ -49,8 +49,13 @@ gives `"DE"`. Every other row gives the first two characters of its code. A row 
 - `services` are the catalogue services whose `steckbrief_key` is in `document_service_key` for the item.
 - `needs` come from the entries of those services. A linked entry groups by (`entry_kind`, linked item). A plain
   entry groups by (`entry_kind`, text with case and spaces normalised).
-- `used_for` comes from the `requirement_link` rows that name this item. A row groups by the item of the service that
-  holds the entry. A service with no item groups by its title, with `item_id` null.
+- `used_for` comes from the `entry_link` rows that name this item, joined to `service_requirement` by `text_sha256`.
+  A row groups by the item of the service that holds the entry. A service with no item groups by its title, with
+  `item_id` null.
+- The page holds the first 50 `used_for` lines and `used_for_total`. `GET /api/v1/documents/{id}/used-for?offset=&limit=`
+  (`limit` at most 100) returns `lines[]` and `total`. It answers 404 when the detail answers 404, and also
+  when the detail would hold `item: null`. Lines are ordered by German
+  title and then by item id, so the pages are stable in every locale.
 - A link from an item to itself stays a plain line in `needs`. It does not appear in `used_for`.
 - A line holds one evidence for each level: that of the service with the lowest `external_id`. This bounds a line to
   17 sentences. It is not a data cap, because `service_count` counts every service.
@@ -97,7 +102,8 @@ gives `"DE"`. Every other row gives the first two characters of its code. A row 
 
 - `apps/api/app/config.py`, `apps/api/.env.example`, `apps/api/app/models/document.py`
 - `apps/api/app/features/items/` controller and `dependencies.py` (from D1)
-- `apps/api/app/features/documents/`: `repository.py`, `services/documents.py`, `dependencies.py`
+- `apps/api/app/features/documents/`: `repository.py`, `services/documents.py`, `dependencies.py`, and the router and
+  controller for the used-for route
 - `apps/api/app/schema/document/read.py`
 - `apps/api/tests/fixtures/discovery_machine_contract.json` (generated)
 - `apps/web/src/test/contract/openapi.schemas.json` (generated)
@@ -109,7 +115,7 @@ gives `"DE"`. Every other row gives the first two characters of its code. A row 
 - Other files under `apps/web/`, the translation seed files and the documents under `docs/`, owned by D3b.
 - `apps/api/app/features/search/` and `features/translation/`, owned by D4a and D4b.
 - `.github/workflows/`, owned by D4b.
-- The linking worker and the link routes of D2.
+- The linking worker and the decision routes of D2.
 
 ## Work items
 
@@ -180,15 +186,18 @@ Work in order. For each step, write the tests, see them fail, make them pass, th
   - `test_item_page_lists_linked_entries_plain_entries_and_forms_as_needs`
   - `test_item_page_lists_the_items_that_use_it`
   - `test_item_page_merges_one_need_of_two_states_and_lists_de_first`
+  - `test_item_page_holds_the_first_50_uses_and_the_total`, and the route returns the rest
 - **Red, negative:**
+  - `test_the_used_for_route_answers_404_for_a_resolved_document`
   - `test_a_resolved_document_has_no_item_page` (`item` is `null`)
   - `test_an_item_page_line_without_a_level_is_rejected` (`ValidationError`)
   - `test_a_service_without_a_portal_url_gives_a_line_without_a_link`
   - `test_a_placeholder_portal_url_is_not_shown_as_a_source_link` (`http://portal/deeplink`, `http://Nein` and
     `http://127.0.0.1/x` give null; the line stays)
 - **Green:** the page models, `items` reads (one statement for services with jurisdiction, one for entries with their
-  links, one for uses), pure grouping in `domain/`, and the port in `documents`. `documents/dependencies.py` provides
-  the reader. `DocumentService` sets `item` for a registry document.
+  links, one for the line keys of the uses with `LIMIT` and `OFFSET`, one for their evidence, one count), pure grouping
+  in `domain/`, and the port in `documents`. The uses read takes an optional window, because D4a needs all lines.
+  `documents/dependencies.py` provides the reader. `DocumentService` sets `item` for a registry document.
 - **Refactor:** `DocumentService.__init__` already has four parameters. Put the optional readers in one dataclass.
   `needs` and `used_for` share one line builder with a key function.
 
@@ -212,6 +221,7 @@ Work in order. For each step, write the tests, see them fail, make them pass, th
 | Resolved source | `test_resolved_source_keeps_the_list_unchanged` | `test_an_unknown_documents_source_is_rejected` |
 | Needs | `test_item_page_lists_linked_entries_plain_entries_and_forms_as_needs` | `test_a_resolved_document_has_no_item_page` |
 | Uses and levels | `test_item_page_lists_the_items_that_use_it`, `..._merges_one_need_of_two_states_and_lists_de_first` | `test_an_item_page_line_without_a_level_is_rejected` |
+| Long list | `test_item_page_holds_the_first_50_uses_and_the_total` | `test_the_used_for_route_answers_404_for_a_resolved_document` |
 | Source link | `test_item_page_lists_linked_entries_plain_entries_and_forms_as_needs` | `test_a_service_without_a_portal_url_gives_a_line_without_a_link`, `test_a_placeholder_portal_url_is_not_shown_as_a_source_link` |
 
 ## Review gate

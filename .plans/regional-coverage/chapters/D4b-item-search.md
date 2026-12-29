@@ -35,8 +35,6 @@ as before.
 - The bytes of a search text are in R2 (S5), and S14 drops the `candidate_search_text.text` column. Keyword search reads
   only the two `tsvector` columns. The embed path reads the blob.
 - The orphan sweep covers the prefix `search/`. It deletes a blob that no source in `static_content_sources.py` names.
-- L2 keeps `DISCOVERY_DRAIN_SCHEDULE` paused while `enrich_metadata` tasks are open and the owner declines them. A new
-  service then gets no entries, because nothing else drains `harvest_payload`.
 
 ### Contracts
 
@@ -126,34 +124,28 @@ function or class.
 
 ### 3. Workflow
 
-- **Red, happy:** `test_the_items_workflow_runs_every_step_in_order`; `test_the_harvest_drain_runs_before_items_name`;
-  `test_the_link_step_receives_the_gate_report_variable`; `test_the_link_step_receives_the_linker_variables`;
-  `test_the_dispatch_inputs_reach_both_drains`.
-- **Red, negative:** `test_the_harvest_drain_claims_no_other_kind`;
-  `test_the_schedule_is_off_when_the_items_variable_is_unset`;
-  `test_the_link_step_is_skipped_and_says_so_without_a_gate_report`;
-  `test_an_unset_linker_variable_is_removed_before_the_link_command`.
-- **Red, regression:** `test_a_gate_report_without_mistakes_is_accepted` (D2 gives `mistakes` a default).
+- **Red, happy:** `test_the_items_workflow_runs_every_step_in_order`; `test_the_link_step_receives_the_linker_variables`;
+  `test_the_link_step_writes_a_skipped_link_to_the_summary`; `test_the_dispatch_inputs_reach_the_translate_drain`.
+- **Red, negative:** `test_the_schedule_is_off_when_the_items_variable_is_unset`;
+  `test_an_unset_linker_variable_is_removed_before_the_link_command`; `test_the_items_workflow_passes_no_gate_report`.
 - **Green:** `discovery-items.yml`:
   - `schedule` `10 8 * * *` and `workflow_dispatch`. A scheduled job runs only when
     `vars.DISCOVERY_ITEMS_SCHEDULE == 'enabled'`.
   - `workflow_dispatch` inputs, both optional strings: `max_batches` (default `60`) and `time_budget_seconds`
-    (default `600`). A scheduled run uses the same defaults. Both drains take them as `--max-batches` and
+    (default `600`). A scheduled run uses the same defaults. The translate drain takes them as `--max-batches` and
     `--time-budget-seconds`. The `items` commands take neither.
   - Concurrency group `discovery-pipeline`, `cancel-in-progress: false`, permission `contents: read`. A job
     `timeout-minutes` must not end a step before its time budget.
-  - Job `build`: `worker drain --kinds harvest_payload --max-tasks 50`, then `items name`, `items link`,
-    `items describe`, `items refresh`. A failed step does not stop the next one, and the job still fails.
+  - Job `build`: `items name`, `items link`, `items describe`, `items refresh`. A failed step does not stop the next
+    one, and the job still fails. The entries arrive with the weekly crawl, so no drain runs first.
   - Job `translate`: environment `discovery-translate`; `translate drain` with the engine variables and other flags of
     `discovery-translate.yml`.
   - Job `index`: `items refresh` (search texts of the new translations), then `items embed`.
   - The last two jobs run after a failed `build`, and not after a skipped one. Steps that call Workers AI get the two
     Cloudflare secrets, as in `discovery-embed.yml`.
-  - Gate report (I4, N-17): `items eval` ran on the chief of staff's machine. The repository variable
-    `ITEMS_GATE_REPORT` holds its report as JSON without `mistakes`, which quotes entry text. The step writes the
-    variable to a file and runs `items link --gate-report <file>`. Pass the variable through `env`, not in the script
-    text. With the variable empty, skip `items link` and write that to the job summary. A linker version that differs
-    from the report still fails the step, as D2 defines.
+  - Linker approval (I4, N-25): the link step always runs `items link`. The command skips when the API approves no
+    version, and the step writes that line to the job summary. A version that differs from the approved one fails the
+    step.
   - Linker settings: the link step sets `LINK_FINDER_MODEL`, `LINK_CONFIRM_MODEL`, `LINK_EMBEDDING_MODEL` and
     `LINK_CONCURRENCY` from the repository variables of the same names. An unset variable arrives as an empty string,
     so the step runs `unset` for each empty one before the command. The code default then applies.
@@ -163,8 +155,8 @@ function or class.
 
 - **Red:** none; prose only.
 - **Green:** in the journey README add translation and categories (D4a), search and the workflow to the diagrams and
-  both worked examples. In `scheduled-jobs.md` add the workflow, `DISCOVERY_ITEMS_SCHEDULE`, `ITEMS_GATE_REPORT`, the
-  four `LINK_*` variables and the two inputs.
+  both worked examples. In `scheduled-jobs.md` add the workflow, `DISCOVERY_ITEMS_SCHEDULE`, the four `LINK_*`
+  variables and the two inputs.
 - **Refactor:** none.
 
 ## Tests or document checks
@@ -174,9 +166,8 @@ function or class.
 | Search | `test_a_search_for_birth_or_umzug_in_any_language_returns_named_items_only` | `test_a_search_never_returns_an_entry_text_or_a_resolved_document` |
 | Search blobs | `test_sweep_keeps_the_search_text_of_an_item` | `test_a_failed_put_leaves_the_item_search_row_unchanged` |
 | Hybrid | `test_hybrid_search_finds_a_registry_item_by_meaning` | `test_hybrid_search_ignores_a_vector_of_another_model` |
-| Harvest drain | `test_the_harvest_drain_runs_before_items_name` | `test_the_harvest_drain_claims_no_other_kind` |
 | Workflow | `test_the_items_workflow_runs_every_step_in_order` | `test_the_schedule_is_off_when_the_items_variable_is_unset` |
-| Gate report | `test_the_link_step_receives_the_gate_report_variable` | `test_the_link_step_is_skipped_and_says_so_without_a_gate_report` |
+| Linker approval | `test_the_link_step_writes_a_skipped_link_to_the_summary` | `test_the_items_workflow_passes_no_gate_report` |
 | Linker settings | `test_the_link_step_receives_the_linker_variables` | `test_an_unset_linker_variable_is_removed_before_the_link_command` |
 
 ## Review gate
@@ -184,7 +175,7 @@ function or class.
 - [ ] With `DOCUMENTS_SOURCE` unset, the existing search tests pass with no changed assertion.
 - [ ] No search result or title comes from an entry text.
 - [ ] No column holds the item search text, and the sweep names its pointer column.
-- [ ] No new code uses `bge-m3`. The diff holds no gate report and no new PVOG quotation.
+- [ ] No new code uses `bge-m3`. No workflow reads a gate report. The diff holds no new PVOG quotation.
 - [ ] `alembic heads` shows one head. No lock file changed.
 - [ ] The refactor report is filled in.
 

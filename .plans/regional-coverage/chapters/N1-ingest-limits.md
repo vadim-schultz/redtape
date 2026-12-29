@@ -47,6 +47,7 @@ Paths without a prefix are under `apps/discovery-ingest/discovery_ingest/`.
   `operations/{translate_drain,snapshot_drain,translate_ui}.py`.
 - Browser: `worker/{browser_spend,browser_setup,handler_table,render,render_fused,capture,browser_steps}.py`.
 - `db_limit`: `client/errors.py`, `worker/{batch,lease_settle,browser_steps,render_fused}.py`.
+- Storage cap field: `artifacts.py` (`ArtifactStatus.bytes_cap`).
 - Page caps: `govdata/ckan.py`, `operations/{catalogue,catalogue_refresh}.py`. Keep `page_budget.py`.
 - Pipeline: `operations/pipeline/`, `cli/pipeline/`.
 - Probes: `extract/llm/{probe,probe_report}.py`, `browser/{probe,canary_run}.py`, `translation/probe*.py`,
@@ -135,6 +136,10 @@ Keep these caller-set bounds: `--max-pages` (no default), `--max-records`, `--ma
    - Red happy: `test_a_507_on_an_artifact_upload_stops_with_storage_unavailable` (use the soft-limit detail).
    - Red negative: `test_a_507_on_complete_stops_as_error_releases_the_batch_and_never_reports_db_limit`.
    - Refactor: `_api_stop`, `refusal_for`, `_dispatch`, `_stops_drain`.
+   - Also remove `ArtifactStatus.bytes_cap` (N-28). Set `reads_subset=True` on its pair in `test_api_contract.py`,
+     because the API sends the field until N2. Update `test_artifact_client.py` and `render_fakes.py`.
+     Red happy: `test_artifact_status_reads_a_response_without_bytes_cap`. Red negative:
+     `test_artifact_status_rejects_a_response_without_storage_enabled`.
 7. **Probe caps.** Remove `llm probe --max-neurons`, `browser probe --max-browser-seconds`,
    `translate probe --max-usage`, the Azure probe character cap, `MAX_PAGES` in `translation/probe_sample.py`, and the
    matching workflow inputs and variables. The browser probe still stops on 401, 403 and 429.

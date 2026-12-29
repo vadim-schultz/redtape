@@ -23,12 +23,12 @@ Prerequisites:
 | N1 | [Ingest limits](chapters/N1-ingest-limits.md) | none | 1 | `apps/discovery-ingest/`, `.github/workflows/`, `docs/operations/`, `apps/api/tests/`, `scripts/neuron_reconcile.py` |
 | D0 | [Journey README](chapters/D0-journey-readme.md) | none | 1 | `docs/document-journey/` |
 | L1 | [Providers and baseline](chapters/L1-providers-baseline.md) | none | 1 | none |
-| N2 | [API limits](chapters/N2-api-limits.md) | N1 | 2 | `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/web/src/test/contract/contract.test.ts`, `docs/operations/`, `render.yaml`, `.plans/features-layering/inventory.md` |
+| N2 | [API limits](chapters/N2-api-limits.md) | N1 | 2 | `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/web/src/test/contract/contract.test.ts`, `docs/operations/`, `render.yaml`, `.plans/features-layering/inventory.md`, `apps/discovery-ingest/tests/test_api_contract.py` |
 | N3 | [Dashboard limits](chapters/N3-dashboard-limits.md) | N2 | 3 | `apps/web/`, `apps/api/scripts/seed_data/translations/` |
 | C2 | [All states](chapters/C2-all-states.md) | N2 | 3 | `apps/discovery-ingest/`, `apps/api/app/features/discovery/`, `apps/api/tests/`, `apps/api/scripts/print_jurisdiction_id.py`, `.github/workflows/discovery-catalogue.yml`, `docs/operations/`, `docs/discovery/government-data-sources.md` |
 | R1 | [Release 1](chapters/R1-release.md) | N1, N2, N3, C2, D0, L1 | 4 | none |
-| D1 | [Registry and entries](chapters/D1-registry-entries.md) | R1 | 5 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
-| D2 | [Linking worker](chapters/D2-linking-worker.md) | D1 | 6 | `apps/discovery-ingest/`, `apps/api/app/features/items/`, `apps/api/tests/`, `docs/`, `.plans/regional-coverage/probes/linking/`, `apps/api/app/schema/items/`, `apps/api/scripts/export_machine_contract.py`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
+| D1 | [Registry and entries](chapters/D1-registry-entries.md) | R1 | 5 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
+| D2 | [Linking worker](chapters/D2-linking-worker.md) | D1 | 6 | `apps/discovery-ingest/`, `apps/api/app/features/items/`, `apps/api/tests/`, `docs/`, `.plans/regional-coverage/probes/linking/`, `apps/api/app/schema/items/`, `apps/api/app/config.py`, `apps/api/.env.example`, `apps/api/scripts/export_machine_contract.py`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
 | D3a | [Page API](chapters/D3a-page-api.md) | D2 | 7 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
 | D3b | [Web pages](chapters/D3b-web-pages.md) | D3a | 8 | `apps/web/`, `apps/api/scripts/seed_data/translations/`, `docs/` |
 | D4a | [Item translation](chapters/D4a-item-translation.md) | D3b | 9 | `apps/api/`, `apps/web/`, `.plans/features-layering/inventory.md` |

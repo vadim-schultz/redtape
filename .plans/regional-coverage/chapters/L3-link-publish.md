@@ -71,21 +71,21 @@ The L2 row shows `done`. No discovery run is queued or in progress. Create the e
 ### 2. Count, estimate and ask
 
 ```bash
-ro_sql "SELECT count(*), count(DISTINCT (text, condition)), sum(length(text)) FROM service_requirement"
+ro_sql "SELECT count(*), count(DISTINCT text_sha256), sum(length(text)) FROM service_requirement"
 ro_sql "SELECT count(*) FROM catalogue_service WHERE steckbrief_key IS NOT NULL"
 ro_sql "SELECT count(*) FROM translation_task WHERE candidate_id IS NOT NULL AND status IN ('pending', 'claimed')"
 ```
 
-Report the real count of entries and of distinct `(text, condition)` pairs first. The linker decides each pair once.
-Then give the expected spend:
+Report the real count of entries and of distinct entry texts first. The linker decides each text once. Then give the
+expected spend:
 
-- Linking: USD 11 for each 10,000 pairs (probe of 120 entries, wide margin). The second list decides part of them
+- Linking: USD 11 for each 10,000 texts (probe of 120 entries, wide margin). The second list decides part of them
   again.
 - Gate: about USD 0.50 for each run.
 - Names, descriptions and embeddings: not measured.
 - Translation: entry characters times 6 locales, plus names and descriptions (step 10). The old cap of 1,900,000
   characters each month in `render.yaml` sat under the Azure free allowance.
-- Duration: about 1.5 hours for each 10,000 pairs at `LINK_CONCURRENCY` 8 (probe latency). Request pacing can add to
+- Duration: about 1.5 hours for each 10,000 texts at `LINK_CONCURRENCY` 8 (probe latency). Request pacing can add to
   it.
 
 Report the open old candidate translation tasks (the last count). The drain claims them, and pays for them, before
@@ -122,8 +122,9 @@ A name is correct when it names a paper to receive or a task to do, fits the ser
 A general word of I2 is wrong. Give a reason for each wrong name.
 
 **Expected:** at least 90 correct. **Stop** below 90. **Recovery:** report the wrong names. `items name` does not
-rename, and no route deletes an item. After the fix, and with a second go-ahead, delete the rows of
-`requirement_link` and `document_service_key` and the `document` rows with `origin = 'registry'`. Then repeat step 3.
+rename, and no route deletes an item. After the fix, and with a second go-ahead, delete all rows of
+`document_service_key` and the `document` rows with `origin = 'registry'`. Their links go with them. Then repeat
+step 3.
 
 ### 5. Make the key and run the gate
 
@@ -148,25 +149,31 @@ and writes `$LINK/gate-report.json`. Record the figures. **Stop** without the ow
 **Recovery:** exit 2 means unlabelled rows or unknown names; correct the key. On a failed gate, report `mistakes`. Do
 not change the key to pass. After a change to the pipeline, draw a new key with another `--seed`.
 
+4. After a pass, give the owner the linker version. The owner sets `APPROVED_LINKER_VERSION` to it for `redtape-api`
+   on Render and waits for the deploy (I4). Without it, step 6 links nothing.
+
 ### 6. Link all entries
 
-`link` reads the gate report and refuses another linker version. Start no second run.
+`link` reads the approved version from the API and stops on another one. Start no second run.
 
 ```bash
 ingest items link --max-entries 500
 ```
 
-The owner reads the Cloudflare spend. **Stop** when it is more than twice the estimate for 500 pairs. Then run the
+The owner reads the Cloudflare spend. **Stop** when it is more than twice the estimate for 500 texts. Then run the
 rest in the background:
 
 ```bash
 ingest items link
-ro_sql "SELECT coalesce(linker_version, 'open'), count(*) FROM service_requirement GROUP BY 1"
+ro_sql "SELECT coalesce(d.linker_version, 'open'), coalesce(d.outcome, 'open'), count(*)
+  FROM (SELECT DISTINCT text_sha256 FROM service_requirement) r
+  LEFT JOIN entry_decision d USING (text_sha256) GROUP BY 1, 2"
 ```
 
-**Expected:** exit 0. Only the version of step 5 and `open` appear. The `open` rows are the `invalid` and `failed`
-entries of the report. **Stop** on a quota or authentication error, or on another version. **Recovery:** run it
-again; it reads only unlinked entries. Run it once more for open entries, and record what stays open.
+**Expected:** exit 0. Only the version of step 5 and `open` appear. The `open` and `invalid` rows are the `invalid`,
+`failed` and `gone` entries of the report. **Stop** on a quota or authentication error, or on another version.
+**Recovery:** run it again; it decides only due entries. Run it twice more for invalid entries, and record what stays
+open.
 
 ### 7. Add the second list (N-9)
 
@@ -178,25 +185,27 @@ The owner writes `yes` or `no` in the `approved` column of each row. Then:
 
 ```bash
 ingest items apply-private --file "$LINK/private.tsv"
+ingest items link
 ro_sql "SELECT count(*) FROM document d WHERE origin = 'registry'
   AND NOT EXISTS (SELECT 1 FROM document_service_key k WHERE k.document_id = d.id)"
 ```
 
-`apply-private` stores the approved items and links the affected entries itself.
+`apply-private` stores the approved items. `link` then finds them as new candidates and decides the affected entries
+again.
 
-**Expected:** exit 0, and the count equals the `yes` rows. **Stop** without the owner's marks. It refuses a bad row
-or gate report before any write. **Recovery:** run it again; the result is the same. To remove a wrong item, delete
-its `requirement_link` and `document` rows, with a go-ahead.
+**Expected:** exit 0, and the count equals the `yes` rows less the refused names. **Stop** without the owner's marks.
+`apply-private` refuses a bad row before any write. **Recovery:** run both again; the result is the same. To remove a
+wrong item, delete its `document` row, with a go-ahead. Its links go with it.
 
 ### 8. Check 100 links
 
 The gate does not cover the second-list items.
 
 ```bash
-ro_sql "SELECT concat_ws(' | ', r.text, r.condition, d.title_i18n->>'de')
-  FROM requirement_link l JOIN service_requirement r ON r.id = l.requirement_id
+ro_sql "SELECT concat_ws(' | ', r.text, d.title_i18n->>'de')
+  FROM entry_link l JOIN (SELECT DISTINCT text_sha256, text FROM service_requirement) r USING (text_sha256)
   JOIN document d ON d.id = l.document_id
-  ORDER BY md5(r.id::text || d.id::text) LIMIT 100" > "$RUN/link-sample.txt"
+  ORDER BY md5(l.text_sha256 || d.id::text) LIMIT 100" > "$RUN/link-sample.txt"
 ```
 
 **Expected:** at most 3 wrong. **Stop** above 3, and do not cut over. **Recovery:** report them. A better linker
@@ -210,7 +219,7 @@ This step follows step 7, because a second-list item is described from the entri
 ingest items describe
 ro_sql "SELECT count(*) FROM document d WHERE origin = 'registry' AND description_sha256 IS NULL
   AND (EXISTS (SELECT 1 FROM document_service_key k WHERE k.document_id = d.id)
-    OR EXISTS (SELECT 1 FROM requirement_link l WHERE l.document_id = d.id))"
+    OR EXISTS (SELECT 1 FROM entry_link l WHERE l.document_id = d.id))"
 ```
 
 The description text is in R2, and `document` holds only its pointer. Read it through a local preview API. Ask the
@@ -245,13 +254,10 @@ means that a storage value is missing or wrong.
 ### 10. Translate and index (D4a, D4b)
 
 Only `discovery-items.yml` queues item translations and builds item search texts and vectors. It runs `items name`,
-`link`, `describe` and `refresh`, then `translate drain`, then `refresh` and `embed`. Its link step runs
-`items link --gate-report <file>` from the variable `ITEMS_GATE_REPORT`. Set the variable first, without
-`mistakes`: that list quotes entry text, and the repository is public.
+`link`, `describe` and `refresh`, then `translate drain`, then `refresh` and `embed`. Its link step needs the approval
+of step 5, and no gate report.
 
 ```bash
-report="$(jq -c 'del(.mistakes)' "$LINK/gate-report.json")" && jq 'keys' <<<"$report" &&
-  gh variable set ITEMS_GATE_REPORT --body "$report"
 ro_sql "SELECT 6 * sum(length(title_i18n->>'de') + coalesce(description_size_bytes, 0))
   FROM document WHERE origin = 'registry'"   # upper bound: the size is the bytes of the stored German blob
 ```
@@ -270,7 +276,7 @@ ingest items refresh
 ingest items embed
 ```
 
-**Expected:** the run succeeds, and its summary does not say that `items link` was skipped. `pending_ready` is 0.
+**Expected:** the run succeeds, and its summary does not say that the link step was skipped. `pending_ready` is 0.
 `items refresh` reports three zero counts. `items embed` finds nothing due and nothing rejected. Do not use
 `embed summary`, which does not count item vectors. A sample page is translated, and its German evidence stays.
 **Stop** on a failed run or a quota error. **Recovery:** dispatch again. For a quota, the owner raises the plan,
@@ -323,12 +329,13 @@ gh variable list
 ```
 
 **Expected:** the variable shows `enabled`. **Stop** without a yes, and leave it unset. **Recovery:**
-`gh variable set DISCOVERY_ITEMS_SCHEDULE --body disabled`. After a new gate run, set `ITEMS_GATE_REPORT` again.
+`gh variable set DISCOVERY_ITEMS_SCHEDULE --body disabled`. After a new gate run, the owner sets
+`APPROVED_LINKER_VERSION` again.
 
 ```bash
 ro_sql "SELECT CASE WHEN c.external_id ~ '^pvog:[0-9]{2}:' THEN split_part(c.external_id, ':', 2) ELSE 'DE' END,
   r.entry_kind, count(*), count(*) FILTER (WHERE EXISTS
-    (SELECT 1 FROM requirement_link l WHERE l.requirement_id = r.id))
+    (SELECT 1 FROM entry_link l WHERE l.text_sha256 = r.text_sha256))
   FROM service_requirement r JOIN catalogue_service c ON c.id = r.catalogue_service_id GROUP BY 1, 2 ORDER BY 1, 2"
 ```
 
@@ -346,13 +353,13 @@ database size, the schedule state, and the spend at Cloudflare, Supabase and Azu
 | Links | One linker version, at most 3 of 100 wrong | Else: no cutover. |
 | Second list | Stored items equal the `yes` rows | A `no` name is not stored. |
 | Cutover | Production results match the preview | A difference: set `resolved`, old results return. |
-| Item workflow | The step 10 run succeeds with the link step | The variable holds no `mistakes`; a skipped link: stop. |
+| Item workflow | The step 10 run succeeds with the link step | A skipped link step: stop. |
 | Schedule | The variable shows `enabled` | No yes: it stays unset. |
 
 ## Review gate
 
 - The ledger holds each go-ahead, the key check and the name approvals before the matching write.
-- The gate passed before the first link, with the version that the rows hold.
+- The gate passed before the approval, with the version that the decisions hold.
 - The ledger and the run files hold no secret value and no database URL.
 - `git status` shows no key, report or TSV, and no change outside the run ledger.
 
@@ -365,7 +372,7 @@ database size, the schedule state, and the spend at Cloudflare, Supabase and Azu
 
 ```bash
 # Run from the repository root. Read-only. Source env.sh and define searches first.
-ro_sql "SELECT count(DISTINCT linker_version) FROM service_requirement"
+ro_sql "SELECT count(DISTINCT linker_version) FROM entry_decision"
 curl -sS "$(pick DISCOVERY_API_URL)/health"
 searches "$(pick DISCOVERY_API_URL)"
 gh variable list
