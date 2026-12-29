@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from discovery_ingest.extract.embedding.client import Embedder
 from discovery_ingest.extract.llm.errors import LlmAuthError, LlmQuotaExceeded, LlmRequestError
@@ -291,3 +292,51 @@ def test_a_timeout_on_fail_stops_as_error_and_releases_the_batch() -> None:
     report = _drain(api, ScriptedEmbedder(LlmRequestError("503", retryable=True)))
 
     assert (report.stop_reason, report.succeeded, report.released) == ("error", False, 2)
+
+
+def _paths(api: EmbedApi) -> list[str]:
+    """Record the path of every request the fake API serves."""
+    paths: list[str] = []
+    serve = api.handler
+
+    def recording(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return serve(request)
+
+    api.handler = recording  # type: ignore[method-assign]
+    return paths
+
+
+def test_a_drain_passes_the_old_neuron_allotment_and_reports_neurons_used() -> None:
+    """embed drain · two batches of 4,000 neurons are past the old 3,000-neuron run; both complete and are counted."""
+    api = EmbedApi([task(number) for number in range(4)])
+    paths = _paths(api)
+    deps = EmbedDeps(client=api.client(), embedder=ScriptedEmbedder(neurons=4000.0), model=MODEL)
+
+    report = run_embed_drain(deps, DrainPolicy(max_tasks=2, max_batches=3))
+
+    assert (report.neurons_used, report.completed, report.released, report.llm_calls) == (8000.0, 4, 0, 2)
+    assert not [path for path in paths if "/budgets" in path]
+
+
+def test_a_quota_error_stops_with_llm_quota_releases_the_rest_and_calls_no_budget_route() -> None:
+    """embed drain · Workers AI says the day is spent: the batch goes back and no ledger is told."""
+    api = EmbedApi([task(number) for number in range(3)])
+    paths = _paths(api)
+    embedder = ScriptedEmbedder(LlmQuotaExceeded("daily free allocation used up"))
+    deps = EmbedDeps(client=api.client(), embedder=embedder, model=MODEL)
+
+    report = run_embed_drain(deps, DrainPolicy(max_tasks=3))
+
+    assert (report.stop_reason, report.released, report.neurons_used) == ("llm_quota", 3, 0.0)
+    assert not [path for path in paths if "/budgets" in path]
+
+
+def test_a_model_without_a_neuron_price_drains() -> None:
+    """embed drain · a model with no price row runs; tokens without reported neurons count 0."""
+    api = EmbedApi([task(number) for number in range(2)])
+    deps = EmbedDeps(client=api.client(), embedder=ScriptedEmbedder(neurons=None), model="@cf/acme/mystery")
+
+    report = run_embed_drain(deps, DrainPolicy(max_tasks=2, max_batches=1))
+
+    assert (report.completed, report.neurons_used) == (2, 0.0)

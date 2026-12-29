@@ -218,3 +218,17 @@ def test_a_drain_closes_the_browser_client_when_llm_setup_refuses(monkeypatch: p
 
     assert code == 2
     assert created and created[0]._http.is_closed  # type: ignore[attr-defined]
+
+
+def test_a_model_without_a_neuron_price_drains(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """worker drain · a model with no price row runs; its call is counted and its unreported neurons count 0."""
+    api = _api(monkeypatch)
+    monkeypatch.setenv("LLM_MODEL", "@cf/acme/mystery-model")
+
+    assert main(["worker", "drain", "--kinds", "llm_extract"]) == 0
+
+    done = json.loads(capsys.readouterr().out)
+    assert (done["completed"], done["llm_calls"], done["neurons_used"]) == (1, 1, 0.0)
+    assert not [name for name, _task, _body in api.calls if name in {"budgets", "reserve", "adjust", "exhaust"}]

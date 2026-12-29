@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+import httpx
 import pytest
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.extract.clean import clean_page
@@ -222,3 +223,50 @@ def test_a_drain_with_a_2500_neuron_budget_completes_three_long_pages_before_it_
 
     assert report.completed >= 3 and report.stop_reason == "llm_budget"
     assert report.released == 5 - report.completed
+
+
+def _open_policy() -> DrainPolicy:
+    """A drain of the model kind that names no neuron allotment."""
+    return DrainPolicy(max_tasks=14, kinds=("llm_extract",))
+
+
+def _paths(api: LlmApi) -> list[str]:
+    """Record the path of every request the fake API serves."""
+    paths: list[str] = []
+    serve = api.handler
+
+    def recording(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return serve(request)
+
+    api.handler = recording  # type: ignore[method-assign]
+    return paths
+
+
+def test_a_drain_passes_the_old_neuron_allotment_and_reports_neurons_used(monkeypatch: pytest.MonkeyPatch) -> None:
+    """llm_extract · 14 long pages cost more than the old 9,500-neuron day; every page completes and is counted."""
+    api = LlmApi(_tasks(14), html=long_page_html(25_000))
+    paths = _paths(api)
+    llm = ScriptedLlm(SERVICE, usage=(8_700, 2_500))
+
+    report = run_worker_drain(deps_for(api.client(monkeypatch), robots_fetcher(), llm=resources(llm)), _open_policy())
+
+    spent = 14 * cost(MODEL, 8_700, 2_500)
+    assert spent > 9_500 and report.neurons_used == pytest.approx(spent, abs=0.1)
+    assert (report.completed, report.released, report.llm_calls) == (14, 0, 14)
+    assert not [path for path in paths if "/budgets" in path]
+
+
+def test_a_quota_error_stops_with_llm_quota_releases_the_rest_and_calls_no_budget_route(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """llm_extract · Workers AI says the day is spent: 3 tasks go back, nothing is counted, no ledger is told."""
+    api = LlmApi(_tasks())
+    paths = _paths(api)
+    llm = ScriptedLlm(LlmQuotaExceeded("daily free allocation used up"))
+
+    report = run_worker_drain(deps_for(api.client(monkeypatch), robots_fetcher(), llm=resources(llm)), _open_policy())
+
+    assert (report.stop_reason, report.released, report.succeeded, report.llm_calls) == ("llm_quota", 3, True, 1)
+    assert report.neurons_used == 0.0 and api.named("fail") == []
+    assert not [path for path in paths if "/budgets" in path]
