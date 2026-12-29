@@ -4,7 +4,7 @@
 
 | ID | Decision | Reason | Chapters affected |
 | --- | --- | --- | --- |
-| N-1 | Supabase Pro with the spend cap off, and Cloudflare Workers Paid. | Owner, 2026-12-28. The provider dashboards track spend. | L1, R1 |
+| N-1 | Supabase Pro and Cloudflare Workers Paid. The spend cap setting is N-31. | Owner, 2026-12-28. The provider dashboards track spend. | L1, R1 |
 | N-2 | Remove every spend cap and size cap. Keep request spacing, `robots.txt`, retries, per-request size limits and the per-user search rate limit. | Owner, 2026-12-28. | N1, N2, N3 |
 | N-3 | One item for each distinct issued-document name. The item holds its service keys. | Owner, 2026-12-28: build the list from the issuing side. | D1 |
 | N-4 | A required entry is text of its service, with zero or more links to items. It is not a candidate. | Owner, 2026-12-28: what does not match stays plain text. | D1, D2 |
@@ -34,6 +34,7 @@
 | N-28 | The `bytes_cap` fields go in N1, N2 and N3, not in X1. | Audit: only our own clients read them, and they release together. Planner decision. | N1, N2, N3, X1 |
 | N-29 | Azure Translator is retired. Cloudflare Workers AI translates. | Owner, 2026-12-29. | N4, L1, R1 |
 | N-30 | The `llm` engine claims every translation task. The lanes and the upgrade sweep go. | With `TRANSLATION_ENGINE=llm` the scheduled run of 2026-12-29 found ready tasks and claimed none. Planner decision. | N5 |
+| N-31 | The Supabase spend cap stays on. No chapter waits for it. It replaces the "cap off" part of N-1. | Owner, 2026-12-29. With the cap on, the database turns read-only past the included 8 GB; the owner was told. | L1, R1, L2 |
 
 ## Open
 

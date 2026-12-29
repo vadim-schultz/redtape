@@ -14,14 +14,14 @@ isProject: false
 
 ## Goal
 
-Supabase runs on the Pro plan with the spend cap off, Cloudflare runs on Workers Paid, both send billing alerts, and
+Supabase runs on the Pro plan, Cloudflare runs on Workers Paid, both send billing alerts, and
 the run ledger holds the production sizes and queue counts.
 
 ## Read first
 
 - [00-architecture.md](../00-architecture.md): Invariants and Decided. If this chapter and the architecture disagree,
   the architecture wins.
-- [gaps-and-decisions.md](../gaps-and-decisions.md): N-1, N-11, N-14 and O-5.
+- [gaps-and-decisions.md](../gaps-and-decisions.md): N-1, N-11, N-14, N-31 and O-5.
 
 ## Coordination scope
 
@@ -73,12 +73,12 @@ except psycopg.Error as err:
    candidate count, `SELECT kind, status, count(*) FROM discovery_task GROUP BY 1, 2`, and `gh variable list`.
 4. Tell the owner the actions and the costs:
    - Supabase Pro costs USD 25 each month and includes 8 GB of disk. More disk costs USD 0.125 for each GB each month.
-     The spend cap is on by default, and it must be off for the database to grow past 8 GB
+     The spend cap is on by default and stays on (N-31). The database then cannot grow past 8 GB
      ([Supabase database size](https://supabase.com/docs/guides/platform/database-size)).
    - Workers Paid has a monthly base price and bills use above the free allowance. The owner reads the current price on
      the Cloudflare dashboard.
    - After Release 1, nothing in the code stops the spend. Only the alerts and the dashboards show it.
-5. The owner upgrades Supabase, turns the spend cap off, upgrades Cloudflare to Workers Paid, and sets a billing alert
+5. The owner upgrades Supabase, upgrades Cloudflare to Workers Paid, and sets a billing alert
    on each. The owner states the alert amounts.
 6. Record the owner's confirmation, the date and the alert amounts. Call `/health` and record the answer.
 Step 7 no longer applies: the owner retired Azure Translator on 2026-12-29 (N-29, chapter N4).
@@ -90,7 +90,7 @@ Step 7 no longer applies: the owner retired Azure Translator on 2026-12-29 (N-29
 
 | Check | Happy path | Negative path |
 | --- | --- | --- |
-| Upgrade | The owner confirms both plans, the spend cap off and two alerts | Any item missing: R1 does not start. |
+| Upgrade | The owner confirms both plans and two alerts | Any item missing: R1 does not start. |
 | Service | `/health` answers after the upgrade | No answer: stop and report. |
 
 ## Review gate

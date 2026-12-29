@@ -9,7 +9,7 @@ No chapter has run.
 | N1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | N5 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D0 | pending | none | not run | not run (policy) | none (integrated locally) |
-| L1 | pending (live) | none | not run | not run (policy) | none |
+| L1 | done | none | not run (no code) | not run (policy) | none |
 | N2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | N3 | pending | none | not run | not run (policy) | none (integrated locally) |
 | C2 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -36,7 +36,7 @@ No chapter has run.
 
 Owner, 2026-12-29:
 
-- Supabase is upgraded. The spend cap is **on** (the default). L1 requires it off, so L1 is not done.
+- Supabase is upgraded. The spend cap is on and stays on (N-31).
 - Cloudflare is already on Workers Paid.
 - Billing alerts are set. The amounts are not stated.
 - Azure Translator is retired (N-29), so step 7 of L1 no longer applies.
