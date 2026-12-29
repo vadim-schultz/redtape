@@ -1,0 +1,342 @@
+# Document journey
+
+A page describes one thing that a person must take care of: a document to get, or
+a task to do. This README is the contract for how one service description becomes
+such a page.
+
+## How to use this README
+
+The chapters D1, D2, D3a, D3b and D4 of the
+[regional coverage work package](../../.plans/regional-coverage/00-architecture.md)
+build the steps below. A chapter that changes a step must change the section of
+that step and its status row on the same branch. D1 must also update rows 1 and 2
+for C2, because C2 does not own this folder.
+
+The diagrams and the word "will" describe the target. The
+[status table](#steps-and-status) says what exists today.
+
+| Term | Meaning |
+| --- | --- |
+| Service description | One public service record from PVOG, the service search that the crawler reads |
+| Entry | One required-document line or one form of a service description |
+| Item | A named document or task. Each item will get one page |
+| Level | `DE` for the federal level, or a state code from `01` to `16` |
+| I1, I2, I4 | Rules in the Invariants table of the [architecture](../../.plans/regional-coverage/00-architecture.md) |
+| Second list | Documents that no public service issues. The owner approves each name |
+
+## Steps and status
+
+| Step | Model | Today | Built by |
+| --- | --- | --- | --- |
+| 1 Crawl | none | federal scope only (`apps/discovery-ingest/discovery_ingest/operations/catalogue.py`) | states: C2 |
+| 2 Store | none | `catalogue_service`, `external_id` `pvog:leika:{key}` or `pvog:lb:{id}` | state ids: C2 |
+| 3 Name items | `@cf/openai/gpt-oss-120b` | not built (a probe only) | D1 |
+| 4 Store entries | none | not built. A later task runs the harvester (`apps/discovery-ingest/discovery_ingest/harvest/`), which writes candidates | D1 |
+| 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | not built | D2 |
+| Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | not built | D2 |
+| 6 Describe | `@cf/openai/gpt-oss-120b` | not built | D3a |
+| 7 Translate | not chosen. The translate drain defaults to `azure-translator` | item pages do not exist | D4 |
+| 8 Search | `EMBEDDING_MODEL`, default `@cf/qwen/qwen3-embedding-0.6b` | searches the old documents only | D4 |
+| 9 Page | none when a user reads it | no item page. Item routes (`apps/api/app/features/items/`) not built | D3a, D3b |
+
+GovData rows also go to `catalogue_service`. This README follows the PVOG rows,
+because only they are harvested today.
+
+## Flow
+
+```mermaid
+flowchart TD
+    crawl["1 Crawl service descriptions"] --> store["2 Store: catalogue_service"]
+    store --> name["3 Name items from service keys (model)"]
+    name -- "general word" --> reject(["No item, no page"])
+    name -- "specific name" --> items[("Items: document, document_service_key")]
+    store --> entries["4 Store entries with the crawl: service_requirement (rules)"]
+    entries --> split["5 Split at 'oder' (rule)"]
+    split --> retrieve["5 Ten nearest document items (embedding)"]
+    items --> retrieve
+    retrieve --> find["5 Find (model)"]
+    find -- "link named" --> confirm["5 Confirm (second model)"]
+    find -- "nothing" --> plain["Plain line: German text stays"]
+    confirm -- "both agree" --> link["entry_link"]
+    confirm -- "not confirmed" --> plain
+    plain -. "model proposes, owner approves" .-> second["Second list: item with no keys"]
+    second -.-> items
+    items --> describe["6 Describe the item (model)"]
+    describe --> translate["7 Translate the whole page"]
+    link --> translate
+    plain --> translate
+    translate --> search["8 Search returns items only"]
+    search --> page["9 Page"]
+```
+
+- The finder will read the whole entry. A link is the intersection of the answers
+  of the finder and the confirmer.
+- Only items with `item_kind = 'document'` will be candidates, so a required task
+  will stay a plain line.
+- No link will be written unless the gate passed for this linker version. The
+  gate needs at least 400 entries, and the owner must check at least 100 of them.
+  It allows at most 3 wrong links for each 100 entries, and it requires at least
+  80 percent of the links to be found. The API will accept only the approved
+  version (I4).
+- One decision will exist for each distinct entry text. A new item will make the
+  affected decisions due again.
+- A description will come from the service texts of the item. A second-list item
+  has no service text, so its description will use the entries that link to it.
+
+## A line that does not match
+
+A line with no link will stay in `service_requirement`. The page will show it as
+plain German text with its translation, level and source link. It will create no
+item and no page. There are three cases:
+
+1. **No link found.** The decision of the text will hold no link. The second list
+   proposal will read these lines.
+2. **Not decided.** No linker version is approved, or the model reply was
+   invalid. The text has no decision, or an `invalid` one. A later run will ask
+   again. It will ask at most 3 times for an invalid reply.
+3. **Dropped before storage.** Such a line will reach no page. Today the
+   harvester (`apps/discovery-ingest/discovery_ingest/harvest/noise.py`, and
+   `text.py` in the same folder) drops these lines:
+   - A line that is shorter than 3 or longer than 200 characters.
+   - A line that ends with `.` or `:`. The harvester first removes a final `.`
+     from a list item, so the `.` rule affects only paragraph lines.
+   - A stock phrase, for example "siehe unten".
+   - The heading of a nested list.
+   - All text outside the lists, when the required-documents text has a list.
+
+   D1 will decide what to keep and will state it here.
+
+Case 3 has a cost. The harvester loses "mindestens ein Identitätsnachweis:" and
+"wenn die Mutter ledig ist:". Without the first heading, a choice of identity
+papers reads like a list of duties. Without the second, a condition disappears.
+The `condition` column must hold such text, and D1 will state how.
+
+## A general word never becomes a page
+
+A general word alone must never be an item name (I2). These are the 14 words:
+
+- Formular
+- Erlaubnis
+- Anerkennung
+- Bescheinigung
+- Genehmigung
+- Zulassung
+- Nachweis
+- Bescheid
+- Auskunft
+- Anzeige
+- Urkunde
+- Zeugnis
+- Antrag
+- Unterlagen
+
+"Erlaubnis" names no paper that a person can get. The name list of the probe held
+"Erlaubnis" and "Bescheinigung"
+([`items.json`](../../.plans/regional-coverage/probes/linking/items.json),
+entry 1). The API will refuse such a name (D1), and the second list proposal will
+drop it (D2).
+
+A text snippet must never become a page either (I1). A page needs a name from a
+service key, or a name that the owner approved.
+
+## Data model
+
+```mermaid
+erDiagram
+    catalogue_service ||--o{ service_requirement : "has entries"
+    entry_decision |o..o{ service_requirement : "text_sha256"
+    entry_decision ||--o{ entry_link : "has links"
+    document ||--o{ entry_link : "is linked from"
+    document |o--o{ document_service_key : "holds keys"
+    document_service_key |o..o{ catalogue_service : "leika_key = steckbrief_key"
+
+    catalogue_service {
+        uuid id PK
+        string steckbrief_key "first service key"
+        jsonb pvog_paths "new"
+    }
+    document {
+        uuid id PK
+        enum origin "new value: registry"
+        enum item_kind "new: document or task"
+        string summary_model "new"
+    }
+    document_service_key {
+        string leika_key PK
+        uuid document_id FK "empty when the key has no item"
+    }
+    service_requirement {
+        uuid id PK
+        uuid catalogue_service_id FK
+        int position
+        enum entry_kind "requirement or form"
+        string text
+        string text_sha256
+        string condition "optional"
+        string url "optional"
+    }
+    entry_decision {
+        string text_sha256 PK
+        string linker_version
+        string candidates_sha256
+        enum outcome "decided or invalid"
+        int attempts
+        timestamp decided_at
+    }
+    entry_link {
+        string text_sha256 PK, FK
+        uuid document_id PK, FK
+        string finder_model
+        string confirmer_model
+    }
+```
+
+Today the `catalogue_service` and `document` tables exist. D1 will add the other
+four tables, and D3a will add `summary_model`. D4 will also add the
+`document_search_text` and `document_embedding` tables, which the diagram does
+not show.
+
+- A registry item will be filed under `DE`.
+- The existing `document_requirement` table is a different, older link between
+  two documents.
+- `steckbrief_key` holds only the **first** key of a service, so a service with
+  several keys will join only one item.
+
+## Worked examples
+
+The quoted lines are the output of the current harvester for sample PVOG records
+of 2026-12-28.
+
+| Mark | Meaning |
+| --- | --- |
+| Expected | No linker has run on these lines. The result is **expected, not measured** |
+| Plain line | The German text stays on the page, with no link |
+
+The source link of each line is the service page of its record. The site will
+show `portal_url`, which takes the online service link first
+(`apps/discovery-ingest/discovery_ingest/pvog/models.py`). For two of the records
+here, that is a different page:
+
+- For the record of lines 1 to 3, the site link will be
+  <https://wohnsitzanmeldung.gov.de/>, a page without the quoted lines.
+- For the record of line 10, the site link will be an online service link.
+
+### Move house
+
+The task page "Wohnsitz anmelden" has the key `99115005104000` (action code 104,
+a task code). The lines come from the Saxon record
+`L100009.LB.6007623-99115005104000`, level `14`,
+<https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0>. The record of
+North Rhine-Westphalia `L100002.LB.121407320` has the title "Wohnsitz anmelden".
+
+Line 1, level `14`,
+[source](https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0):
+
+> Personalausweis
+
+Line 2, level `14`,
+[source](https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0):
+
+> Ausgefüllter Meldeschein
+
+Line 3, level `14`,
+[source](https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0):
+
+> bei Bezug eines Mietobjekts: Wohnungsgeberbestätigung oder entsprechendes Zuordnungsmerkmal
+
+Expected result:
+
+```mermaid
+flowchart LR
+    task["Page (task): Wohnsitz anmelden"] --> l1["Line 1: Personalausweis"]
+    task --> l2["Line 2: Ausgefüllter Meldeschein"]
+    task --> l3["Line 3: Wohnungsgeberbestätigung oder ..."]
+    l1 -- "link" --> pa["Page (document): Personalausweis"]
+    l2 -- "application form" --> plain["Plain line"]
+    l3 -. "after the owner approves the name" .-> wg["Page (document): Wohnungsgeberbestätigung"]
+```
+
+A landlord issues the Wohnungsgeberbestätigung. Its page will come from the
+second list, and line 3 will stay a plain line until the owner approves the name.
+A service with the key `99115008000000` describes the document. The planned task
+and document codes do not include its action code 000. D1 will state whether that
+key makes an item, and will update this example.
+
+Line 3 will travel from the crawl to the page as follows:
+
+1. **Crawl.** The crawler will read the Saxon record. This needs C2, because the
+   crawl reads only the federal scope today.
+2. **Store.** The record will become one `catalogue_service` row. C2 will give a
+   state row the external id `pvog:{state}:lb:{id}`.
+3. **Name items.** The key `99115005104000` will give the task item. "Wohnsitz
+   anmelden" is the expected name.
+4. **Store entries.** Line 3 will become one `service_requirement` row of that
+   service.
+5. **Link.** The linker will split the line at "oder" and get the nearest
+   document items for each part. Before the owner approves the name, the expected
+   result is no link. The approval adds a candidate, so the linker will decide
+   the text again.
+6. **Describe.** This step will describe items, not lines.
+7. **Translate.** The page translation will include the line. The German text
+   will stay beside the translation.
+8. **Search.** Search will return the item "Wohnsitz anmelden", not the line.
+9. **Page.** The page will list line 3 under what you need, with its German text,
+   level `14` and source link.
+
+### A birth
+
+| Page | Key | Lines, record, level, source link |
+| --- | --- | --- |
+| Geburt melden (task) | `99027006261000` | line 4: `L100108.LB.L100108_318957`, `11`, <https://service.berlin.de/dienstleistung/318957/>. Lines 5 to 7: `L100009.LB.6000891-99027006261000`, `14`, <https://amt24.sachsen.de/leistung/-/sbw/id-6000891-leistung-0> |
+| Geburtsurkunde (document) | `99027002012000` | line 8: `L100002.LB.121332951`, `05`, <https://service.duesseldorf.de/suche/-/vr-bis-detail/dienstleistung/1958902/show>. Line 10: `L100108.LB.L100108_318960`, `11`, <https://service.berlin.de/dienstleistung/318960/> |
+| Personalausweis (document) | `99008001012001` | line 9: `L100002.LB.121300545`, `05`, <https://service.duesseldorf.de/suche/-/vr-bis-detail/dienstleistung/220/show> |
+
+Line 4:
+
+> oder die Eltern übermitteln die Geburtsbescheinigung innerhalb einer Woche (bei Hausgeburten)
+
+Line 5:
+
+> Bescheinigung der Hebamme / des Entbindungspflegers oder des Arztes oder der Ärztin über die Geburt
+
+Line 6:
+
+> Personalausweis oder Reisepass der Eltern (oder anerkannter Passersatz)
+
+Line 7:
+
+> Geburtsurkunde der Mutter
+
+Line 8:
+
+> Ihren Personalausweis, Reisepass oder eID (bei schriftlicher Beantragung: beglaubigte Kopie)
+
+Line 9:
+
+> wenn kein Ausweisdokument vorhanden ist: Geburtsurkunde
+
+Line 10:
+
+> Die Online-Antragstellung ist nur möglich, wenn Sie das zuständige Standesamt angeben können
+
+Expected result:
+
+```mermaid
+flowchart LR
+    birth["Page (task): Geburt melden"] -- "needs: line 7" --> gu["Page (document): Geburtsurkunde"]
+    birth -- "needs: line 6" --> pa["Page (document): Personalausweis"]
+    birth -- "needs: line 6" --> rp["Page (document): Reisepass"]
+    birth -- "needs: lines 4 and 5" --> plain["Plain lines"]
+    gu -- "needs: line 8" --> pa
+    gu -- "needs: line 8" --> rp
+    pa -- "needs: line 9" --> gu
+```
+
+- Each link will also work in the other direction. Line 7 will make "Geburt
+  melden" appear under "used for" on the Geburtsurkunde page.
+- Line 9 will make the Personalausweis page appear there too.
+- Line 6 shows the split at "oder". One line will link to two items.
+- Line 10 is a note and not a document, so it will stay a plain line.
+- D1 will choose the name of the task, because the service titles differ:
+  "Geburt eines Kindes melden", "Geburtsanzeige bei einer Hausgeburt" and
+  "Geburt; Anzeige".
