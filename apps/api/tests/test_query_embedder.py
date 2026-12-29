@@ -127,13 +127,12 @@ def test_the_factory_returns_the_unavailable_embedder_without_credentials(token:
     assert embedder.embed(QUERY) is None
 
 
-def test_the_shared_embedder_calls_the_provider_with_a_zero_neuron_setting(
+def test_the_shared_embedder_returns_the_provider_vector_without_a_neuron_setting(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Happy path (N2 loop C): with a zero neuron setting the shared embedder still returns the provider's vector."""
+    """Happy path (N2 loop C): the shared embedder returns the provider's vector with no neuron setting."""
     monkeypatch.setitem(settings.__dict__, "cloudflare_account_id", ACCOUNT)
     monkeypatch.setitem(settings.__dict__, "cloudflare_ai_api_token", TOKEN)
-    monkeypatch.setitem(settings.__dict__, "budget_neurons_daily", 0)
     monkeypatch.setattr(CloudflareQueryEmbedder, "embed", lambda _self, _query: (0.1, 0.2, 0.3))
     get_query_embedder.cache_clear()
     try:

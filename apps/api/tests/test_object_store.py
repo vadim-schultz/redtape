@@ -1,20 +1,17 @@
-"""Contract tests for the object store port, run against both adapters, plus the metered decorator."""
+"""Contract tests for the object store port, run against both adapters."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from urllib.parse import parse_qs, urlparse
 
 import boto3
 import pytest
 from app.shared.object_store import (
     InMemoryObjectStore,
-    MeteredObjectStore,
     ObjectNotFoundError,
     ObjectStore,
-    ObjectStoreQuotaError,
     ObjectStoreUnavailableError,
-    OperationClass,
     S3Config,
     S3ObjectStore,
 )
@@ -139,59 +136,3 @@ def test_s3_adapter_maps_an_unreachable_endpoint_to_unavailable() -> None:
 
     with pytest.raises(ObjectStoreUnavailableError):
         store.get("k")
-
-
-Meter = Callable[[OperationClass, int], None]
-
-
-def _recording_meter() -> tuple[Meter, list[tuple[str, int]]]:
-    calls: list[tuple[str, int]] = []
-
-    def meter(kind: OperationClass, n: int) -> None:
-        calls.append((kind, n))
-
-    return meter, calls
-
-
-def test_metered_store_counts_put_and_delete_as_class_a_get_and_exists_as_class_b(store: ObjectStore) -> None:
-    meter, calls = _recording_meter()
-    metered = MeteredObjectStore(store, meter)
-
-    metered.put("k", b"x", "text/plain")
-    metered.get("k")
-    metered.exists("k")
-    metered.delete("k")
-
-    assert calls == [("class_a", 1), ("class_b", 1), ("class_b", 1), ("class_a", 1)]
-
-
-def test_metered_store_counts_presign_as_nothing(store: ObjectStore) -> None:
-    meter, calls = _recording_meter()
-
-    MeteredObjectStore(store, meter).presigned_get_url("k", download_name="k.html")
-
-    assert calls == []
-
-
-def test_a_meter_that_raises_stops_the_call_before_the_inner_store_is_touched() -> None:
-    inner = InMemoryObjectStore()
-    inner.put("keep", b"1", "text/plain")
-
-    def over_cap(kind: OperationClass, n: int) -> None:
-        raise ObjectStoreQuotaError(f"{kind} cap reached")
-
-    metered = MeteredObjectStore(inner, over_cap)
-
-    with pytest.raises(ObjectStoreQuotaError):
-        metered.put("new", b"2", "text/plain")
-    with pytest.raises(ObjectStoreQuotaError):
-        metered.delete("keep")
-    with pytest.raises(ObjectStoreQuotaError):
-        metered.get("keep")
-
-    assert inner.exists("new") is False
-    assert inner.get("keep") == b"1"
-
-
-def test_quota_error_is_an_unavailable_error_so_routes_and_workers_treat_it_alike() -> None:
-    assert issubclass(ObjectStoreQuotaError, ObjectStoreUnavailableError)

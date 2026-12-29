@@ -1,6 +1,6 @@
 """Backfill the search text and embedding tasks of one translated locale from its stored translation objects.
 
-Walks the index rows of the locale by candidate id in batches, reads each object (one metered Class B read), and
+Walks the index rows of the locale by candidate id in batches, reads each object (one Class B read), and
 calls the same :meth:`SearchTextService.refresh_locale` the translation-stored subscriber uses. Re-running changes
 nothing. An index row whose object is missing or invalid is reported and skipped. The run stops cleanly when the
 object store refuses a read.

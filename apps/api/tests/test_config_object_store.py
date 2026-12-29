@@ -7,12 +7,9 @@ from app.config import Settings
 from app.main import create_app
 from app.shared.dependencies import shared_dependencies
 from app.shared.object_store import (
-    MeteredObjectStore,
     ObjectNotFoundError,
     ObjectStore,
-    ObjectStoreQuotaError,
     ObjectStoreUnavailableError,
-    OperationClass,
 )
 from app.shared.object_store.http import object_store_exception_handlers
 from app.shared.object_store.provider import build_object_store, require_object_store
@@ -54,15 +51,6 @@ def test_build_object_store_is_none_when_disabled_and_a_store_when_enabled() -> 
     assert build_object_store(_settings()) is not None
 
 
-def test_build_object_store_wraps_the_adapter_with_the_given_meter() -> None:
-    calls: list[tuple[OperationClass, int]] = []
-    store = build_object_store(_settings(), lambda kind, n: calls.append((kind, n)))
-
-    assert isinstance(store, MeteredObjectStore)
-    store.presigned_get_url("k")
-    assert calls == []
-
-
 def _app_requiring_the_store() -> Litestar:
     @get("/probe", sync_to_thread=False)
     def probe() -> dict[str, str]:
@@ -94,18 +82,6 @@ def test_require_object_store_returns_a_store_when_configured(monkeypatch: pytes
 
     with TestClient(_app_requiring_the_store()) as client:
         assert client.get("/probe").status_code == HTTP_200_OK
-
-
-def test_quota_error_is_mapped_to_503_like_unavailable() -> None:
-    @get("/quota", sync_to_thread=False)
-    def quota() -> None:
-        raise ObjectStoreQuotaError("r2 class_a monthly cap reached")
-
-    with TestClient(Litestar([quota], exception_handlers=object_store_exception_handlers)) as client:
-        response = client.get("/quota")
-
-    assert response.status_code == HTTP_503_SERVICE_UNAVAILABLE
-    assert "cap reached" in response.json()["detail"]
 
 
 def test_the_object_store_dependency_injects_none_when_storage_is_not_configured(

@@ -20,10 +20,3 @@ class ObjectStoreUnavailableError(ObjectStoreError):
 
     Routes answer 503; workers release the task and stop with ``storage_unavailable``.
     """
-
-
-class ObjectStoreQuotaError(ObjectStoreUnavailableError):
-    """A metering cap stopped the call before the store was touched.
-
-    Mapped exactly like :class:`ObjectStoreUnavailableError`, which it extends on purpose.
-    """

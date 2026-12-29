@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from app.features.discovery import dependencies as discovery_dependencies
 from app.features.resolution.services import apply as apply_service
 from app.features.resolution.services import decisions as decisions_service
 from app.models.document import Document
 from app.models.resolution import DocumentAlias, DocumentMember, ResolutionDecision
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import provider as object_store_provider
 from app.shared.static_content import StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -109,7 +109,7 @@ def test_decision_answers_503_and_writes_no_pointer_when_store_unavailable(
     client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Negative path: with no object store configured, POST /resolution/complete answers 503 and writes no decision, pointer or document row."""
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter: None)
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: None)
     candidate, _ = ambiguous_candidate(db_session)
     make_queue(db_session).enqueue(candidate.id, EMBEDDING_MODEL, TEXT_HASH)
     task_id = task_for(db_session, candidate.id).id

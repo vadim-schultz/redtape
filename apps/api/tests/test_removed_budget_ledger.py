@@ -21,7 +21,10 @@ BUDGET_ROUTES: tuple[tuple[str, str, dict[str, float] | None], ...] = (
 
 
 def test_an_upload_succeeds_with_a_zero_r2_operation_setting(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
+    client: TestClient[Litestar],
+    slot: StoreSlot,  # noqa: F811
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Happy path (N2 loop E): with the former Class A cap at zero, an upload still answers 201."""
     key, task = _issue_key(db_session), _task(db_session)

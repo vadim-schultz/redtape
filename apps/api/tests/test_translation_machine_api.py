@@ -6,11 +6,11 @@ import json
 import uuid
 from collections.abc import Iterator
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
-from app.shared.object_store import MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import ObjectStore
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
@@ -34,13 +34,13 @@ class StoreSlot:
 
 @pytest.fixture
 def slot(monkeypatch: pytest.MonkeyPatch) -> StoreSlot:
-    """Put the slot's store under the ledger meter the discovery routes pass to ``get_object_store``."""
+    """Put the slot's store for the discovery routes."""
     holder = StoreSlot()
 
-    def metered(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-        return None if holder.store is None else MeteredObjectStore(holder.store, meter)
+    def served_store() -> ObjectStore | None:
+        return None if holder.store is None else holder.store
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered)
+    monkeypatch.setattr(object_store_provider, "get_object_store", served_store)
     return holder
 
 

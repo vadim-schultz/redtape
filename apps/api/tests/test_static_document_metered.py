@@ -1,29 +1,18 @@
-"""A promotion through the vote route puts its description blob through the metered object store (S7, decision 3)."""
+"""A promotion through the vote route puts its description blob through the object store (S7, decision 3)."""
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime
-from decimal import Decimal
 
-import app.features.documents.dependencies as documents_dependencies
 import pytest
-from app.features.discovery.domain.budget_resources import BudgetResource
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.main import create_app
 from app.models.document import Document
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.suggestion_vote import SuggestionVote
 from app.models.user import AppUser
-from app.shared.object_store import (
-    InMemoryObjectStore,
-    MeteredObjectStore,
-    ObjectStore,
-    ObjectStoreMeter,
-    noop_meter,
-)
+from app.shared.object_store import InMemoryObjectStore, ObjectStore
+from app.shared.object_store import provider as object_store_provider
 from httpx import Response
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -61,12 +50,8 @@ def submitter(db_session: Session) -> AppUser:
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, store: ObjectStore | None) -> None:
-    """Serve ``store`` through the ledger meter, the way the discovery dependencies build the metered store."""
-
-    def metered(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-        return None if store is None else MeteredObjectStore(store, meter)
-
-    monkeypatch.setattr(documents_dependencies, "get_object_store", metered)
+    """Serve ``store`` through the object store provider; ``None`` models no storage."""
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: store)
 
 
 def _approving_vote(
@@ -89,40 +74,35 @@ def _documents(session: Session, jurisdiction: Jurisdiction) -> int:
     )
 
 
-def _used(session: Session) -> Decimal:
-    """Return the Class A usage in the budget period containing now."""
-    return BudgetService(DiscoveryRepository(session)).status(BudgetResource.R2_CLASS_A, datetime.now(UTC)).used
-
-
-def test_promotion_put_through_the_vote_route_is_counted_in_the_budget(
+def test_promotion_put_through_the_vote_route_stores_the_description_blob(
     client: TestClient[Litestar],
     db_session: Session,
     jurisdiction: Jurisdiction,
     submitter: AppUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The approving vote promotes the suggestion, and its description put counts as one Class A operation."""
-    _serve(monkeypatch, InMemoryObjectStore())
+    """Happy path: the approving vote promotes the suggestion and its description put reaches the store."""
+    store = InMemoryObjectStore()
+    _serve(monkeypatch, store)
 
     response = _approving_vote(client, db_session, jurisdiction, submitter)
 
     assert response.status_code == 200
     assert _documents(db_session, jurisdiction) == 1
-    assert _used(db_session) == 1
+    assert len(store.stored_keys()) == 1
 
 
-def test_promotion_without_a_store_creates_no_document_and_counts_nothing(
+def test_promotion_without_a_store_creates_no_document(
     client: TestClient[Litestar],
     db_session: Session,
     jurisdiction: Jurisdiction,
     submitter: AppUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """With no store configured, the approving vote answers 503, creates no document and counts nothing."""
+    """Negative path: with no store configured, the approving vote answers 503 and creates no document."""
     _serve(monkeypatch, None)
 
     response = _approving_vote(client, db_session, jurisdiction, submitter)
 
     assert response.status_code == 503
     assert _documents(db_session, jurisdiction) == 0
-    assert _used(db_session) == 0

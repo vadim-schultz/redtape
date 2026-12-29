@@ -6,7 +6,6 @@ import uuid
 
 import pytest
 from app.config import settings
-from app.features.discovery import dependencies as discovery_dependencies
 from app.features.search.services.search import SearchTextService
 from app.models.discovery import (
     CatalogueService,
@@ -16,6 +15,7 @@ from app.models.discovery import (
 )
 from app.models.search import CandidateEmbedding, EmbeddingTask
 from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError
+from app.shared.object_store import provider as object_store_provider
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -87,7 +87,7 @@ def search_store() -> InMemoryObjectStore:
 def search_route_store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
     """Serve the discovery routes the shared search store, so a route reads the blobs the test wrote (no R2 call)."""
     store = search_store()
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=None: store)
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: store)
     return store
 
 

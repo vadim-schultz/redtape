@@ -24,4 +24,3 @@ def _unavailable_is_503(request: Request, exc: ObjectStoreUnavailableError) -> R
 
 
 object_store_exception_handlers: ExceptionHandlersMap = {ObjectStoreUnavailableError: _unavailable_is_503}
-"""Also covers :class:`ObjectStoreQuotaError`, which extends the unavailable error."""

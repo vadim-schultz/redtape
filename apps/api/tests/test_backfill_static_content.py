@@ -13,7 +13,7 @@ from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import ResolutionDecision, ResolutionOutcome
 from app.models.search import CandidateSearchText
-from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from app.shared.static_content import StaticContentStore, content_sha256
 from scripts.backfill_common import (
     ColumnSource,
@@ -55,7 +55,7 @@ class ScriptedStore(InMemoryObjectStore):
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Store the object, or raise the quota error and store nothing once the cap is reached."""
         if self.allowed is not None and self.puts >= self.allowed:
-            raise ObjectStoreQuotaError("monthly object store cap reached")
+            raise ObjectStoreUnavailableError("object store refused the call")
         self.puts += 1
         super().put(key, data, content_type)
 
@@ -310,7 +310,7 @@ def _run_cli_over_raw_column(
 ) -> int:
     """Run the script entry point over the raw column, on the test session and the store given."""
     monkeypatch.setattr("scripts.backfill_common.SessionLocal", lambda: nullcontext(session))
-    monkeypatch.setattr("scripts.backfill_common.ledger_object_store", lambda _session: store)
+    monkeypatch.setattr("scripts.backfill_common.get_object_store", lambda: store)
     return run_cli(argv, "test backfill", (RAW_SOURCE,))
 
 
@@ -356,9 +356,9 @@ def _seed_snapshot_page(session: Session) -> None:
 
 
 SCRIPT_ENTRIES = [
-    pytest.param(search_main, (), "_object_store", _seed_candidate, id="backfill_search"),
+    pytest.param(search_main, (), "get_object_store", _seed_candidate, id="backfill_search"),
     pytest.param(
-        search_main, ("--locale", "en"), "_object_store", _seed_locale_translation, id="backfill_search_locale"
+        search_main, ("--locale", "en"), "get_object_store", _seed_locale_translation, id="backfill_search_locale"
     ),
     pytest.param(translations_main, (), "require_object_store", _seed_candidate, id="backfill_translations"),
     pytest.param(snapshot_main, (), None, _seed_snapshot_page, id="backfill_snapshot_translations"),

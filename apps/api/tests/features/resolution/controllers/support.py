@@ -8,14 +8,14 @@ from typing import Final
 from uuid import UUID
 
 import pytest
-from app.features.discovery import dependencies as discovery_dependencies
 from app.features.resolution.services.queue import ResolutionQueue
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
 from app.models.document import Document
 from app.models.resolution import ResolutionRun, ResolutionTask
 from app.models.search import CANONICAL_LOCALE, CandidateEmbedding, WorkTaskStatus
 from app.schema.resolution.machine import ResolutionCompleteItem
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore
+from app.shared.object_store import InMemoryObjectStore
+from app.shared.object_store import provider as object_store_provider
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -40,11 +40,11 @@ BAND_COSINES: Final = (0.78, 0.75, 0.72, 0.70, 0.65, 0.60)
 
 
 def stub_object_store(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Answer the discovery ``object_store`` provider with an in-memory store under the ledger meter, as the discovery tests do."""
+    """Answer the discovery ``object_store`` provider with an in-memory store for the discovery tests."""
     monkeypatch.setattr(
-        discovery_dependencies,
+        object_store_provider,
         "get_object_store",
-        lambda meter: MeteredObjectStore(InMemoryObjectStore(), meter),
+        lambda: InMemoryObjectStore(),
     )
 
 

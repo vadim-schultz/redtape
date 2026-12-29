@@ -20,7 +20,7 @@ from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation, TranslationSource, TranslationTask
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
-from app.shared.object_store import ObjectStore, ObjectStoreQuotaError
+from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -48,7 +48,7 @@ class UnavailableStore(BundleServingStore):
     """A store whose writes fail the way an unreachable or capped R2 does."""
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
-        raise ObjectStoreQuotaError("Monthly r2_class_a budget is exhausted")
+        raise ObjectStoreUnavailableError("object store refused the write")
 
 
 class UntouchableStore(BundleServingStore):
@@ -65,7 +65,7 @@ class DeleteFails(BundleServingStore):
     """A store whose deletes fail."""
 
     def delete(self, key: str) -> None:
-        raise ObjectStoreQuotaError("Monthly r2_class_a budget is exhausted")
+        raise ObjectStoreUnavailableError("object store refused the write")
 
 
 def _complete(

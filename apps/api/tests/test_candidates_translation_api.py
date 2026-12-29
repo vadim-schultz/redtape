@@ -6,14 +6,10 @@ The card's served text (title, description and ``text_locale``) is covered by th
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 import pytest
-from app.features.discovery.domain.budget_resources import BudgetResource
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.models.discovery import DiscoveryCandidateMention
 from app.models.translation import CandidateTranslation, TranslationSource
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
@@ -27,7 +23,7 @@ TURKISH = {"locale": "tr", "source": "mt", "stale": False}
 TURKISH_TITLE = "Çocuk parası başvurusu"
 
 PER_CARD_STATEMENTS = 2
-"""Statements one card adds to a list page: the budget ledger's SELECT and INSERT for its metered bundle read."""
+"""Statements one card adds to a list page for its bundle read."""
 
 BASE_LIST_STATEMENTS = 8
 """Statements a list page issues whatever its size, measured on this module's fixtures."""
@@ -159,16 +155,21 @@ def test_the_list_stays_within_its_statement_and_object_store_read_bound(
     assert large_reads <= 10
 
 
-def test_the_list_answers_200_with_empty_descriptions_when_the_class_b_budget_is_exhausted(
-    read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot, db_session: Session
+class RefusingStore(InMemoryObjectStore):
+    """A store whose reads are refused, as an unavailable object store refuses them."""
+
+    def get(self, key: str) -> bytes:
+        raise ObjectStoreUnavailableError("object store unavailable")
+
+
+def test_the_list_answers_200_with_empty_descriptions_when_the_store_refuses_reads(
+    read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot
 ) -> None:
-    owner = search_scene.candidate("exhausted", title={"de": "Antrag"})
+    owner = search_scene.candidate("refused", title={"de": "Antrag"})
     search_scene.mention(owner, search_scene.procedure(), excerpt="Bitte Ausweis mitbringen")
-    BudgetService(DiscoveryRepository(db_session)).exhaust(BudgetResource.R2_CLASS_B, datetime.now(UTC))
-    reads_before = store_slot.memory.reads
+    store_slot.store = RefusingStore()
 
     response = read_client.get(URL, params={"locale": "de"})
 
     assert response.status_code == 200
     assert _item(response.json(), owner.key)["description"] == ""
-    assert store_slot.memory.reads == reads_before

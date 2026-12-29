@@ -17,5 +17,5 @@ def provide_snapshot_enqueuer(session: Session, procedure_page_reads: SnapshotPa
 def provide_translation_enqueuer(
     session: Session, procedure_page_reads: SnapshotPageReads, object_store: InjectedObjectStore
 ) -> TranslationEnqueuer:
-    """Build the translation enqueuer on the request session, the procedure page reads and the metered store."""
+    """Build the translation enqueuer on the request session, the procedure page reads and the object store."""
     return TranslationEnqueuer(session, pages=procedure_page_reads, object_store=object_store)

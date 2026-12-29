@@ -5,7 +5,6 @@ from __future__ import annotations
 from app.features.discovery.repositories.activity import ActivityRepository
 from app.features.discovery.repositories.artifact_listing import ArtifactListingRepository
 from app.features.discovery.repositories.artifacts import ArtifactRepository
-from app.features.discovery.repositories.budgets import BudgetRepository
 from app.features.discovery.repositories.candidate_completeness_repository import CompletenessRepository
 from app.features.discovery.repositories.candidate_listing import CandidateListingRepository
 from app.features.discovery.repositories.candidate_sources import CandidateSourceRepository
@@ -38,7 +37,6 @@ class DiscoveryRepository(
     CoverageRepository,
     RunRepository,
     ArtifactRepository,
-    BudgetRepository,
     EdgeRepository,
     ProcedureCategoryRepository,
     RetentionRepository,

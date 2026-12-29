@@ -9,9 +9,6 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from app.db import SessionLocal
-from app.features.discovery.adapters.budget_meter import ledger_meter
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from app.shared.static_content import StaticContentStore
@@ -179,11 +176,6 @@ def parse_options(argv: Sequence[str] | None, description: str) -> WalkOptions:
     return WalkOptions(after=args.after, batch_size=args.batch_size, dry_run=args.dry_run, limit=args.limit)
 
 
-def ledger_object_store(session: Session) -> ObjectStore | None:
-    """Return the object store whose every operation is counted in the budget ledger of ``session``."""
-    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
-
-
 def exit_status(stops: Iterable[StopReason]) -> int:
     """Return :data:`EXIT_STOPPED` when any run stopped before it finished, else :data:`EXIT_FINISHED`."""
     if all(stop is StopReason.FINISHED for stop in stops):
@@ -193,7 +185,7 @@ def exit_status(stops: Iterable[StopReason]) -> int:
 
 def _walk_and_print(session: Session, sources: Sequence[ColumnSource], options: WalkOptions) -> list[WalkReport]:
     """Walk each source in order, print its line as soon as it ends, and return the reports."""
-    store = None if options.dry_run else ledger_object_store(session)
+    store = None if options.dry_run else get_object_store()
     reports: list[WalkReport] = []
     for source in sources:
         report = walk_source(session, source, store, options)

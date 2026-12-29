@@ -34,7 +34,7 @@ def _pointed(session: Session, rows: list[CatalogueService]) -> list[bool]:
 def _run_limited(monkeypatch: pytest.MonkeyPatch, session: Session, argv: list[str], store: InMemoryObjectStore) -> int:
     """Run the raw-column backfill entry point over ``session`` and ``store``."""
     monkeypatch.setattr("scripts.backfill_common.SessionLocal", lambda: nullcontext(session))
-    monkeypatch.setattr("scripts.backfill_common.ledger_object_store", lambda _session: store)
+    monkeypatch.setattr("scripts.backfill_common.get_object_store", lambda: store)
     return run_cli(argv, "test backfill", (RAW_SOURCE,))
 
 

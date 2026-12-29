@@ -46,7 +46,7 @@ def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tes
 def bundle_store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
     """Serve the shared search store to the candidate routes; the scene writes its bundles there."""
     store = search_store()
-    monkeypatch.setattr("app.features.discovery.dependencies.get_object_store", lambda *_args, **_kwargs: store)
+    monkeypatch.setattr("app.shared.object_store.provider.get_object_store", lambda *_args, **_kwargs: store)
     return store
 
 

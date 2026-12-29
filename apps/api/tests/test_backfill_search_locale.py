@@ -6,7 +6,7 @@ from uuid import UUID
 
 import pytest
 from app.models.discovery import DiscoveryDocumentCandidate
-from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from scripts.backfill_search import BackfillOptions, _backfill_locales, _parse_options
 from scripts.backfill_search_locale import (
     LocaleBackfillOptions,
@@ -26,7 +26,7 @@ class QuotaStore(InMemoryObjectStore):
     """A store whose reads hit the monthly cap."""
 
     def get(self, key: str) -> bytes:
-        raise ObjectStoreQuotaError("Monthly r2_class_b budget is exhausted")
+        raise ObjectStoreUnavailableError("object store refused the read")
 
 
 def _corpus(session: Session, backend: InMemoryObjectStore, count: int = 3) -> list[DiscoveryDocumentCandidate]:
@@ -91,7 +91,7 @@ def test_the_locale_backfill_without_a_store_stops_with_the_unavailable_message_
     db_session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     candidates = _corpus(db_session, BundleServingStore())
-    monkeypatch.setattr("scripts.backfill_search.get_object_store", lambda meter: None)
+    monkeypatch.setattr("scripts.backfill_search.get_object_store", lambda: None)
 
     _backfill_locales(db_session, BackfillOptions(locales=("tr",)))
 

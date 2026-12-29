@@ -16,9 +16,6 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.adapters.budget_meter import ledger_meter
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.features.search.domain.results import RefreshTotals
 from app.features.search.domain.text import TS_CONFIG_BY_LOCALE
 from app.features.search.repositories.search import LengthStats, SearchTextRepository
@@ -106,14 +103,9 @@ def _parse_options(argv: Sequence[str] | None) -> BackfillOptions:
     return BackfillOptions(args.after, args.batch_size, tuple(args.locale))
 
 
-def _object_store(session: Session) -> ObjectStore | None:
-    """Return the object store whose every operation is counted in the budget ledger of ``session``."""
-    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
-
-
 def _backfill_locales(session: Session, options: BackfillOptions) -> list[StopReason]:
     """Backfill each translated locale, print one report per locale, and return the stop of each."""
-    store = _object_store(session)
+    store = get_object_store()
     stops: list[StopReason] = []
     for locale in options.locales:
         locale_options = LocaleBackfillOptions(locale, options.after, options.batch_size)
@@ -142,7 +134,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if options.locales:
             stops = _backfill_locales(session, options)
         else:
-            report = run_backfill(session, _object_store(session), options)
+            report = run_backfill(session, get_object_store(), options)
             print(format_report(report))
             stops = [report.stopped]
     return exit_status(stops)

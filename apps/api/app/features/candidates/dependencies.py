@@ -12,9 +12,7 @@ from app.features.candidates.services.candidates import CandidateReadService
 from app.features.candidates.services.screenshot import ScreenshotService
 from app.features.discovery.dependencies import (
     provide_discovery_artifact_read_service,
-    provide_discovery_budget_service,
     provide_discovery_repository,
-    provide_metered_object_store,
 )
 from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
@@ -79,8 +77,6 @@ def provide_document_translation_service(
 router_dependencies = {
     **taxonomy_dependencies,
     "discovery_repository": Provide(provide_discovery_repository, sync_to_thread=False),
-    "discovery_budget_service": Provide(provide_discovery_budget_service, sync_to_thread=False),
-    "object_store": Provide(provide_metered_object_store, sync_to_thread=False),
     "query_embedder": Provide(provide_query_embedder, sync_to_thread=False),
     "search_planner": Provide(provide_search_planner, sync_to_thread=False),
     "candidate_repository": Provide(provide_candidate_repository, sync_to_thread=False),

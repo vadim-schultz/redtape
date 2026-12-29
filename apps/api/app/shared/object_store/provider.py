@@ -6,15 +6,14 @@ from functools import lru_cache
 
 from app.config import Settings, settings
 from app.shared.object_store.errors import ObjectStoreUnavailableError
-from app.shared.object_store.metered import MeteredObjectStore
-from app.shared.object_store.port import ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store.port import ObjectStore
 from app.shared.object_store.s3 import S3ObjectStore
 from app.shared.object_store.s3_client import S3Config
 
 
 @lru_cache(maxsize=4)
 def _shared_s3_store(config: S3Config) -> S3ObjectStore:
-    """Reuse one boto3 client per distinct configuration; the metering wrapper stays per call."""
+    """Reuse one boto3 client per distinct configuration."""
     return S3ObjectStore.from_config(config)
 
 
@@ -30,23 +29,22 @@ def s3_config_from_settings(app_settings: Settings) -> S3Config:
     )
 
 
-def build_object_store(app_settings: Settings, meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-    """Return the metered S3 store for ``app_settings`` or ``None`` when storage is not configured."""
+def build_object_store(app_settings: Settings) -> ObjectStore | None:
+    """Return the S3 store for ``app_settings`` or ``None`` when storage is not configured."""
     if not app_settings.object_store_enabled:
         return None
-    return MeteredObjectStore(_shared_s3_store(s3_config_from_settings(app_settings)), meter)
+    return _shared_s3_store(s3_config_from_settings(app_settings))
 
 
-def get_object_store(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-    """Return the application's store, or ``None``; pass a ledger-backed ``meter`` to enforce caps."""
-    return build_object_store(settings, meter)
+def get_object_store() -> ObjectStore | None:
+    """Return the application's store, or ``None`` when storage is not configured."""
+    return build_object_store(settings)
 
 
 def provide_object_store() -> ObjectStore | None:
-    """Litestar dependency ``object_store``: the unmetered-by-default store, or ``None`` when not configured.
+    """Litestar dependency ``object_store``: the store, or ``None`` when storage is not configured.
 
-    Takes no arguments so it exposes no request parameters; routes that must enforce caps override the
-    ``object_store`` dependency with a provider that calls :func:`get_object_store` with a real meter.
+    Takes no arguments, so it exposes no request parameters.
     """
     return get_object_store()
 
@@ -58,6 +56,6 @@ def require_store(store: ObjectStore | None) -> ObjectStore:
     return store
 
 
-def require_object_store(meter: ObjectStoreMeter = noop_meter) -> ObjectStore:
+def require_object_store() -> ObjectStore:
     """Return the application's store or raise :class:`ObjectStoreUnavailableError` (HTTP 503)."""
-    return require_store(get_object_store(meter))
+    return require_store(get_object_store())
