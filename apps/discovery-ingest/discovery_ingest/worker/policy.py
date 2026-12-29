@@ -31,7 +31,7 @@ class DrainPolicy:
 
     def __post_init__(self) -> None:
         """Reject bounds that would make a drain empty or unbounded."""
-        self._check_batches()
+        self._check_bounds()
         self._check_concurrency()
 
     def _check_concurrency(self) -> None:
@@ -39,7 +39,7 @@ class DrainPolicy:
         if not 1 <= self.concurrency <= cap:
             raise ValueError(f"concurrency must be between 1 and {cap}")
 
-    def _check_batches(self) -> None:
+    def _check_bounds(self) -> None:
         if not 1 <= self.max_tasks <= MAX_TASKS_PER_CLAIM:
             raise ValueError("max_tasks must be between 1 and 50")
         if self.max_batches < 1:

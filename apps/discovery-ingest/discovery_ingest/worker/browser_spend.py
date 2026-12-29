@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from time import monotonic
 from typing import TypeVar
 
@@ -11,18 +10,6 @@ from discovery_ingest.browser.errors import BrowserAuthError, BrowserError, Brow
 from discovery_ingest.worker.stop import StopDrain
 
 T = TypeVar("T")
-
-
-@dataclass(slots=True)
-class _Cost:
-    """The browser time of one call: the milliseconds it reported, or ``None`` to count the wall time."""
-
-    started: float
-    ms: int | None = None
-
-    def spent_ms(self) -> int:
-        """Return the browser milliseconds to count: what the call reported, else the wall time since it started."""
-        return round((monotonic() - self.started) * 1000) if self.ms is None else self.ms
 
 
 class BrowserSpend:
@@ -39,21 +26,21 @@ class BrowserSpend:
 
     def call(self, action: Callable[[], T], cost_ms: Callable[[T], int]) -> T:
         """Run ``action`` and count its browser time; ``cost_ms`` reads the milliseconds from the result."""
-        cost = _Cost(monotonic())
-        try:
-            return self._run(action, cost_ms, cost)
-        finally:
-            self._used_ms += cost.spent_ms()
-
-    def _run(self, action: Callable[[], T], cost_ms: Callable[[T], int], cost: _Cost) -> T:
+        started, ms = monotonic(), None
         try:
             result = action()
+            ms = cost_ms(result)
+            return result
         except BrowserError as err:
-            cost.ms = err.ms_used
+            ms = err.ms_used
             self._limit(err)
             raise
-        cost.ms = cost_ms(result)
-        return result
+        finally:
+            self._count(started, ms)
+
+    def _count(self, started: float, ms: int | None) -> None:
+        """Add what the call reported, else the wall time since ``started``."""
+        self._used_ms += round((monotonic() - started) * 1000) if ms is None else ms
 
     def _limit(self, err: BrowserError) -> None:
         """Turn a limit or a credential refusal into the stop that ends the drain; any other error passes through."""
