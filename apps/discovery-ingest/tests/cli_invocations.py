@@ -49,8 +49,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "probe",
             "--fixture",
             "tests/fixtures/pages/table_page.html",
-            "--max-neurons",
-            "900",
             "--model",
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         ],
@@ -108,8 +106,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
         [
             "browser",
             "probe",
-            "--max-browser-seconds",
-            "240",
             "--url",
             "https://example.com",
             "--error-url",

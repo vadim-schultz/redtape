@@ -57,7 +57,6 @@ def _options(**overrides: object) -> ProbeOptions:
         "glossary": load_glossary("en"),
         "sample": 10,
         "batch_size": 5,
-        "max_usage": 10_000.0,
         "daily_budget": 8000.0,
         "target_count": 6,
     }
@@ -136,11 +135,11 @@ def test_a_quota_error_stops_the_probe_with_a_reason_and_keeps_what_was_translat
     assert TOKEN not in report.model_dump_json()
 
 
-def test_the_probe_stops_when_the_usage_cap_is_reached() -> None:
-    """probe · max_usage bounds what the probe may spend: it stops after the batch that reaches the cap."""
-    report = run_probe(_engine(_faithful), _corpus(), _options(max_usage=10.0)).report
+def test_the_probe_translates_the_whole_sample_whatever_it_costs() -> None:
+    """probe · no usage cap: every batch of the sample is translated."""
+    report = run_probe(_engine(_faithful), _corpus(), _options()).report
 
-    assert report.batches == 1 and report.stopped is not None and "max usage" in report.stopped
+    assert report.batches == 2 and report.translated == 10 and report.stopped is None
 
 
 def test_the_sheet_lists_german_and_translation_side_by_side(tmp_path: Path) -> None:
@@ -193,6 +192,16 @@ def test_the_reader_pages_through_the_public_list_and_maps_cards_to_units() -> N
 
     assert corpus.total == 101 and len(corpus.units) == 101
     assert corpus.units[100] == TranslationUnit("id-100", "Titel 100", "")
+
+
+def test_the_reader_reads_every_page_of_a_long_list() -> None:
+    """probe · no page cap: a list of more than 200 pages is read to its total."""
+    pages = {offset: [_card(offset + i) for i in range(100)] for offset in range(0, 20_100, 100)}
+    reader = PublicCandidateReader("https://api.example", httpx.Client(transport=_candidates_transport(pages, 20_100)))
+
+    corpus = reader.read()
+
+    assert corpus.total == 20_100 and len(corpus.units) == 20_100
 
 
 def test_the_reader_raises_a_typed_error_when_the_api_refuses() -> None:

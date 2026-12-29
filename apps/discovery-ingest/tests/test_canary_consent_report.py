@@ -28,7 +28,7 @@ def test_canary_report_counts_leftover_consent_widgets() -> None:
         renders={URL: [banner, banner]}, fused={URL: banner}, measured={URL: _measured(banner, "1")}
     )
 
-    outcome = canary_outcome(browser, [URL], required=1, max_ms=60_000)
+    outcome = canary_outcome(browser, [URL], required=1)
 
     assert f"visible=1 presence=1 url={URL}" in outcome.lines
     assert "consent widgets visible: 1 of 1 measured pages" in outcome.lines
@@ -43,7 +43,7 @@ def test_canary_report_counts_zero_for_clean_pages() -> None:
         renders={URL: [clean, clean]}, fused={URL: clean}, measured={URL: _measured(clean, "0")}
     )
 
-    outcome = canary_outcome(browser, [URL], required=1, max_ms=60_000)
+    outcome = canary_outcome(browser, [URL], required=1)
 
     assert f"visible=0 presence=0 url={URL}" in outcome.lines
     assert "consent widgets visible: 0 of 1 measured pages" in outcome.lines
@@ -54,7 +54,7 @@ def test_canary_report_marks_the_bzst_page_unmeasured_when_the_script_is_blocked
     banner = _fixture("bzst_cookiebanner.html")
     browser = FakeCanaryBrowser(renders={URL: [banner, banner]}, fused={URL: banner}, measured={URL: banner})
 
-    outcome = canary_outcome(browser, [URL], required=1, max_ms=60_000)
+    outcome = canary_outcome(browser, [URL], required=1)
 
     assert f"visible=unmeasured presence=1 url={URL}" in outcome.lines
 
@@ -64,7 +64,7 @@ def test_canary_report_marks_a_missing_count_as_unmeasured() -> None:
     banner = _fixture("onetrust.html")
     browser = FakeCanaryBrowser(renders={URL: [banner, banner]}, fused={URL: banner}, measured={URL: banner})
 
-    outcome = canary_outcome(browser, [URL], required=1, max_ms=60_000)
+    outcome = canary_outcome(browser, [URL], required=1)
 
     assert f"visible=unmeasured presence=1 url={URL}" in outcome.lines
     assert "consent widgets visible: 0 of 0 measured pages" in outcome.lines

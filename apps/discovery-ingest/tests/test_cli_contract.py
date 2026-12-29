@@ -88,8 +88,6 @@ def test_defaults_match_the_contract() -> None:
     assert _option(("capture", "requeue"), "--limit").default == 50
     assert _option(("artifacts", "list"), "--limit").default == 20
     assert _option(("artifacts", "list"), "--kind").default == "html_snapshot"
-    assert _option(("llm", "probe"), "--max-neurons").default == 900.0
-    assert _option(("browser", "probe"), "--max-browser-seconds").default == 240.0
     assert _option(("candidates", "curate"), "--check-pages").default is True
 
 
@@ -163,6 +161,21 @@ def test_no_command_prints_help_and_exits_2(path: tuple[str, ...], capsys: pytes
 def test_help_exits_0_for_every_command(spec: CommandSpec, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli([spec.group, spec.name, "--help"]) == 0
     assert "usage:" in capsys.readouterr().out.lower()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["llm", "probe", "--fixture", "page.html", "--max-neurons", "900"],
+        ["browser", "probe", "--max-browser-seconds", "240"],
+        ["translate", "probe", "--engine", "azure-translator", "--max-usage", "10"],
+    ],
+    ids=lambda argv: argv[0],
+)
+def test_the_probe_commands_reject_the_removed_cap_flags(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    """probe · no flag caps a probe: each removed cap flag is an unknown option and exits 2 before any call."""
+    assert run_cli(argv) == 2
+    assert f"No such option: {argv[-2]}" in capsys.readouterr().err
 
 
 def _option_sentences(golden: str) -> list[str]:

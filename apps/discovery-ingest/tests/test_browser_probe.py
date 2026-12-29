@@ -53,12 +53,12 @@ def _envelope(html: str = "<html>x</html>", status: int = 200) -> httpx.Response
 
 
 def _probe(
-    handler: Handler, calls: list[ProbeCall], *, clock: FakeClock | None = None, max_ms: int = 10**9
+    handler: Handler, calls: list[ProbeCall], *, clock: FakeClock | None = None, 
 ) -> ProbeReport:
     clock = clock or FakeClock()
     throttle = Throttle(11.0, clock=clock, sleep=clock.sleep)
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
-        return run_probe(load_browser_settings(), calls, http=http, throttle=throttle, max_ms=max_ms)
+        return run_probe(load_browser_settings(), calls, http=http, throttle=throttle)
 
 
 def _calls(*urls: str, errors: tuple[str, ...] = ()) -> list[ProbeCall]:
@@ -149,18 +149,20 @@ def test_probe_stops_at_the_first_refusal_and_says_why() -> None:
         assert "retry-after=30" in "\n".join(report_lines(report, load_browser_settings()))
 
 
-def test_probe_stops_when_the_browser_time_cap_is_reached() -> None:
-    """probe · stops once the summed X-Browser-Ms-Used passes the cap; the next call is never made."""
+def test_probe_makes_every_call_whatever_browser_time_is_spent() -> None:
+    """probe · no browser time cap: every planned call is made; the spent time is only reported."""
     sent: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         sent.append(request)
         return _envelope()
 
-    report = _probe(handler, _calls(PAGE, "https://example.org/", "https://example.net/"), max_ms=2000)
+    calls = _calls(*[f"https://example.org/{number}" for number in range(300)])
 
-    assert len(sent) == 2 and report.total_ms == 2468
-    assert report.stopped is not None and "browser time cap" in report.stopped
+    report = _probe(handler, calls)
+
+    assert len(sent) == len(calls) and report.total_ms > 240_000
+    assert report.stopped is None
 
 
 def test_probe_spaces_every_call_by_the_minimum_interval() -> None:

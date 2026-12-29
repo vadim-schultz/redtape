@@ -167,7 +167,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--url", "str", repeatable=True),
             _opt("--error-url", "str", repeatable=True),
             _opt("--variant", "custom", repeatable=True),
-            _opt("--max-browser-seconds", "float", default=240.0),
             _opt("--canary", "custom"),
         ),
     ),
@@ -199,7 +198,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
         (
             _opt("--model", "str", repeatable=True),
             _opt("--fixture", "str", required=True),
-            _opt("--max-neurons", "float", default=900.0),
         ),
     ),
     CommandSpec(
@@ -242,7 +240,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--engine", "str"),
             _opt("--model", "str"),
             _opt("--sheet", "path"),
-            _opt("--max-usage", "float"),
             _opt("--daily-budget", "float", default=9500.0),
             _opt("--units", "path"),
             _opt("--report", "path"),
