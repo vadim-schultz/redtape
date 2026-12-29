@@ -10,7 +10,7 @@ from decimal import Decimal
 
 import httpx
 import pytest
-from app.config import Settings
+from app.config import Settings, settings
 from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.budgets import BudgetService
@@ -19,6 +19,7 @@ from app.features.search.adapters.embedder_breaker import CircuitBreakerQueryEmb
 from app.features.search.adapters.embedder_cache import CachedQueryEmbedder
 from app.features.search.adapters.embedder_factory import build_query_embedder
 from app.features.search.domain.query import NormalisedQuery
+from app.features.search.dependencies import get_query_embedder
 from app.features.search.domain.query_embedder import QUERY_TASK, UnavailableQueryEmbedder
 from app.features.search.services.embedder_budget import BudgetedQueryEmbedder, LedgerReservation
 from sqlalchemy.exc import SQLAlchemyError
@@ -191,6 +192,35 @@ def test_the_factory_returns_the_unavailable_embedder_without_credentials(token:
 
     assert isinstance(embedder, UnavailableQueryEmbedder)
     assert embedder.embed(QUERY) is None
+
+
+def test_the_shared_embedder_calls_the_provider_with_a_zero_neuron_setting(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Happy path (N2 loop C): with a zero neuron setting the shared embedder still returns the provider's vector."""
+    monkeypatch.setitem(settings.__dict__, "cloudflare_account_id", ACCOUNT)
+    monkeypatch.setitem(settings.__dict__, "cloudflare_ai_api_token", TOKEN)
+    monkeypatch.setitem(settings.__dict__, "budget_neurons_daily", 0)
+    monkeypatch.setattr(CloudflareQueryEmbedder, "embed", lambda _self, _query: (0.1, 0.2, 0.3))
+    get_query_embedder.cache_clear()
+    try:
+        vector = get_query_embedder().embed(QUERY)
+    finally:
+        get_query_embedder.cache_clear()
+
+    assert vector == (0.1, 0.2, 0.3)
+
+
+def test_a_failing_provider_opens_the_breaker_without_a_reservation_step() -> None:
+    """Negative path (N2 loop C): the factory needs no reserve step, and a failing provider opens the breaker at its threshold."""
+    script = ScriptedWorkersAi(lambda _request: httpx.Response(500))
+    config = Settings(cloudflare_ai_api_token=TOKEN, cloudflare_account_id=ACCOUNT, query_embed_breaker_failures=2)
+    embedder = build_query_embedder(config, http=script.client())
+
+    results = [embedder.embed(QUERY) for _ in range(5)]
+
+    assert results == [None] * 5
+    assert len(script.requests) == 2
 
 
 class Clock:
