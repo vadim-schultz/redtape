@@ -137,6 +137,37 @@ def test_the_flow_describes_every_stage_for_an_admin(client: TestClient[Litestar
     assert sorted(item["resource"] for item in body["allotments"]) == sorted(r.value for r in BudgetResource)
 
 
+def test_the_flow_response_has_no_allotment_and_no_headroom_field(client: TestClient[Litestar]) -> None:
+    """Happy path (N2 loop D): the flow answers with its stages and holds no allotment or headroom field."""
+    response = client.get(FLOW_URL, headers=_admin_headers())
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["id"] for item in body["stages"]] == [stage.id for stage in STAGES]
+    assert "allotments" not in body
+    assert "unused_headroom" not in body
+
+
+def test_a_zero_cap_setting_marks_no_stage_budget_stopped(
+    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Negative path (N2 loop D): a zero browser cap does not mark a stage with ready work as budget_stopped."""
+    monkeypatch.setitem(settings.__dict__, "budget_browser_seconds_daily", 0)
+    db_session.add(
+        DiscoveryTask(
+            catalogue_service_id=_catalogue(db_session).id,
+            kind=DiscoveryTaskKind.RENDER_PAGE,
+            target_url="https://example.gov/service",
+            status=DiscoveryTaskStatus.PENDING,
+        )
+    )
+    db_session.flush()
+
+    body = client.get(FLOW_URL, headers=_admin_headers()).json()
+
+    assert _stage(body, "render")["state"] == StageState.BACKLOGGED.value
+
+
 def test_the_flow_is_admin_only(client: TestClient[Litestar]) -> None:
     stranger = {"Authorization": f"Bearer {_token(sub=uuid.uuid4(), email='stranger@example.com')}"}
 
