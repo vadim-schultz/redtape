@@ -37,6 +37,8 @@ Out of scope: new sources before their survey (E3), municipalities before their 
 - **Models** (Cloudflare Workers AI): linking finds with `@cf/deepseek-ai/deepseek-v4.1-flash-1214` and confirms with
   `@cf/zai-org/glm-5.3`. Item names, second-list proposals and descriptions use `@cf/openai/gpt-oss-120b`. Linking
   retrieves candidates with `@cf/baai/bge-m3`. Search keeps its configured `EMBEDDING_MODEL`. Each model is a setting.
+- **Translation runs on Cloudflare.** Azure Translator is retired, and the `llm` engine claims every task. Owner,
+  2026-12-29 (N-29, N-30).
 - **No limits.** Supabase Pro with the spend cap off and Workers Paid replace the caps. Owner, 2026-12-28.
 - **Entries arrive with the crawl.** The mapper reads them from the record, and the catalogue batch upsert stores them
   with the row. There is no PVOG harvest task. A parser change takes effect at the next crawl (N-21).

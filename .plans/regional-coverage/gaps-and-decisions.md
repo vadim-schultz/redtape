@@ -32,6 +32,8 @@
 | N-26 | The API applies the name rules and reports each refused name. | Audit: two packages held the word list, because one bad name refused the whole request. Planner decision. | D1, D2 |
 | N-27 | The item page holds 50 "used for" lines and their total. A second route serves the rest. | Audit: the lines grow with the number of services. This is no data cap (N-2). Planner decision. | D3a, D3b, D4a |
 | N-28 | The `bytes_cap` fields go in N1, N2 and N3, not in X1. | Audit: only our own clients read them, and they release together. Planner decision. | N1, N2, N3, X1 |
+| N-29 | Azure Translator is retired. Cloudflare Workers AI translates. | Owner, 2026-12-29. | N4, L1, R1 |
+| N-30 | The `llm` engine claims every translation task. The lanes and the upgrade sweep go. | With `TRANSLATION_ENGINE=llm` the scheduled run of 2026-12-29 found ready tasks and claimed none. Planner decision. | N4 |
 
 ## Open
 

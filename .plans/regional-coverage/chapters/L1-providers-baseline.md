@@ -81,6 +81,8 @@ except psycopg.Error as err:
 5. The owner upgrades Supabase, turns the spend cap off, upgrades Cloudflare to Workers Paid, and sets a billing alert
    on each. The owner states the alert amounts.
 6. Record the owner's confirmation, the date and the alert amounts. Call `/health` and record the answer.
+Step 7 no longer applies: the owner retired Azure Translator on 2026-12-29 (N-29, chapter N4).
+
 7. Release 1 also removes the Azure Translator character limits. The owner confirms that the Azure resource is on
    the F0 tier, which stops at its quota, or sets a billing alert on it. Record which one.
 

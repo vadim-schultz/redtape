@@ -2,7 +2,7 @@
 name: Chapter R1 - Release 1: limits and states
 overview: "Merge the limit removal and the crawl of all states into main."
 id: R1
-depends_on: [N1, N2, N3, C2, D0, L1]
+depends_on: [N1, N2, N3, N4, C2, D0, L1]
 touches: []
 execution: chief-of-staff
 isProject: false
@@ -10,11 +10,11 @@ isProject: false
 
 # R1 - Release 1: limits and states
 
-**Depends on:** N1, N2, N3, C2, D0, L1 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
+**Depends on:** N1, N2, N3, N4, C2, D0, L1 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
 
 ## Goal
 
-`main` holds the code with no spend cap and no size cap, and the crawler can read all 16 states. No production
+`main` holds the code with no spend cap, no size cap and no Azure Translator, and the crawler can read all 16 states. No production
 crawl of a state has run.
 
 ## Read first
@@ -43,7 +43,7 @@ crawl of a state has run.
 
 The chief of staff runs every step, from the repository root. No implementer runs this chapter.
 
-1. Confirm that the run ledger rows N1, N2, N3, C2, D0, L1 show `done`, and that the final gate of the rollout holds.
+1. Confirm that the run ledger rows N1, N2, N3, N4, C2, D0, L1 show `done`, and that the final gate of the rollout holds.
 2. Check out the loop branch with `git checkout feat/regional-coverage` and confirm that its working tree is clean.
 3. Run the local gate on the loop branch head with `./ci.sh`. Record `local gate: ./ci.sh @ <sha>` in the run
    ledger. Stop when it fails.
@@ -52,7 +52,8 @@ The chief of staff runs every step, from the repository root. No implementer run
    Confirm too that the offload run ledger records S12 as passed (N-20). N2 removes the budget ledger, which
    `apps/api/scripts/backfill_common.py` uses.
 5. Tell the user what the merge does: it deploys the API, drops the `discovery_budget_ledger` table, and lets
-   every enabled schedule run with no cap. Ask for a go-ahead for the merge, for disabling the weekly catalogue
+   every enabled schedule run with no cap. It also deletes the pending Azure upgrade tasks, and `llm` then claims every translation task (N-30).
+   Ask for a go-ahead for the merge, for disabling the weekly catalogue
    workflow (N-12), and for pausing `DISCOVERY_LLM_SCHEDULE` and `PIPELINE_ORCHESTRATOR`, because the
    orchestrator has its own LLM stage (O-2). Stop without the go-ahead.
 6. Run `gh workflow disable discovery-catalogue.yml`. Confirm with `gh workflow list --all` that it shows
@@ -67,7 +68,7 @@ The chief of staff runs every step, from the repository root. No implementer run
 12. The owner confirms on the Render dashboard that the merge commit is deployed. The API runs
    `alembic upgrade head` at its start. Call `/health` and record the answer.
 13. Run `gh variable list` and record each schedule variable. Report to the user which workflows now run with no
-   cap.
+   cap. List the Azure and tail values that the owner can now delete (N4, work item 5).
 
 If remote CI fails:
 
@@ -88,7 +89,7 @@ If remote CI fails:
 
 ## Review gate
 
-- The rows N1, N2, N3, C2, D0, L1 show `done`, and the local gate is recorded on the loop branch head.
+- The rows N1, N2, N3, N4, C2, D0, L1 show `done`, and the local gate is recorded on the loop branch head.
 - The pull request base is `main`, and its head is `feat/regional-coverage`.
 - The count of remote runs is recorded. A third remote run has the user's answer.
 - L1 is `done`: the providers are upgraded before the caps go (N-11).

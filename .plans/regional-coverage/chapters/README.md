@@ -12,7 +12,8 @@ Each chapter file is one unit of work. The [rollout](../01-rollout.md) gives the
 | N2 | API limits | N1 | N2-api-limits.md |
 | N3 | Dashboard limits | N2 | N3-dashboard-limits.md |
 | C2 | All states | N2 | C2-all-states.md |
-| R1 | Release 1 | N1, N2, N3, C2, D0, L1 | R1-release.md |
+| N4 | Retire Azure Translator | N3, C2 | N4-retire-azure-translator.md |
+| R1 | Release 1 | N1, N2, N3, N4, C2, D0, L1 | R1-release.md |
 | D1 | Registry and entries | R1 | D1-registry-entries.md |
 | D2 | Linking worker | D1 | D2-linking-worker.md |
 | D3a | Page API | D2 | D3a-page-api.md |
@@ -32,8 +33,8 @@ Each chapter file is one unit of work. The [rollout](../01-rollout.md) gives the
 ## Dependency graph
 
 ```text
-N1 -> N2 -> N3 ----------------------> R1
-             \-> C2 -----------------> R1
+N1 -> N2 -> N3 -------> N4 ----------> R1
+             \-> C2 --/
 D0 ----------------------------------> R1
 L1 ----------------------------------> R1
 R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
