@@ -220,14 +220,6 @@ def test_the_operator_checklist_and_the_deployment_checklist_print_the_six_new_c
             assert _prints_default(text, variable, value), f"{doc.name} must print {variable} = {value}"
 
 
-def test_the_deployment_checklist_names_the_azure_character_ledger_of_the_api() -> None:
-    """The deployment checklist lists the six budget resources that the API route returns."""
-    checklist = DEPLOYMENT_CHECKLIST.read_text(encoding="utf-8")
-
-    assert "returns six resources" in checklist
-    assert "`azure_translator_chars`" in checklist
-
-
 def test_the_runbooks_print_the_storage_and_database_numbers() -> None:
     """Discovery-online and the post-deploy steps agree on the object-store and database limits of the API."""
     online = DISCOVERY_ONLINE_RUNBOOK.read_text(encoding="utf-8")

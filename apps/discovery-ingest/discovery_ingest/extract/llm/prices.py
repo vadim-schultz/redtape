@@ -41,7 +41,7 @@ confirms the 1,075 of the pricing page.
 
 
 class UnknownModelError(ValueError):
-    """The model has no price row; a model is refused rather than guessed."""
+    """The model has no price row; the price table does not guess one."""
 
 
 def known_models() -> tuple[str, ...]:

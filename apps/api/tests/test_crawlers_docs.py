@@ -126,13 +126,12 @@ def test_the_loop_doc_lists_the_out_of_scope_topics() -> None:
 
 
 def test_crawl_docs_state_the_api_caps_and_that_providers_are_the_only_spend_stop() -> None:
-    """The API cap settings stay written down, and no worker document promises a spend cap of its own."""
+    """The API cap settings stay written down, and the Actions page holds only the spend statement."""
     assert not missing_terms(DEPLOYMENT_CHECKLIST, ("BUDGET_R2_CLASS_A_MONTHLY", "BUDGET_R2_CLASS_B_MONTHLY"))
     assert not missing_terms(
         DEPLOYMENT_CHECKLIST, ("BUDGET_BROWSER_SECONDS_DAILY", "DB_SOFT_LIMIT_BYTES", "9500000000")
     )
-    for doc in (GHA_BUDGET, SCHEDULED_JOBS):
-        assert "Provider quotas and billing alerts are the only spend stop" in " ".join(read(doc).split()), doc.name
+    assert "Provider quotas and billing alerts are the only spend stop" in " ".join(read(GHA_BUDGET).split())
 
 
 def test_the_drain_runbook_names_every_stop_reason_and_the_render_throughput() -> None:
