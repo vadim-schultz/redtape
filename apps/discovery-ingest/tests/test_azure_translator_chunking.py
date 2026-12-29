@@ -85,8 +85,8 @@ def test_a_text_over_the_request_limit_is_refused_before_anything_is_sent() -> N
     assert seen == []
 
 
-def test_usage_is_the_sum_of_x_metered_usage_over_the_chunks_not_the_estimate() -> None:
-    """Azure · usage is the sum of X-metered-usage over chunks, not the estimate."""
+def test_usage_is_the_sum_of_x_metered_usage_over_the_chunks() -> None:
+    """Azure · usage is the sum of X-metered-usage over chunks, not the characters sent."""
     seen: list[httpx.Request] = []
     units = [unit(f"u{number:03d}", f"Antrag {number}") for number in range(600)]
     adapter = engine(_recording(seen, metered=7.0))
@@ -95,14 +95,6 @@ def test_usage_is_the_sum_of_x_metered_usage_over_the_chunks_not_the_estimate() 
 
     assert len(seen) == 2
     assert outcome.usage == Usage("characters", 14.0)
-    assert adapter.estimate(batch(*units)).amount != outcome.usage.amount
-
-
-def test_the_estimate_counts_the_source_characters_of_every_input_sent() -> None:
-    """Azure · the estimate is the source characters of the title and description inputs; a blank description adds nothing."""
-    estimate = engine(_recording([])).estimate(batch(unit("a", "Antrag", "Gebühr"), unit("b", "Wohngeld", "")))
-
-    assert estimate == Usage("characters", float(len("Antrag") + len("Gebühr") + len("Wohngeld")))
 
 
 def test_a_blank_description_is_not_sent_and_comes_back_blank() -> None:

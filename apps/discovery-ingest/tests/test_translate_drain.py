@@ -31,7 +31,6 @@ from discovery_ingest.worker.policy import DrainPolicy
 from discovery_ingest.worker.translate_drain import TranslateDeps, run_translate_drain
 
 from llm_transport import ACCOUNT_ID, TOKEN, client, failure, success
-from llm_transport import MODEL as LLM_MODEL
 from translate_fakes import API_KEY, ENGINE_NAME, MODEL, ScriptedEngine, TranslateApi, task, task_id
 
 
@@ -304,9 +303,7 @@ def _cloudflare_answer(request: httpx.Request, *, drop: int = 0) -> httpx.Respon
 def test_a_short_model_answer_through_the_workers_ai_adapter_fails_the_batch_retryably() -> None:
     """translate drain · the real adapter's short answer (one unit missing) fails the batch, nothing is dropped."""
     api = TranslateApi([task(number) for number in range(3)])
-    engine = LlmTranslator(
-        client(lambda request: _cloudflare_answer(request, drop=1)), model=LLM_MODEL, max_tokens=2000
-    )
+    engine = LlmTranslator(client(lambda request: _cloudflare_answer(request, drop=1)), max_tokens=2000)
 
     report = _drain(api, engine, max_batches=1)
 
@@ -319,14 +316,13 @@ def test_secrets_never_reach_the_report_the_failures_or_the_log(capsys: pytest.C
     api = TranslateApi([task(0)])
     denied = LlmTranslator(
         client(lambda _r: failure(401, 10000, f"Authentication error {TOKEN} {ACCOUNT_ID}")),
-        model=LLM_MODEL,
         max_tokens=2000,
     )
     auth_report = _drain(api, denied)
 
     api = TranslateApi([task(0)])
     rejected = LlmTranslator(
-        client(lambda _r: failure(400, 5006, f"bad request {TOKEN} {ACCOUNT_ID}")), model=LLM_MODEL, max_tokens=2000
+        client(lambda _r: failure(400, 5006, f"bad request {TOKEN} {ACCOUNT_ID}")), max_tokens=2000
     )
     failed_report = _drain(api, rejected, max_batches=1)
     fail_bodies = api.bodies["fail"]

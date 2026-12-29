@@ -83,10 +83,6 @@ class AzureTranslator:
         texts, billed = self._translated(batch.source_locale, code, pieces)
         return TranslationOutcome(assemble(batch.units, pieces, texts), Usage(self.usage_unit, billed), None)
 
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Return the source characters that would be sent, which is what the service bills for plain text."""
-        return Usage(self.usage_unit, float(characters_of(pieces_of(batch.units))))
-
     def _translated(self, source: str, target: str, pieces: Sequence[Piece]) -> tuple[list[str], float]:
         """Send the requests not yet answered, in order; return the translations in input order and the characters billed."""
         key: _PageKey = (source, target, tuple(piece.text for piece in pieces))

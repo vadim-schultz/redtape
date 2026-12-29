@@ -206,16 +206,12 @@ class ScriptedAzure:
         self.short = short
         self.batches: list[TranslationBatch] = []
         self.billed_total = 0.0
-        self.estimated_total = 0.0
+        self.sent_total = 0.0
 
     @property
     def limits(self) -> CallLimits:
         """One call at a time, of up to 50 units, as the Azure adapter has it."""
         return CallLimits(units_per_call=50, concurrency=1)
-
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Reserve the source characters of the batch, as plain text is billed."""
-        return Usage(self.usage_unit, float(_chars(batch)))
 
     def translate(self, batch: TranslationBatch) -> TranslationOutcome:
         """Record the batch, raise the scripted error, or return one result per unit (one fewer when short)."""
@@ -227,5 +223,5 @@ class ScriptedAzure:
         results = tuple(TranslationUnit(unit.key, _render(batch.target_locale, unit.title), "") for unit in units)
         billed = _chars(batch) * self.billed
         self.billed_total += billed
-        self.estimated_total += _chars(batch)
+        self.sent_total += _chars(batch)
         return TranslationOutcome(results, Usage(self.usage_unit, billed), None)

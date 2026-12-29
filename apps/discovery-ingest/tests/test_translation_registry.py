@@ -50,11 +50,8 @@ class CharacterEngine:
     def translate(self, request: TranslationBatch) -> TranslationOutcome:
         """Echo every unit and bill its characters."""
         done = tuple(TranslationUnit(u.key, f"{request.target_locale}:{u.title}", u.description) for u in request.units)
-        return TranslationOutcome(done, self.estimate(request), None)
-
-    def estimate(self, request: TranslationBatch) -> Usage:
-        """Count the characters of every title and description."""
-        return Usage("characters", float(sum(len(u.title) + len(u.description) for u in request.units)))
+        billed = sum(len(u.title) + len(u.description) for u in request.units)
+        return TranslationOutcome(done, Usage("characters", float(billed)), None)
 
 
 @pytest.fixture
@@ -165,9 +162,6 @@ class _BrokenEngine:
 
     def __init__(self, flaw: str, behaviour: Behaviour, secret: str) -> None:
         self._flaw, self._behaviour, self._secret = flaw, behaviour, secret
-
-    def estimate(self, request: TranslationBatch) -> Usage:
-        return Usage("neurons", 1.0)
 
     def translate(self, request: TranslationBatch) -> TranslationOutcome:
         if self._behaviour in _FAILURE_TYPES:

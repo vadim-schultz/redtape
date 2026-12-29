@@ -64,7 +64,7 @@ def _options(**overrides: object) -> ProbeOptions:
 
 
 def _engine(handler: object) -> LlmTranslator:
-    return LlmTranslator(client(handler), model=MODEL, max_tokens=2000)  # type: ignore[arg-type]
+    return LlmTranslator(client(handler), max_tokens=2000)  # type: ignore[arg-type]
 
 
 def test_the_probe_reports_pass_rate_usage_per_unit_and_the_projected_corpus_cost() -> None:

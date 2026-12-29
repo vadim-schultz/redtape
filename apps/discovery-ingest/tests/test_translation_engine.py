@@ -6,7 +6,6 @@ import json
 
 import httpx
 import pytest
-from discovery_ingest.extract.llm.prices import UnknownModelError
 from discovery_ingest.translation.adapters.cloudflare_llm import LlmTranslator
 from discovery_ingest.translation.engine_run import EngineRun
 from discovery_ingest.translation.errors import QuotaExceeded, UnusableOutputError
@@ -24,7 +23,7 @@ def _answer(*keys: str) -> dict[str, list[dict[str, str]]]:
 
 
 def _translator(handler: object, *, max_tokens: int = 2000) -> LlmTranslator:
-    return LlmTranslator(client(handler), model=MODEL, max_tokens=max_tokens)  # type: ignore[arg-type]
+    return LlmTranslator(client(handler), max_tokens=max_tokens)  # type: ignore[arg-type]
 
 
 def test_the_translator_returns_one_result_per_unit_in_order_and_reports_neurons() -> None:
@@ -82,19 +81,6 @@ def test_a_response_that_does_not_cover_every_unit_is_an_unusable_output_error(a
         _translator(lambda _request: success(answer)).translate(BATCH)
 
 
-def test_the_estimate_grows_with_the_batch() -> None:
-    """engine · the estimate is in neurons, positive, and larger for a larger batch."""
-    translator = _translator(lambda _request: success(_answer()))
-
-    many = batch(
-        *(unit(f"k{i}", "Antrag auf Kindergeld" * 5, "Bitte reichen Sie den Antrag ein. " * 8) for i in range(10))
-    )
-    small, large = translator.estimate(BATCH), translator.estimate(many)
-
-    assert small.unit == large.unit == "neurons"
-    assert 0 < small.amount < large.amount
-
-
 def test_a_quota_error_raises_the_stop_reason_and_counts_nothing() -> None:
     """engine · a quota error stops the run with llm_quota."""
     run = EngineRun(_translator(lambda _request: failure(429, 4006, "you have used up your daily free allocation")))
@@ -130,13 +116,3 @@ def test_the_engine_error_for_quota_is_a_translation_error_not_an_llm_error() ->
 
     with pytest.raises(QuotaExceeded):
         engine.translate(BATCH)
-
-
-def test_a_model_without_a_price_is_refused_rather_than_guessed() -> None:
-    """engine · estimating for a model with no neuron price raises UnknownModelError, so the CLI can say which one."""
-    translator = LlmTranslator(
-        client(lambda _request: success(_answer())), model="@cf/acme/mystery-model", max_tokens=100
-    )
-
-    with pytest.raises(UnknownModelError, match="mystery-model"):
-        translator.estimate(BATCH)

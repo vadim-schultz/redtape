@@ -78,13 +78,13 @@ def every_target_locale_maps(harness: AdapterHarness) -> None:
 
 
 def usage_is_in_the_declared_unit_and_is_what_the_run_counts(harness: AdapterHarness) -> None:
-    """The outcome and the estimate use the engine's unit, and the run counts the usage the outcome reports."""
+    """The outcome uses the engine's unit, and the run counts the usage the outcome reports."""
     engine = harness.build(Behaviour.FAITHFUL)
     run = EngineRun(engine)
 
     outcome = run.translate(SAMPLE)
 
-    assert outcome.usage.unit == engine.usage_unit == engine.estimate(SAMPLE).unit
+    assert outcome.usage.unit == engine.usage_unit
     counted = {"neurons": run.neurons, "characters": run.characters, "subscription": run.tokens}
     assert counted[engine.usage_unit] == pytest.approx(outcome.usage.amount, abs=0.5)
 

@@ -80,7 +80,7 @@ def test_drain_reports_the_billed_characters_not_the_characters_sent() -> None:
 
     report = _drain(api, engine)
 
-    assert engine.billed_total < engine.estimated_total
+    assert engine.billed_total < engine.sent_total
     assert report.characters_used == round(engine.billed_total)
 
 

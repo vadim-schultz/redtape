@@ -11,7 +11,6 @@ from discovery_ingest.extract.llm.prices import (
     actual_neurons,
     cost,
     embedding_cost,
-    estimate,
     known_models,
 )
 
@@ -24,10 +23,9 @@ RECORDED_USAGE = [(MISTRAL, 2351, 602, 105.33425903320312), (SCOUT, 2139, 582, 9
 
 
 @pytest.mark.parametrize("model", [MISTRAL, SCOUT])
-def test_both_candidate_models_have_a_price_row_and_are_accepted_by_the_meter(model: str) -> None:
-    """prices · the row exists, so estimate and cost price the model instead of refusing it."""
+def test_both_candidate_models_have_a_price_row(model: str) -> None:
+    """prices · the row exists, so cost prices the model instead of refusing it."""
     assert model in known_models()
-    assert estimate(model, 3000, 1000) > 0
     assert cost(model, 1000, 1000) > 0
 
 
@@ -45,9 +43,9 @@ def test_the_priced_tokens_of_a_recorded_usage_block_are_within_ten_percent_of_t
 
 
 def test_an_unknown_model_id_is_still_refused_next_to_the_new_rows() -> None:
-    """estimate · a near miss of a candidate id has no row and raises UnknownModelError naming it."""
+    """cost · a near miss of a candidate id has no row and raises UnknownModelError naming it."""
     with pytest.raises(UnknownModelError, match="mistral-small-3.2"):
-        estimate("@cf/mistralai/mistral-small-3.2-24b-instruct", 3000, 1000)
+        cost("@cf/mistralai/mistral-small-3.2-24b-instruct", 10, 10)
     with pytest.raises(UnknownModelError, match="llama-4-maverick"):
         cost("@cf/meta/llama-4-maverick-17b-128e-instruct", 10, 10)
 

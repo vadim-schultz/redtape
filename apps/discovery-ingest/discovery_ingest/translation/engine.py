@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from discovery_ingest.translation.units import CallLimits, TranslationBatch, TranslationOutcome, Usage, UsageUnit
+from discovery_ingest.translation.units import CallLimits, TranslationBatch, TranslationOutcome, UsageUnit
 
 
 class TranslationEngine(Protocol):
@@ -32,8 +32,4 @@ class TranslationEngine(Protocol):
 
     def translate(self, batch: TranslationBatch) -> TranslationOutcome:
         """Return one result per unit of ``batch`` in order, or raise a :class:`TranslationEngineError`."""
-        ...
-
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Return the usage to reserve for ``batch``, in :attr:`usage_unit`."""
         ...

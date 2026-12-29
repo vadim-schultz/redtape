@@ -6,12 +6,10 @@ neurons. Only the transport differs from ``llm``; the command is built in ``clau
 
 from __future__ import annotations
 
-import math
 import shutil
 from collections.abc import Mapping
 from typing import Final
 
-from discovery_ingest.extract.llm.prices import CHARS_PER_TOKEN
 from discovery_ingest.translation.adapters.claude_code_cli import (
     COMMAND,
     CliRunner,
@@ -41,7 +39,6 @@ AUTH_MODE: Final = "claude-login"
 """Recorded with every call: the CLI ran on the Claude Code login, because its API key variables were removed."""
 UNITS_PER_CALL: Final = 20
 CONCURRENCY: Final = 4
-OUTPUT_TOKENS_PER_INPUT_TOKEN: Final = 2.0
 
 
 def prompt_text(batch: TranslationBatch, language: str) -> str:
@@ -72,11 +69,6 @@ class ClaudeCodeTranslator:
         """Return one result per unit in order, the tokens the calls used, the model and the login auth mode."""
         results, tokens = self._readable(prompt_text(batch, _language(batch)), batch.units)
         return TranslationOutcome(results, Usage(self.usage_unit, float(tokens)), self._model, AUTH_MODE)
-
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Return the tokens to reserve: the prompt's tokens in, about twice as many out."""
-        prompt_tokens = math.ceil(len(prompt_text(batch, _language(batch))) / CHARS_PER_TOKEN)
-        return Usage(self.usage_unit, float(prompt_tokens * (1 + OUTPUT_TOKENS_PER_INPUT_TOKEN)))
 
     def _readable(self, prompt: str, units: tuple[TranslationUnit, ...]) -> tuple[tuple[TranslationUnit, ...], int]:
         """Return the readable answer and the tokens of every call it took; an unreadable answer is asked for once more."""

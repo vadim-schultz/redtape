@@ -37,7 +37,7 @@ def _batch() -> TranslationBatch:
 def test_an_empty_answer_is_asked_again_and_the_unit_comes_back() -> None:
     """Happy: the first answer is an empty list; the second answers the unit, and the batch is translated."""
     client = _EmptyFirstAnswers(empty_calls=1)
-    outcome = LlmTranslator(client, model="fake-model", max_tokens=100).translate(_batch())
+    outcome = LlmTranslator(client, max_tokens=100).translate(_batch())
     assert client.calls == 2
     assert [result.key for result in outcome.results] == ["card-1"]
 
@@ -46,5 +46,5 @@ def test_an_answer_that_stays_empty_fails_the_batch_after_three_tries() -> None:
     """Negative: every answer is an empty list; the batch fails with UnusableOutputError after six calls."""
     client = _EmptyFirstAnswers(empty_calls=10)
     with pytest.raises(UnusableOutputError):
-        LlmTranslator(client, model="fake-model", max_tokens=100).translate(_batch())
+        LlmTranslator(client, max_tokens=100).translate(_batch())
     assert client.calls == 6

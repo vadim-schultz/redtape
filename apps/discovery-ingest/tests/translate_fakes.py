@@ -173,10 +173,6 @@ class ScriptedEngine:
         """One call of up to 50 units at a time, as the Workers AI adapter has it."""
         return CallLimits(units_per_call=50, concurrency=1)
 
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Reserve the cost of the units plus one."""
-        return Usage(self.usage_unit, self.neurons * (len(batch.units) + 1))
-
     def _render(self, batch: TranslationBatch, unit: TranslationUnit, repairing: bool) -> TranslationUnit:
         lose = unit.key in self.stubborn or (unit.key in self.broken and not repairing)
         text = _drop_digits if lose else str
