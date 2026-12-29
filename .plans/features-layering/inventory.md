@@ -347,7 +347,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `translation/services/enqueue.py` | service | `translation/services/enqueue.py` | F10 | 81 | no |
 | `translation/domain/errors.py` | domain | `translation/domain/errors.py` | F10 | 35 | no |
 | `translation/domain/events.py` | domain | `translation/domain/events.py`, `translation/services/events.py` | F10 | 11 | no |
-| `translation/domain/lanes.py` | domain | `translation/domain/lanes.py` | F10 | 65 | no |
 | `translation/controllers/machine.py` | controller | `translation/controllers/machine.py` | F10 | 70 | no |
 | `translation/domain/plan.py` | domain | `translation/domain/plan.py` | F10 | 105 | yes |
 | `translation/domain/priority.py` | domain | `translation/domain/priority.py` | F10 | 98 | no |

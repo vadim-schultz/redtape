@@ -13,6 +13,7 @@ from app.db import engine as db_engine
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.translation_payload import TranslationPayload
+from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.services.translation import TranslationCompletion
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryDocumentCandidate
@@ -457,10 +458,10 @@ def test_the_default_settings_name_the_locales_a_completion_may_store(db_session
     assert result.outcome is TranslationOutcome.STORED
 
 
-def test_an_azure_upgrade_supersedes_an_llm_row_with_the_same_source_hash(db_session: Session) -> None:
+def test_a_later_completion_supersedes_a_machine_row_with_the_same_source_hash(db_session: Session) -> None:
     candidate = unit_candidate(db_session, "Antrag Ersatz")
     row = stored_row(db_session, candidate, "tr", unit_hash(db_session, candidate), key="k/llm.json")
-    enqueuer(db_session, ("tr",)).enqueue_upgrades(NOW)
+    TaskRepository(db_session).upsert_pending(candidate.id, "tr", row.source_hash, 700)
     (task,) = task_rows(db_session, WorkTaskStatus.PENDING)
     key = make_key(db_session)
     claimed_by(db_session, task, key)
@@ -477,7 +478,7 @@ def test_an_azure_upgrade_supersedes_an_llm_row_with_the_same_source_hash(db_ses
     assert row.storage_key != "k/llm.json"
 
 
-def test_an_azure_upgrade_never_overwrites_a_human_row(db_session: Session) -> None:
+def test_a_later_completion_never_overwrites_a_human_row(db_session: Session) -> None:
     candidate, task, key = _claimed(db_session, "tr")
     human = human_row(db_session, candidate, "tr")
     item = complete_item(task, db_session, engine="azure-translator", model=None)

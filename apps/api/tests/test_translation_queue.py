@@ -12,18 +12,25 @@ from app.config import settings
 from app.db import engine as db_engine
 from app.features.discovery.domain.task_retry import BACKOFF, MAX_ATTEMPTS
 from app.features.search.domain.errors import TaskNotOwnedError
-from app.features.translation.domain.lanes import ClaimScope
-from app.features.translation.domain.priority import PriorityRange
+from app.features.translation.domain.priority import PriorityRange, first_priority, retranslation_priority
+from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.services.queue import TranslationQueue
 from app.models.search import WorkTaskStatus
 from app.models.translation import TranslationTask
 from app.schema.translation.machine import TranslationClaimRequest, TranslationFailRequest
+from litestar import Litestar
+from litestar.testing import TestClient
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from embedding_support import CommittedWorld, _forget
 from search_support import search_store
+from test_discovery_machine_api import _issue_key
+from test_discovery_machine_api import client as client  # noqa: F401
+from test_translation_machine_api import BASE
+from test_translation_machine_api import api as api  # noqa: F401
+from test_translation_machine_api import slot as slot  # noqa: F401
 from translation_support import (
     NOW,
     claimed_by,
@@ -259,7 +266,7 @@ def test_a_claim_committed_by_one_session_is_not_claimable_again() -> None:
         assert again == []
 
 
-def _tail_task(session: Session, locale: str, confidence: float) -> TranslationTask:
+def _ranked_task(session: Session, locale: str, confidence: float) -> TranslationTask:
     """Queue ``locale`` for a new candidate of ``confidence``; its priority is ``1000 - 1000 x confidence``."""
     candidate = unit_candidate(session, f"Antrag {confidence}", score=confidence)
     enqueuer(session, (locale,)).enqueue_many([candidate.id])
@@ -268,55 +275,22 @@ def _tail_task(session: Session, locale: str, confidence: float) -> TranslationT
 
 
 def test_a_claim_within_a_priority_range_returns_only_tasks_inside_it(db_session: Session) -> None:
-    inside = _tail_task(db_session, "en", 0.3)
-    _tail_task(db_session, "en", 0.9)
-    scope = ClaimScope(priority=PriorityRange(minimum=600, maximum=1000))
+    inside = _ranked_task(db_session, "en", 0.3)
+    _ranked_task(db_session, "en", 0.9)
+    band = PriorityRange(minimum=600, maximum=1000)
 
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=scope).items
+    items = _queue(db_session).claim(make_key(db_session).id, limit=5, band=band).items
 
     assert (inside.priority, [item.task_id for item in items]) == (700, [inside.id])
 
 
 def test_a_task_outside_the_priority_range_stays_pending_and_is_not_leased(db_session: Session) -> None:
-    outside = _tail_task(db_session, "en", 0.9)
-    scope = ClaimScope(priority=PriorityRange(minimum=600, maximum=1000))
+    outside = _ranked_task(db_session, "en", 0.9)
+    band = PriorityRange(minimum=600, maximum=1000)
 
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=scope).items
+    items = _queue(db_session).claim(make_key(db_session).id, limit=5, band=band).items
 
     assert (items, outside.status, outside.attempt_count) == ([], WorkTaskStatus.PENDING, 0)
-
-
-def test_an_llm_drain_claims_only_tail_locale_rows(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "translation_tail_locales", "tr")
-    english = _tail_task(db_session, "en", 0.3)
-    turkish = _tail_task(db_session, "tr", 0.3)
-
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=ClaimScope(engine="llm")).items
-
-    assert [item.task_id for item in items] == [turkish.id]
-    assert english.status is WorkTaskStatus.PENDING
-
-
-def test_with_an_empty_tail_list_no_row_is_routed_to_llm(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "translation_tail_locales", "")
-    turkish = _tail_task(db_session, "tr", 0.3)
-
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=ClaimScope(engine="llm")).items
-
-    assert (items, turkish.status) == ([], WorkTaskStatus.PENDING)
-
-
-def test_tier_boundaries_599_is_azure_600_is_the_tail(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "translation_tail_locales", "tr")
-    below = _tail_task(db_session, "tr", 0.401)
-    edge = _tail_task(db_session, "tr", 0.4)
-    queue = _queue(db_session)
-
-    azure = queue.claim(make_key(db_session, "azure").id, limit=5, scope=ClaimScope(engine="azure-translator"))
-    tail = queue.claim(make_key(db_session, "llm").id, limit=5, scope=ClaimScope(engine="llm"))
-
-    assert (below.priority, edge.priority) == (599, 600)
-    assert ([item.task_id for item in azure.items], [item.task_id for item in tail.items]) == ([below.id], [edge.id])
 
 
 def test_an_inverted_priority_range_is_refused() -> None:
@@ -330,3 +304,51 @@ def test_a_claim_body_names_its_engine_and_band_and_refuses_an_inverted_band() -
     assert (body.engine, body.priority_min, body.priority_max) == ("llm", 600, 1000)
     with pytest.raises(ValidationError):
         TranslationClaimRequest(priority_min=700, priority_max=600)
+
+
+def _task_at(session: Session, title: str, priority: int, phase: int = 1) -> TranslationTask:
+    """Queue ``tr`` for a new candidate at ``priority`` in ``phase``."""
+    candidate = unit_candidate(session, title)
+    TaskRepository(session).upsert_pending(candidate.id, "tr", unit_hash(session, candidate), priority)
+    (task,) = [row for row in task_rows(session) if row.candidate_id == candidate.id]
+    task.phase = phase
+    session.flush()
+    return task
+
+
+def _llm_claim(client: TestClient[Litestar], session: Session, **band: int) -> list[str]:
+    """Return the task ids that a claim of the ``llm`` engine leases over the machine route."""
+    body = {"engine": "llm", "limit": 50, **band}
+    response = client.post(f"{BASE}/claim", json=body, headers={"X-API-Key": _issue_key(session)})
+    assert response.status_code == 200
+    return [item["task_id"] for item in response.json()["items"]]
+
+
+def test_an_llm_claim_takes_first_and_stale_tasks_of_every_phase_with_no_tail_setting(
+    api: TestClient[Litestar],  # noqa: F811
+    db_session: Session,
+) -> None:
+    tasks = [
+        _task_at(db_session, "Erst Eins", first_priority(0.3)),
+        _task_at(db_session, "Alt Eins", retranslation_priority(0.3)),
+        _task_at(db_session, "Erst Zwei", first_priority(0.3, phase=2), phase=2),
+        _task_at(db_session, "Alt Zwei", retranslation_priority(0.3, phase=2), phase=2),
+    ]
+
+    claimed = _llm_claim(api, db_session)
+
+    assert claimed == [str(task.id) for task in tasks]
+
+
+def test_a_claim_leaves_the_tasks_outside_its_priority_band(
+    api: TestClient[Litestar],  # noqa: F811
+    db_session: Session,
+) -> None:
+    below = _task_at(db_session, "Unter dem Band", first_priority(0.9))
+    inside = _task_at(db_session, "Im Band", first_priority(0.3))
+    above = _task_at(db_session, "Ueber dem Band", retranslation_priority(0.3))
+
+    claimed = _llm_claim(api, db_session, priority_min=600, priority_max=1000)
+
+    assert claimed == [str(inside.id)]
+    assert [(task.status, task.attempt_count) for task in (below, above)] == [(WorkTaskStatus.PENDING, 0)] * 2

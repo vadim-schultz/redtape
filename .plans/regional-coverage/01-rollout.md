@@ -20,28 +20,30 @@ Prerequisites:
 
 | ID | Chapter | Depends on | Batch | Touches |
 | --- | --- | --- | ---: | --- |
-| N1 | [Ingest limits](chapters/N1-ingest-limits.md) | none | 1 | `apps/discovery-ingest/`, `.github/workflows/`, `docs/operations/`, `apps/api/tests/`, `scripts/neuron_reconcile.py` |
+| N1 | [Ingest limits](chapters/N1-ingest-limits.md) | none | 1 | `apps/discovery-ingest/`, `.github/workflows/`, `docs/operations/`, four doc tests in `apps/api/tests/`, `scripts/neuron_reconcile.py` |
+| N5 | [Translation claim fix](chapters/N5-translation-claim.md) | none | 1 | `apps/api/app/config.py`, `apps/api/app/features/translation/`, `apps/api/scripts/upgrade_tail_translations.py`, translation tests in `apps/api/tests/`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
 | D0 | [Journey README](chapters/D0-journey-readme.md) | none | 1 | `docs/document-journey/` |
 | L1 | [Providers and baseline](chapters/L1-providers-baseline.md) | none | 1 | none |
-| N2 | [API limits](chapters/N2-api-limits.md) | N1 | 2 | `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/web/src/test/contract/contract.test.ts`, `docs/operations/`, `render.yaml`, `.plans/features-layering/inventory.md`, `apps/discovery-ingest/tests/test_api_contract.py` |
+| N2 | [API limits](chapters/N2-api-limits.md) | N1, N5 | 2 | `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/web/src/test/contract/contract.test.ts`, `docs/operations/`, `render.yaml`, `.plans/features-layering/inventory.md`, `apps/discovery-ingest/tests/test_api_contract.py` |
 | N3 | [Dashboard limits](chapters/N3-dashboard-limits.md) | N2 | 3 | `apps/web/`, `apps/api/scripts/seed_data/translations/` |
 | C2 | [All states](chapters/C2-all-states.md) | N2 | 3 | `apps/discovery-ingest/`, `apps/api/app/features/discovery/`, `apps/api/tests/`, `apps/api/scripts/print_jurisdiction_id.py`, `.github/workflows/discovery-catalogue.yml`, `docs/operations/`, `docs/discovery/government-data-sources.md` |
-| R1 | [Release 1](chapters/R1-release.md) | N1, N2, N3, C2, D0, L1 | 4 | none |
-| D1 | [Registry and entries](chapters/D1-registry-entries.md) | R1 | 5 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
-| D2 | [Linking worker](chapters/D2-linking-worker.md) | D1 | 6 | `apps/discovery-ingest/`, `apps/api/app/features/items/`, `apps/api/tests/`, `docs/`, `.plans/regional-coverage/probes/linking/`, `apps/api/app/schema/items/`, `apps/api/app/config.py`, `apps/api/.env.example`, `apps/api/scripts/export_machine_contract.py`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
-| D3a | [Page API](chapters/D3a-page-api.md) | D2 | 7 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
-| D3b | [Web pages](chapters/D3b-web-pages.md) | D3a | 8 | `apps/web/`, `apps/api/scripts/seed_data/translations/`, `docs/` |
-| D4a | [Item translation](chapters/D4a-item-translation.md) | D3b | 9 | `apps/api/`, `apps/web/`, `.plans/features-layering/inventory.md` |
-| D4b | [Item search](chapters/D4b-item-search.md) | D4a | 10 | `apps/api/`, `apps/web/src/test/contract/`, `apps/discovery-ingest/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
-| R2 | [Release 2](chapters/R2-release.md) | D1, D2, D3a, D3b, D4a, D4b | 11 | none |
-| L2 | [Load all states](chapters/L2-load-states.md) | R2 | 12 | none |
-| L3 | [Link and publish](chapters/L3-link-publish.md) | L2 | 13 | none |
-| E1 | [Municipal measurement](chapters/E1-municipal-measure.md) | L2 | 13 | none |
-| E3 | [Source survey](chapters/E3-source-survey.md) | R2 | 13 | `docs/discovery/` |
-| E2 | [Linked content](chapters/E2-linked-content.md) | L2 | 14 | `apps/discovery-ingest/`, `apps/api/`, `docs/operations/` |
-| X1 | [Retire old layers](chapters/X1-retire-old-layers.md) | L3, E2 | 15 | `apps/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
-| R3 | [Release 3](chapters/R3-release.md) | E2, E3, X1 | 16 | none |
-| L4 | [Extend](chapters/L4-extend.md) | R3, E1 | 17 | none |
+| N4 | [Retire Azure Translator](chapters/N4-retire-azure-translator.md) | N3, C2 | 4 | `apps/discovery-ingest/`, `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `.github/workflows/`, `docs/operations/`, `docs/document-journey/`, `render.yaml`, `.plans/features-layering/inventory.md` |
+| R1 | [Release 1](chapters/R1-release.md) | N1, N2, N3, N4, N5, C2, D0, L1 | 5 | none |
+| D1 | [Registry and entries](chapters/D1-registry-entries.md) | R1 | 6 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
+| D2 | [Linking worker](chapters/D2-linking-worker.md) | D1 | 7 | `apps/discovery-ingest/`, `apps/api/app/features/items/`, `apps/api/tests/`, `docs/`, `.plans/regional-coverage/probes/linking/`, `apps/api/app/schema/items/`, `apps/api/app/config.py`, `apps/api/.env.example`, `apps/api/scripts/export_machine_contract.py`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
+| D3a | [Page API](chapters/D3a-page-api.md) | D2 | 8 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
+| D3b | [Web pages](chapters/D3b-web-pages.md) | D3a | 9 | `apps/web/`, `apps/api/scripts/seed_data/translations/`, `docs/` |
+| D4a | [Item translation](chapters/D4a-item-translation.md) | D3b | 10 | `apps/api/`, `apps/web/`, `.plans/features-layering/inventory.md` |
+| D4b | [Item search](chapters/D4b-item-search.md) | D4a | 11 | `apps/api/`, `apps/web/src/test/contract/`, `apps/discovery-ingest/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
+| R2 | [Release 2](chapters/R2-release.md) | D1, D2, D3a, D3b, D4a, D4b | 12 | none |
+| L2 | [Load all states](chapters/L2-load-states.md) | R2 | 13 | none |
+| L3 | [Link and publish](chapters/L3-link-publish.md) | L2 | 14 | none |
+| E1 | [Municipal measurement](chapters/E1-municipal-measure.md) | L2 | 14 | none |
+| E3 | [Source survey](chapters/E3-source-survey.md) | R2 | 14 | `docs/discovery/` |
+| E2 | [Linked content](chapters/E2-linked-content.md) | L2 | 15 | `apps/discovery-ingest/`, `apps/api/`, `docs/operations/` |
+| X1 | [Retire old layers](chapters/X1-retire-old-layers.md) | L3, E2 | 16 | `apps/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
+| R3 | [Release 3](chapters/R3-release.md) | E2, E3, X1 | 17 | none |
+| L4 | [Extend](chapters/L4-extend.md) | R3, E1 | 18 | none |
 
 Each batch holds chapters whose `Touches` paths do not overlap.
 
@@ -52,41 +54,43 @@ starts.
 
 | Batch | Chapters | Why the batch is safe |
 | ---: | --- | --- |
-| 1 | N1, D0, L1 | N1 owns the ingest package and the workflows. D0 owns one new folder. L1 changes no file. |
+| 1 | N1, N5, D0, L1 | N1 owns the ingest package, the workflows and four API doc tests. N5 owns the translation feature of the API and its tests. D0 owns one new folder. L1 changes no file. |
 | 2 | N2 | One chapter. |
 | 3 | N3, C2 | N3 owns the web app. C2 owns the crawler, the discovery feature and the catalogue workflow. |
-| 4 to 12 | R1, D1, D2, D3a, D3b, D4a, D4b, R2, L2 (in this order) | One chapter each. |
-| 13 | L3, E1, E3 | L3 and E1 change no file. E3 owns `docs/discovery/`. |
-| 14 to 17 | E2, X1, R3, L4 (in this order) | One chapter each. |
+| 4 to 13 | N4, R1, D1, D2, D3a, D3b, D4a, D4b, R2, L2 (in this order) | One chapter each. |
+| 14 | L3, E1, E3 | L3 and E1 change no file. E3 owns `docs/discovery/`. |
+| 15 to 18 | E2, X1, R3, L4 (in this order) | One chapter each. |
 
 ## Integration order
 
 1. N1 - Ingest limits
-2. D0 - Journey README
-3. N2 - API limits
-4. N3 - Dashboard limits
-5. C2 - All states
-6. L1 - Providers and baseline
-7. R1 - Release 1
-8. D1 - Registry and entries
-9. D2 - Linking worker
-10. D3a - Page API
-11. D3b - Web pages
-12. D4a - Item translation
-13. D4b - Item search
-14. R2 - Release 2
-15. L2 - Load all states
-16. L3 - Link and publish
-17. E3 - Source survey
-18. E1 - Municipal measurement
-19. E2 - Linked content
-20. X1 - Retire old layers
-21. R3 - Release 3
-22. L4 - Extend
+2. N5 - Translation claim fix
+3. D0 - Journey README
+4. N2 - API limits
+5. N3 - Dashboard limits
+6. C2 - All states
+7. N4 - Retire Azure Translator
+8. L1 - Providers and baseline
+9. R1 - Release 1
+10. D1 - Registry and entries
+11. D2 - Linking worker
+12. D3a - Page API
+13. D3b - Web pages
+14. D4a - Item translation
+15. D4b - Item search
+16. R2 - Release 2
+17. L2 - Load all states
+18. L3 - Link and publish
+19. E3 - Source survey
+20. E1 - Municipal measurement
+21. E2 - Linked content
+22. X1 - Retire old layers
+23. R3 - Release 3
+24. L4 - Extend
 
 ## Critical path
 
-N1 -> N2 -> C2 -> R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
+N1 -> N2 -> C2 -> N4 -> R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
 
 ## Per-chapter gate
 

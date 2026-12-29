@@ -5880,7 +5880,7 @@
   "translation_machine.TranslationClaimRequest": {
    "mode": "validation",
    "schema": {
-    "description": "Claim up to ``limit`` pending translation tasks of ``engine``'s lane within a priority band, best candidates first.\n\nAn absent ``engine`` claims without a lane, as a claim did before lanes existed. ``priority_max`` is inclusive and\nabsent when the band is open above.",
+    "description": "Claim up to ``limit`` pending translation tasks within a priority band, best candidates first.\n\n``engine`` names the caller's engine. The API accepts it and filters no task by it. ``priority_max`` is inclusive and\nabsent when the band is open above.",
     "properties": {
      "engine": {
       "anyOf": [

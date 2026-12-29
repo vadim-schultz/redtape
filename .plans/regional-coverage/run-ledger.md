@@ -7,11 +7,13 @@ No chapter has run.
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
 | N1 | pending | none | not run | not run (policy) | none (integrated locally) |
+| N5 | integrated (merge d9d50327; chapter head 46d2428b) | 46d2428b | `./ci.sh` @ 46d2428b, exit 0 (API 2887 passed, 29 skipped, 8 xfailed; web 1109 passed; discovery-ingest 2833 passed). The merged tree equals the chapter head | not run (policy) | none (integrated locally) |
 | D0 | pending | none | not run | not run (policy) | none (integrated locally) |
-| L1 | pending (live) | none | not run | not run (policy) | none |
+| L1 | done | none | not run (no code) | not run (policy) | none |
 | N2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | N3 | pending | none | not run | not run (policy) | none (integrated locally) |
 | C2 | pending | none | not run | not run (policy) | none (integrated locally) |
+| N4 | pending | none | not run | not run (policy) | none (integrated locally) |
 | R1 | pending | none | not run | not run | none |
 | D1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D2 | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -29,3 +31,43 @@ No chapter has run.
 | R3 | pending | none | not run | not run | none |
 | L4 | pending (provisional) | none | not run | not run (policy) | none |
 | Final gate | pending | none | not run | not verified | none |
+
+## L1 record
+
+Owner, 2026-12-29:
+
+- Supabase is upgraded. The spend cap is on and stays on (N-31).
+- Cloudflare is already on Workers Paid.
+- Billing alerts are set. The amounts are not stated.
+- Azure Translator is retired (N-29), so step 7 of L1 no longer applies.
+
+Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/baseline.txt`):
+
+- Database 450,022,547 bytes. The soft limit of the code is 475,000,000 bytes.
+- `catalogue_service`: govdata 920, pvog 1295. Candidates: 5,017.
+- `discovery_task` completed / failed: fetch_url 2150 / 1101, enrich_metadata 2211 / 0, harvest_payload 1303 / 0,
+  capture_screenshot 1152 / 129, render_page 1446 / 566, llm_extract 1984 / 754.
+- `translation_task`: 52 candidate tasks pending and ready, all re-translations (priority 10000 to 11000). No upgrade
+  task is pending. Snapshot tasks: 3108 completed, 36 failed.
+- `https://redtape-api.onrender.com/health`: `{"status":"ok"}`, HTTP 200. Repository variables: `TRANSLATION_ENGINE`
+  is `llm`; every schedule variable is `enabled`.
+
+## Notes
+
+- 2026-12-29: preflight passed. Batch 1 is N1 and D0, in worktrees under `/mnt/projects/redtape-wt/`.
+- 2026-12-29: added chapter N4 (N-29, N-30). `TRANSLATION_ENGINE` is `llm`, but the `llm` claim takes only the tail
+  lane. The scheduled run 52421834915 found ready card tasks, claimed none and reported 52 remaining.
+- R1 also waits for S12 of `static-content-offload` (O-4), which failed on 2026-12-28.
+- 2026-12-29: added chapter N5, the translation claim fix (owner request). N4 keeps the Azure removal.
+
+- 2026-12-29 (N5 integrated): outside `touches`, one docstring in `apps/api/app/schema/translation/machine.py` (the
+  claim request). The chief of staff accepts it: it describes the new claim. Stale text that other chapters own:
+  `docs/operations/translation-engines.md` (N4), `docs/operations/pipeline-activation.md` line 65 (N1 owns
+  `docs/operations/`), the lane docstrings in `apps/discovery-ingest/discovery_ingest/translation_models.py` and
+  `client/translation_api.py` (N1 or N4), and the `card_tail` stage in `cli/pipeline/ports.py` (N1).
+- 2026-12-29: `apps/web/package-lock.json` was changed by the baseline gate's `npm install` in the loop worktree. The
+  chief of staff reverted it before any commit (CLAUDE.md, point 4).
+- 2026-12-29: the three implementers stopped on the account usage limit (resets 14:50 Berlin). They were resumed by
+  message at 14:55. N5 finished. N1 and D0 were still running at the time of writing.
+- 2026-12-29: S12a, the excerpt key widening, was done in `feat/static-content-offload-s12a`. Its gate was queued behind
+  D0's gate when this note was written. The static loop's own ledger records it.
