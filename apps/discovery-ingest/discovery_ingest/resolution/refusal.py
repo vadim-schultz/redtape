@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 
 from discovery_ingest.extract.llm.errors import LlmAuthError, LlmError, LlmQuotaExceeded
-from discovery_ingest.worker.stop import StopDrain
+from discovery_ingest.worker.stop import workers_ai_stop
 
 
 def refuse(err: LlmError) -> None:
@@ -13,10 +13,6 @@ def refuse(err: LlmError) -> None:
 
     Any other failure returns: the packet gets no verdict and its lease runs out.
     """
-    match err:
-        case LlmQuotaExceeded():
-            raise StopDrain("llm_quota", str(err)) from err
-        case LlmAuthError():
-            raise StopDrain("error", f"Cloudflare rejected the Workers AI credentials: {err}") from err
-        case _:
-            print(f"resolution packet left without a verdict: {err}", file=sys.stderr)
+    if isinstance(err, LlmQuotaExceeded | LlmAuthError):
+        raise workers_ai_stop(err) from err
+    print(f"resolution packet left without a verdict: {err}", file=sys.stderr)

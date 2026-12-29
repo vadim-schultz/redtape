@@ -18,7 +18,7 @@ from discovery_ingest.worker.browser_steps import Job, Settled
 from discovery_ingest.worker.llm_answer import REPAIR_HINT, Invalid, Messages, parse_answer
 from discovery_ingest.worker.llm_runtime import LlmResources
 from discovery_ingest.worker.settle import fail_permanently, fail_with
-from discovery_ingest.worker.stop import StopDrain
+from discovery_ingest.worker.stop import workers_ai_stop
 
 
 class ModelCaller:
@@ -56,10 +56,8 @@ class ModelCaller:
         match err:
             case LlmInvalidOutput():
                 return Invalid(str(err))
-            case LlmQuotaExceeded():
-                raise StopDrain("llm_quota", str(err)) from err
-            case LlmAuthError():
-                raise StopDrain("error", f"Cloudflare rejected the Workers AI credentials: {err}") from err
+            case LlmQuotaExceeded() | LlmAuthError():
+                raise workers_ai_stop(err) from err
             case LlmRequestError():
                 raise Settled(fail_with(job.client, job.task.id, str(err), retryable=err.retryable)) from err
             case _:
