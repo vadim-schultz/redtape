@@ -1,8 +1,5 @@
 """Fakes for the snapshot drain tests: the snapshot routes and the artifact content route behind one mock transport, a
-scripted Azure engine, and procedure-page HTML.
-
-The budget routes are served by the shared :class:`FakeLedger`, so the real guard, meter and character ledger run.
-"""
+scripted Azure engine, and procedure-page HTML."""
 
 from __future__ import annotations
 
@@ -27,7 +24,6 @@ from discovery_ingest.translation.units import (
 )
 from pydantic import SecretStr
 
-from ledger_fakes import FakeLedger
 from run_stub import run_response
 from translate_fakes import API_BASE, API_KEY, AZURE_HOST
 
@@ -99,33 +95,24 @@ def short_page() -> str:
 
 
 class SnapshotApi:
-    """The snapshot routes, the artifact content route and the budget ledger behind one mock transport.
+    """The snapshot routes and the artifact content route behind one mock transport.
 
     ``pages`` maps a task number to the stored HTML its artifact holds; a task whose page is absent gets a 404 (pruned).
     ``outcomes`` replaces the answer of a task's item in ``complete``; by default each item answers its own outcome.
     """
 
-    def __init__(
-        self,
-        tasks: Sequence[dict[str, Any]],
-        pages: Mapping[int, str],
-        *,
-        ledger: FakeLedger | None = None,
-    ) -> None:
+    def __init__(self, tasks: Sequence[dict[str, Any]], pages: Mapping[int, str]) -> None:
         self.queue = list(tasks)
         self.pages = {artifact_id(number): html for number, html in pages.items()}
-        self.ledger = ledger or FakeLedger(9000.0, characters=1_900_000.0)
         self.outcomes: dict[str, tuple[str, str | None]] = {}
         self.fetched: list[str] = []
         self.paths: list[str] = []
         self.bodies: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
-        """Serve the budget routes, the content route and the snapshot routes; anything else is a 404."""
+        """Serve the content route and the snapshot routes; anything else is a 404."""
         path = request.url.path
         self.paths.append(path)
-        if "/budgets" in path:
-            return self.ledger(request)
         if (run := run_response(request)) is not None:
             return run
         if path.endswith("/content"):

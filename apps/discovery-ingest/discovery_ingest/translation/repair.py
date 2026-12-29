@@ -13,7 +13,7 @@ from discovery_ingest.translation.validate import validate_unit
 
 
 class Translator(Protocol):
-    """Anything that translates a batch: an engine, or an engine under a meter."""
+    """Anything that translates a batch: an engine, or one run of an engine."""
 
     @property
     def repairs(self) -> bool:

@@ -13,7 +13,6 @@ from discovery_ingest.extract.llm.prices import (
     embedding_cost,
     estimate,
     known_models,
-    reserved_output_tokens,
 )
 
 MISTRAL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
@@ -51,15 +50,6 @@ def test_an_unknown_model_id_is_still_refused_next_to_the_new_rows() -> None:
         estimate("@cf/mistralai/mistral-small-3.2-24b-instruct", 3000, 1000)
     with pytest.raises(UnknownModelError, match="llama-4-maverick"):
         cost("@cf/meta/llama-4-maverick-17b-128e-instruct", 10, 10)
-
-
-@pytest.mark.parametrize("model", [MISTRAL, SCOUT])
-def test_the_reservation_of_a_30000_character_page_stays_under_the_per_page_maximum(model: str) -> None:
-    """reservation · the page-sized reserve is below the full 4,000-token limit and below the 70B's 892."""
-    reserved = estimate(model, 30_000, reserved_output_tokens(30_000, 4000))
-
-    assert reserved < estimate(model, 30_000, 4000)
-    assert reserved < estimate(LLAMA_70B, 30_000, reserved_output_tokens(30_000, 4000))
 
 
 EMBEDDER = "@cf/qwen/qwen3-embedding-0.6b"

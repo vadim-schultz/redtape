@@ -39,10 +39,10 @@ def _prompted_locales(cli: FakeCli) -> set[str]:
     return {language for request in cli.requests for language in ("Turkish", "Ukrainian") if language in request.stdin}
 
 
-def test_a_claude_code_drain_translates_tr_and_uk_with_zero_neurons_and_no_ledger_write(
+def test_a_claude_code_drain_translates_tr_and_uk_and_reports_tokens_and_zero_neurons(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """translate drain · tr and uk units are translated through the CLI; no neuron is spent and the ledger is never written."""
+    """translate drain · tr and uk units are translated through the CLI; the report counts tokens and no neuron."""
     api = TranslateApi([task(0, "tr"), task(1, "uk"), task(2, "tr"), task(3, "uk")])
     cli = _install(monkeypatch, FakeCli(answered))
 
@@ -51,7 +51,6 @@ def test_a_claude_code_drain_translates_tr_and_uk_with_zero_neurons_and_no_ledge
     assert (report.completed, report.failed, report.stop_reason) == (4, 0, "batch_limit")
     assert _prompted_locales(cli) == {"Turkish", "Ukrainian"}
     assert report.neurons_used == 0.0
-    assert api.ledger.calls == []
     assert report.tokens_used > 0 and report.auth_mode == "claude-login" and report.llm_calls == 2
     assert {(item["engine"], item["model"]) for item in api.posted()} == {("claude-code", MODEL)}
 

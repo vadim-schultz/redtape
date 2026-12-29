@@ -2,7 +2,7 @@
 
 ``--unit card`` (the default) drains the card queue with TRANSLATION_ENGINE, or with ``--engine``, and may bound the
 claim to a priority band. ``--unit snapshot`` drains the procedure-page queue on azure-translator, up to five pages a
-claim, under the document share of the monthly character ledger; it takes neither ``--engine`` nor a band.
+claim; it takes neither ``--engine`` nor a band.
 """
 
 from __future__ import annotations
@@ -17,16 +17,14 @@ from pydantic import ValidationError
 from discovery_ingest.cli.context import api_client
 from discovery_ingest.cli.errors import EXIT_FAILED, EXIT_USAGE, fail, handles_api_errors
 from discovery_ingest.cli.translate.app import translate_app
-from discovery_ingest.operations.snapshot_drain import SnapshotOptions, document_budget_share, run_snapshot
+from discovery_ingest.operations.snapshot_drain import SnapshotOptions, run_snapshot
 from discovery_ingest.operations.translate_drain import (
     DEFAULT_CONCURRENCY,
-    DEFAULT_NEURON_BUDGET,
     DEFAULT_TASKS_PER_BATCH,
     TranslateOptions,
     run_translate,
 )
 from discovery_ingest.schemas import DrainReport
-from discovery_ingest.translation.meter import NoMeterForUnitError
 from discovery_ingest.translation.registry import UnknownEngineError, require_registered
 from discovery_ingest.translation.settings import TranslationSettings, load_translation_settings
 from discovery_ingest.translation_models import PriorityBand
@@ -64,7 +62,6 @@ def _card_report(ctx: typer.Context, options: TranslateOptions) -> DrainReport:
 
 def _snapshot_report(ctx: typer.Context, options: SnapshotOptions) -> DrainReport:
     _checked(options.policy)
-    _checked(document_budget_share)
     return run_snapshot(options, api_client(ctx))
 
 
@@ -113,16 +110,6 @@ def translate_drain(
         float | None,
         typer.Option("--time-budget-seconds", help="Optional positive wall-clock budget for the whole drain"),
     ] = None,
-    neuron_budget: Annotated[
-        float,
-        typer.Option(
-            "--neuron-budget",
-            help=(
-                "Neurons this run may spend when the engine is billed in neurons: it stops once the budget is "
-                "reached, and never takes the day's ledger below QUERY_EMBED_RESERVE (positive, default 2500)"
-            ),
-        ),
-    ] = DEFAULT_NEURON_BUDGET,
     concurrency: Annotated[
         int,
         typer.Option(
@@ -153,15 +140,12 @@ def translate_drain(
     try:
         if unit == "snapshot":
             _refuse_card_flags(engine, priority_min, priority_max)
-            report = _snapshot_report(
-                ctx, SnapshotOptions(max_tasks, max_batches, time_budget_seconds, neuron_budget=neuron_budget)
-            )
+            report = _snapshot_report(ctx, SnapshotOptions(max_tasks, max_batches, time_budget_seconds))
         else:
             card = TranslateOptions(
                 max_tasks=max_tasks,
                 max_batches=max_batches,
                 time_budget_seconds=time_budget_seconds,
-                neuron_budget=neuron_budget,
                 concurrency=concurrency,
                 engine=_engine_option(engine),
                 band=_band_option(priority_min, priority_max),
@@ -169,8 +153,6 @@ def translate_drain(
             report = _card_report(ctx, card)
     except LlmSetupError as err:
         fail(str(err), err.exit_code)
-    except NoMeterForUnitError as err:
-        fail(str(err), EXIT_USAGE)
     typer.echo(json.dumps(report.model_dump(mode="json")))
     if not report.succeeded:
         raise typer.Exit(EXIT_FAILED)

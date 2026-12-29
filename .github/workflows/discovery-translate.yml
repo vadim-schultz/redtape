@@ -24,11 +24,6 @@ on:
         required: false
         default: "600"
         type: string
-      neuron_budget:
-        description: "llm only: neurons this run may spend (about 10 to 13 per card; the day allows 9500, and QUERY_EMBED_RESERVE stays untouched). azure-translator ignores it: its characters are bounded by the monthly ledger"
-        required: false
-        default: "2500"
-        type: string
 
 permissions:
   contents: read
@@ -61,12 +56,9 @@ jobs:
       # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
       LLM_REQUEST_TIMEOUT_SECONDS: "240"
       TRANSLATION_GLOSSARY_MODE: ${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}
-      AZURE_TRANSLATOR_MIN_REMAINING_CHARS: ${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}
-      QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
       MAX_TASKS: ${{ inputs.max_tasks || '10' }}
       MAX_BATCHES: ${{ inputs.max_batches || '60' }}
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '600' }}
-      NEURON_BUDGET: ${{ inputs.neuron_budget || '2500' }}
     steps:
       - name: Record the job start time
         run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
@@ -99,35 +91,12 @@ jobs:
             fi
           done
 
-      - name: Check the budget of the engine
-        id: budget
-        run: |
-          # Exit 3 means the engine's own budget is short: llm needs more than 100 neurons above the floor kept for query
-          # embedding (QUERY_EMBED_RESERVE, a whole number); azure-translator needs AZURE_TRANSLATOR_MIN_REMAINING_CHARS
-          # characters left this month. Skip the drain without failing the run. An unreachable ledger lets the job go on,
-          # and the drain itself refuses to start without a readable one.
-          case "${TRANSLATION_ENGINE}" in
-            llm) engine_check=(--resource neurons --require-remaining "neurons=$(( QUERY_EMBED_RESERVE + 100 ))") ;;
-            azure-translator) engine_check=(--resource azure_translator_chars --require-remaining "azure_translator_chars=${AZURE_TRANSLATOR_MIN_REMAINING_CHARS}") ;;
-            *) engine_check=() ;;
-          esac
-          code=0
-          python -m discovery_ingest budget show "${engine_check[@]}" || code=$?
-          if [ "${code}" -eq 3 ]; then
-            echo "skip=true" >> "${GITHUB_OUTPUT}"
-            echo "### Discovery translate skipped: the ${TRANSLATION_ENGINE} budget is used up" >> "${GITHUB_STEP_SUMMARY}"
-            exit 0
-          fi
-          exit "${code}"
-
       - name: Wait for Render API health
-        if: steps.budget.outputs.skip != 'true'
         run: |
           python -c "import os; from discovery_ingest.health import wait_for_api; wait_for_api(os.environ['DISCOVERY_API_URL'])"
 
       - name: Skip when no translation task is ready
         id: queue
-        if: steps.budget.outputs.skip != 'true'
         run: |
           # Exit 3 means GET /translations/summary reports pending_ready = 0 in every locale: nothing to translate, so
           # the drain step and its Actions minutes are saved. Any other failure fails the job.
@@ -141,13 +110,13 @@ jobs:
           exit "${code}"
 
       - name: Drain translation tasks
-        if: steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
+        if: steps.queue.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          python -m discovery_ingest translate drain --max-tasks "${MAX_TASKS}" --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" --neuron-budget "${NEURON_BUDGET}" | tee drain-report.json
+          python -m discovery_ingest translate drain --max-tasks "${MAX_TASKS}" --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" | tee drain-report.json
 
       - name: Write drain report to job summary
-        if: always() && steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
+        if: always() && steps.queue.outputs.skip != 'true'
         run: |
           if [ -s drain-report.json ]; then
             {
@@ -163,10 +132,9 @@ jobs:
           fi
 
       - name: Fail the job when the drain did not succeed
-        if: steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
+        if: steps.queue.outputs.skip != 'true'
         run: |
-          # llm_budget (the budget or the query-embedding floor), llm_quota, db_limit, storage_unavailable, time_budget,
-          # batch_limit and queue_empty all succeed; only an infrastructure error (a rejected token, an API failure)
+          # llm_quota, db_limit, storage_unavailable, time_budget, batch_limit and queue_empty all succeed; only an infrastructure error (a rejected token, an API failure)
           # sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
 
@@ -200,15 +168,11 @@ jobs:
       AZURE_TRANSLATOR_KEY: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_KEY || '' }}
       AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}
       AZURE_TRANSLATOR_ENDPOINT: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
-      AZURE_DOCUMENT_BUDGET_SHARE: ${{ vars.AZURE_DOCUMENT_BUDGET_SHARE || '0.6' }}
-      AZURE_TRANSLATOR_MIN_REMAINING_CHARS: ${{ vars.AZURE_TRANSLATOR_MIN_REMAINING_CHARS || '20000' }}
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
       # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
       LLM_MODEL: ${{ vars.TRANSLATION_LLM_MODEL || vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
       # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
       LLM_REQUEST_TIMEOUT_SECONDS: "240"
-      QUERY_EMBED_RESERVE: ${{ vars.QUERY_EMBED_RESERVE || '1000' }}
-      NEURON_BUDGET: ${{ inputs.neuron_budget || '52000' }}
       MAX_BATCHES: "1000"
       TIME_BUDGET_SECONDS: "18000"
     steps:
@@ -242,34 +206,12 @@ jobs:
             fi
           done
 
-      - name: Check the budget of the engine
-        id: budget
-        run: |
-          # Exit 3 means the engine's own budget is short, as for the card job: llm needs more than 100 neurons above
-          # the query floor, azure-translator needs AZURE_TRANSLATOR_MIN_REMAINING_CHARS characters left this month.
-          # Skip the drain without failing the run.
-          case "${TRANSLATION_ENGINE}" in
-            llm) engine_check=(--resource neurons --require-remaining "neurons=$(( QUERY_EMBED_RESERVE + 100 ))") ;;
-            azure-translator) engine_check=(--resource azure_translator_chars --require-remaining "azure_translator_chars=${AZURE_TRANSLATOR_MIN_REMAINING_CHARS}") ;;
-            *) engine_check=() ;;
-          esac
-          code=0
-          python -m discovery_ingest budget show "${engine_check[@]}" || code=$?
-          if [ "${code}" -eq 3 ]; then
-            echo "skip=true" >> "${GITHUB_OUTPUT}"
-            echo "### Snapshot translate skipped: the ${TRANSLATION_ENGINE} budget is used up" >> "${GITHUB_STEP_SUMMARY}"
-            exit 0
-          fi
-          exit "${code}"
-
       - name: Wait for Render API health
-        if: steps.budget.outputs.skip != 'true'
         run: |
           python -c "import os; from discovery_ingest.health import wait_for_api; wait_for_api(os.environ['DISCOVERY_API_URL'])"
 
       - name: Skip when no snapshot page is ready
         id: queue
-        if: steps.budget.outputs.skip != 'true'
         run: |
           # Exit 3 means GET /snapshots/summary reports pending_ready = 0 in every locale: nothing to translate, so the
           # drain step and its Actions minutes are saved. Any other failure fails the job.
@@ -283,13 +225,13 @@ jobs:
           exit "${code}"
 
       - name: Drain snapshot translation pages
-        if: steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
+        if: steps.queue.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          python -m discovery_ingest translate drain --unit snapshot --max-tasks 5 --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" --neuron-budget "${NEURON_BUDGET}" | tee snapshot-drain-report.json
+          python -m discovery_ingest translate drain --unit snapshot --max-tasks 5 --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" | tee snapshot-drain-report.json
 
       - name: Write snapshot translation drain report to job summary
-        if: always() && steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
+        if: always() && steps.queue.outputs.skip != 'true'
         run: |
           if [ -s snapshot-drain-report.json ]; then
             {
@@ -305,9 +247,9 @@ jobs:
           fi
 
       - name: Fail the job when the snapshot drain did not succeed
-        if: steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
+        if: steps.queue.outputs.skip != 'true'
         run: |
-          # llm_budget (the documents' share is used up), llm_quota (403001) and the other stops all succeed; only an
+          # llm_quota (403001) and the other stops all succeed; only an
           # infrastructure error (a rejected key, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('snapshot-drain-report.json')).get('succeeded') else 1)"
 

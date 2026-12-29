@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 
 import httpx
 import pytest
@@ -23,7 +23,6 @@ from discovery_ingest.translation.locale_codes import (
     register_locale_map,
     unregister_locale_map,
 )
-from discovery_ingest.translation.meter import NoMeterForUnitError, UsageMeter
 from discovery_ingest.translation.registry import register_engine, unregister_engine
 from discovery_ingest.translation.settings import TranslationSettings
 from discovery_ingest.translation.units import TranslationBatch, TranslationOutcome, UsageUnit
@@ -31,25 +30,14 @@ from discovery_ingest.translation_models import PriorityBand
 from discovery_ingest.worker.policy import DrainPolicy
 from discovery_ingest.worker.translate_drain import TranslateDeps, run_translate_drain
 
-from ledger_fakes import FakeLedger
 from llm_transport import ACCOUNT_ID, TOKEN, client, failure, success
 from llm_transport import MODEL as LLM_MODEL
 from translate_fakes import API_KEY, ENGINE_NAME, MODEL, ScriptedEngine, TranslateApi, task, task_id
-from translation_fakes import RecordingMeter
 
 
-def _drain(
-    api: TranslateApi,
-    engine: TranslationEngine,
-    *,
-    max_tasks: int = 10,
-    max_batches: int = 10,
-    reserve: float = 0.0,
-    own_meters: Mapping[UsageUnit, UsageMeter] | None = None,
-) -> DrainReport:
-    policy = DrainPolicy(max_tasks=max_tasks, max_batches=max_batches, neuron_budget=1000.0)
-    deps = TranslateDeps(api.client(), engine, reserve=reserve, own_meters=own_meters or {})
-    return run_translate_drain(deps, policy)
+def _drain(api: TranslateApi, engine: TranslationEngine, *, max_tasks: int = 10, max_batches: int = 10) -> DrainReport:
+    policy = DrainPolicy(max_tasks=max_tasks, max_batches=max_batches)
+    return run_translate_drain(TranslateDeps(api.client(), engine), policy)
 
 
 def _ids(*numbers: int) -> list[str]:
@@ -126,7 +114,7 @@ def test_a_rejected_item_is_logged_and_counted_without_stopping(capsys: pytest.C
 
 
 def test_stops_with_queue_empty_after_the_last_claim_returns_nothing() -> None:
-    """translate drain · stops with queue_empty, with no engine call and no reservation for an empty queue."""
+    """translate drain · stops with queue_empty, with no engine call for an empty queue."""
     api = TranslateApi([task(number) for number in range(3)])
 
     report = _drain(api, ScriptedEngine(), max_tasks=2)
@@ -137,88 +125,27 @@ def test_stops_with_queue_empty_after_the_last_claim_returns_nothing() -> None:
     idle = _drain(empty, engine)
 
     assert (idle.stop_reason, idle.claimed, idle.neurons_used) == ("queue_empty", 0, 0.0)
-    assert engine.batches == [] and "reserve" not in empty.ledger.actions()
+    assert engine.batches == []
 
 
-class _Snapshot(ScriptedEngine):
-    """An engine that notes which ledger calls had happened when it was called."""
-
-    def __init__(self, api: TranslateApi) -> None:
-        super().__init__()
-        self.api = api
-        self.before_call: list[str] = []
-
-    def translate(self, batch: TranslationBatch) -> TranslationOutcome:
-        self.before_call = self.api.ledger.actions()
-        return super().translate(batch)
-
-
-def test_the_meter_reserves_before_the_call_and_settles_to_the_reported_usage() -> None:
-    """translate drain · meter reserves before and settles to usage: 8 reserved, 6 spent, the day charged 6."""
+@pytest.mark.parametrize(
+    ("unit_name", "field"),
+    [("neurons", "neurons_used"), ("characters", "characters_used"), ("subscription", "tokens_used")],
+)
+def test_a_drain_past_the_old_allotments_translates_and_reports_under_the_engines_unit(
+    unit_name: UsageUnit, field: str
+) -> None:
+    """translate drain · 2,000,000 per unit is refused by nothing; the report counts the engine's unit only."""
     api = TranslateApi([task(number) for number in range(3)])
-    engine = _Snapshot(api)
 
-    report = _drain(api, engine, max_batches=1)
+    report = _drain(api, ScriptedEngine(unit=unit_name, neurons=2_000_000.0), max_batches=1)
 
-    assert "reserve" in engine.before_call and "adjust" not in engine.before_call
-    reserve = next(body for action, body in api.ledger.calls if action == "reserve")
-    assert reserve["amount"] == 8
-    assert api.ledger.remaining == pytest.approx(9000 - 6) and report.neurons_used == pytest.approx(6.0)
-
-
-def test_a_reservation_that_would_take_the_ledger_below_the_floor_stops_with_llm_budget_and_releases() -> None:
-    """translate drain · stops with llm_budget when the reserved query-embedding floor would be breached."""
-    api = TranslateApi([task(number) for number in range(3)], ledger=FakeLedger(905.0))
-    engine = ScriptedEngine()
-
-    report = _drain(api, engine, reserve=900.0)
-
-    assert (report.stop_reason, report.succeeded, report.claimed, report.released) == ("llm_budget", True, 3, 3)
-    assert engine.batches == [] and "reserve" not in api.ledger.actions() and api.ledger.remaining == 905.0
-    assert api.bodies["release"][0]["task_ids"] == _ids(0, 1, 2) and not api.bodies["fail"]
-
-
-def test_the_floor_holds_after_earlier_batches_and_the_ledger_never_ends_below_it() -> None:
-    """translate drain · the floor is checked per batch: two batches fit, the third would breach it and is released."""
-    api = TranslateApi([task(number) for number in range(6)], ledger=FakeLedger(912.0))
-
-    report = _drain(api, ScriptedEngine(), max_tasks=2, reserve=900.0)
-
-    assert (report.stop_reason, report.completed, report.released) == ("llm_budget", 4, 2)
-    assert api.ledger.remaining >= 900.0
-
-
-def test_a_ledger_that_cannot_prove_the_floor_stops_with_llm_budget() -> None:
-    """translate drain · with the floor unverifiable (ledger down) the drain claims nothing and spends nothing."""
-    api = TranslateApi([task(0)], ledger=FakeLedger(5000.0, down=True))
-    engine = ScriptedEngine()
-
-    report = _drain(api, engine, reserve=900.0)
-
-    assert (report.stop_reason, report.claimed) == ("llm_budget", 0)
-    assert engine.batches == [] and not api.bodies["claim"]
-
-
-def test_a_ledger_at_or_below_the_floor_stops_before_claiming_anything() -> None:
-    """translate drain · nothing above the floor today: llm_budget before any claim."""
-    api = TranslateApi([task(0)], ledger=FakeLedger(900.0))
-
-    report = _drain(api, ScriptedEngine(), reserve=900.0)
-
-    assert (report.stop_reason, report.claimed) == ("llm_budget", 0) and not api.bodies["claim"]
-
-
-def test_an_engine_billed_in_another_unit_uses_its_own_meter_and_skips_the_floor() -> None:
-    """translate drain · a non-neuron engine is metered by its own meter; the neuron ledger and floor are untouched."""
-    api = TranslateApi([task(number) for number in range(3)], ledger=FakeLedger(10.0))
-    meter = RecordingMeter()
-    engine = ScriptedEngine(unit="characters", neurons=40.0)
-
-    report = _drain(api, engine, reserve=5000.0, own_meters={"characters": meter})
-
-    assert (report.completed, report.stop_reason, report.neurons_used) == (3, "queue_empty", 0.0)
-    assert [usage.unit for usage in meter.reserved] == ["characters"] and meter.settled[0].amount == 120.0
-    assert api.ledger.calls == []
+    used = {
+        "neurons_used": report.neurons_used,
+        "characters_used": report.characters_used,
+        "tokens_used": report.tokens_used,
+    }
+    assert (report.completed, used.pop(field), set(used.values())) == (3, 6_000_000, {0})
 
 
 def test_quota_exhaustion_stops_with_llm_quota_and_releases_what_was_not_translated() -> None:
@@ -235,7 +162,7 @@ def test_quota_exhaustion_stops_with_llm_quota_and_releases_what_was_not_transla
 
     assert (report.stop_reason, report.succeeded, report.completed, report.released) == ("llm_quota", True, 3, 3)
     assert api.bodies["release"][0]["task_ids"] == _ids(1, 3, 5) and "llm_quota" in api.bodies["release"][0]["reason"]
-    assert not api.bodies["fail"] and "exhaust" in api.ledger.actions()
+    assert not api.bodies["fail"]
 
 
 def test_a_rate_limited_batch_releases_its_tasks_without_an_attempt_and_stops_the_drain() -> None:
@@ -297,7 +224,7 @@ def test_an_engine_error_fails_the_batch_tasks_and_the_drain_goes_on(error: Exce
     fails = api.bodies["fail"]
     assert [body["task_id"] for body in fails] == _ids(0, 1) and {body["retryable"] for body in fails} == {retryable}
     assert (report.failed, report.completed, report.succeeded, report.stop_reason) == (2, 2, True, "queue_empty")
-    assert api.ledger.remaining == pytest.approx(9000 - 4.0)
+    assert report.neurons_used == pytest.approx(4.0)
 
 
 def test_a_rejected_token_stops_as_infrastructure_and_releases_the_batch() -> None:
@@ -425,16 +352,6 @@ def test_secrets_never_reach_the_report_the_failures_or_the_log(capsys: pytest.C
     assert fail_bodies and failed_report.failed == 1
 
 
-def test_a_neuron_drain_without_a_neuron_budget_is_refused() -> None:
-    """translate drain · a neuron-billed drain without a run budget raises before anything is claimed."""
-    api = TranslateApi([task(0)])
-
-    with pytest.raises(ValueError, match="neuron_budget"):
-        run_translate_drain(TranslateDeps(api.client(), ScriptedEngine()), DrainPolicy(max_tasks=1))
-
-    assert not api.bodies["claim"]
-
-
 def test_an_unavailable_queue_summary_is_reported_as_unknown_not_as_a_failure() -> None:
     """translate drain · a summary that cannot be read leaves remaining unknown; the drain still succeeded."""
     api = TranslateApi([])
@@ -467,59 +384,12 @@ def test_the_engine_comes_from_the_registry_and_the_drain_posts_its_name_and_mod
     assert (report.completed, report.stop_reason) == (2, "queue_empty")
 
 
-def test_an_engine_in_a_unit_with_no_meter_is_refused_before_anything_is_claimed() -> None:
-    """translate drain · a characters engine without a meter of its own raises NoMeterForUnitError and claims nothing."""
-    api = TranslateApi([task(0)])
-
-    with pytest.raises(NoMeterForUnitError, match="characters"):
-        _drain(api, ScriptedEngine(unit="characters"))
-
-    assert not api.bodies["claim"]
-
-
-class _RacedLedger(FakeLedger):
-    """A ledger that another spender (a second drain, a burst of query embeddings) empties just before our reserve."""
-
-    def __init__(self, remaining: float, stolen: float) -> None:
-        super().__init__(remaining)
-        self.stolen = stolen
-
-    def _reserve(self, amount: float) -> httpx.Response:
-        self.remaining -= self.stolen
-        self.stolen = 0.0
-        return super()._reserve(amount)
-
-
-def test_a_spender_that_races_the_floor_check_is_caught_and_the_reservation_is_given_back() -> None:
-    """translate drain · the floor is verified after the reserve: a racing spender makes the drain refund and stop llm_budget."""
-    api = TranslateApi([task(number) for number in range(3)], ledger=_RacedLedger(1000.0, stolen=100.0))
-    engine = ScriptedEngine()
-
-    report = _drain(api, engine, reserve=900.0)
-
-    assert (report.stop_reason, report.released, report.succeeded) == ("llm_budget", 3, True)
-    assert engine.batches == [] and api.ledger.remaining == 900.0 and "adjust" in api.ledger.actions()
-    assert report.neurons_used == 0.0
-
-
-def test_a_reservation_that_clears_the_floor_after_the_reserve_is_kept() -> None:
-    """translate drain · with headroom after the reserve the reservation stands and settles to the real usage."""
-    api = TranslateApi([task(number) for number in range(3)], ledger=_RacedLedger(1000.0, stolen=0.0))
-
-    report = _drain(api, ScriptedEngine(), max_batches=1, reserve=900.0)
-
-    assert (report.completed, report.stop_reason) == (3, "batch_limit")
-    assert api.ledger.remaining == pytest.approx(1000.0 - 6.0)
-
-
 def test_the_claim_names_the_drain_engine_and_the_band_it_takes() -> None:
     """translate drain · every claim names the engine the drain runs on and the priority band it was given."""
     api = TranslateApi(_mixed())
     deps = TranslateDeps(api.client(), ScriptedEngine())
 
-    run_translate_drain(
-        deps, DrainPolicy(max_tasks=10, max_batches=1, neuron_budget=1000.0), band=PriorityBand(minimum=600)
-    )
+    run_translate_drain(deps, DrainPolicy(max_tasks=10, max_batches=1), band=PriorityBand(minimum=600))
 
     assert api.bodies["claim"][0] == {"limit": 10, "engine": ENGINE_NAME, "priority_min": 600}
 
@@ -531,35 +401,3 @@ def test_a_drain_without_a_band_claims_without_priority_bounds() -> None:
     _drain(api, ScriptedEngine(), max_batches=1)
 
     assert api.bodies["claim"][0] == {"limit": 10, "engine": ENGINE_NAME}
-
-
-def test_drain_does_not_stop_when_the_day_has_no_neuron_ceiling() -> None:
-    """translate drain · an unlimited day runs past the old 9,500-neuron allotment and stops for no ledger reason."""
-    api = TranslateApi([task(number) for number in range(3)], ledger=FakeLedger(0.0, unlimited=True, used=9_600.0))
-
-    report = _drain(api, ScriptedEngine(), reserve=900.0)
-
-    assert (report.stop_reason, report.completed) == ("queue_empty", 3)
-    assert api.ledger.spent > 9_600.0
-
-
-def test_drain_still_stops_when_the_day_is_exhausted() -> None:
-    """translate drain · an exhausted day stops with llm_budget before any model call."""
-    api = TranslateApi([task(0)], ledger=FakeLedger(5000.0, exhausted=True))
-    engine = ScriptedEngine()
-
-    report = _drain(api, engine, reserve=900.0)
-
-    assert report.stop_reason == "llm_budget"
-    assert engine.batches == [] and "reserve" not in api.ledger.actions()
-
-
-def test_drain_on_an_unlimited_day_still_stops_when_the_day_is_exhausted() -> None:
-    """translate drain · the explicit exhaust still stops an unlimited day with llm_budget before any model call."""
-    api = TranslateApi([task(0)], ledger=FakeLedger(0.0, unlimited=True, exhausted=True))
-    engine = ScriptedEngine()
-
-    report = _drain(api, engine, reserve=900.0)
-
-    assert report.stop_reason == "llm_budget"
-    assert engine.batches == [] and "reserve" not in api.ledger.actions()

@@ -95,7 +95,7 @@ class LlmTranslator:
         language = LANGUAGE_NAMES.get(provider_code(NAME, batch.target_locale), batch.target_locale)
         result = self._call(batch, language)
         results = parse_answer(result.parsed_json, batch.units)
-        return TranslationOutcome(results, self._usage(result, batch), result.model)
+        return TranslationOutcome(results, Usage("neurons", actual_neurons(result) or 0.0), result.model)
 
     def estimate(self, batch: TranslationBatch) -> Usage:
         """Return the neurons to reserve: the units in, about twice their tokens out, capped at the output limit."""
@@ -108,10 +108,6 @@ class LlmTranslator:
             return self._client.extract(build_messages(batch, language), UNITS_SCHEMA, max_tokens=self._max_tokens)
         except LlmError as err:
             raise _map_error(err) from err
-
-    def _usage(self, result: LlmResult, batch: TranslationBatch) -> Usage:
-        actual = actual_neurons(result)
-        return self.estimate(batch) if actual is None else Usage("neurons", actual)
 
 
 def _input_chars(batch: TranslationBatch) -> int:

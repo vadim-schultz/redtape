@@ -1,6 +1,6 @@
 """A translator for a machine engine: plural forms go out with a representative number, placeholders as tokens.
 
-The wrapper sits between the interface-string run and the metered engine. Validation still compares each unit with its
+The wrapper sits between the interface-string run and the engine. Validation still compares each unit with its
 own German text (``{count}`` and the named placeholders), because the wrapper restores every text before it returns.
 """
 

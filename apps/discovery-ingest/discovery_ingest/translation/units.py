@@ -10,8 +10,7 @@ from discovery_ingest.translation.glossary import Glossary
 UsageUnit = Literal["neurons", "characters", "subscription"]
 """What an engine is billed in: Workers AI neurons, provider characters, or the tokens of a Claude Code allowance.
 
-The drain meters through the :class:`UsageMeter` chosen by this unit; a ``subscription`` engine brings its own meter and
-is never charged to the neuron ledger.
+The drains report what an engine used under its own unit.
 """
 
 

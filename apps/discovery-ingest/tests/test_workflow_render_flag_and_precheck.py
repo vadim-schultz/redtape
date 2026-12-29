@@ -22,8 +22,10 @@ STAGE_WORKFLOWS = (
     "discovery-translate.yml",
     "discovery-llm.yml",
 )
-# The drain has no budget call left after chapter 16, so only these five keep one.
-BUDGETED_WORKFLOWS = tuple(name for name in STAGE_WORKFLOWS if name != "discovery-drain.yml")
+# The drain and translate workflows have no budget call, so only these keep one.
+BUDGETED_WORKFLOWS = tuple(
+    name for name in STAGE_WORKFLOWS if name not in {"discovery-drain.yml", "discovery-translate.yml"}
+)
 
 
 def _document(name: str) -> dict[Any, Any]:

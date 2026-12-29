@@ -13,6 +13,7 @@ from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.config import IngestSettings
 from discovery_ingest.operations import embed_drain, snapshot_drain, translate_drain
 from discovery_ingest.schemas import DrainReport, RunFinishRequest
+from discovery_ingest.translation.settings import TranslationSettings
 from discovery_ingest.worker import run as run_module
 from discovery_ingest.worker.fetcher import PoliteUrlFetcher
 from discovery_ingest.worker.llm_setup import EXIT_NOT_READY, LlmSetupError
@@ -44,18 +45,11 @@ def _report(**overrides: Any) -> DrainReport:
     return DrainReport(**values)
 
 
-def _summary(request: httpx.Request) -> httpx.Response | None:
-    """An empty queue for the two summary routes the snapshot drain reads to share the monthly characters."""
-    if request.url.path.endswith(("/snapshots/summary", "/translations/summary")):
-        return httpx.Response(200, json={"locales": []})
-    return None
-
-
 def _client(monkeypatch: pytest.MonkeyPatch, starts: Starts, finishes: Finishes) -> DiscoveryIngestClient:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/machine/runs") and request.method == "POST":
             starts.append(json.loads(request.content))
-        stub = _summary(request) or run_response(request, finishes)
+        stub = run_response(request, finishes)
         assert stub is not None, f"unexpected request {request.method} {request.url}"
         return stub
 
@@ -75,7 +69,6 @@ def _no_real_engines(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(embed_drain, "_check_credentials", lambda settings: None)
     monkeypatch.setattr(embed_drain, "CloudflareEmbeddingClient", lambda *args, **kwargs: object())
     monkeypatch.setattr(translate_drain, "build_translation_engine", lambda settings, http, interval: object())
-    monkeypatch.setattr(translate_drain, "_drain_deps", lambda client, engine, settings: object())
     monkeypatch.setattr(
         snapshot_drain,
         "build_translation_engine",
@@ -100,9 +93,8 @@ def _run_snapshot(client: DiscoveryIngestClient) -> DrainReport:
     return snapshot_drain.run_snapshot(snapshot_drain.SnapshotOptions(), client)
 
 
-def _settings() -> Any:
-    """The translation settings only reach the stand-ins, so any object will do."""
-    return object()
+def _settings() -> TranslationSettings:
+    return TranslationSettings()
 
 
 DRAINS.extend(

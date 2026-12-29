@@ -1,4 +1,4 @@
-"""Engine registry, locale maps, meters by unit, settings and the conformance suite over every registered engine."""
+"""Engine registry, locale maps, settings and the conformance suite over every registered engine."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ from discovery_ingest.translation.locale_codes import (
     register_locale_map,
     unregister_locale_map,
 )
-from discovery_ingest.translation.meter import NeuronUsageMeter, NoMeterForUnitError, meter_for_unit
 from discovery_ingest.translation.registry import (
     EngineConfig,
     UnknownEngineError,
@@ -36,7 +35,6 @@ from discovery_ingest.translation.units import TranslationBatch, TranslationOutc
 from pydantic import ValidationError
 
 import translation_engine_contract as contract
-from ledger_fakes import FakeLedger, guard_for
 from translation_fakes import batch, unit
 from translation_harnesses import HARNESSES, AdapterHarness, Behaviour
 
@@ -123,21 +121,6 @@ def test_an_engine_whose_locale_map_misses_a_target_locale_cannot_be_built() -> 
     finally:
         unregister_engine(FAKE)
         unregister_locale_map(FAKE)
-
-
-def test_the_meter_is_chosen_by_the_engine_unit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """meter · neurons get the neuron meter over the existing NeuronMeter."""
-    meter = meter_for_unit("neurons", NeuronUsageMeter(guard_for(monkeypatch, FakeLedger(remaining=100)), run_limit=50))
-
-    assert isinstance(meter, NeuronUsageMeter)
-
-
-def test_asking_for_a_characters_meter_raises_a_clear_no_meter_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """meter · asking for a characters meter raises a clear no-meter error until a character-billed adapter ships."""
-    neurons = NeuronUsageMeter(guard_for(monkeypatch, FakeLedger(remaining=100)), run_limit=50)
-
-    with pytest.raises(NoMeterForUnitError, match="no meter for unit characters"):
-        meter_for_unit("characters", neurons)
 
 
 @pytest.mark.parametrize("check", contract.CONTRACT, ids=lambda check: check.__name__)
