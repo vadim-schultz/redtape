@@ -168,8 +168,8 @@ Sweep inputs:
 Caps:
 
 - The job timeout is 120 minutes for each job.
-- The backup and the sweep do not reserve from the budget ledger. Their R2 operations count against the R2 free-tier
-  allowances, not against `BUDGET_R2_CLASS_A_MONTHLY` or `BUDGET_R2_CLASS_B_MONTHLY`. The allowances are in the runbook.
+- The backup and the sweep hold no budget. Their R2 operations count against the R2 free-tier
+  allowances. The allowances are in the runbook.
 - The backup job reads the `STATIC_BACKUP_*` secrets. The second bucket is created by the owner (D-7).
 
 ## Probe and fixture workflows (manual only)

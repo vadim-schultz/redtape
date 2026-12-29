@@ -56,13 +56,7 @@ them.
 
 ### Repository caps
 
-These caps are API settings. The defaults are in the [deployment checklist](deployment-checklist.md).
-
-- `BUDGET_R2_CLASS_A_MONTHLY`, default 950000, and `BUDGET_R2_CLASS_B_MONTHLY`, default 9500000. The budget ledger
-  refuses an R2 operation when the cap binds. The refusal is an `ObjectStoreQuotaError`, which the API answers with
-  HTTP 503.
-- `OBJECT_STORE_MAX_BYTES`, default 9500000000. The checklist describes this cap as a sum over `discovery_artifact`
-  rows. Whether it also covers static blobs is open for the owner.
+The API sets no cap on R2 operations or stored bytes. Spend stops are the provider quotas and billing alerts; see the [deployment checklist](deployment-checklist.md).
 
 ## Expand step (R1)
 
@@ -253,7 +247,7 @@ catalogue source record are examples.
 
 - [static-content-maintenance.yml](../../.github/workflows/static-content-maintenance.yml) runs the backup weekly, on
   Sunday at 02:00 UTC. The schedule runs from the default branch only. The job also runs on demand.
-- The backup and the sweep do not reserve from the budget ledger. The R2 free-tier allowances in Limits apply to their
+- The backup and the sweep hold no budget. The R2 free-tier allowances in Limits apply to their
   operations.
 - The owner creates the second bucket (D-7).
 

@@ -68,10 +68,10 @@ def test_crawl_docs_state_that_procedures_are_not_documents() -> None:
     assert "a procedure is not a document" in read(LOOP_DOC).lower() or "procedure, not a document" in read(LOOP_DOC)
 
 
-def test_crawl_docs_document_the_object_store_settings_the_503_behaviour_and_the_507_byte_cap() -> None:
-    """The deployment checklist names every storage variable, the optional boot and both status codes."""
+def test_crawl_docs_document_the_object_store_settings_and_the_503_behaviour() -> None:
+    """The deployment checklist names every storage variable, the optional boot and the 503 status."""
     names = sorted(name.upper() for name in Settings.model_fields if name.startswith("object_store_"))
-    assert not missing_terms(DEPLOYMENT_CHECKLIST, (*names, "r2.cloudflarestorage.com", "`auto`", "503", "507"))
+    assert not missing_terms(DEPLOYMENT_CHECKLIST, (*names, "r2.cloudflarestorage.com", "`auto`", "503"))
     assert not missing_terms(DEPLOYMENT_CHECKLIST, ("never in `render.yaml`", "still boots"))
 
 
@@ -125,12 +125,8 @@ def test_the_loop_doc_lists_the_out_of_scope_topics() -> None:
     assert all(topic in text for topic in ("link-following", "freshness crawling", "llm extraction", "new_requirement"))
 
 
-def test_crawl_docs_state_the_api_caps_and_that_providers_are_the_only_spend_stop() -> None:
-    """The API cap settings stay written down, and the Actions page holds only the spend statement."""
-    assert not missing_terms(DEPLOYMENT_CHECKLIST, ("BUDGET_R2_CLASS_A_MONTHLY", "BUDGET_R2_CLASS_B_MONTHLY"))
-    assert not missing_terms(
-        DEPLOYMENT_CHECKLIST, ("BUDGET_BROWSER_SECONDS_DAILY", "DB_SOFT_LIMIT_BYTES", "9500000000")
-    )
+def test_crawl_docs_state_that_providers_are_the_only_spend_stop() -> None:
+    """The Actions page holds the spend statement, and the provider alerts are the only spend stop."""
     assert "Provider quotas and billing alerts are the only spend stop" in " ".join(read(GHA_BUDGET).split())
 
 

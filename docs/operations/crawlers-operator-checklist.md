@@ -34,9 +34,9 @@ Provider quotas and billing alerts are the only spend stop: the drains and probe
 | S16 | [ ] | | Store the Cloudflare secrets, run the browser probe | chapter 15 |
 | S17 | [ ] | | Confirm storage is ready for snapshots | the first render run |
 | S18 | [ ] | | Run the browser drain on a laptop (optional) | nothing |
-| S19 | [ ] | | Keep Cloudflare on free plans, set billing notifications | the first R2 upload |
+| S19 | [ ] | | Keep Cloudflare on the Workers Paid plan, set billing notifications | the first R2 upload |
 | S20 | [ ] | | Compare Actions usage monthly | monthly |
-| S21 | [ ] | | Set the budget caps in Render | the first R2 upload |
+| S21 | [ ] | | Set billing alerts with Cloudflare and Azure; the API has no spend cap | the first R2 upload |
 
 The suite's release checklist in [`run-ledger.md`](../../.plans/crawlers/run-ledger.md) is complete only when S1 to S6,
 S10, S12 to S17 and S19 to S21 are recorded with dates and run IDs. S18 is optional.
@@ -81,8 +81,8 @@ every boot.
 **S1: Create the R2 bucket.** Cloudflare dashboard (the account that hosts the frontend), R2 Object Storage, Create
 bucket. Name it `discovery-artifacts`, pick the location hint **Eastern Europe (EEUR)** or the nearest to Render's
 Frankfurt region, and storage class **Standard** (the free allowance does not cover Infrequent Access). Keep it
-**private**: do not enable the public `r2.dev` URL or a custom domain. The application caps a file at 8 MB and the whole
-bucket at `OBJECT_STORE_MAX_BYTES` (S21).
+**private**: do not enable the public `r2.dev` URL or a custom domain. The application caps a file at 8 MB and sets no cap
+on the bucket (S21).
 
 **S2: Create an R2 API token.** R2, Manage API tokens, Create API token, permission **Object Read & Write**, scoped to the
 bucket `discovery-artifacts` only. Copy the Access Key ID and the Secret Access Key at once; the secret is shown once.
@@ -137,7 +137,7 @@ gh run view <run-id> --log
 | 16, 20 | As an admin: a rendered row's pipeline detail shows the snapshot, its link works within five minutes and fails after expiry; Tasks lists `render_page` with a `login_wall` chip; Coverage shows byte chips and budget meters, including the 80 percent warning; the document detail page shows evidence. Check light and dark, `de` and `en`, 360 px |
 | 17 | `discovery-drain.yml -f kinds=extract_page` ends `queue_empty`. `discovery-fixture-capture.yml -f host=verwaltung.bund.de -f limit=5` returns rendered HTML |
 | 19 | Needs an extractor or the extraction suite. `discovery-render.yml -f kinds=capture_screenshot -f max_tasks=5 -f max_batches=1`. Record run ID, artifact id, browser seconds, stored bytes. A known login URL completes `login_wall` with no upload |
-| 23 | `GET …/machine/budgets` lists five resources with caps |
+| 23 | The former budget route answers 404 with the `X-API-Key` header. The API has no cap to check |
 
 **S8: Monitor limits (monthly, or when alerted).** Supabase free plan: 500 MB database; the project goes read-only above
 it, and the API soft limit is 475 MB (95 percent). Cloudflare free plan: R2 10 GB-month, 1 million Class A and 10 million Class B
@@ -317,20 +317,15 @@ the day is used up, Cloudflare answers 429 and the run stops `browser_quota`. A 
 pages. A screenshot adds about 1 to 2.5 seconds of browser time and 60 to 300 KB. The report shows
 `browser_seconds_used`, `released` and the stop reason.
 
-**S19: Keep Cloudflare on free plans and set billing notifications (before S1 is used).** R2 and Workers AI stay free
-only while the account stays on the Workers **Free** plan. Do not upgrade to Workers Paid: Workers AI would then bill
-$0.011 per 1,000 neurons, and R2 bills regardless. Dashboard, Notifications: add a usage-based billing alert and, if
+**S19: Keep Cloudflare on the Workers Paid plan and set billing notifications (before S1 is used).** The account is on
+the Workers **Paid** plan. Workers AI bills neurons above the included allowance at $0.011 per 1,000 neurons, and R2 bills
+by use. Dashboard, Notifications: add a usage-based billing alert and, if
 offered, R2 storage and operation alerts at 80 percent of the free allowance. Record the plan name and the alert ids in
 the ledger. These alerts and the provider quotas are the only spend stop.
 
 **S20: Actions usage (retired by D17).** This repository is public, so its standard runners are not metered and nothing needs a monthly comparison.
 
-**S21: Set the budget caps (Render).** Variables on `redtape-api`: `OBJECT_STORE_MAX_BYTES` (default 9500000000),
-`BUDGET_R2_CLASS_A_MONTHLY` (950000), `BUDGET_R2_CLASS_B_MONTHLY` (9500000), `BUDGET_BROWSER_SECONDS_DAILY` (570),
-`BUDGET_NEURONS_DAILY` (unset: no daily neuron cap, D-16), `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` (1900000) and
-`DB_SOFT_LIMIT_BYTES` (475000000). The defaults sit at 95 percent of each free allowance (extraction chapter E11). An explicit Render value beats the
-default, so delete an old override or set the new number. Tighten a variable if other workloads share the account.
-Check with `GET /api/v1/discovery/machine/budgets`.
+**S21: Set billing alerts (no API cap).** The API sets no cap on R2 operations, stored bytes, browser time, neurons or translator characters, so no Render variable is needed. Set a billing alert in each provider dashboard, as S19 describes. The provider quotas and these alerts are the only spend stop.
 
 ## German strings that need native review
 
@@ -343,16 +338,16 @@ fallback in `apps/web` must stay identical to the seed, so change both in one co
 
 `discovery_admin.coverage.candidate_mentions`, `discovery_admin.coverage.candidates_emitted`, `discovery_admin.coverage.candidates_staged`, `discovery_admin.coverage.candidates_total`
 
-**Chapter 16 (Artifacts panel, budgets, result notes)** (13 keys)
+**Chapter 16 (Artifacts panel, result notes)** (6 keys)
 
-`discovery_admin.artifacts.budget_actions_minutes`, `discovery_admin.artifacts.budget_browser_seconds`, `discovery_admin.artifacts.budget_exhausted`, `discovery_admin.artifacts.budget_neurons`, `discovery_admin.artifacts.budget_r2_class_a`, `discovery_admin.artifacts.budget_r2_class_b`, `discovery_admin.artifacts.budget_usage`, `discovery_admin.artifacts.kind_html_snapshot`, `discovery_admin.artifacts.kind_screenshot`, `discovery_admin.tasks.note_login_wall`, `discovery_admin.tasks.note_no_extractor`, `discovery_admin.tasks.note_no_mentions`, `discovery_admin.tasks.note_oversize`
+`discovery_admin.artifacts.kind_html_snapshot`, `discovery_admin.artifacts.kind_screenshot`, `discovery_admin.tasks.note_login_wall`, `discovery_admin.tasks.note_no_extractor`, `discovery_admin.tasks.note_no_mentions`, `discovery_admin.tasks.note_oversize`
 
 **Web GUI harmonization chapter 4 (admin table labels)** (1 keys)
 
 `discovery_admin.catalogue.table_label`
 
-**Web GUI harmonization chapter 5 (coverage tables)** (28 keys)
+**Web GUI harmonization chapter 5 (coverage tables)** (26 keys)
 
-`discovery_admin.artifacts.stored_nearly_full`, `discovery_admin.artifacts.stored_of_cap`, `discovery_admin.artifacts.stored_total`, `discovery_admin.coverage.col_artifact_kind`, `discovery_admin.coverage.col_claimed`, `discovery_admin.coverage.col_count`, `discovery_admin.coverage.col_done`, `discovery_admin.coverage.col_failed`, `discovery_admin.coverage.col_files`, `discovery_admin.coverage.col_metric`, `discovery_admin.coverage.col_outcome`, `discovery_admin.coverage.col_pending`, `discovery_admin.coverage.col_size`, `discovery_admin.coverage.col_source`, `discovery_admin.coverage.col_total`, `discovery_admin.coverage.col_value`, `discovery_admin.coverage.group_artifacts`, `discovery_admin.coverage.group_candidates`, `discovery_admin.coverage.group_last_run`, `discovery_admin.coverage.group_queue`, `discovery_admin.coverage.group_sources`, `discovery_admin.coverage.last_run_claimed`, `discovery_admin.coverage.last_run_completed`, `discovery_admin.coverage.last_run_failed`, `discovery_admin.coverage.last_run_finished`, `discovery_admin.coverage.last_run_skipped`, `discovery_admin.coverage.last_run_stop`, `discovery_admin.coverage.status_attention`
+`discovery_admin.artifacts.stored_total`, `discovery_admin.coverage.col_artifact_kind`, `discovery_admin.coverage.col_claimed`, `discovery_admin.coverage.col_count`, `discovery_admin.coverage.col_done`, `discovery_admin.coverage.col_failed`, `discovery_admin.coverage.col_files`, `discovery_admin.coverage.col_metric`, `discovery_admin.coverage.col_outcome`, `discovery_admin.coverage.col_pending`, `discovery_admin.coverage.col_size`, `discovery_admin.coverage.col_source`, `discovery_admin.coverage.col_total`, `discovery_admin.coverage.col_value`, `discovery_admin.coverage.group_artifacts`, `discovery_admin.coverage.group_candidates`, `discovery_admin.coverage.group_last_run`, `discovery_admin.coverage.group_queue`, `discovery_admin.coverage.group_sources`, `discovery_admin.coverage.last_run_claimed`, `discovery_admin.coverage.last_run_completed`, `discovery_admin.coverage.last_run_failed`, `discovery_admin.coverage.last_run_finished`, `discovery_admin.coverage.last_run_skipped`, `discovery_admin.coverage.last_run_stop`, `discovery_admin.coverage.status_attention`
 
 The shared table controls (`common.table.filter_apply`, `common.table.filter_any`, `common.table.filter_clear`, `common.table.filter_remove`, `common.table.filters_clear_all`, `common.table.refetch_failed`, `common.table.scroll_region`) are machine-written German too.
