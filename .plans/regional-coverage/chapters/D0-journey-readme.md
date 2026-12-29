@@ -296,7 +296,22 @@ column output and the six tables `catalogue_service`, `document`, `document_serv
 
 ## Refactor report
 
-_<WHAT THE REFACTOR PASS CHANGED, OR "no refactor needed" WITH THE REASON>_
+Containing entity: `docs/document-journey/README.md`, the whole file.
+
+- Duplicated statement: case 3 of "A line that does not match" said twice that the harvester drops lines. The two parts
+  are one list item now.
+- Target behavior in the present tense: several sentences presented D1 to D4 behavior as present. They use "will" or
+  "must" now.
+- Wrong summary: a first draft called each source link a source portal page. Line 9 comes from an online service link.
+  The text says "service page" now.
+- Checked, no change: model ids are only in the status table, node labels hold no model name, I1 and I2 are stated in
+  one section, no column list is beside the data model diagram, lines 1 to 3 each show a different result, and one
+  legend serves both examples.
+
+The renderer ran (`@mermaid-js/mermaid-cli@11`): four diagrams drew, and the broken block exited 1.
+
+After the refactor pass, row 7 of the status table changed. The architecture on the loop branch head now decides that
+Cloudflare translates (N-29), so the row no longer says "not chosen" as the table in work item 1 does.
 
 ## Git workflow
 
