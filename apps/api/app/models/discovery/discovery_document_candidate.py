@@ -45,7 +45,7 @@ class DiscoveryDocumentCandidate(TimestampMixin, Base):
     )
     suggestion_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     # Pointer to the excerpt bundle blob (S6). NULL until a write after S6 puts the bundle of this candidate.
-    excerpt_bundle_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    excerpt_bundle_storage_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
     excerpt_bundle_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     excerpt_bundle_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
