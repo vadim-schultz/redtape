@@ -240,17 +240,17 @@ def test_drain_an_unreadable_ledger_sends_no_fetch_and_no_engine_call() -> None:
     assert api.bodies["claim"] == [] and api.fetched == [] and engine.batches == []
 
 
-def test_drain_a_403001_calls_exhaust_once_and_stops_the_drain() -> None:
-    """Drain · a 403001 calls exhaust once and stops the drain; the batch's open tasks are released."""
+def test_azure_403001_stops_with_llm_quota_releases_open_tasks_and_calls_no_budget_route() -> None:
+    """Drain · a 403001 stops with llm_quota, releases the batch's open tasks and asks no ledger route."""
     api = SnapshotApi([snapshot_task(n) for n in range(3)], {n: page_html() for n in range(3)})
     engine = ScriptedAzure(None, QuotaExceeded("403001: the free quota is used up"))
 
     report = _drain(api, engine)
 
-    assert api.ledger.writes_to(CHARACTERS).count("exhaust") == 1
     assert (report.stop_reason, report.succeeded, report.completed) == ("llm_quota", True, 1)
     assert api.bodies["release"][0]["task_ids"] == [task_id(1), task_id(2)]
     assert api.bodies["fail"] == []
+    assert not any("/budgets" in path for path in api.paths)
 
 
 def test_drain_a_transient_engine_error_fails_only_that_page_and_it_may_be_retried() -> None:
