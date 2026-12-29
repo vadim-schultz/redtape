@@ -50,16 +50,16 @@ def test_a_quota_error_releases_stops_with_llm_quota_and_the_run_still_succeeds(
     assert api.finishes[0]["status"] == "succeeded" and api.finishes[0]["stop_reason"] == "llm_quota"
 
 
-def test_a_507_database_soft_limit_releases_and_stops_with_db_limit_after_counting_the_call(
+def test_a_507_from_the_mentions_route_releases_as_a_storage_problem_after_counting_the_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """llm_extract · the mentions route refuses: the paid call is counted, then 3 tasks are released, stop db_limit."""
+    """llm_extract · the mentions route answers 507: the paid call is counted, then 3 tasks are released."""
     api, llm = LlmApi(_tasks()), ScriptedLlm(SERVICE)
     api.mention_status, api.mention_detail = 507, '{"detail":"database_soft_limit"}'
 
     report = _drain(monkeypatch, api, llm)
 
-    assert (report.stop_reason, report.released, report.succeeded, report.failed) == ("db_limit", 3, True, 0)
+    assert (report.stop_reason, report.released, report.succeeded, report.failed) == ("storage_unavailable", 3, True, 0)
     assert report.neurons_used == pytest.approx(cost(MODEL, 1000, 200), abs=0.1)
     assert api.posts == ["mentions"]
 

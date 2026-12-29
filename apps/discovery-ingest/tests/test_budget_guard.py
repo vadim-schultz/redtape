@@ -123,22 +123,6 @@ def test_adjust_and_exhaust_are_best_effort_and_report_whether_the_ledger_took_t
     assert broken.ledger_unavailable is True
 
 
-@pytest.mark.parametrize(
-    ("status", "detail", "expected"),
-    [
-        (507, "database_soft_limit", True),
-        (507, "Artifact storage cap reached", False),
-        (503, "database_soft_limit", False),
-    ],
-)
-def test_a_507_with_the_soft_limit_detail_is_recognised_as_the_database_limit(
-    status: int, detail: str, expected: bool
-) -> None:
-    error = DiscoveryMachineApiError(status, json.dumps({"status_code": status, "detail": detail}))
-
-    assert error.is_database_limit is expected
-
-
 def test_remaining_carries_the_cap_of_the_ledger_row(monkeypatch: pytest.MonkeyPatch) -> None:
     """budget guard · remaining reports the row's cap, so a floor can be computed from the cap."""
     rows = [_row("azure_translator_chars", used=100_000, cap=1_900_000)]

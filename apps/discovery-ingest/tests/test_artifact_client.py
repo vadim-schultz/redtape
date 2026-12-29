@@ -134,13 +134,13 @@ def test_upload_sends_a_multipart_form_and_reports_created_or_existing(monkeypat
 def test_upload_raises_the_api_error_for_a_storage_problem(
     monkeypatch: pytest.MonkeyPatch, status: int, detail: str
 ) -> None:
-    """client · 503 and 507 raise with the status; only database_soft_limit counts as a database limit."""
+    """client · 503 and 507 raise with the status."""
     client = _client(monkeypatch, lambda request: httpx.Response(status, text=detail))
 
     with pytest.raises(DiscoveryMachineApiError) as caught:
         client.artifacts.upload(TASK_ID, _upload())
 
-    assert (caught.value.status_code, caught.value.is_database_limit) == (status, False)
+    assert caught.value.status_code == status
 
 
 def test_artifact_status_reads_a_response_without_bytes_cap(monkeypatch: pytest.MonkeyPatch) -> None:

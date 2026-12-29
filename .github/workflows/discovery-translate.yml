@@ -134,8 +134,8 @@ jobs:
       - name: Fail the job when the drain did not succeed
         if: steps.queue.outputs.skip != 'true'
         run: |
-          # llm_quota, db_limit, storage_unavailable, time_budget, batch_limit and queue_empty all succeed; only an infrastructure error (a rejected token, an API failure)
-          # sets succeeded to false.
+          # llm_quota, storage_unavailable, time_budget, batch_limit and queue_empty all succeed; only an infrastructure
+          # error (a rejected token, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
 
       - name: Report Actions minutes to the budget ledger

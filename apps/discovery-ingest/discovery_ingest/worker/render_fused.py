@@ -83,14 +83,9 @@ def _store_image(job: Job, shot: ScreenshotImage, at: datetime) -> str | None:
 
 
 def _image_refused(job: Job, err: DiscoveryMachineApiError) -> str:
-    if _stops_drain(err):
+    if err.status_code in STORAGE_UNAVAILABLE_STATUSES:
         raise refusal_for(job, err) from err
     return _image_failed(job, err)
-
-
-def _stops_drain(err: DiscoveryMachineApiError) -> bool:
-    """Whether a refusal is a limit or unavailable storage, which ends the drain rather than one screenshot."""
-    return err.is_database_limit or err.status_code in STORAGE_UNAVAILABLE_STATUSES
 
 
 def _image_failed(job: Job, err: Exception) -> str:

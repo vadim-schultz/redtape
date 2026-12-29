@@ -25,7 +25,7 @@ T = TypeVar("T")
 
 
 def guarded(job: Job, call: Callable[[], T]) -> T:
-    """Run a machine call; a refusal that is a limit stops the drain, any other refusal settles the task."""
+    """Run a machine call; unavailable storage stops the drain, any other refusal settles the task."""
     try:
         return call()
     except DiscoveryMachineApiError as err:

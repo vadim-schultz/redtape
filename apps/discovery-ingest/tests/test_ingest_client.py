@@ -164,24 +164,6 @@ def test_error_detail_never_contains_the_api_key() -> None:
     assert API_KEY not in repr(raised.value)
 
 
-def test_database_limit_survives_truncation() -> None:
-    limit_body = json.dumps({"detail": "database_soft_limit", "padding": "x" * 5000})
-    client = _client(lambda request: httpx.Response(507, text=limit_body))
-    with pytest.raises(DiscoveryMachineApiError) as raised:
-        client.budget.snapshot()
-    assert raised.value.is_database_limit
-
-    other = _client(lambda request: httpx.Response(507, text=json.dumps({"detail": "quota"})))
-    with pytest.raises(DiscoveryMachineApiError) as other_raised:
-        other.budget.snapshot()
-    assert not other_raised.value.is_database_limit
-
-    sentinel_500 = _client(lambda request: httpx.Response(500, text="database_soft_limit"))
-    with pytest.raises(DiscoveryMachineApiError) as server_raised:
-        sentinel_500.budget.snapshot()
-    assert not server_raised.value.is_database_limit
-
-
 def test_settings_repr_hides_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DISCOVERY_API_URL", API_BASE)
     monkeypatch.setenv("DISCOVERY_API_KEY", API_KEY)

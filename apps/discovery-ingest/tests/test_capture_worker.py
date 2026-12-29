@@ -118,13 +118,13 @@ def test_capture_releases_the_task_and_stops_the_run_on_a_quota_refusal(monkeypa
     [
         (503, "object store is not configured", "storage_unavailable"),
         (507, "object store byte cap reached", "storage_unavailable"),
-        (507, '{"detail": "database_soft_limit"}', "db_limit"),
+        (507, '{"detail": "database_soft_limit"}', "storage_unavailable"),
     ],
 )
 def test_capture_releases_the_batch_and_stops_when_storage_or_the_database_refuses_the_upload(
     monkeypatch: pytest.MonkeyPatch, status: int, detail: str, reason: str
 ) -> None:
-    """capture · upload 503, 507 and 507 database_soft_limit release both tasks, no attempt is failed."""
+    """capture · upload 503 and 507, whatever the detail says, release both tasks; no attempt is failed."""
     api = FakeApi([_tasks(2)])
     api.upload_status, api.upload_detail = status, detail
 

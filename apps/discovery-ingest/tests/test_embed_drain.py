@@ -126,25 +126,14 @@ def test_a_rejected_token_stops_as_infrastructure_and_releases_the_batch() -> No
     assert report.error is not None and "credentials" in report.error and not api.bodies["fail"]
 
 
-def test_the_database_soft_limit_on_complete_stops_with_db_limit_and_releases_the_batch() -> None:
-    """embed drain · the 507 soft limit on complete stops with db_limit and releases the batch."""
-    api = EmbedApi([task(number) for number in range(2)])
-    api.forced["complete"] = (507, "database_soft_limit")
-
-    report = _drain(api, ScriptedEmbedder())
-
-    assert (report.stop_reason, report.succeeded, report.released, report.completed) == ("db_limit", True, 2, 0)
-    assert not api.bodies["fail"]
-
-
-def test_the_database_soft_limit_on_claim_stops_with_db_limit() -> None:
-    """embed drain · the 507 soft limit on claim stops with db_limit having claimed nothing."""
+def test_a_507_on_claim_stops_as_error_and_claims_nothing() -> None:
+    """embed drain · a 507 on claim is an ordinary refusal: stop as error with nothing claimed."""
     api = EmbedApi([task(0)])
     api.forced["claim"] = (507, "database_soft_limit")
 
     report = _drain(api, ScriptedEmbedder())
 
-    assert (report.stop_reason, report.claimed, report.succeeded) == ("db_limit", 0, True)
+    assert (report.stop_reason, report.claimed, report.succeeded) == ("error", 0, False)
 
 
 def test_a_server_error_on_complete_stops_as_error_and_releases_the_batch() -> None:

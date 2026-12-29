@@ -108,7 +108,7 @@ class FakeApi:
         if path.endswith("/tasks/claim"):
             return httpx.Response(200, json={"items": self.batches.pop(0) if self.batches else []})
         if path.endswith("/artifacts/status"):
-            status = {"storage_enabled": self.storage_enabled, "bytes_used": 0, "bytes_cap": 100}
+            status = {"storage_enabled": self.storage_enabled, "bytes_used": 0}
             return httpx.Response(self.status_http, json=status)
         if path.endswith("/machine/tasks") and request.method == "POST":
             return self._enqueue(request)

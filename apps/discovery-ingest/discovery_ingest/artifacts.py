@@ -47,7 +47,6 @@ class ArtifactStatus(BaseModel):
 
     storage_enabled: bool
     bytes_used: int
-    bytes_cap: int
 
 
 @dataclass(frozen=True, slots=True)

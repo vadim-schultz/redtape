@@ -175,13 +175,12 @@ def test_a_render_drain_runs_past_570_browser_seconds_and_reports_them(monkeypat
     [
         (503, "object store is not configured", "storage_unavailable"),
         (507, "object store byte cap reached", "storage_unavailable"),
-        (507, '{"detail": "database_soft_limit"}', "db_limit"),
     ],
 )
 def test_an_upload_that_storage_or_the_database_refuses_releases_and_stops(
     monkeypatch: pytest.MonkeyPatch, status: int, detail: str, reason: str
 ) -> None:
-    """render_page · upload 503, 507 and 507 database_soft_limit release every task and stop with the right reason."""
+    """render_page · upload 503 and 507 release every task and stop with storage_unavailable."""
     api = FakeApi([_tasks(2)])
     api.upload_status, api.upload_detail = status, detail
 
