@@ -8,7 +8,6 @@ from contextlib import contextmanager, nullcontext
 
 import pytest
 from app.db import engine as db_engine
-from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import CatalogueService, DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -18,7 +17,6 @@ from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
 from app.shared.static_content import StaticContentStore, content_sha256
 from scripts.backfill_common import (
     ColumnSource,
-    Headroom,
     StopReason,
     WalkOptions,
     format_walk,
@@ -43,27 +41,6 @@ from features.resolution.repositories.support import make_run
 from search_support import make_candidate, make_mention, search_service
 from snapshot_machine_support import add_snapshot
 from translation_support import stored_row
-
-
-class OpenHeadroom:
-    """Room for every write."""
-
-    def ensure_room(self) -> None:
-        """Never raise."""
-
-
-class FullAfter:
-    """Has room for ``batches`` checks, then reports the database at its soft limit."""
-
-    def __init__(self, batches: int) -> None:
-        """Allow ``batches`` checks before the limit."""
-        self.left = batches
-
-    def ensure_room(self) -> None:
-        """Raise once the allowed checks are used up."""
-        if self.left <= 0:
-            raise DatabaseSoftLimitError("database_soft_limit")
-        self.left -= 1
 
 
 class ScriptedStore(InMemoryObjectStore):
@@ -221,7 +198,7 @@ def test_backfill_dry_run_counts_rows_and_writes_nothing(db_session: Session) ->
     rows = _catalogue_rows(db_session, 2)
     store = ScriptedStore()
 
-    report = walk_source(db_session, RAW_SOURCE, store, WalkOptions(dry_run=True), OpenHeadroom())
+    report = walk_source(db_session, RAW_SOURCE, store, WalkOptions(dry_run=True))
 
     assert report.pending == 2
     assert (store.puts, store.stored_keys()) == (0, [])
@@ -233,7 +210,7 @@ def test_backfill_writes_blob_and_pointer_and_resumes_after(db_session: Session)
     first, second = _catalogue_rows(db_session, 2)
     store = ScriptedStore()
 
-    resumed = walk_source(db_session, RAW_SOURCE, store, WalkOptions(after=first.id), OpenHeadroom())
+    resumed = walk_source(db_session, RAW_SOURCE, store, WalkOptions(after=first.id))
 
     assert (resumed.processed, resumed.last_id) == (1, second.id)
     assert _raw_key(db_session, first.id) is None
@@ -242,7 +219,7 @@ def test_backfill_writes_blob_and_pointer_and_resumes_after(db_session: Session)
     assert content_sha256(store.get(key)) == db_session.scalar(
         select(CatalogueService.raw_payload_sha256).where(CatalogueService.id == second.id)
     )
-    rest = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
+    rest = walk_source(db_session, RAW_SOURCE, store, WalkOptions())
     assert (rest.processed, store.puts) == (1, 2)
 
 
@@ -250,11 +227,11 @@ def test_backfill_rerun_changes_nothing(db_session: Session) -> None:
     """Negative path: a second run writes no blob and updates no pointer."""
     _catalogue_rows(db_session, 2)
     store = ScriptedStore()
-    first = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
+    first = walk_source(db_session, RAW_SOURCE, store, WalkOptions())
     puts_after_first = store.puts
     assert (first.processed, puts_after_first) == (2, 2)
 
-    second = walk_source(db_session, RAW_SOURCE, store, WalkOptions(), OpenHeadroom())
+    second = walk_source(db_session, RAW_SOURCE, store, WalkOptions())
 
     assert (second.processed, store.puts) == (0, puts_after_first)
 
@@ -268,7 +245,7 @@ def test_json_null_description_is_not_pending(db_session: Session) -> None:
     db_session.flush()
     store = ScriptedStore()
 
-    report = walk_source(db_session, DESCRIPTION_SOURCE, store, WalkOptions(), OpenHeadroom())
+    report = walk_source(db_session, DESCRIPTION_SOURCE, store, WalkOptions())
 
     assert (report.processed, store.puts, pending_count(db_session, DESCRIPTION_SOURCE)) == (0, 0, 0)
 
@@ -291,7 +268,7 @@ def test_json_null_claim_pointer_is_still_backfilled(db_session: Session) -> Non
     db_session.flush()
     store = ScriptedStore()
 
-    report = walk_source(db_session, CLAIM_SOURCE, store, WalkOptions(), OpenHeadroom())
+    report = walk_source(db_session, CLAIM_SOURCE, store, WalkOptions())
 
     assert (report.processed, store.puts) == (1, 1)
 
@@ -306,23 +283,19 @@ def test_json_null_notes_are_not_pending(db_session: Session) -> None:
     db_session.flush()
     store = ScriptedStore()
 
-    report = walk_source(db_session, NOTES_SOURCE, store, WalkOptions(), OpenHeadroom())
+    report = walk_source(db_session, NOTES_SOURCE, store, WalkOptions())
 
     assert (report.processed, store.puts, pending_count(db_session, NOTES_SOURCE)) == (0, 0, 0)
 
 
-@pytest.mark.parametrize("cause", ["soft_limit", "r2_cap"])
-def test_backfill_stops_cleanly_at_soft_limit_or_r2_cap(db_session: Session, cause: str) -> None:
-    """Negative path: at the soft limit or an R2 cap the run stops, reports the last id and leaves no half-written row."""
+def test_backfill_stops_cleanly_at_the_r2_cap(db_session: Session) -> None:
+    """Negative path: at an R2 cap the run stops, reports the last id and leaves no half-written row."""
     first, second = _catalogue_rows(db_session, 2)
-    if cause == "soft_limit":
-        store, headroom, expected = ScriptedStore(), FullAfter(1), StopReason.DB_LIMIT
-    else:
-        store, headroom, expected = ScriptedStore(allowed=1), OpenHeadroom(), StopReason.STORE_UNAVAILABLE
+    store = ScriptedStore(allowed=1)
 
-    report = walk_source(db_session, RAW_SOURCE, store, WalkOptions(batch_size=1), headroom)
+    report = walk_source(db_session, RAW_SOURCE, store, WalkOptions(batch_size=1))
 
-    assert (report.stopped, report.processed, report.last_id) == (expected, 1, first.id)
+    assert (report.stopped, report.processed, report.last_id) == (StopReason.STORE_UNAVAILABLE, 1, first.id)
     assert str(first.id) in format_walk(report, dry_run=False)
     assert _raw_key(db_session, second.id) is None
     assert store.stored_keys() == [_raw_key(db_session, first.id)]
@@ -334,12 +307,10 @@ def _run_cli_over_raw_column(
     *,
     argv: list[str],
     store: InMemoryObjectStore,
-    headroom: Headroom,
 ) -> int:
-    """Run the script entry point over the raw column, on the test session, store and headroom given."""
+    """Run the script entry point over the raw column, on the test session and the store given."""
     monkeypatch.setattr("scripts.backfill_common.SessionLocal", lambda: nullcontext(session))
     monkeypatch.setattr("scripts.backfill_common.ledger_object_store", lambda _session: store)
-    monkeypatch.setattr("scripts.backfill_common.db_headroom", headroom)
     return run_cli(argv, "test backfill", (RAW_SOURCE,))
 
 
@@ -350,30 +321,23 @@ def test_backfill_cli_exits_zero_when_every_walk_finishes(
     """Happy path: a real run or a dry run that finishes every walk exits 0."""
     _catalogue_rows(db_session, 2)
 
-    status = _run_cli_over_raw_column(
-        monkeypatch, db_session, argv=argv, store=ScriptedStore(), headroom=OpenHeadroom()
-    )
+    status = _run_cli_over_raw_column(monkeypatch, db_session, argv=argv, store=ScriptedStore())
 
     assert status == 0
 
 
-@pytest.mark.parametrize("cause", ["soft_limit", "r2_cap"])
-def test_backfill_cli_exits_two_when_a_walk_stops_early(
-    db_session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], cause: str
+def test_backfill_cli_exits_two_when_a_walk_stops_early_at_the_r2_cap(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Negative path: a run that stops on the soft limit or the R2 cap exits 2 and still prints its ``stopped=`` line."""
+    """Negative path: a run that stops on the R2 cap exits 2 and still prints its ``stopped=`` line."""
     _catalogue_rows(db_session, 2)
-    if cause == "soft_limit":
-        store, headroom, expected = ScriptedStore(), FullAfter(1), StopReason.DB_LIMIT
-    else:
-        store, headroom, expected = ScriptedStore(allowed=1), OpenHeadroom(), StopReason.STORE_UNAVAILABLE
 
     status = _run_cli_over_raw_column(
-        monkeypatch, db_session, argv=["--batch-size", "1"], store=store, headroom=headroom
+        monkeypatch, db_session, argv=["--batch-size", "1"], store=ScriptedStore(allowed=1)
     )
 
     assert status == 2
-    assert f"stopped={expected.value}" in capsys.readouterr().out
+    assert f"stopped={StopReason.STORE_UNAVAILABLE.value}" in capsys.readouterr().out
 
 
 def _seed_candidate(session: Session) -> None:
@@ -405,14 +369,12 @@ def _wire_script(
     monkeypatch: pytest.MonkeyPatch,
     main: Callable[[Sequence[str] | None], int],
     session: Session,
-    headroom: Headroom,
     store_getter: str | None,
     store: InMemoryObjectStore,
 ) -> None:
-    """Point one backfill entry point at the test session, the headroom and, when it reads one, the object store."""
+    """Point one backfill entry point at the test session and, when it reads one, the object store."""
     module = main.__module__
     monkeypatch.setattr(f"{module}.SessionLocal", lambda: nullcontext(session))
-    monkeypatch.setattr(f"{module}.db_headroom", headroom)
     if store_getter is not None:
         monkeypatch.setattr(f"{module}.{store_getter}", lambda *_args: store)
 
@@ -429,32 +391,12 @@ def test_each_backfill_script_exits_zero_when_it_finishes(
 ) -> None:
     """Happy path: each backfill script exits 0 and prints ``stopped=finished`` when its run finishes."""
     seed(db_session)
-    _wire_script(monkeypatch, main, db_session, OpenHeadroom(), store_getter, InMemoryObjectStore())
+    _wire_script(monkeypatch, main, db_session, store_getter, InMemoryObjectStore())
 
     status = main(list(argv))
 
     assert status == 0
     assert "stopped=finished" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(("main", "argv", "store_getter", "seed"), SCRIPT_ENTRIES)
-def test_each_backfill_script_exits_two_when_it_stops_early(
-    db_session: Session,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    main: Callable[[Sequence[str] | None], int],
-    argv: tuple[str, ...],
-    store_getter: str | None,
-    seed: Callable[[Session], None],
-) -> None:
-    """Negative path: a run that reaches the database soft limit exits 2 and prints its ``stopped=`` reason."""
-    seed(db_session)
-    _wire_script(monkeypatch, main, db_session, FullAfter(0), store_getter, InMemoryObjectStore())
-
-    status = main(list(argv))
-
-    assert status == 2
-    assert f"stopped={StopReason.DB_LIMIT.value}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)
@@ -464,7 +406,7 @@ def test_each_moved_column_backfills_to_pointers_that_resolve(
     """Happy path: each moved column's backfill writes pointers that the verify command resolves."""
     SEEDERS[source.name](db_session)
 
-    report = walk_source(db_session, source, in_memory_object_store, WalkOptions(), OpenHeadroom())
+    report = walk_source(db_session, source, in_memory_object_store, WalkOptions())
     check = verify_source(db_session, in_memory_object_store, source)
 
     assert (report.processed >= 1, report.stopped, pending_count(db_session, source)) == (True, StopReason.FINISHED, 0)
@@ -492,7 +434,7 @@ def test_writer_leaves_a_pointer_that_landed_after_selection(db_session: Session
     SEEDERS[source.name](db_session)
     store = ScriptedStore()
     selected = pending_ids(db_session, source, None, 10)
-    walk_source(db_session, source, store, WalkOptions(), OpenHeadroom())
+    walk_source(db_session, source, store, WalkOptions())
     puts_before = store.puts
 
     for row_id in selected:
@@ -515,7 +457,7 @@ def test_verify_passes_when_every_pointer_resolves(
 ) -> None:
     """Happy path: after the backfills, verify counts the pointers and passes."""
     _catalogue_rows(db_session, 2)
-    walk_source(db_session, RAW_SOURCE, in_memory_object_store, WalkOptions(), OpenHeadroom())
+    walk_source(db_session, RAW_SOURCE, in_memory_object_store, WalkOptions())
 
     checks = verify_all(db_session, in_memory_object_store, ALL_SOURCES)
 
@@ -526,7 +468,7 @@ def test_verify_passes_when_every_pointer_resolves(
 def test_verify_fails_on_pointer_without_blob(db_session: Session, in_memory_object_store: InMemoryObjectStore) -> None:
     """Negative path: a pointer whose blob is gone makes verify fail and names the missing blob."""
     first, _ = _catalogue_rows(db_session, 2)
-    walk_source(db_session, RAW_SOURCE, in_memory_object_store, WalkOptions(), OpenHeadroom())
+    walk_source(db_session, RAW_SOURCE, in_memory_object_store, WalkOptions())
     key = _raw_key(db_session, first.id)
     assert key is not None
     in_memory_object_store.delete(key)

@@ -10,7 +10,6 @@ from uuid import UUID
 from app.config import settings
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.artifact_read import ArtifactReadService
-from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.models.discovery import (
     CatalogueService,
@@ -19,13 +18,11 @@ from app.models.discovery import (
     DiscoveryMentionRole,
 )
 from app.models.snapshot_translation import SnapshotTranslationTask
-from scripts.backfill_common import StopReason
 from scripts.backfill_snapshot_translations import (
     BackfillMode,
     BackfillOptions,
     BackfillReport,
     _parse_options,
-    format_report,
     run_backfill,
 )
 from sqlalchemy import func, select
@@ -34,26 +31,6 @@ from sqlalchemy.orm import Session
 from discovery_support import _catalogue
 from embedding_support import NOW
 from snapshot_machine_support import SHA_A, SHA_OLD, add_snapshot, stored_row
-
-
-class OpenHeadroom:
-    """Room for every write."""
-
-    def ensure_room(self) -> None:
-        """Never raise."""
-
-
-class FullAfter:
-    """Has room for ``batches`` checks, then reports the database at its limit."""
-
-    def __init__(self, batches: int) -> None:
-        self.left = batches
-
-    def ensure_room(self) -> None:
-        """Raise once the allowed batches are used up."""
-        if self.left <= 0:
-            raise DatabaseSoftLimitError("database_soft_limit")
-        self.left -= 1
 
 
 class Corpus(NamedTuple):
@@ -112,7 +89,6 @@ def _corpus(session: Session) -> Corpus:
 
 def _run(
     session: Session,
-    headroom: OpenHeadroom | FullAfter | None = None,
     *,
     mode: BackfillMode = BackfillMode.WRITE,
     after: UUID | None = None,
@@ -122,7 +98,7 @@ def _run(
 ) -> BackfillReport:
     options = BackfillOptions(after=after, batch_size=batch_size, locale=locale, mode=mode)
     lines = announce if announce is not None else []
-    return run_backfill(session, options, headroom or OpenHeadroom(), announce=lines.append)
+    return run_backfill(session, options, announce=lines.append)
 
 
 def _tasks(session: Session) -> list[SnapshotTranslationTask]:
@@ -192,16 +168,6 @@ def test_a_page_with_a_candidate_queues_every_target_locale_when_no_locale_is_gi
 
     locales = {task.locale for task in _tasks(db_session) if task.catalogue_service_id == page.id}
     assert locales == set(settings.translation_target_locale_codes)
-
-
-def test_the_backfill_stops_at_the_database_soft_limit_and_names_where_to_resume(db_session: Session) -> None:
-    for number in range(3):
-        _page(db_session, f"svc-limit-{number}", score=0.5)
-
-    report = _run(db_session, FullAfter(1), batch_size=1)
-
-    assert (report.processed, report.stopped) == (1, StopReason.DB_LIMIT)
-    assert f"--after {report.last_id}" in format_report(report)
 
 
 def test_the_backfill_classifies_each_page_by_the_snapshot_the_worker_serves(db_session: Session) -> None:

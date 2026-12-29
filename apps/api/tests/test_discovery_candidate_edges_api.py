@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 
 from discovery_support import _auth, _catalogue, client  # noqa: F401
 from machine_support import serve_object_store
-from test_db_headroom import LIMIT, SizeProbe, probe  # noqa: F401
 from test_discovery_machine_api import _issue_key
 
 EDGES_URL = "/api/v1/discovery/machine/candidates/edges"
@@ -191,19 +190,17 @@ def test_an_edge_batch_over_100_items_is_a_422(
     assert response.status_code == 422
 
 
-def test_the_edge_batch_requires_the_machine_key_and_is_refused_with_507_above_the_limit(
+def test_the_edge_batch_requires_the_machine_key_and_has_no_size_limit(
     client: TestClient[Litestar],  # noqa: F811
     db_session: Session,
     procedure: CatalogueService,
-    probe: SizeProbe,  # noqa: F811
 ) -> None:
     key = _issue_key(db_session)
     body = {"items": [_item(procedure, "Reisepass", "Passfoto")]}
 
     anonymous = client.post(EDGES_URL, json=body)
-    probe.change_to(LIMIT + 1)
-    refused = client.post(EDGES_URL, json=body, headers={"X-API-Key": key})
+    accepted = client.post(EDGES_URL, json=body, headers={"X-API-Key": key})
 
     assert anonymous.status_code == 401
-    assert (refused.status_code, refused.json()["detail"]) == (507, "database_soft_limit")
-    assert _edge_count(db_session) == 0
+    assert accepted.status_code == 200
+    assert _edge_count(db_session) == 1

@@ -134,7 +134,7 @@ def test_static_content_runbook_has_the_cutover_sections_in_order() -> None:
 def test_static_content_runbook_stop_conditions_name_each_failure() -> None:
     """Negative path: the stop conditions name each stop reason, the verify exit and the R2 cap."""
     stops = _section(RUNBOOK.read_text(encoding="utf-8"), "## Stop conditions")
-    for marker in ("database_soft_limit", "object_store_unavailable", "exits `1`", "R2 cap"):
+    for marker in ("object_store_unavailable", "exits `1`", "R2 cap"):
         assert marker in stops
 
 

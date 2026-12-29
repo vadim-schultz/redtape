@@ -120,10 +120,6 @@ class Settings(BaseSettings):
             "Split evenly with the scheduled-drain cap under the new 2,000-minute budget (D1/D2)."
         ),
     )
-    db_soft_limit_bytes: int = Field(
-        default=475_000_000,
-        description="Database size above which machine write routes answer 507: 95 percent of the 500 MB read-only limit.",
-    )
 
     embedding_model: str = Field(
         default="@cf/qwen/qwen3-embedding-0.6b",

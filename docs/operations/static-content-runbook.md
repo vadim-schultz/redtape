@@ -63,8 +63,6 @@ These caps are API settings. The defaults are in the [deployment checklist](depl
   HTTP 503.
 - `OBJECT_STORE_MAX_BYTES`, default 9500000000. The checklist describes this cap as a sum over `discovery_artifact`
   rows. Whether it also covers static blobs is open for the owner.
-- `DB_SOFT_LIMIT_BYTES`, default 475000000. Above this size, machine writes that create rows answer HTTP 507. A backfill
-  stops with `database_soft_limit`.
 
 ## Expand step (R1)
 
@@ -268,7 +266,6 @@ Stop at any of these conditions. Record the step, the output and the last id. Do
 | More than one Alembic head, or a head that is not the R1 head | `alembic heads` or `alembic current` | Stop before the backfill. |
 | The storage probe fails | The `discovery-storage-probe.yml` run | Stop before the backfill. |
 | A dry run shows `pending=0` for a column that held data at the baseline | Dry run output | Stop. Find out why before you continue. |
-| `stopped=database_soft_limit` | Backfill output | Stop. Do not raise `DB_SOFT_LIMIT_BYTES` to continue. The owner decides. |
 | `stopped=object_store_unavailable` at an R2 cap | Backfill output | Stop. At an R2 cap, the API answers `503` and writes nothing. The owner decides on any cap change. Resume with `--after <last_id>` when the cap or the period changes. |
 | Verify exits `1` | Verify output | Stop. Do not run the contract step. |
 | Verify shows a non-zero `hash_mismatch` | Verify output | Stop. Do not run the contract step. |

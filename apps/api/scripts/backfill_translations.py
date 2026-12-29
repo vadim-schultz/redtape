@@ -3,7 +3,7 @@
 Walks the candidates by id in batches, commits after each batch and calls the same
 :meth:`TranslationEnqueuer.enqueue_many` the write hooks use, so only missing or stale translations are queued and a
 re-run changes nothing. ``--after`` resumes after the last id a previous run printed and ``--locale`` limits the run
-to one target locale. It stops cleanly when the database is at its soft limit.
+to one target locale.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.services.database_headroom import db_headroom
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.search.repositories.search import SearchTextRepository
 from app.features.translation.domain.plan import EnqueueTotals
@@ -23,7 +22,7 @@ from app.shared.object_store import ObjectStore
 from app.shared.object_store.provider import require_object_store
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, exit_status, room_stop
+from scripts.backfill_common import DEFAULT_BATCH_SIZE, StopReason, exit_status
 
 __all__ = ["StopReason"]
 
@@ -47,9 +46,7 @@ class BackfillReport:
     stopped: StopReason = StopReason.FINISHED
 
 
-def run_backfill(
-    session: Session, options: BackfillOptions, headroom: Headroom, object_store: ObjectStore
-) -> BackfillReport:
+def run_backfill(session: Session, options: BackfillOptions, object_store: ObjectStore) -> BackfillReport:
     """Queue the translations of every candidate after ``options.after``, one committed batch at a time."""
     locales = None if options.locale is None else [options.locale]
     pages = ProcedurePageReads.for_session(session)
@@ -57,9 +54,6 @@ def run_backfill(
     candidates = SearchTextRepository(session)
     report = BackfillReport(last_id=options.after)
     while ids := candidates.candidate_ids_after(report.last_id, options.batch_size):
-        if (stop := room_stop(headroom)) is not None:
-            report.stopped = stop
-            break
         _enqueue_batch(session, enqueuer, ids, report)
     return report
 
@@ -101,7 +95,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the backfill against the configured database and print its report."""
     options = _parse_options(argv)
     with SessionLocal() as session:
-        report = run_backfill(session, options, db_headroom, require_object_store())
+        report = run_backfill(session, options, require_object_store())
     print(format_report(report))
     return exit_status([report.stopped])
 

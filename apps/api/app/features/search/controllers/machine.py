@@ -6,7 +6,6 @@ from litestar import Controller, get, post
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.auth.domain.principal import MachinePrincipal
-from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.search.services.complete import EmbeddingCompletion
 from app.features.search.services.queue import EmbeddingQueue
@@ -31,14 +30,14 @@ class EmbeddingMachineController(Controller):
     guards = [require_discovery_machine]
     request_max_body_size = MAX_BODY_BYTES
 
-    @post("/claim", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/claim", sync_to_thread=True, status_code=HTTP_200_OK)
     def claim(
         self, embedding_queue: EmbeddingQueue, machine_principal: MachinePrincipal, data: EmbeddingClaimRequest
     ) -> EmbeddingClaimResponse:
         """Lease pending embedding tasks of one model to the calling key."""
         return embedding_queue.claim(machine_principal.api_key.id, data.model, data.limit)
 
-    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK)
     def complete(
         self,
         embedding_completion: EmbeddingCompletion,

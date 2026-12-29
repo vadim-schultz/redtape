@@ -6,10 +6,8 @@ import json
 import uuid
 from collections.abc import Iterator
 
-import app.features.discovery.controllers.database_headroom as headroom_module
 import app.features.discovery.dependencies as discovery_dependencies
 import pytest
-from app.features.discovery.services.database_headroom import DatabaseHeadroom
 from app.models.search import WorkTaskStatus
 from app.models.translation import CandidateTranslation
 from app.shared.object_store import MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
@@ -253,38 +251,18 @@ def test_summary_counts_a_translation_with_an_open_task_for_a_newer_text_as_stal
     assert (en["stale"], en["translated"], en["pending_ready"]) == (1, 1, 1)
 
 
-@pytest.fixture
-def full_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Point the route guard at a headroom whose database is above its soft limit."""
-    monkeypatch.setattr(headroom_module, "db_headroom", DatabaseHeadroom(read_size=lambda: 2, limit=lambda: 1))
-
-
-def test_claim_and_complete_answer_507_at_the_database_soft_limit_but_fail_release_and_summary_still_work(
-    api: TestClient[Litestar], db_session: Session, full_database: None
-) -> None:
+def test_fail_release_and_summary_still_answer(api: TestClient[Litestar], db_session: Session) -> None:
     queued_task(db_session)
     headers = _headers(db_session)
-    item = {
-        "task_id": str(uuid.uuid4()),
-        "source_hash": "h",
-        "title": "t",
-        "description": "d",
-        "engine": "llm",
-        "model": "m",
-    }
 
-    claim = api.post(f"{BASE}/claim", json={"limit": 1}, headers=headers)
-    complete = api.post(f"{BASE}/complete", json={"items": [item]}, headers=headers)
     fail = api.post(f"{BASE}/fail", json={"task_id": str(uuid.uuid4()), "error": "x"}, headers=headers)
     release = api.post(f"{BASE}/release", json={"task_ids": [str(uuid.uuid4())]}, headers=headers)
     summary = api.get(f"{BASE}/summary", headers=headers)
 
-    assert [claim.status_code, complete.status_code] == [507, 507]
-    assert claim.json()["detail"] == "database_soft_limit"
     assert [fail.status_code, release.status_code, summary.status_code] == [409, 200, 200]
 
 
-def test_claim_below_the_soft_limit_is_not_refused(api: TestClient[Litestar], db_session: Session) -> None:
+def test_claim_without_a_size_check_answers_200(api: TestClient[Litestar], db_session: Session) -> None:
     queued_task(db_session)
 
     response = api.post(f"{BASE}/claim", json={"limit": 1}, headers=_headers(db_session))
