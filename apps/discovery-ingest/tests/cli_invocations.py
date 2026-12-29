@@ -141,7 +141,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
         "docs/operations/candidate-curation/showcase.json (curate)",
         ["candidates", "curate", "--file", "docs/operations/candidate-curation/showcase.json"],
     ),
-    ("docs/operations (budget show)", ["budget", "show", "--resource", "neurons"]),
     ("docs/operations (llm requeue dry run)", ["llm", "requeue", "--limit", "20", "--dry-run"]),
     ("docs/operations (llm requeue host)", ["llm", "requeue", "--host", "verwaltung.bund.de", "--limit", "50"]),
     (

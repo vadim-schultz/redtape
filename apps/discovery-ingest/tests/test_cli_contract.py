@@ -19,7 +19,7 @@ from cli_contract import COMMANDS, GROUPS, CommandSpec, OptionSpec
 SAMPLE_UUID = "00000000-0000-0000-0000-000000000001"
 GOLDEN_HELP = Path(__file__).parent / "golden" / "help"
 HELP_PATHS: list[tuple[str, ...]] = [(), *[(group,) for group in GROUPS], *[spec.path for spec in COMMANDS]]
-CUSTOM_SAMPLES = {"--keys": "12345678901234", "--minutes": "5", "--limit": "1"}
+CUSTOM_SAMPLES = {"--keys": "12345678901234", "--limit": "1"}
 
 
 def run_cli(argv: list[str]) -> int:
@@ -73,12 +73,12 @@ def test_the_budget_group_is_an_unknown_command(capsys: pytest.CaptureFixture[st
     assert "No such command 'budget'" in capsys.readouterr().err
 
 
-def test_the_command_set_is_exactly_the_thirty_documented_commands() -> None:
+def test_the_command_set_is_exactly_the_twenty_eight_documented_commands() -> None:
     assert [spec.path for spec in describe()] == [spec.path for spec in COMMANDS]
-    assert len(describe()) == 30
+    assert len(describe()) == 28
 
 
-def test_the_root_registers_the_sixteen_groups_in_order() -> None:
+def test_the_root_registers_the_fifteen_groups_in_order() -> None:
     assert groups() == list(GROUPS)
 
 
@@ -121,10 +121,10 @@ def test_missing_required_flag_exits_2(spec: CommandSpec) -> None:
 
 
 def test_unknown_flag_exits_2() -> None:
-    assert run_cli(["budget", "show", "--no-such-flag"]) == 2
+    assert run_cli(["catalogue", "refresh", "--no-such-flag"]) == 2
 
 
-@pytest.mark.parametrize("argv", [["nope"], ["budget", "nope"], ["candidates", "nope"]])
+@pytest.mark.parametrize("argv", [["nope"], ["catalogue", "nope"], ["candidates", "nope"]])
 def test_unknown_command_exits_2(argv: list[str]) -> None:
     assert run_cli(argv) == 2
 
@@ -138,10 +138,6 @@ _TWENTY_ONE_SERVICE_IDS = [arg for _ in range(21) for arg in ("--service-id", SA
         ["worker", "drain", "--max-tasks", "x"],
         ["worker", "drain", "--kinds", "nope"],
         ["worker", "drain", "--max-batches", "x"],
-        ["budget", "show", "--resource", "nope"],
-        ["budget", "show", "--require-remaining", "actions_minutes"],
-        ["budget", "show", "--require-remaining", "x=1"],
-        ["budget", "report-minutes", "--minutes", "0"],
         ["llm", "requeue", "--limit", "0"],
         ["llm", "requeue", "--limit", "201"],
         ["capture", "requeue", "--limit", "0"],

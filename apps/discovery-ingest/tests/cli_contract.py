@@ -1,4 +1,4 @@
-"""The command line contract of ``python -m discovery_ingest``: the 30 commands as data.
+"""The command line contract of ``python -m discovery_ingest``: the 28 commands as data.
 
 Every row is a fact the workflows in ``.github/workflows`` and the operator docs rely on: command names,
 flags, value kinds, defaults, choices and repeatability. The adapters in ``cli_adapters.py`` read the real
@@ -26,7 +26,6 @@ GROUPS = (
     "leika",
     "worker",
     "candidates",
-    "budget",
     "browser",
     "llm",
     "artifacts",
@@ -151,16 +150,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
         ),
     ),
     CommandSpec(
-        "budget",
-        "show",
-        (
-            _opt("--resource", "str", repeatable=True),
-            _opt("--require-remaining", "str", repeatable=True),
-            _opt("--strict", FLAG),
-        ),
-    ),
-    CommandSpec("budget", "report-minutes", (_opt("--minutes", "custom", required=True),)),
-    CommandSpec(
         "browser",
         "probe",
         (
@@ -277,5 +266,5 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("pipeline", "run"),
 )
 
-assert len(COMMANDS) == 30, "the contract documents exactly thirty commands"
+assert len(COMMANDS) == 28, "the contract documents exactly twenty-eight commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)

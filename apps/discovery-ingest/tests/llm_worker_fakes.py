@@ -95,11 +95,10 @@ def llm_task(*, artifact_id: uuid.UUID | None = ARTIFACT_ID, url: str = PAGE_URL
 
 
 class LlmApi(ExtractApi):
-    """An :class:`ExtractApi` that also serves edges and the taxonomy, bills neurons and records the post order."""
+    """An :class:`ExtractApi` that also serves edges and the taxonomy and records the post order."""
 
     def __init__(self, tasks: list[dict[str, object]], html: str = PAGE_HTML) -> None:
         super().__init__(tasks, html.encode(), "text/html; charset=utf-8")
-        self.ledger_remaining = 9000.0
         self.unknown_codes = 0
         self.taxonomy_status = 200
         self.edge_status = 200
@@ -156,10 +155,6 @@ class LlmApi(ExtractApi):
         self.edge_posts.append(items)
         counts = {"edges_created": len(items), "edges_updated": 0, "edges_skipped": 0, "skipped": []}
         return httpx.Response(200, json=counts)
-
-    def _row(self) -> dict[str, object]:
-        row = super()._row()
-        return {**row, "resource": "neurons", "cap": 9500, "used": 9500 - (self.ledger_remaining or 0.0)}
 
     def mention_titles(self) -> list[str]:
         """The German titles of every mention posted, in order."""

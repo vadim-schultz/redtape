@@ -17,7 +17,6 @@ from typing import get_args
 import httpx
 import pytest
 from discovery_ingest import artifacts, edges, embedding_models, mentions, schemas
-from discovery_ingest.budget_models import BUDGET_RESOURCES
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.json_types import JsonObject, JsonValue
 from pydantic import BaseModel, ValidationError
@@ -34,7 +33,6 @@ UNPAIRED_MODULES = (
     "mentions",
     "edges",
     "emit_models",
-    "budget_models",
     "embedding_models",
     "candidate_sources",
     "extract.llm.taxonomy",
@@ -100,14 +98,6 @@ PAIRS: tuple[Pair, ...] = (
     Pair("emit_models.EmitPreview", "candidate_emit.CandidateEmitPreview", "response"),
     Pair("emit_models.CandidatePage", "read.CandidateListResponse", "response", reads_subset=True),
     Pair("emit_models.CandidateSummary", "read.CandidateListItemRead", "response", reads_subset=True),
-    Pair(
-        "budget_models.BudgetRow",
-        "budgets.BudgetRead",
-        "response",
-        api_enums=(("resource", "BudgetResource"),),
-    ),
-    Pair("budget_models.BudgetSnapshot", "budgets.BudgetListResponse", "response"),
-    Pair("budget_models.BudgetReservation", "budgets.BudgetReserveResponse", "response"),
     Pair("candidate_sources.CandidateSourceRead", "candidate_sources.CandidateSourceRead", "response"),
     Pair("candidate_sources.CandidateSourcePage", "candidate_sources.CandidateSourceListResponse", "response"),
     Pair("extract.llm.taxonomy.Taxonomy", "taxonomy_read.VocabularyResponse", "response", reads_subset=True),
@@ -161,7 +151,6 @@ ENUM_SETS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("StopReason", get_args(schemas.StopReason)),
     ("DiscoveryRunStage", get_args(schemas.RunStage)),
     ("EdgeSkipReason", get_args(edges.EdgeSkipReason)),
-    ("BudgetResource", BUDGET_RESOURCES),
     ("EmbeddingOutcome", get_args(embedding_models.EmbeddingOutcome)),
     ("WorkTaskStatus", get_args(embedding_models.WorkTaskStatus)),
     ("LEGACY_TASK_KINDS", schemas.LEGACY_TASK_KINDS),
@@ -183,8 +172,6 @@ ROUTE_BODY: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/discovery/machine/tasks/{task_id}/release"): "machine.TaskReleaseRequest",
     ("POST", "/api/v1/discovery/machine/tasks/{task_id}/fail"): "machine.TaskFailRequest",
     ("POST", "/api/v1/discovery/machine/tasks/requeue-superseded"): "machine.TaskSupersededRequest",
-    ("POST", "/api/v1/discovery/machine/budgets/{resource}/reserve"): "budgets.BudgetReserveRequest",
-    ("POST", "/api/v1/discovery/machine/budgets/{resource}/adjust"): "budgets.BudgetAdjustRequest",
     ("POST", "/api/v1/discovery/machine/embeddings/claim"): "search_machine.EmbeddingClaimRequest",
     ("POST", "/api/v1/discovery/machine/embeddings/complete"): "search_machine.EmbeddingCompleteRequest",
     ("POST", "/api/v1/discovery/machine/embeddings/fail"): "search_machine.EmbeddingFailRequest",
