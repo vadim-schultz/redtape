@@ -18,12 +18,8 @@ from typing import Final
 RANK_STEPS: Final = 1000
 """Resolution of the confidence rank: a confidence of ``0.9`` ranks 100, of ``0.0`` ranks 1000."""
 FIRST_BASE: Final = 0
-FIRST_CEILING: Final = FIRST_BASE + RANK_STEPS
-"""The lowest-ranked first translation (confidence ``0.0``): the top of the first-translation band."""
 RETRANSLATION_BASE: Final = 10_000
 """A stale translation still serves readers, so its refresh waits behind every untranslated candidate."""
-UPGRADE_BASE: Final = 20_000
-"""An Azure upgrade of a tail row waits behind every first and re-translation, so it runs on idle Azure capacity."""
 PHASE_BAND_WIDTH: Final = 100_000
 """Width of each phase band: phase 1 → 0–99,999, phase 2 → 100,000–199,999, phase 3 → 200,000+."""
 
@@ -66,14 +62,6 @@ def retranslation_priority(confidence: float, phase: int = 1) -> int:
     Priority includes phase component, same as first_priority.
     """
     return _phase_band(phase) + RETRANSLATION_BASE + _rank(confidence)
-
-
-def upgrade_priority(phase: int = 1) -> int:
-    """Return the priority of an Azure upgrade task.
-
-    Upgrades rank behind all first and re-translations but respect phase ordering.
-    """
-    return _phase_band(phase) + UPGRADE_BASE
 
 
 def page_confidence(confidences: Iterable[float]) -> float:

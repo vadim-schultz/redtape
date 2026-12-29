@@ -18,9 +18,9 @@ MAX_BODY_BYTES: Final = 2 * 1024 * 1024
 
 
 class TranslationClaimRequest(BaseModel):
-    """Claim up to ``limit`` pending translation tasks of ``engine``'s lane within a priority band, best candidates first.
+    """Claim up to ``limit`` pending translation tasks within a priority band, best candidates first.
 
-    An absent ``engine`` claims without a lane, as a claim did before lanes existed. ``priority_max`` is inclusive and
+    ``engine`` names the caller's engine. The API accepts it and filters no task by it. ``priority_max`` is inclusive and
     absent when the band is open above.
     """
 

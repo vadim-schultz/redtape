@@ -33,7 +33,6 @@ from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
 from scripts.backfill_static_documents import NOTES_SOURCE
 from scripts.backfill_translations import main as translations_main
-from scripts.upgrade_tail_translations import main as upgrade_main
 from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
 from sqlalchemy import event, select
 from sqlalchemy.engine import Connection
@@ -392,10 +391,6 @@ def _seed_snapshot_page(session: Session) -> None:
     add_snapshot(session, _catalogue(session, external_id=f"svc-{uuid.uuid4().hex[:8]}"))
 
 
-def _seed_nothing(session: Session) -> None:
-    """Add no rows: the upgrade sweep checks the database headroom before it reads any row."""
-
-
 SCRIPT_ENTRIES = [
     pytest.param(search_main, (), "_object_store", _seed_candidate, id="backfill_search"),
     pytest.param(
@@ -403,7 +398,6 @@ SCRIPT_ENTRIES = [
     ),
     pytest.param(translations_main, (), "require_object_store", _seed_candidate, id="backfill_translations"),
     pytest.param(snapshot_main, (), None, _seed_snapshot_page, id="backfill_snapshot_translations"),
-    pytest.param(upgrade_main, (), "require_object_store", _seed_nothing, id="upgrade_tail_translations"),
 ]
 
 
