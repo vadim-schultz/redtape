@@ -5,7 +5,7 @@ Confidences are sampled in thousandths over the whole 0.0–1.0 range, which is 
 
 from __future__ import annotations
 
-from app.features.translation.domain.priority import first_priority, retranslation_priority, upgrade_priority
+from app.features.translation.domain.priority import first_priority, retranslation_priority
 
 CONFIDENCES = tuple(step / 1000 for step in range(1001))
 """Every confidence in thousandths, from 0.0 to 1.0 inclusive."""
@@ -16,12 +16,10 @@ def test_a_phase_one_priority_never_reaches_phase_two() -> None:
     phase_one = [
         *(first_priority(confidence, phase=1) for confidence in CONFIDENCES),
         *(retranslation_priority(confidence, phase=1) for confidence in CONFIDENCES),
-        upgrade_priority(phase=1),
     ]
     phase_two = [
         *(first_priority(confidence, phase=2) for confidence in CONFIDENCES),
         *(retranslation_priority(confidence, phase=2) for confidence in CONFIDENCES),
-        upgrade_priority(phase=2),
     ]
     assert max(phase_one) < min(phase_two), f"phase 1 reaches {max(phase_one)} but phase 2 starts at {min(phase_two)}"
 
