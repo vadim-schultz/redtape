@@ -215,7 +215,20 @@ Expected: the ingest tests, ruff and mypy pass. Both `grep` commands print nothi
 
 ## Refactor report
 
-_To be written by the implementer: what each refactor pass changed, or "no refactor needed" with the reason._
+One refactor pass followed each green step. The narrow tests stayed green after each pass.
+
+| Item | Smell | Change |
+| --- | --- | --- |
+| 1 Page caps | Long method: `iter_record_pages` fetched, checked and counted | Extracted `_walk_feed`, `_fetch_rows` and `_refuse_repeated_page`. Simplified `catalogue_refresh.py` |
+| 2 Pipeline | Data and helpers that only served the ledger | Removed `_Pass` and `_grant`. Reduced `StageSpec`, `PlanContext` and `PipelineReport` |
+| 3 LLM, embedding, resolve, eval | Duplicated code: the quota and credential mapping | Extracted `workers_ai_stop` into `worker/stop.py`. `CountedModel.answer` and `ModelAdjudicator._decide` both count neurons. There is no third copy, so they stay |
+| 4 Translation | Large file `snapshot_drain.py`. A class named after the removed meter. Duplicated tally assignment | Rewrote `snapshot_drain.py`. Renamed `MeteredTranslator` to `EngineRun`. Trimmed `TranslateDeps`. Added `EngineRun.record_into` |
+| 5 Browser | Lazy classes around the browser time | Merged `_Cost` and `_run` into `BrowserSpend.call` and `_count`. Renamed `_check_batches` to `_check_bounds`. `BrowserSpend` keeps its name: it still counts the time |
+| 6 Database limit | Functions with one trivial line | Inlined `_api_stop` and `_stops_drain`. Removed the `try` in `_dispatch` |
+| 7 Probe caps | Dead code | Deleted `TranslationEngine.estimate`, the price estimate and the `model` parameter of `LlmTranslator`. Merged the two canary loop conditions. `run_probe` and `ProbeOptions` need no more change |
+| 8 Workflow steps | Duplicated tests per workflow file | One parametrized test replaces them |
+| 9 Ledger | None | No change in `DiscoveryIngestClient` (removal only) or `cli/options.py` (two bounded parsers). Corrected the docstrings of the resolution machine |
+| 10 Docs | Assertions about removed caps. A property that priced the removed reservation | Deleted the overshoot, ledger table, 960 minute and unused ledger tests, and a second test of the six budget resources. Deleted `ResolveRequest.input_chars`. Three doc tests repeat the spend sentence, because their support module is outside this chapter |
 
 ## Git workflow
 
