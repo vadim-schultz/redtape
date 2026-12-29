@@ -1,6 +1,6 @@
-"""The stages the daily pipeline runs: each one's command, fixed flags, allotment cap and floor, and the phases.
+"""The stages the daily pipeline runs: each one's command, fixed flags, and the phases.
 
-Data only. A stage is ``python -m discovery_ingest <command>`` with these flags; the caps come from the plan. A phase
+Data only. A stage is ``python -m discovery_ingest <command>`` with these flags. A phase
 starts only after the one before it ends. The final pass runs every stage that still has ready work.
 """
 
@@ -19,38 +19,23 @@ FINAL_PHASE = 3
 
 @dataclass(frozen=True, slots=True)
 class StageSpec:
-    """One stage: its id, the command it runs, its fixed flags, and the allotment its cap draws on.
-
-    ``resource`` names the allotment whose headroom caps the stage (``None``: no cap flag); ``cap`` is the most it may
-    take and ``floor`` the least worth starting with.
-    """
+    """One stage: its id, the command it runs and its fixed flags."""
 
     id: str
     command: tuple[str, ...]
     flags: tuple[str, ...]
-    resource: str | None = None
-    cap_flag: str | None = None
-    cap: float = 0.0
-    floor: float = 0.0
 
-    def argv(self, caps: Mapping[str, float], seconds: float) -> list[str]:
-        """Return the arguments after ``python -m discovery_ingest`` for this stage under ``caps`` and ``seconds``."""
-        cap_args: list[str] = []
-        if self.resource is not None and self.cap_flag is not None:
-            cap_args = [self.cap_flag, f"{caps[self.resource]:g}"]
-        return [*self.command, *self.flags, "--time-budget-seconds", f"{seconds:g}", *cap_args]
+    def argv(self, seconds: float) -> list[str]:
+        """Return the arguments after ``python -m discovery_ingest`` for this stage under ``seconds``."""
+        return [*self.command, *self.flags, "--time-budget-seconds", f"{seconds:g}"]
 
 
 def _llm_card_stage(stage_id: str) -> StageSpec:
-    """Return a card translation stage that drains with the llm engine under the neuron allotment."""
+    """Return a card translation stage that drains with the llm engine."""
     return StageSpec(
         id=stage_id,
         command=("translate", "drain"),
         flags=("--unit", "card", "--engine", "llm", "--max-tasks", "10", "--max-batches", "60"),
-        resource="neurons",
-        cap_flag="--neuron-budget",
-        cap=2500.0,
-        floor=100.0,
     )
 
 
@@ -64,19 +49,11 @@ STAGES: tuple[StageSpec, ...] = (
         id="render",
         command=("worker", "drain"),
         flags=("--max-tasks", "5", "--max-batches", "40", "--kinds", "render_page"),
-        resource="browser_seconds",
-        cap_flag="--browser-budget-seconds",
-        cap=570.0,
-        floor=30.0,
     ),
     StageSpec(
         id="embed",
         command=("embed", "drain"),
         flags=("--max-tasks", "20", "--max-batches", "60"),
-        resource="neurons",
-        cap_flag="--neuron-budget",
-        cap=3000.0,
-        floor=100.0,
     ),
     _llm_card_stage("card_translation"),
     StageSpec(
@@ -88,23 +65,15 @@ STAGES: tuple[StageSpec, ...] = (
         id="llm",
         command=("worker", "drain"),
         flags=("--max-tasks", "5", "--max-batches", "20", "--concurrency", "3", "--kinds", "llm_extract"),
-        resource="neurons",
-        cap_flag="--neuron-budget",
-        cap=2500.0,
-        floor=300.0,
     ),
     StageSpec(
         id="capture",
         command=("worker", "drain"),
         flags=("--max-tasks", "5", "--max-batches", "40", "--kinds", "capture_screenshot"),
-        resource="browser_seconds",
-        cap_flag="--browser-budget-seconds",
-        cap=570.0,
-        floor=30.0,
     ),
     _llm_card_stage("card_tail"),
 )
-"""Every stage in run order: the first phase's stages, then the second's. Caps are granted in this order."""
+"""Every stage in run order: the first phase's stages, then the second's."""
 
 STAGE_IDS: tuple[str, ...] = tuple(spec.id for spec in STAGES)
 """Every stage id, in run order."""

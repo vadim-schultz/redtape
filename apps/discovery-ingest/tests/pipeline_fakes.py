@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
 
-from discovery_ingest.budget_models import BudgetRow, BudgetSnapshot
 from discovery_ingest.embedding_models import EmbeddingSummary
 from discovery_ingest.operations.pipeline import STAGES
 from discovery_ingest.schemas import (
@@ -111,7 +110,6 @@ class FakeMachine:
         embeddings: int = 0,
         cards: dict[str, int] | None = None,
         pages: int = 0,
-        budget_rows: list[BudgetRow] | None = None,
         missing: int = 0,
     ) -> None:
         """Set the numbers each route answers with; ``ready_by_kinds`` is keyed by the comma joined kinds."""
@@ -120,13 +118,11 @@ class FakeMachine:
         self._embeddings = embeddings
         self._cards = cards or {}
         self._pages = pages
-        self._rows = budget_rows or []
         self._missing = missing
         self.tasks = SimpleNamespace(summary=self._task_summary)
         self.embeddings = SimpleNamespace(summary=self._embedding_summary)
         self.translations = SimpleNamespace(summary=self._translation_summary)
         self.snapshots = SimpleNamespace(summary=self._snapshot_summary)
-        self.budget = SimpleNamespace(snapshot=self._budget)
         self.artifacts = SimpleNamespace(missing_screenshot=self._missing_screenshot)
 
     def _task_summary(self, *, kinds: Sequence[str]) -> TaskSummary:
@@ -155,22 +151,6 @@ class FakeMachine:
         )
         return SnapshotSummaryResponse(locales=[row])
 
-    def _budget(self) -> BudgetSnapshot:
-        self.calls["budget"] += 1
-        return BudgetSnapshot(items=self._rows)
-
     def _missing_screenshot(self, *, limit: int, catalogue_service_id: Any = None) -> SimpleNamespace:
         self.calls["missing_screenshot"] += 1
         return SimpleNamespace(items=[object()] * min(self._missing, limit))
-
-
-def row(resource: str, remaining: float, *, exhausted: bool = False) -> BudgetRow:
-    """Return one ledger row with ``remaining`` left of a cap of 1000."""
-    return BudgetRow(
-        resource=resource,  # type: ignore[arg-type]
-        period="2026-11",
-        cap=1000,
-        used=1000 - remaining,
-        remaining=remaining,
-        exhausted=exhausted,
-    )

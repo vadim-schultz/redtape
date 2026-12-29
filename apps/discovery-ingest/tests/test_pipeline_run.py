@@ -48,8 +48,8 @@ class Published:
 
 
 def facts(ready: dict[str, int]) -> PlanFacts:
-    """Return facts with ``ready`` work per stage and ample headroom of browser seconds and neurons."""
-    return PlanFacts(ready=ready, headroom={"browser_seconds": 570.0, "neurons": 8500.0})
+    """Return facts with ``ready`` work per stage."""
+    return PlanFacts(ready=ready)
 
 
 def reads_in_order(

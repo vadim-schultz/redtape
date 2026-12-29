@@ -37,8 +37,8 @@ class StageOutcome:
 
 @dataclass(frozen=True, slots=True)
 class RunResult:
-    """What the phases did: each stage's outcome, the stages each plan left out, and the ledger error that ended the run."""
+    """What the phases did: each stage's outcome, the stages each plan left out, and the plan error that ended the run."""
 
     outcomes: tuple[StageOutcome, ...] = ()
     omitted: tuple[OmittedStage, ...] = ()
-    ledger_error: str | None = None
+    plan_error: str | None = None

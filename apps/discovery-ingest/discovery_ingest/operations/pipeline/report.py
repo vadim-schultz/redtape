@@ -31,11 +31,11 @@ class StageRecord(BaseModel):
 
 
 class PipelineReport(BaseModel):
-    """The whole run: whether it succeeded, whether a signal stopped it, the ledger error if any, its time and each stage."""
+    """The whole run: whether it succeeded, whether a signal stopped it, the plan error if any, its time and each stage."""
 
     succeeded: bool
     interrupted: bool
-    ledger_error: str | None
+    plan_error: str | None
     elapsed_seconds: float
     ceiling_seconds: float
     omitted: list[OmittedStage]
@@ -98,12 +98,12 @@ def build_report(
     ceiling_seconds: float,
     interrupted: bool,
 ) -> PipelineReport:
-    """Return the run's report: it succeeds only when no signal stopped it, the ledger was read and no started stage failed."""
+    """Return the run's report: it succeeds only when no signal stopped it, every plan was read and no started stage failed."""
     failed = any(outcome.failed for outcome in result.outcomes)
     return PipelineReport(
-        succeeded=not interrupted and result.ledger_error is None and not failed,
+        succeeded=not interrupted and result.plan_error is None and not failed,
         interrupted=interrupted,
-        ledger_error=result.ledger_error,
+        plan_error=result.plan_error,
         elapsed_seconds=elapsed_seconds,
         ceiling_seconds=ceiling_seconds,
         omitted=list(result.omitted),
@@ -125,8 +125,8 @@ def render_summary(report: PipelineReport) -> str:
         f"Ceiling {report.ceiling_seconds:.0f} s, used {report.elapsed_seconds:.0f} s. "
         f"Interrupted: {'yes' if report.interrupted else 'no'}. Succeeded: {'yes' if report.succeeded else 'no'}.",
     ]
-    if report.ledger_error is not None:
-        lines.append(f"Ledger unreadable, no stage was started: {report.ledger_error}")
+    if report.plan_error is not None:
+        lines.append(f"Plan unreadable, no stage was started: {report.plan_error}")
     if report.omitted:
         lines.append(
             "Left out: " + ", ".join(f"{item.stage} phase {item.phase} ({item.reason})" for item in report.omitted)

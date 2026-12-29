@@ -1,4 +1,4 @@
-"""``pipeline plan`` and ``pipeline run`` on the command line: the JSON plan, the flag, and a ledger that cannot be read."""
+"""``pipeline plan`` and ``pipeline run`` on the command line: the JSON plan, the flag, and a summary that cannot be read."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pytest
 from discovery_ingest.cli import main
 from discovery_ingest.operations.pipeline import RUN_CEILING_SECONDS
 
-from pipeline_fakes import Behaviour, FakeSpawner, report_line, row
+from pipeline_fakes import Behaviour, FakeSpawner, report_line
 
 API_BASE = "https://redtape.test"
 _REAL_HTTPX_CLIENT = httpx.Client
@@ -20,11 +20,8 @@ Handler = Callable[[httpx.Request], httpx.Response]
 
 
 def _answer(request: httpx.Request) -> httpx.Response:
-    """Answer each plan read from fixed numbers: embed has 40 ready, render 6, and the ledger has room."""
+    """Answer each plan read from fixed numbers: embed has 40 ready and render 6."""
     path = request.url.path
-    if path.endswith("/budgets"):
-        rows = [row("browser_seconds", 400.0), row("neurons", 3000.0)]
-        return httpx.Response(200, json={"items": [item.model_dump(mode="json") for item in rows]})
     if path.endswith("/tasks/summary"):
         kind = request.url.params.get_list("kinds")
         ready = 6 if kind == ["render_page"] else 0
@@ -75,7 +72,7 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Callable[[Handler], list[httpx.Req
     return install
 
 
-def test_plan_prints_the_stages_with_ready_work_and_their_caps_as_json(
+def test_plan_prints_the_stages_with_ready_work_as_json(
     serve: Callable[[Handler], list[httpx.Request]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     serve(_answer)
@@ -85,8 +82,7 @@ def test_plan_prints_the_stages_with_ready_work_and_their_caps_as_json(
     plan = json.loads(capsys.readouterr().out)
     stages = {item["stage"]: item for item in plan["stages"]}
     assert stages["embed"]["ready"] == 40
-    assert stages["embed"]["caps"] == {"neurons": 2000.0}
-    assert stages["render"]["caps"] == {"browser_seconds": 400.0}
+    assert stages["render"]["ready"] == 6
     assert {"stage": "seed", "phase": 1, "reason": "no ready work"} in [
         {key: item[key] for key in ("stage", "phase", "reason")} for item in plan["omitted"]
     ]
@@ -121,7 +117,7 @@ def test_the_plan_runs_each_stage_with_pending_work_and_reads_no_ledger(
     assert not any(request.url.path.endswith("/budgets") for request in seen)
 
 
-def test_plan_exits_1_when_the_ledger_cannot_be_read(
+def test_plan_exits_1_when_a_summary_cannot_be_read(
     serve: Callable[[Handler], list[httpx.Request]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     serve(lambda request: httpx.Response(500, json={"detail": "down"}))
@@ -154,7 +150,7 @@ def test_run_does_nothing_unless_the_flag_is_enabled(
     assert "PIPELINE_ORCHESTRATOR is not enabled" in capsys.readouterr().err
 
 
-def test_run_starts_no_stage_when_the_ledger_cannot_be_read(
+def test_run_starts_no_stage_when_a_summary_cannot_be_read(
     serve: Callable[[Handler], list[httpx.Request]],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

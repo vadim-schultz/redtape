@@ -1,4 +1,4 @@
-"""``pipeline``: plan the day's stages from the queue summaries and budgets, and run them in three phases."""
+"""``pipeline``: plan the day's stages from the queue summaries, and run them in three phases."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def pipeline_group(ctx: typer.Context) -> None:
 @pipeline_app.command("plan")
 @handles_api_errors("pipeline")
 def pipeline_plan(ctx: typer.Context) -> None:
-    """Print the stages with ready work and their caps as one JSON document."""
+    """Print the stages with ready work as one JSON document."""
     plan = build_plan(read_plan_facts(api_client(ctx), plan_context(ctx)), FIRST_PASS)
     typer.echo(plan.model_dump_json())
 
@@ -38,12 +38,12 @@ def pipeline_plan(ctx: typer.Context) -> None:
 @pipeline_app.command("run")
 @handles_api_errors("pipeline")
 def pipeline_run(ctx: typer.Context) -> None:
-    """Run the stages in three phases; exit 1 when a stage failed, the run was stopped or the ledger was unreadable."""
+    """Run the stages in three phases; exit 1 when a stage failed, the run was stopped or the plan was unreadable."""
     if settings_of(ctx).pipeline_orchestrator != ENABLED:
         typer.echo("PIPELINE_ORCHESTRATOR is not enabled; no stage was run", err=True)
         return
     report = run_pipeline(live_ports(ctx))
-    if report.ledger_error is not None:
-        fail(f"pipeline command failed: {report.ledger_error}")
+    if report.plan_error is not None:
+        fail(f"pipeline command failed: {report.plan_error}")
     if not report.succeeded:
         raise typer.Exit(1)
