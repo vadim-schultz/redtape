@@ -285,6 +285,31 @@ def test_the_only_screenshot_of_a_page_is_never_deleted(client: TestClient[Lites
     assert deleted == [] and _screenshot_keys(db_session, task.catalogue_service_id) == [kept]
 
 
+def test_an_upload_succeeds_whatever_the_stored_bytes(
+    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Happy path (N2 loop B): with the former byte cap at one byte, an upload still answers 201."""
+    key, task = _issue_key(db_session), _task(db_session)
+    monkeypatch.setitem(settings.__dict__, "object_store_max_bytes", 1)
+
+    response = _upload(client, key, task.id)
+
+    assert response.status_code == 201
+
+
+def test_the_status_holds_no_cap_field_and_is_disabled_without_a_store(
+    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
+) -> None:
+    """Negative path (N2 loop B): the status has no cap field, and without a store storage is disabled."""
+    key = _issue_key(db_session)
+    slot.store = None
+
+    body = client.get(STATUS_URL, headers={"X-API-Key": key}).json()
+
+    assert "bytes_cap" not in body
+    assert body["storage_enabled"] is False
+
+
 def test_upload_over_the_byte_cap_returns_507_and_writes_nothing(
     client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
