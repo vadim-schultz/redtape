@@ -14,7 +14,6 @@ PATH = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "discover
 SNAPSHOT_GATE = "always() && vars.SNAPSHOT_TRANSLATE_SCHEDULE == 'enabled'"
 SUMMARY_CHECK = "python -m discovery_ingest translate summary --unit snapshot --require-pending"
 DRAIN = "python -m discovery_ingest translate drain --unit snapshot --max-tasks 5"
-REPORT = "python -m discovery_ingest budget report-minutes"
 
 
 @pytest.fixture(scope="module")
@@ -83,15 +82,6 @@ def test_the_report_goes_to_the_job_summary_and_the_job_fails_only_when_the_drai
 
     assert "GITHUB_STEP_SUMMARY" in summary["run"]
     assert "get('succeeded')" in fail_check["run"]
-
-
-def test_it_reports_its_own_actions_minutes_last(job: dict[str, Any]) -> None:
-    """workflow · the minutes report runs even after a failure and is the job's last step, with the runner-setup minute."""
-    steps = job["steps"]
-    report = _step(job, REPORT)
-
-    assert report["if"] == "always()" and report["name"] == steps[-1]["name"] and "+ 1" in report["run"]
-    assert "GITHUB_ENV" in steps[0]["run"]
 
 
 def test_the_snapshot_drain_lets_an_llm_call_run_past_the_sixty_second_default(job: dict[str, Any]) -> None:

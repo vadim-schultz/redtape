@@ -56,7 +56,7 @@ def test_workflow_invocations_parse(source: str, argv: list[str]) -> None:
 def test_the_workflow_files_are_found() -> None:
     assert len(WORKFLOWS) >= 10
     statements = sum(len(list(_statements(path.read_text(encoding="utf-8")))) for path in WORKFLOWS)
-    assert statements >= 20
+    assert statements >= 19
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
@@ -70,17 +70,3 @@ def test_every_flag_used_in_workflows_is_in_the_contract(path: Path) -> None:
     known_array = {flag for command in ARRAY_COMMANDS for option in CONTRACT[command].options for flag in option.flags}
     unknown_array = sorted(set(_array_flags(text)) - known_array)
     assert not unknown_array, f"{path.name}: argument arrays use {unknown_array}"
-
-
-def test_budget_show_exit_3_is_the_skip_signal_the_workflows_test_for() -> None:
-    # The drain has no budget call after chapter 16, so the five stage workflows that still check a budget carry the signal.
-    for name in (
-        "discovery-render.yml",
-        "discovery-screenshot.yml",
-        "discovery-embed.yml",
-        "discovery-translate.yml",
-        "discovery-llm.yml",
-    ):
-        text = (WORKFLOW_DIR / name).read_text(encoding="utf-8")
-        assert "|| code=$?" in text, name
-        assert "-eq 3" in text, f"{name} compares the exit code with 3"

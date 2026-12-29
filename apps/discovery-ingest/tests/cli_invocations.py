@@ -13,21 +13,6 @@ ARTIFACT_ID = "00000000-0000-0000-0000-000000000003"
 INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
     # .github/workflows
     (
-        "discovery-llm.yml:99",
-        [
-            "budget",
-            "show",
-            "--resource",
-            "actions_minutes",
-            "--resource",
-            "neurons",
-            "--require-remaining",
-            "actions_minutes=20",
-            "--require-remaining",
-            "neurons=300",
-        ],
-    ),
-    (
         "discovery-llm.yml:116",
         [
             "worker",
@@ -56,21 +41,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
     ("discovery-fixture-capture.yml:63", ["artifacts", "list", "--host", "verwaltung.bund.de", "--limit", "20"]),
     ("discovery-fixture-capture.yml:66", ["artifacts", "download", "--id", ARTIFACT_ID, "--out", "fixtures/page.html"]),
     (
-        "discovery-screenshot.yml:87",
-        [
-            "budget",
-            "show",
-            "--resource",
-            "actions_minutes",
-            "--resource",
-            "browser_seconds",
-            "--require-remaining",
-            "actions_minutes=20",
-            "--require-remaining",
-            "browser_seconds=30",
-        ],
-    ),
-    (
         "discovery-screenshot.yml:109-111",
         [
             "worker",
@@ -85,7 +55,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "capture_screenshot",
         ],
     ),
-    ("discovery-screenshot.yml:144", ["budget", "report-minutes", "--minutes", "4"]),
     (
         "discovery-render.yml:108-115",
         [

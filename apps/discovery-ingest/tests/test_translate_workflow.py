@@ -1,4 +1,4 @@
-"""The discovery-translate workflow: gated schedule, queue precheck, bounded drain, minutes report (search-first C15)."""
+"""The discovery-translate workflow: gated schedule, queue precheck, bounded drain (search-first C15)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from discovery_ingest.translation.settings import DEFAULT_ENGINE
 PATH = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "discovery-translate.yml"
 SUMMARY_CHECK = "python -m discovery_ingest translate summary --require-pending"
 DRAIN = "python -m discovery_ingest translate drain"
-REPORT = "python -m discovery_ingest budget report-minutes"
 SECRETS = {"DISCOVERY_API_URL", "DISCOVERY_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"}
 AZURE_SECRETS = {"AZURE_TRANSLATOR_KEY", "AZURE_TRANSLATOR_REGION", "AZURE_TRANSLATOR_ENDPOINT"}
 # The engine the job runs is the variable, or the default when the variable is unset (chapter 16).
@@ -68,8 +67,7 @@ def test_the_documented_skip_when_nothing_is_pending_precedes_the_drain_and_gate
     assert summary < drain
     assert "skip=true" in steps[summary]["run"] and "nothing to translate" in steps[summary]["run"]
     for step in steps[summary + 1 :]:
-        if REPORT not in step.get("run", ""):
-            assert "steps.queue.outputs.skip" in step["if"], step["name"]
+        assert "steps.queue.outputs.skip" in step["if"], step["name"]
 
 
 def test_the_drain_writes_a_report_and_the_job_fails_only_when_it_did_not_succeed(job: dict[str, Any]) -> None:
@@ -79,15 +77,6 @@ def test_the_drain_writes_a_report_and_the_job_fails_only_when_it_did_not_succee
     assert "tee drain-report.json" in steps[_index(steps, DRAIN)]["run"]
     assert "GITHUB_STEP_SUMMARY" in steps[_index(steps, 'echo "### Translation drain report"')]["run"]
     assert "get('succeeded')" in steps[_index(steps, "json.load(open('drain-report.json'))")]["run"]
-
-
-def test_an_always_step_reports_the_minutes_last(job: dict[str, Any]) -> None:
-    """workflow · the minutes report runs even after a failure, last, with the runner-setup minute added."""
-    steps = job["steps"]
-    report = steps[_index(steps, REPORT)]
-
-    assert report["if"] == "always()" and report["name"] == steps[-1]["name"] and "+ 1" in report["run"]
-    assert "date +%s" in steps[0]["run"] and "GITHUB_ENV" in steps[0]["run"]
 
 
 def test_the_four_secrets_reach_the_job_and_none_is_echoed(job: dict[str, Any]) -> None:

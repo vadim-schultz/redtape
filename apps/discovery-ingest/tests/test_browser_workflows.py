@@ -36,8 +36,6 @@ def test_the_probe_workflow_runs_the_probe_command_and_fails_when_it_was_refused
 
 
 RENDER = "discovery-render.yml"
-BUDGET_CHECK = "python -m discovery_ingest budget show"
-REPORT = "python -m discovery_ingest budget report-minutes"
 
 
 def _render_job() -> dict[str, Any]:
@@ -81,35 +79,11 @@ def test_the_render_workflow_shares_the_drain_concurrency_group_and_has_the_four
     }
 
 
-def test_the_render_job_requires_30_browser_seconds_before_draining() -> None:
-    """render workflow · the budget step skips the drain when fewer than 30 browser seconds are left."""
-    job = _render_job()
-    steps = job["steps"]
-    check = steps[_index(steps, BUDGET_CHECK)]
-
-    assert "--require-remaining browser_seconds=30" in check["run"]
-    assert check["id"] == "budget" and "skip=true" in check["run"]
-    drain = _index(steps, "worker drain")
-    assert _index(steps, BUDGET_CHECK) < drain
-    for step in steps[drain:]:
-        if REPORT not in step.get("run", ""):
-            assert "steps.budget.outputs.skip" in step["if"], step["name"]
-
-
-def test_the_render_job_records_its_start_and_reports_minutes_in_a_final_always_step() -> None:
-    """render workflow · first step records the start time; the last step reports minutes with if: always()."""
-    steps = _render_job()["steps"]
-
-    assert "DRAIN_STARTED_AT" in steps[0]["run"] and "GITHUB_ENV" in steps[0]["run"]
-    assert steps[_index(steps, REPORT)] is steps[-1] and steps[-1]["if"] == "always()"
-    assert "+ 1" in steps[-1]["run"]
-
-
 def test_the_render_job_drains_with_its_bounds_and_fails_only_when_the_report_says_so() -> None:
     """render workflow · the drain passes its run bounds; the job fails on succeeded=false."""
     steps = _render_job()["steps"]
     drain = steps[_index(steps, "worker drain")]["run"]
-    gate = steps[-2]["run"]
+    gate = steps[-1]["run"]
 
     for flag in ("--max-tasks", "--max-batches", "--time-budget-seconds", "--kinds"):
         assert flag in drain

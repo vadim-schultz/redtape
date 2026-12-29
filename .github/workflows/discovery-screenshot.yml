@@ -52,9 +52,6 @@ jobs:
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '900' }}
       TASK_KINDS: ${{ inputs.kinds || 'capture_screenshot' }}
     steps:
-      - name: Record the job start time
-        run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
-
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -71,27 +68,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
-      - name: Check the browser seconds budget
-        id: budget
-        run: |
-          # Exit 3 means fewer than 30 browser seconds are left today (one call reserves 30); skip the drain without
-          # failing the run. An unreachable ledger lets the drain run.
-          code=0
-          python -m discovery_ingest budget show --resource browser_seconds --require-remaining browser_seconds=30 || code=$?
-          if [ "${code}" -eq 3 ]; then
-            echo "skip=true" >> "${GITHUB_OUTPUT}"
-            echo "### Discovery screenshot skipped: the browser seconds are used up" >> "${GITHUB_STEP_SUMMARY}"
-            exit 0
-          fi
-          exit "${code}"
-
       - name: Wait for Render API health
-        if: steps.budget.outputs.skip != 'true'
         run: |
           python -c "import os; from discovery_ingest.health import wait_for_api; wait_for_api(os.environ['DISCOVERY_API_URL'])"
 
       - name: Drain browser tasks
-        if: steps.budget.outputs.skip != 'true'
         run: |
           set -euo pipefail
           args=(
@@ -103,7 +84,7 @@ jobs:
           python -m discovery_ingest worker drain "${args[@]}" | tee drain-report.json
 
       - name: Write drain report to job summary
-        if: always() && steps.budget.outputs.skip != 'true'
+        if: always()
         run: |
           if [ -s drain-report.json ]; then
             {
@@ -119,18 +100,7 @@ jobs:
           fi
 
       - name: Fail the job when the drain did not succeed
-        if: steps.budget.outputs.skip != 'true'
         run: |
           # browser_quota, storage_unavailable, time_budget and queue_empty all succeed;
           # only an infrastructure error (a rejected token, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
-
-      - name: Report Actions minutes to the budget ledger
-        if: always()
-        continue-on-error: true
-        run: |
-          # Whole minutes since the first step, rounded up, plus one for runner setup and rounding.
-          started="${DRAIN_STARTED_AT:-$(date +%s)}"
-          elapsed=$(( $(date +%s) - started ))
-          minutes=$(( (elapsed + 59) / 60 + 1 ))
-          python -m discovery_ingest budget report-minutes --minutes "${minutes}"

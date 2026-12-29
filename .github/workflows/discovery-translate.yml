@@ -4,8 +4,7 @@ on:
   schedule:
     # Once a day at 17:10 UTC: after the 06:10 embed drain and the discovery drains of the same day, and an hour
     # before the 18:10 embed drain, which embeds the fresh translations. Runs only when the repository variable
-    # DISCOVERY_TRANSLATE_SCHEDULE equals "enabled" (see the job condition). An idle run (nothing queued) is the
-    # cost that sets the cadence: see docs/operations/gha-budget.md.
+    # DISCOVERY_TRANSLATE_SCHEDULE equals "enabled" (see the job condition).
     - cron: "10 17 * * *"
   workflow_dispatch:
     inputs:
@@ -60,9 +59,6 @@ jobs:
       MAX_BATCHES: ${{ inputs.max_batches || '60' }}
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '600' }}
     steps:
-      - name: Record the job start time
-        run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
-
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -138,16 +134,6 @@ jobs:
           # error (a rejected token, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
 
-      - name: Report Actions minutes to the budget ledger
-        if: always()
-        continue-on-error: true
-        run: |
-          # Whole minutes since the first step, rounded up, plus one for runner setup and rounding.
-          started="${DRAIN_STARTED_AT:-$(date +%s)}"
-          elapsed=$(( $(date +%s) - started ))
-          minutes=$(( (elapsed + 59) / 60 + 1 ))
-          python -m discovery_ingest budget report-minutes --minutes "${minutes}"
-
   # Snapshot pages (azure-translation chapter 11). The job runs after the card drain, in the same discovery-pipeline group,
   # and only when the repository variable SNAPSHOT_TRANSLATE_SCHEDULE is "enabled". It is off by default, and it stays off
   # until the operator has inspected one manual run.
@@ -176,9 +162,6 @@ jobs:
       MAX_BATCHES: "1000"
       TIME_BUDGET_SECONDS: "18000"
     steps:
-      - name: Record the job start time
-        run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
-
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -252,13 +235,3 @@ jobs:
           # llm_quota (403001) and the other stops all succeed; only an
           # infrastructure error (a rejected key, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('snapshot-drain-report.json')).get('succeeded') else 1)"
-
-      - name: Report Actions minutes to the budget ledger
-        if: always()
-        continue-on-error: true
-        run: |
-          # Whole minutes since the first step, rounded up, plus one for runner setup and rounding.
-          started="${DRAIN_STARTED_AT:-$(date +%s)}"
-          elapsed=$(( $(date +%s) - started ))
-          minutes=$(( (elapsed + 59) / 60 + 1 ))
-          python -m discovery_ingest budget report-minutes --minutes "${minutes}"

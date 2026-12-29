@@ -1,4 +1,4 @@
-"""The discovery-embed workflow: gated schedule, ledger and queue prechecks, bounded drain, minutes report (search-first C6)."""
+"""The discovery-embed workflow: gated schedule, queue precheck, bounded drain (search-first C6)."""
 
 from __future__ import annotations
 
@@ -10,10 +10,8 @@ import pytest
 import yaml
 
 PATH = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "discovery-embed.yml"
-BUDGET_CHECK = "python -m discovery_ingest budget show"
 SUMMARY_CHECK = "python -m discovery_ingest embed summary --require-pending"
 DRAIN = "python -m discovery_ingest embed drain"
-REPORT = "python -m discovery_ingest budget report-minutes"
 SECRETS = {"DISCOVERY_API_URL", "DISCOVERY_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"}
 
 
@@ -52,14 +50,6 @@ def test_it_shares_the_pipeline_concurrency_group_and_never_cancels_a_running_dr
     assert document["permissions"] == {"contents": "read"}
 
 
-def test_the_precheck_requires_a_floor_of_neurons_and_no_actions_minutes(job: dict[str, Any]) -> None:
-    """workflow · the ledger precheck requires a floor of neurons; Actions minutes are not checked (D17)."""
-    check = job["steps"][_index(job["steps"], BUDGET_CHECK)]["run"]
-
-    assert "actions_minutes" not in check
-    assert re.search(r"--require-remaining\s+neurons=\d+", check)
-
-
 def test_the_documented_skip_when_nothing_is_pending_precedes_the_drain_and_gates_every_later_step(
     job: dict[str, Any],
 ) -> None:
@@ -67,11 +57,10 @@ def test_the_documented_skip_when_nothing_is_pending_precedes_the_drain_and_gate
     steps = job["steps"]
     summary, drain = _index(steps, SUMMARY_CHECK), _index(steps, DRAIN)
 
-    assert _index(steps, BUDGET_CHECK) < summary < drain
+    assert summary < drain
     assert "skip=true" in steps[summary]["run"] and "nothing to embed" in steps[summary]["run"]
     for step in steps[summary + 1 :]:
-        if REPORT not in step.get("run", ""):
-            assert "steps.budget.outputs.skip" in step["if"], step["name"]
+        assert "steps.queue.outputs.skip" in step["if"], step["name"]
 
 
 def test_the_drain_writes_a_report_and_the_job_fails_only_when_it_did_not_succeed(job: dict[str, Any]) -> None:
@@ -81,15 +70,6 @@ def test_the_drain_writes_a_report_and_the_job_fails_only_when_it_did_not_succee
     assert "tee drain-report.json" in steps[_index(steps, DRAIN)]["run"]
     assert "GITHUB_STEP_SUMMARY" in steps[_index(steps, 'echo "### Embedding drain report"')]["run"]
     assert "get('succeeded')" in steps[_index(steps, "json.load(open('drain-report.json'))")]["run"]
-
-
-def test_an_always_step_reports_the_minutes_last(job: dict[str, Any]) -> None:
-    """workflow · the minutes report runs even after a failure, last, with the runner-setup minute added."""
-    steps = job["steps"]
-    report = steps[_index(steps, REPORT)]
-
-    assert report["if"] == "always()" and report["name"] == steps[-1]["name"] and "+ 1" in report["run"]
-    assert "date +%s" in steps[0]["run"] and "GITHUB_ENV" in steps[0]["run"]
 
 
 def test_the_four_secrets_reach_the_job_and_none_is_echoed(job: dict[str, Any]) -> None:
