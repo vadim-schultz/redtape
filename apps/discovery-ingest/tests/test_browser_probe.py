@@ -53,7 +53,10 @@ def _envelope(html: str = "<html>x</html>", status: int = 200) -> httpx.Response
 
 
 def _probe(
-    handler: Handler, calls: list[ProbeCall], *, clock: FakeClock | None = None, 
+    handler: Handler,
+    calls: list[ProbeCall],
+    *,
+    clock: FakeClock | None = None,
 ) -> ProbeReport:
     clock = clock or FakeClock()
     throttle = Throttle(11.0, clock=clock, sleep=clock.sleep)

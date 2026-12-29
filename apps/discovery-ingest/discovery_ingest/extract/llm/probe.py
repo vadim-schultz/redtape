@@ -81,15 +81,11 @@ def run_probe(
     *,
     http: httpx.Client,
     throttle: Throttle,
-    max_neurons: float,
 ) -> ProbeReport:
-    """Probe each model with the cleaned ``html``; stop at a rejected token, the daily quota or ``max_neurons``."""
+    """Probe each model with the cleaned ``html``; stop at a rejected token or the daily quota."""
     client, report = ProbeClient(settings, http, throttle), ProbeReport()
     page = clean_page(html, PROBE_URL, max_chars=settings.llm_input_chars)
     for model in models:
-        if report.neurons_spent >= max_neurons:
-            report.stopped = f"neuron cap of {max_neurons:g} reached before {model}"
-            break
         _probe_model(model, client, page, settings, report)
         if report.refused:
             return report

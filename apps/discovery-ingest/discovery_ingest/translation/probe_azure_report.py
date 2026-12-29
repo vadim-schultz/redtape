@@ -115,7 +115,6 @@ def build_report(plan: AzureProbePlan, result: AzureProbeResult) -> AzureProbeRe
     return AzureProbeReport(
         api_version=plan.connection.api_version,
         units=units,
-        max_characters=plan.max_characters,
         locales=rows,
         markup=_markup_row(result.markup),
         throttle=_throttle_row(result.throttle),

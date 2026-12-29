@@ -80,15 +80,11 @@ def run_probe(
     *,
     http: httpx.Client,
     throttle: Throttle,
-    max_ms: int,
     plain_size: PlainSize | None = None,
 ) -> ProbeReport:
-    """Run ``calls`` in order; stop at the first 401, 403 or 429 and once ``max_ms`` browser milliseconds are spent."""
+    """Run ``calls`` in order; stop at the first 401, 403 or 429."""
     report = ProbeReport()
     for call in calls:
-        if report.total_ms >= max_ms:
-            report.stopped = f"browser time cap of {max_ms} ms reached"
-            break
         with throttle:
             row, headers = _post(call, settings, http)
         report.rows.append(_with_plain_size(row, plain_size))

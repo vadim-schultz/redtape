@@ -26,13 +26,11 @@ class Exchange:
 class AzureProbePlan:
     """The plan of one probe run.
 
-    It holds the reviewed units, the locales (at least one), the most characters the run may bill, the connection and
-    the pacing of the calls.
+    It holds the reviewed units, the locales (at least one), the connection and the pacing of the calls.
     """
 
     units: tuple[TranslationUnit, ...]
     locales: tuple[str, ...]
-    max_characters: float
     connection: AzureConnection
     min_interval_seconds: float
 

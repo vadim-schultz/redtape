@@ -21,8 +21,6 @@ from discovery_ingest.translation.settings import ProbeSourceSettings, load_tran
 
 AZURE_ENGINE = "azure-translator"
 DEFAULT_SAMPLE = 50
-DEFAULT_MAX_USAGE = 3000.0
-DEFAULT_AZURE_MAX_CHARACTERS = 10_000.0
 DEFAULT_DAILY_BUDGET = 9500.0
 
 
@@ -51,13 +49,6 @@ def _locales(engine: str, locale: str | None) -> tuple[str, ...]:
 def _positive(name: str, value: float) -> None:
     if value < 1:
         fail(f"{name} must be at least 1", EXIT_USAGE)
-
-
-def _max_usage(engine: str, given: float | None) -> float:
-    """Return the spend cap: the option, else 10,000 characters for azure-translator and 3,000 usage for the others."""
-    if given is not None:
-        return given
-    return DEFAULT_AZURE_MAX_CHARACTERS if engine == AZURE_ENGINE else DEFAULT_MAX_USAGE
 
 
 def _candidate_probe(request: TranslateProbeRequest) -> ProbeOutcome:
@@ -101,13 +92,6 @@ def translate_probe_command(
             help="Spot-check sheet (CSV), not azure-translator; default translation-probe/<engine>-<locale>.csv",
         ),
     ] = None,
-    max_usage: Annotated[
-        float | None,
-        typer.Option(
-            "--max-usage",
-            help="Stop after this much usage (neurons, characters or tokens; default 3000, or 10000 characters for azure-translator)",
-        ),
-    ] = None,
     daily_budget: Annotated[
         float,
         typer.Option(
@@ -127,18 +111,14 @@ def translate_probe_command(
     """Probe an engine and print one JSON report (nothing is stored): a candidate sample, or azure-translator on the reviewed units."""
     for name, value in (("--sample", sample), ("--daily-budget", daily_budget)):
         _positive(name, value)
-    if max_usage is not None:
-        _positive("--max-usage", max_usage)
     chosen = _engine_for(engine)
     locales = _locales(chosen, locale)
     if chosen == AZURE_ENGINE:
-        outcome = _azure_probe(AzureProbeRequest(locales, units or FIXTURE_PATH, _max_usage(chosen, max_usage), report))
+        outcome = _azure_probe(AzureProbeRequest(locales, units or FIXTURE_PATH, report))
     else:
         if units is not None or report is not None:
             fail("--units and --report are for azure-translator", EXIT_USAGE)
-        request = TranslateProbeRequest(
-            chosen, locales[0], sample, model, sheet, _max_usage(chosen, max_usage), daily_budget
-        )
+        request = TranslateProbeRequest(chosen, locales[0], sample, model, sheet, daily_budget)
         outcome = _candidate_probe(request)
     typer.echo("\n".join(outcome.lines))
     if outcome.failed:

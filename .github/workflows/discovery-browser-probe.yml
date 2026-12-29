@@ -18,11 +18,6 @@ on:
         required: false
         default: ""
         type: string
-      max_browser_seconds:
-        description: "Stop the probe once this many browser seconds are spent (the free plan allows 600 a day)"
-        required: false
-        default: "240"
-        type: string
 
 permissions:
   contents: read
@@ -42,7 +37,6 @@ jobs:
       PROBE_URLS: ${{ inputs.urls || 'https://example.com,https://fimportal.de' }}
       PROBE_ERROR_URLS: ${{ inputs.error_urls }}
       PROBE_VARIANTS: ${{ inputs.variants }}
-      PROBE_MAX_BROWSER_SECONDS: ${{ inputs.max_browser_seconds || '240' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -65,7 +59,7 @@ jobs:
         run: |
           # The probe never prints the credentials. It needs no Discovery API address or key.
           set +e
-          args=(--max-browser-seconds "${PROBE_MAX_BROWSER_SECONDS}")
+          args=()
           IFS=',' read -ra urls <<< "${PROBE_URLS}"
           for url in "${urls[@]}"; do args+=(--url "${url// /}"); done
           IFS=',' read -ra errors <<< "${PROBE_ERROR_URLS}"

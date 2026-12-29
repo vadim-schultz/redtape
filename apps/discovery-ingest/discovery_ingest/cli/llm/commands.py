@@ -32,7 +32,6 @@ from discovery_ingest.schemas import TaskSupersededResponse
 from discovery_ingest.worker.llm_enqueue import llm_input_key
 
 EXIT_MISSING_MODEL = 2
-DEFAULT_MAX_NEURONS = 900.0
 StaleOnly = Annotated[
     bool,
     typer.Option(
@@ -142,16 +141,6 @@ def llm_requeue_command(
 def llm_probe_command(
     fixture: Annotated[str, typer.Option("--fixture", help="Path of a rendered HTML page to clean and send")],
     model: Annotated[list[str] | None, typer.Option("--model", help="A Workers AI model id (repeatable)")] = None,
-    max_neurons: Annotated[
-        float,
-        typer.Option(
-            "--max-neurons",
-            help=(
-                "Stop before the next model once this many neurons are computed spent "
-                f"(default {DEFAULT_MAX_NEURONS:g})"
-            ),
-        ),
-    ] = DEFAULT_MAX_NEURONS,
 ) -> None:
     """Probe models on one fixture and print a table."""
     settings = load_llm_settings()
@@ -163,7 +152,7 @@ def llm_probe_command(
         fail(f"fixture not found: {path}", EXIT_USAGE)
     if not all(models):
         fail("no model: pass --model <id> (repeatable) or set LLM_MODEL", EXIT_USAGE)
-    outcome = llm_probe(settings, models=models, fixture=path, max_neurons=max_neurons)
+    outcome = llm_probe(settings, models=models, fixture=path)
     typer.echo("\n".join(outcome.lines))
     if outcome.failed:
         raise typer.Exit(EXIT_FAILED)

@@ -50,16 +50,11 @@ class _Walk:
     stopped: str | None = None
 
 
-def run_canary(browser: CanaryBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> CanaryRun:
-    """Measure stable pages in ``urls`` order until ``required`` are found, ``max_ms`` is spent or Cloudflare refuses."""
+def run_canary(browser: CanaryBrowser, urls: Sequence[str], *, required: int) -> CanaryRun:
+    """Measure stable pages in ``urls`` order until ``required`` are found or Cloudflare refuses."""
     walk = _Walk()
     for url in urls:
-        if len(walk.pages) >= required:
-            break
-        if walk.spent_ms >= max_ms:
-            walk.stopped = "browser time cap reached"
-            break
-        if not _walk_one(browser, url, walk):
+        if len(walk.pages) >= required or not _walk_one(browser, url, walk):
             break
     verdict = judge(walk.pages, required=required)
     return CanaryRun(required, tuple(walk.pages), tuple(walk.skipped), walk.spent_ms, walk.stopped, verdict)
