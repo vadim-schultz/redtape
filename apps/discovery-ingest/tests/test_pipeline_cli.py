@@ -93,6 +93,34 @@ def test_plan_prints_the_stages_with_ready_work_and_their_caps_as_json(
     assert plan["ceiling_seconds"] == RUN_CEILING_SECONDS
 
 
+def test_the_plan_runs_each_stage_with_pending_work_and_reads_no_ledger(
+    serve: Callable[[Handler], list[httpx.Request]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """pipeline plan · happy: every configured stage with pending work is planned from the queue summaries alone."""
+
+    def busy(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("/tasks/summary"):
+            return httpx.Response(200, json=_task_summary(3))
+        if path.endswith("/embeddings/summary"):
+            return httpx.Response(200, json={"pending_ready": 3, "claimed": 0, "failed": 0, "stale_candidates": 0})
+        if path.endswith(("/translations/summary", "/snapshots/summary")):
+            row = {"locale": "tr", "pending_ready": 3, "claimed": 0, "failed": 0, "stale": 0, "translated": 0}
+            return httpx.Response(200, json={"locales": [{**row, "skipped": 0}]})
+        if path.endswith("/artifacts/missing-screenshot"):
+            return httpx.Response(200, json={"items": []})
+        return httpx.Response(404)
+
+    seen = serve(busy)
+
+    assert main(["pipeline", "plan"]) == 0
+
+    plan = json.loads(capsys.readouterr().out)
+    planned = {item["stage"] for item in plan["stages"]}
+    assert planned == {"seed", "render", "embed", "card_translation", "page_translation", "llm", "capture"}
+    assert not any(request.url.path.endswith("/budgets") for request in seen)
+
+
 def test_plan_exits_1_when_the_ledger_cannot_be_read(
     serve: Callable[[Handler], list[httpx.Request]], capsys: pytest.CaptureFixture[str]
 ) -> None:
