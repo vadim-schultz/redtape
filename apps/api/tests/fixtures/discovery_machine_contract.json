@@ -370,12 +370,8 @@
   "artifacts.ArtifactStatusResponse": {
    "mode": "serialization",
    "schema": {
-    "description": "Whether an upload would be accepted right now, with the byte accounting behind the answer.",
+    "description": "Whether an upload would be accepted right now, with the bytes stored so far.",
     "properties": {
-     "bytes_cap": {
-      "title": "Bytes Cap",
-      "type": "integer"
-     },
      "bytes_used": {
       "title": "Bytes Used",
       "type": "integer"
@@ -386,7 +382,6 @@
      }
     },
     "required": [
-     "bytes_cap",
      "bytes_used",
      "storage_enabled"
     ],

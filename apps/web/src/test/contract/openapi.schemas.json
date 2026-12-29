@@ -7,16 +7,12 @@
         },
         "type": "object"
       },
-      "bytes_cap": {
-        "type": "integer"
-      },
       "total_bytes": {
         "type": "integer"
       }
     },
     "required": [
       "by_kind",
-      "bytes_cap",
       "total_bytes"
     ],
     "title": "ArtifactCoverageRead",
@@ -124,9 +120,6 @@
   },
   "ArtifactStatusResponse": {
     "properties": {
-      "bytes_cap": {
-        "type": "integer"
-      },
       "bytes_used": {
         "type": "integer"
       },
@@ -135,7 +128,6 @@
       }
     },
     "required": [
-      "bytes_cap",
       "bytes_used",
       "storage_enabled"
     ],

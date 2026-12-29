@@ -63,10 +63,6 @@ class Settings(BaseSettings):
     object_store_access_key_id: str | None = None
     object_store_secret_access_key: str | None = Field(default=None, repr=False)
     object_store_force_path_style: bool = True
-    object_store_max_bytes: int = Field(
-        default=9_500_000_000,
-        description="Ceiling for the sum of stored artifact bytes: 95 percent of the R2 free 10 GB; enforced on upload.",
-    )
     refresh_max_age_days: int = Field(
         default=30,
         ge=1,

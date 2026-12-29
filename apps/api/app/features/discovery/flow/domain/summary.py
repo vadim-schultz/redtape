@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from app.config import settings
 from app.features.discovery.repositories import DiscoveryRepository, TaskStatusCounts
 from app.features.discovery.repositories.coverage import DiscoveryCoverageCounts
 from app.models.discovery import DiscoveryRun
@@ -25,11 +24,10 @@ def task_totals(counts: TaskStatusCounts) -> TaskCountsRead:
 
 
 def artifact_totals(counts: DiscoveryCoverageCounts) -> ArtifactCoverageRead:
-    """Return the stored artifacts per kind, their total bytes and the storage cap."""
+    """Return the stored artifacts per kind and their total bytes."""
     return ArtifactCoverageRead(
         by_kind={kind.value: ArtifactTotalsRead(**asdict(totals)) for kind, totals in counts.artifacts.items()},
         total_bytes=sum(totals.bytes for totals in counts.artifacts.values()),
-        bytes_cap=settings.object_store_max_bytes,
     )
 
 

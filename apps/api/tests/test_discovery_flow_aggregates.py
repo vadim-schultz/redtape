@@ -260,7 +260,6 @@ def test_flow_reports_the_seeded_coverage_counters(client: TestClient[Litestar],
     assert flow["artifacts"] == {
         "by_kind": {"html_snapshot": {"count": 1, "bytes": 120}, "screenshot": {"count": 0, "bytes": 0}},
         "total_bytes": 120,
-        "bytes_cap": 9_500_000_000,
     }
     assert flow["fetch_attempts_total"] == 2
     assert flow["stale_claims"] == 1

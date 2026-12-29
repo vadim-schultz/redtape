@@ -310,25 +310,21 @@ def test_the_status_holds_no_cap_field_and_is_disabled_without_a_store(
     assert body["storage_enabled"] is False
 
 
-def test_upload_over_the_byte_cap_returns_507_and_writes_nothing(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
+def test_a_second_distinct_upload_is_stored_beside_the_first(
+    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
 ) -> None:
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", len(HTML) + 5)
     assert _upload(client, key, task.id).status_code == 201
 
-    over = _upload(client, key, task.id, content=b"<html>second</html>")
+    second = _upload(client, key, task.id, content=b"<html>second</html>")
 
-    assert over.status_code == 507
-    assert len(_artifacts(db_session, task.catalogue_service_id)) == 1
-    assert len(slot.memory.stored_keys()) == 1
+    assert second.status_code == 201
+    assert len(_artifacts(db_session, task.catalogue_service_id)) == 2
+    assert len(slot.memory.stored_keys()) == 2
 
 
-def test_an_identical_reupload_under_a_full_cap_still_returns_200(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_an_identical_reupload_still_returns_200(client: TestClient[Litestar], db_session: Session) -> None:
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", len(HTML))
     assert _upload(client, key, task.id).status_code == 201
 
     assert _upload(client, key, task.id).status_code == 200
@@ -519,32 +515,28 @@ def test_claim_shows_nulls_for_a_task_enqueued_without_an_artifact_or_input_key(
 STATUS_URL = f"{MACHINE}/artifacts/status"
 
 
-def test_artifacts_status_reports_a_store_and_the_bytes_against_the_cap(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+def test_artifacts_status_reports_a_store_and_the_bytes_stored(
+    client: TestClient[Litestar], db_session: Session
 ) -> None:
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", 1000)
     _stored(client, key, task)
 
     response = client.get(STATUS_URL, headers={"X-API-Key": key})
 
     assert response.status_code == 200
-    assert response.json() == {"storage_enabled": True, "bytes_used": len(HTML), "bytes_cap": 1000}
+    assert response.json() == {"storage_enabled": True, "bytes_used": len(HTML)}
 
 
-def test_artifacts_status_is_disabled_without_a_store_or_when_the_cap_is_reached(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
+def test_artifacts_status_is_disabled_without_a_store(
+    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
 ) -> None:
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", len(HTML))
     _stored(client, key, task)
 
-    full = client.get(STATUS_URL, headers={"X-API-Key": key}).json()
     slot.store = None
     unset = client.get(STATUS_URL, headers={"X-API-Key": key}).json()
 
-    assert (full["storage_enabled"], full["bytes_used"], full["bytes_cap"]) == (False, len(HTML), len(HTML))
-    assert unset["storage_enabled"] is False
+    assert unset == {"storage_enabled": False, "bytes_used": len(HTML)}
 
 
 def test_artifacts_status_requires_the_machine_key(client: TestClient[Litestar]) -> None:

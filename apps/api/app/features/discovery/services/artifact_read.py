@@ -31,11 +31,10 @@ class ArtifactContent:
 class ArtifactReadService:
     """Serve artifact bytes and metadata."""
 
-    def __init__(self, repository: DiscoveryRepository, store: ObjectStore | None, *, max_bytes: int) -> None:
-        """Bind the service to ``repository``, an optional ``store`` and the byte cap."""
+    def __init__(self, repository: DiscoveryRepository, store: ObjectStore | None) -> None:
+        """Bind the service to ``repository`` and an optional ``store``."""
         self._repo = repository
         self._store = store
-        self._max_bytes = max_bytes
 
     def content(self, artifact_id: UUID) -> ArtifactContent:
         """Return the bytes of one artifact; raise a 404 when the row or its object is missing, 503 without a store."""
@@ -63,10 +62,11 @@ class ArtifactReadService:
         return MissingScreenshotResponse(items=[artifact_read(row) for row in rows])
 
     def status(self) -> ArtifactStatusResponse:
-        """Report whether uploads would be accepted: a store is set and the byte cap is not reached."""
-        used = self._repo.total_artifact_bytes()
-        enabled = self._store is not None and used < self._max_bytes
-        return ArtifactStatusResponse(storage_enabled=enabled, bytes_used=used, bytes_cap=self._max_bytes)
+        """Report whether uploads would be accepted: a store is set, with the bytes stored so far."""
+        return ArtifactStatusResponse(
+            storage_enabled=self._store is not None,
+            bytes_used=self._repo.total_artifact_bytes(),
+        )
 
     def _page_of(self, artifact_filter: ArtifactFilter, page: Page) -> tuple[list[DiscoveryArtifact], int]:
         rows = self._repo.list_artifacts_page(artifact_filter, page)

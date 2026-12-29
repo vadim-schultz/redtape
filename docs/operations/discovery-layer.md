@@ -327,7 +327,7 @@ metadata rows in `discovery_artifact`. The API proxies uploads and mints five-mi
 storage credentials live only in Render ([deployment-checklist.md](deployment-checklist.md)). HTML is never rendered
 inline in the web app: it is a download. The screenshot is the visual.
 
-The flow page shows artifact counts and bytes only (`artifacts.by_kind`, `artifacts.total_bytes` and `artifacts.bytes_cap`). It reads no artifact links.
+The flow page shows artifact counts and bytes only (`artifacts.by_kind` and `artifacts.total_bytes`). It reads no artifact links.
 
 ## Machine and admin routes added by the crawl layer
 

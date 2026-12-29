@@ -175,7 +175,7 @@ def test_the_backfill_classifies_each_page_by_the_snapshot_the_worker_serves(db_
     add_snapshot(db_session, catalogue, SHA_OLD, fetched_at=NOW - timedelta(days=2))
     add_snapshot(db_session, catalogue, SHA_A, fetched_at=NOW - timedelta(days=1))
 
-    served = ArtifactReadService(DiscoveryRepository(db_session), None, max_bytes=0).latest_snapshot(catalogue.id)
+    served = ArtifactReadService(DiscoveryRepository(db_session), None).latest_snapshot(catalogue.id)
     read = ProcedurePageReads.for_session(db_session).latest_snapshots([catalogue.id])
 
     assert served is not None

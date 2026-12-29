@@ -147,8 +147,8 @@ def provide_discovery_artifact_upload_service(
 def provide_discovery_artifact_read_service(
     discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
 ) -> ArtifactReadService:
-    """Build the artifact read service over the repository, the object store and the configured byte cap."""
-    return ArtifactReadService(discovery_repository, object_store, max_bytes=settings.object_store_max_bytes)
+    """Build the artifact read service over the repository and the object store."""
+    return ArtifactReadService(discovery_repository, object_store)
 
 
 def provide_discovery_budget_service(discovery_repository: DiscoveryRepository) -> BudgetService:
