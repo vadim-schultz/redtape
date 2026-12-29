@@ -310,6 +310,9 @@ Containing entity: `docs/document-journey/README.md`, the whole file.
 
 The renderer ran (`@mermaid-js/mermaid-cli@11`): four diagrams drew, and the broken block exited 1.
 
+After the refactor pass, row 7 of the status table changed. The architecture on the loop branch head now decides that
+Cloudflare translates (N-29), so the row no longer says "not chosen" as the table in work item 1 does.
+
 ## Git workflow
 
 - Check out the loop branch with `git checkout feat/regional-coverage`.
