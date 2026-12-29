@@ -1,14 +1,11 @@
-"""Refuse an llm_extract drain before it claims anything: credentials, model, ledger, storage and vocabulary must be ready."""
+"""Refuse an llm_extract drain before it claims anything: credentials, model, storage and vocabulary must be ready."""
 
 from __future__ import annotations
 
 from contextlib import ExitStack
 
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.config import IngestSettings
-from discovery_ingest.extract.llm.meter import RESOURCE
-from discovery_ingest.extract.llm.prices import known_models
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
 from discovery_ingest.operations.models import build_model_client
 from discovery_ingest.worker.llm_enqueue import LlmEnqueuer
@@ -30,7 +27,7 @@ class LlmSetupError(Exception):
 
 
 def _check_settings(settings: IngestSettings) -> str:
-    """Return the model id, or raise when a Workers AI variable, the model or its price is missing."""
+    """Return the model id, or raise when a Workers AI variable or the model is missing."""
     missing = settings.missing_ai_credentials()
     if missing:
         raise LlmSetupError(
@@ -40,20 +37,7 @@ def _check_settings(settings: IngestSettings) -> str:
         raise LlmSetupError(
             "llm_extract needs the environment variable LLM_MODEL (a Workers AI model id)", EXIT_MISSING_SETTINGS
         )
-    if settings.llm_model not in known_models():
-        raise LlmSetupError(
-            f"LLM_MODEL {settings.llm_model} has no neuron price; known: {', '.join(known_models())}",
-            EXIT_MISSING_SETTINGS,
-        )
     return settings.llm_model
-
-
-def _check_ledger(client: DiscoveryIngestClient) -> None:
-    if BudgetGuard(client.budget).remaining(RESOURCE).ledger_unavailable:
-        raise LlmSetupError(
-            "cannot read the neuron budget ledger (GET /machine/budgets); llm_extract will not spend without it",
-            EXIT_NOT_READY,
-        )
 
 
 def _check_storage(client: DiscoveryIngestClient) -> None:
@@ -75,7 +59,6 @@ def prepare_llm(settings: IngestSettings, client: DiscoveryIngestClient, stack: 
     The model's HTTP client is entered into ``stack``, so its owner closes it on every exit path.
     """
     model = _check_settings(settings)
-    _check_ledger(client)
     _check_storage(client)
     taxonomy = _taxonomy(client)
     model_client = build_model_client(settings, model, stack)

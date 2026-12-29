@@ -22,11 +22,6 @@ on:
         required: false
         default: "600"
         type: string
-      neuron_budget:
-        description: "Workers AI neurons this run may spend; unused while RESOLVE_LLM_MODEL is unset (every packet abstains)"
-        required: false
-        default: "1000"
-        type: string
 
 permissions:
   contents: read
@@ -51,7 +46,6 @@ jobs:
       MAX_TASKS: ${{ inputs.max_tasks || '20' }}
       MAX_BATCHES: ${{ inputs.max_batches || '10' }}
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '600' }}
-      NEURON_BUDGET: ${{ inputs.neuron_budget || '1000' }}
     steps:
       - name: Record the job start time
         run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
@@ -110,7 +104,7 @@ jobs:
         if: steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          python -m discovery_ingest.cli.resolve drain --max-tasks "${MAX_TASKS}" --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" --neuron-budget "${NEURON_BUDGET}" | tee drain-report.json
+          python -m discovery_ingest.cli.resolve drain --max-tasks "${MAX_TASKS}" --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" | tee drain-report.json
 
       - name: Write drain report to job summary
         if: always() && steps.budget.outputs.skip != 'true' && steps.queue.outputs.skip != 'true'

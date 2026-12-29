@@ -105,7 +105,7 @@ def test_the_dispatch_inputs_default_to_a_bounded_drain(document: dict[Any, Any]
     """workflow · every bound is an input with a default, passed to the drain command."""
     inputs = document[True]["workflow_dispatch"]["inputs"]
 
-    assert set(inputs) == {"max_tasks", "max_batches", "time_budget_seconds", "neuron_budget"}
+    assert set(inputs) == {"max_tasks", "max_batches", "time_budget_seconds"}
     run = job["steps"][_index(job["steps"], DRAIN)]["run"]
-    for flag in ("--max-tasks", "--max-batches", "--time-budget-seconds", "--neuron-budget"):
+    for flag in ("--max-tasks", "--max-batches", "--time-budget-seconds"):
         assert flag in run

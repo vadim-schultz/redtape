@@ -94,11 +94,6 @@ def _embedding_price(model: str) -> float:
         raise UnknownModelError(f"no neuron price for embedding model {model}") from None
 
 
-def estimate_embedding(model: str, input_chars: int) -> int:
-    """Return the neurons to reserve for embedding ``input_chars`` of text: characters over three, priced, rounded up."""
-    return max(1, math.ceil(embedding_cost(model, math.ceil(input_chars / CHARS_PER_TOKEN))))
-
-
 def embedding_cost(model: str, input_tokens: int) -> float:
     """Return the neurons that ``input_tokens`` cost on the embedding ``model``."""
     return input_tokens * _embedding_price(model) / 1e6
@@ -108,6 +103,6 @@ def actual_neurons(result: LlmResult) -> float | None:
     """Return what ``result`` cost: the neurons the provider reported, else its tokens priced, else ``None``."""
     if result.neurons is not None:
         return result.neurons
-    if result.input_tokens is None or result.output_tokens is None:
+    if result.input_tokens is None or result.output_tokens is None or result.model not in NEURON_PRICES:
         return None
     return cost(result.model, result.input_tokens, result.output_tokens)

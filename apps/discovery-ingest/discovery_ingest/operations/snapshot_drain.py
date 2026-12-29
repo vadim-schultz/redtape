@@ -239,7 +239,6 @@ def run_snapshot_drain(deps: SnapshotDeps, policy: DrainPolicy) -> DrainReport:
         ctx = SnapshotContext(deps.client, deps.engine, meter, policy, tally)
         finish = drain_until_stop(lambda: run_snapshot_batch(ctx), policy, deps.clock)
     _record_usage(tally, deps.engine.usage_unit, meter)
-    tally.ledger_unavailable = guard.ledger_unavailable
     return build_report(tally, finish, remaining_of(lambda: deps.client.snapshots.summary().pending_ready))
 
 

@@ -9,11 +9,8 @@ from typing import Any
 import httpx
 import pytest
 from discovery_ingest.budget import BudgetGuard
-from discovery_ingest.cli import main
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from pydantic import SecretStr
-
-from run_stub import run_response
 
 API_BASE = "https://redtape.test"
 _REAL_HTTPX_CLIENT = httpx.Client
@@ -140,38 +137,6 @@ def test_a_507_with_the_soft_limit_detail_is_recognised_as_the_database_limit(
     error = DiscoveryMachineApiError(status, json.dumps({"status_code": status, "detail": detail}))
 
     assert error.is_database_limit is expected
-
-
-def _drain_handler(ledger: httpx.Response | None) -> Handler:
-    def handler(request: httpx.Request) -> httpx.Response:
-        stub = run_response(request)
-        if stub is not None:
-            return stub
-        if request.url.path.endswith("/budgets"):
-            return ledger or _unreachable(request)
-        return httpx.Response(200, json={"items": []})
-
-    return handler
-
-
-@pytest.mark.parametrize(
-    ("ledger", "unavailable"),
-    [(httpx.Response(200, json={"items": [_row("neurons")]}), False), (None, True), (httpx.Response(503), True)],
-)
-def test_the_drain_report_carries_ledger_unavailable_when_the_ledger_could_not_be_read(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    ledger: httpx.Response | None,
-    unavailable: bool,
-) -> None:
-    monkeypatch.setenv("DISCOVERY_API_URL", API_BASE)
-    monkeypatch.setenv("DISCOVERY_API_KEY", "test-machine-key")
-    _client(monkeypatch, _drain_handler(ledger))
-
-    exit_code = main(["worker", "drain", "--max-tasks", "1"])
-
-    assert exit_code == 0
-    assert json.loads(capsys.readouterr().out)["ledger_unavailable"] is unavailable
 
 
 def test_remaining_carries_the_cap_of_the_ledger_row(monkeypatch: pytest.MonkeyPatch) -> None:

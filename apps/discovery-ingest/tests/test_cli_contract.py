@@ -89,7 +89,6 @@ def test_defaults_match_the_contract() -> None:
     assert _option(("capture", "requeue"), "--limit").default == 50
     assert _option(("artifacts", "list"), "--limit").default == 20
     assert _option(("artifacts", "list"), "--kind").default == "html_snapshot"
-    assert _option(("llm", "eval"), "--neuron-budget").default == 4000.0
     assert _option(("llm", "probe"), "--max-neurons").default == 900.0
     assert _option(("browser", "probe"), "--max-browser-seconds").default == 240.0
     assert _option(("candidates", "curate"), "--check-pages").default is True

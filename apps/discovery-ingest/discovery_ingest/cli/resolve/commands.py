@@ -17,7 +17,7 @@ from discovery_ingest.cli.errors import (
 )
 from discovery_ingest.config import IngestSettings, load_ingest_settings
 from discovery_ingest.resolution.machine import ResolutionMachine
-from discovery_ingest.resolution.run import DEFAULT_NEURON_BUDGET, ResolveEnv, ResolveOptions, run_resolve
+from discovery_ingest.resolution.run import ResolveEnv, ResolveOptions, run_resolve
 from discovery_ingest.resolution.settings import load_resolve_settings
 from discovery_ingest.schemas import DrainReport
 from discovery_ingest.worker.llm_setup import LlmSetupError
@@ -48,16 +48,9 @@ def resolve_drain(
         float | None,
         typer.Option("--time-budget-seconds", help="Optional positive wall-clock budget for the whole drain"),
     ] = None,
-    neuron_budget: Annotated[
-        float,
-        typer.Option(
-            "--neuron-budget",
-            help="Workers AI neurons this run may spend (positive, default 1000; unused with no model)",
-        ),
-    ] = DEFAULT_NEURON_BUDGET,
 ) -> None:
     """Lease packets and post their verdicts; with RESOLVE_LLM_MODEL unset every packet gets abstain."""
-    options = ResolveOptions(max_tasks, max_batches, time_budget_seconds, neuron_budget)
+    options = ResolveOptions(max_tasks, max_batches, time_budget_seconds)
     try:
         options.policy()
     except ValueError as err:

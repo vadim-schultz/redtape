@@ -12,9 +12,8 @@ from discovery_ingest.browser.throttle import Throttle
 from discovery_ingest.extract.llm.client import LlmResult
 from discovery_ingest.extract.llm.cloudflare import CloudflareAiClient
 from discovery_ingest.extract.llm.cloudflare_reasoning import REASONING_TOKEN_LIMIT, CloudflareReasoningClient
-from discovery_ingest.extract.llm.errors import LlmInvalidOutput
+from discovery_ingest.extract.llm.errors import LlmInvalidOutput, LlmQuotaExceeded
 from discovery_ingest.extract.llm.evaluation.gold import GoldPage, load_gold
-from discovery_ingest.extract.llm.meter import Denied, NeuronMeter, Reservation
 from discovery_ingest.extract.llm.model_choice import GoldResult, ModelComparison, select_model
 from discovery_ingest.extract.llm.model_comparison import (
     ComparisonSetup,
@@ -22,7 +21,6 @@ from discovery_ingest.extract.llm.model_comparison import (
     client_for,
     compare_on_gold,
 )
-from discovery_ingest.extract.llm.prices import UnknownModelError
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
 
 from llm_transport import ACCOUNT_ID, MESSAGES, SCHEMA, settings
@@ -143,54 +141,37 @@ def test_each_model_family_gets_its_own_adapter() -> None:
     assert isinstance(client_for(CURRENT, settings()), CloudflareAiClient)
 
 
-def test_model_without_a_price_is_refused_before_any_call(tmp_path: Path) -> None:
-    """compare_on_gold · a model with no neuron price is refused before the first call, so nothing is spent."""
+def test_a_model_without_a_price_is_compared(tmp_path: Path) -> None:
+    """compare_on_gold · a model with no neuron price answers every page."""
     fake = _Canned()
 
-    with pytest.raises(UnknownModelError):
-        compare_on_gold(
-            fake,
-            _gold_pages(1),
-            ComparisonSetup("@cf/unpriced/model", _taxonomy(), settings(), tmp_path, 1000.0),
-        )
-    assert fake.calls == 0
+    summary = compare_on_gold(
+        fake, _gold_pages(1), ComparisonSetup("@cf/unpriced/model", _taxonomy(), settings(), tmp_path)
+    )
+
+    assert (summary.pages_run, fake.calls) == (1, 1)
 
 
 def test_comparison_scores_every_gold_page_with_the_candidate(tmp_path: Path) -> None:
     """compare_on_gold · each gold page is answered once and pooled, with no failed page."""
     pages = _gold_pages(2)
 
-    summary = compare_on_gold(
-        _Canned(), pages, ComparisonSetup(CANDIDATE_GPT, _taxonomy(), settings(), tmp_path, 1000.0)
-    )
+    summary = compare_on_gold(_Canned(), pages, ComparisonSetup(CANDIDATE_GPT, _taxonomy(), settings(), tmp_path))
 
     assert (summary.pages_run, summary.failed_pages) == (len(pages), 0)
 
 
-def test_comparison_with_no_budget_stops_before_any_call_and_raises(tmp_path: Path) -> None:
-    """compare_on_gold · a run budget of zero stops the run before the first call and raises, so no partial summary is taken."""
-    fake = _Canned()
+class _QuotaSpent:
+    """A model client whose provider refuses every call for the day."""
 
-    with pytest.raises(ComparisonStopped, match="budget"):
-        compare_on_gold(fake, _gold_pages(1), ComparisonSetup(CANDIDATE_GPT, _taxonomy(), settings(), tmp_path, 0.0))
-    assert fake.calls == 0
-
-
-def test_comparison_meter_grants_a_call_with_no_ledger() -> None:
-    """NeuronMeter · without a guard the run budget alone grants a reservation, and no ledger outage is reported."""
-    meter = NeuronMeter(None, 100.0, use_ledger=False)
-
-    answer = meter.reserve(CANDIDATE_GPT, 3000, 500)
-
-    assert isinstance(answer, Reservation) and answer.ledgered is False
-    assert meter.ledger_unavailable is False
+    def extract(self, messages: object, json_schema: object, *, max_tokens: int) -> LlmResult:
+        """Raise the provider's quota error."""
+        raise LlmQuotaExceeded("daily free allocation used up")
 
 
-def test_comparison_meter_refuses_once_the_run_budget_is_used() -> None:
-    """NeuronMeter · without a guard, a call is refused once the run budget is used up."""
-    meter = NeuronMeter(None, 10.0, use_ledger=False)
-    first = meter.reserve(CANDIDATE_GPT, 300, 50)
-    assert isinstance(first, Reservation)
-    meter.settle_neurons(first, 12.0)
-
-    assert meter.reserve(CANDIDATE_GPT, 300, 50) == Denied("run_budget")
+def test_comparison_that_a_quota_error_stops_raises(tmp_path: Path) -> None:
+    """compare_on_gold · a provider quota error stops the run and raises, so no partial summary is taken."""
+    with pytest.raises(ComparisonStopped, match="daily free allocation"):
+        compare_on_gold(
+            _QuotaSpent(), _gold_pages(1), ComparisonSetup(CANDIDATE_GPT, _taxonomy(), settings(), tmp_path)
+        )

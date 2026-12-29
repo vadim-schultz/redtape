@@ -21,7 +21,6 @@ ENV_NAMES = {
     "max_tasks": "MAX_TASKS",
     "max_batches": "MAX_BATCHES",
     "time_budget_seconds": "TIME_BUDGET_SECONDS",
-    "neuron_budget": "NEURON_BUDGET",
     "kinds": "TASK_KINDS",
     "concurrency": "CONCURRENCY",
 }
@@ -30,7 +29,6 @@ DEFAULTS = {
     "max_tasks": "5",
     "max_batches": "20",
     "time_budget_seconds": "600",
-    "neuron_budget": "2500",
     "kinds": "llm_extract",
     "concurrency": "3",
 }
@@ -103,7 +101,7 @@ def test_the_job_passes_only_the_four_named_secrets_and_installs_no_extra(job: d
 def test_the_inputs_have_the_bounded_defaults_and_the_model_defaults_to_the_code_default(
     document: dict[Any, Any],
 ) -> None:
-    """discovery-llm.yml · neuron_budget 2500 (not 4000); llm_model is optional and defaults to DEFAULT_LLM_MODEL, the only model id."""
+    """discovery-llm.yml · bounded defaults; llm_model is optional and defaults to DEFAULT_LLM_MODEL, the only model id."""
     inputs = document[True]["workflow_dispatch"]["inputs"]
 
     assert {name: spec["default"] for name, spec in inputs.items() if name != "llm_model"} == DEFAULTS
@@ -123,7 +121,7 @@ def test_the_workflow_inputs_match_the_drain_flags_of_the_command_line(job: dict
     assert all(env_name in env and f"${{{env_name}}}" in command for env_name in ENV_NAMES.values())
     values = [value for name in DEFAULTS for value in (f"--{name.replace('_', '-')}", DEFAULTS[name])]
     policy = drain_options(["worker", "drain", *values]).policy()
-    assert (policy.max_tasks, policy.max_batches, policy.neuron_budget) == (5, 20, 2500)
+    assert (policy.max_tasks, policy.max_batches) == (5, 20)
 
 
 def test_the_model_comes_from_the_input_or_the_variable_and_an_unset_model_skips_with_a_message(

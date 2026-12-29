@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import pytest
+from discovery_ingest.extract.embedding.client import EmbeddingResult
+from discovery_ingest.extract.embedding.pricing import reported_neurons
 from discovery_ingest.extract.llm.client import LlmResult
 from discovery_ingest.extract.llm.prices import (
     UnknownModelError,
     actual_neurons,
     cost,
+    embedding_cost,
     estimate,
     known_models,
     reserved_output_tokens,
@@ -57,3 +60,25 @@ def test_the_reservation_of_a_30000_character_page_stays_under_the_per_page_maxi
 
     assert reserved < estimate(model, 30_000, 4000)
     assert reserved < estimate(LLAMA_70B, 30_000, reserved_output_tokens(30_000, 4000))
+
+
+EMBEDDER = "@cf/qwen/qwen3-embedding-0.6b"
+
+
+def _embedding(tokens: int | None, neurons: float | None, model: str = EMBEDDER) -> EmbeddingResult:
+    return EmbeddingResult(((0.0,),), 1, model, tokens, neurons, 5)
+
+
+def test_an_embedding_costs_its_reported_neurons_else_its_priced_tokens() -> None:
+    """embedding prices · 1,075 neurons per million input tokens; a reported figure wins over the table."""
+    assert embedding_cost(EMBEDDER, 2000) == pytest.approx(2.15)
+    assert reported_neurons(_embedding(2000, None)) == pytest.approx(2.15)
+    assert reported_neurons(_embedding(1100, 0.5)) == 0.5
+
+
+def test_a_cost_nobody_reported_or_priced_is_unknown() -> None:
+    """prices · a model without a row has no priced cost; the lookup of its price still names it."""
+    assert actual_neurons(LlmResult("{}", 100, 20, "@cf/acme/mystery", None)) is None
+    assert reported_neurons(_embedding(2000, None, "@cf/acme/mystery")) is None
+    with pytest.raises(UnknownModelError, match="mystery"):
+        embedding_cost("@cf/acme/mystery", 10)

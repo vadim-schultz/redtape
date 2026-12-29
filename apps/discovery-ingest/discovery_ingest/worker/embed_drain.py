@@ -5,11 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.extract.embedding.client import Embedder
-from discovery_ingest.extract.embedding.meter import EmbeddingMeter, open_embedding_meter
 from discovery_ingest.schemas import DrainReport
+from discovery_ingest.usage import UsageCounter
 from discovery_ingest.worker.drain_loop import Finish, drain_until_stop, monotonic
 from discovery_ingest.worker.embed_batch import EmbedContext, run_embed_batch
 from discovery_ingest.worker.policy import DrainPolicy
@@ -19,24 +18,12 @@ from discovery_ingest.worker.tally import Tally
 
 @dataclass(frozen=True, slots=True)
 class EmbedDeps:
-    """The machine client, the embedding client and model, and the optional ledger guard and clock of one drain."""
+    """The machine client, the embedding client and model, and the optional clock of one drain."""
 
     client: DiscoveryIngestClient
     embedder: Embedder
     model: str
-    budget: BudgetGuard | None = None
     clock: Callable[[], float] = monotonic
-
-
-def _open_meter(deps: EmbedDeps, policy: DrainPolicy, guard: BudgetGuard) -> EmbeddingMeter | None:
-    if policy.neuron_budget is None:
-        raise ValueError("neuron_budget is required to drain embeddings")
-    return open_embedding_meter(policy.neuron_budget, guard, deps.model)
-
-
-def _close_tally(tally: Tally, meter: EmbeddingMeter, guard: BudgetGuard) -> None:
-    tally.neurons_used = round(meter.used_neurons, 1)
-    tally.ledger_unavailable = guard.ledger_unavailable
 
 
 def _report(deps: EmbedDeps, tally: Tally, finish: Finish) -> DrainReport:
@@ -46,15 +33,11 @@ def _report(deps: EmbedDeps, tally: Tally, finish: Finish) -> DrainReport:
 def run_embed_drain(deps: EmbedDeps, policy: DrainPolicy) -> DrainReport:
     """Claim, embed and complete batches until ``policy`` says to stop; return the report.
 
-    ``policy.neuron_budget`` is required. With no neuron left today the drain stops ``llm_budget`` before it claims
-    anything. A quota or budget stop releases the batch in hand, so no attempt is consumed; the report counts a
-    ``stale`` vector (the text changed meanwhile) as completed, because the API has queued the new text.
+    A quota stop releases the batch in hand, so no attempt is consumed; the report counts a ``stale`` vector (the text
+    changed meanwhile) as completed, because the API has queued the new text.
     """
-    guard, tally = deps.budget or BudgetGuard(deps.client.budget), Tally()
-    meter = _open_meter(deps, policy, guard)
-    if meter is None:
-        return _report(deps, tally, Finish("llm_budget"))
-    ctx = EmbedContext(deps.client, deps.embedder, meter, policy, deps.model)
+    usage, tally = UsageCounter(), Tally()
+    ctx = EmbedContext(deps.client, deps.embedder, usage, policy, deps.model)
     finish = drain_until_stop(lambda: run_embed_batch(ctx, tally), policy, deps.clock)
-    _close_tally(tally, meter, guard)
+    tally.neurons_used = round(usage.neurons, 1)
     return _report(deps, tally, finish)

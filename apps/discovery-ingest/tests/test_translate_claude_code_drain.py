@@ -50,7 +50,7 @@ def test_a_claude_code_drain_translates_tr_and_uk_with_zero_neurons_and_no_ledge
 
     assert (report.completed, report.failed, report.stop_reason) == (4, 0, "batch_limit")
     assert _prompted_locales(cli) == {"Turkish", "Ukrainian"}
-    assert (report.neurons_used, report.ledger_unavailable) == (0.0, False)
+    assert report.neurons_used == 0.0
     assert api.ledger.calls == []
     assert report.tokens_used > 0 and report.auth_mode == "claude-login" and report.llm_calls == 2
     assert {(item["engine"], item["model"]) for item in api.posted()} == {("claude-code", MODEL)}

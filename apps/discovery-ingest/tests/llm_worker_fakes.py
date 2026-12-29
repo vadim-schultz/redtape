@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from discovery_ingest.worker.llm_runtime import LlmResources
 
 MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-RUN_NEURONS = 800.0
 PAGE_HTML = (
     "<html lang='de'><body><main><h1>Wohnsitz anmelden</h1>"
     "<p>Zur Anmeldung Ihres Wohnsitzes bringen Sie bitte Ihren Reisepass und die Meldebescheinigung zum Termin mit.</p>"

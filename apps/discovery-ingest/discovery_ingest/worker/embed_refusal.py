@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from discovery_ingest.extract.embedding.meter import EmbeddingMeter
 from discovery_ingest.extract.llm.errors import (
     LlmAuthError,
     LlmError,
@@ -10,39 +9,19 @@ from discovery_ingest.extract.llm.errors import (
     LlmQuotaExceeded,
     LlmRequestError,
 )
-from discovery_ingest.extract.llm.meter import Reservation
 from discovery_ingest.worker.lease_settle import Failure
 from discovery_ingest.worker.stop import StopDrain
 
 
-def _quota_stop(meter: EmbeddingMeter, reservation: Reservation, err: LlmQuotaExceeded) -> StopDrain:
-    meter.refund(reservation)
-    meter.exhaust()
-    return StopDrain("llm_quota", str(err))
-
-
-def _auth_stop(meter: EmbeddingMeter, reservation: Reservation, err: LlmAuthError) -> StopDrain:
-    meter.refund(reservation)
-    return StopDrain("error", f"Cloudflare rejected the Workers AI credentials: {err}")
-
-
-def _request_failure(meter: EmbeddingMeter, reservation: Reservation, err: LlmRequestError) -> Failure:
-    meter.refund(reservation)
-    return Failure(str(err), retryable=err.retryable)
-
-
-def refusal(meter: EmbeddingMeter, reservation: Reservation, err: LlmError) -> Failure:
-    """Return the failure of a batch the provider refused, or raise the :class:`StopDrain` that ends the drain.
-
-    An unusable answer was billed, so its reservation stays; a refused request was not, so it is refunded.
-    """
+def refusal(err: LlmError) -> Failure:
+    """Return the failure of a batch the provider refused, or raise the :class:`StopDrain` that ends the drain."""
     match err:
         case LlmQuotaExceeded():
-            raise _quota_stop(meter, reservation, err) from err
+            raise StopDrain("llm_quota", str(err)) from err
         case LlmAuthError():
-            raise _auth_stop(meter, reservation, err) from err
+            raise StopDrain("error", f"Cloudflare rejected the Workers AI credentials: {err}") from err
         case LlmRequestError():
-            return _request_failure(meter, reservation, err)
+            return Failure(str(err), retryable=err.retryable)
         case LlmInvalidOutput():
             return Failure(str(err), retryable=True)
         case _:

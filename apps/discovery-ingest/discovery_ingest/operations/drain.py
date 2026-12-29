@@ -35,7 +35,6 @@ class DrainOptions:
     max_batches: int = 1
     time_budget_seconds: float | None = None
     browser_budget_seconds: float | None = DEFAULT_BROWSER_BUDGET_SECONDS
-    neuron_budget: float | None = None
     concurrency: int = 1
     """Model calls in flight at once; above 1 only for a drain whose only kind is ``llm_extract``."""
 
@@ -50,7 +49,6 @@ class DrainOptions:
             time_budget_seconds=self.time_budget_seconds,
             kinds=self.kinds,
             browser_budget_seconds=self.browser_budget_seconds,
-            neuron_budget=self.neuron_budget,
             concurrency=self.concurrency,
         )
 

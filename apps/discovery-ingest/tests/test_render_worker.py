@@ -296,13 +296,13 @@ def test_a_429_marks_the_day_exhausted_in_the_ledger(monkeypatch: pytest.MonkeyP
     assert len(api.named("exhaust")) == 1 and api.ledger_exhausted is True
 
 
-def test_an_unreachable_ledger_falls_back_to_the_run_budget_and_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
-    """render_page · ledger 503: the run continues on its own budget and says ledger_unavailable."""
+def test_an_unreachable_ledger_falls_back_to_the_run_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """render_page · ledger 503: the run continues on its own budget."""
     api = FakeApi([_tasks(2)], ledger_remaining=None)
 
     report = _drain(monkeypatch, api, FakeBrowser(page(ms=6000), page(ms=6000)), budget_seconds=10.0)
 
-    assert report.completed == 2 and report.ledger_unavailable is True
+    assert report.completed == 2
     assert report.browser_seconds_used == 12.0
 
 

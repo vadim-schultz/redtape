@@ -62,8 +62,6 @@ class DrainPolicy:
     def _check_neuron_budget(self) -> None:
         if self.neuron_budget is not None and self.neuron_budget <= 0:
             raise ValueError("neuron_budget must be positive")
-        if self.drains_llm_kinds and self.neuron_budget is None:
-            raise ValueError("neuron_budget is required when llm_extract is drained")
 
     @property
     def drains_browser_kinds(self) -> bool:

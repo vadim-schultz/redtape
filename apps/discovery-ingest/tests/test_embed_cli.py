@@ -57,12 +57,12 @@ def test_the_command_prints_one_json_report_and_never_a_secret(
     assert TOKEN not in out and ACCOUNT_ID not in out and "test-machine-key" not in out
 
 
-def test_the_budget_flags_reach_the_policy(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    """embed drain · --max-tasks bounds the claim size and --neuron-budget the run's spend."""
+def test_the_bound_flags_reach_the_policy(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """embed drain · --max-tasks bounds the claim size."""
     api = EmbedApi([task(number) for number in range(4)])
     _install(monkeypatch, api)
 
-    argv = ["--max-tasks", "2", "--max-batches", "5", "--neuron-budget", "500", "--time-budget-seconds", "60"]
+    argv = ["--max-tasks", "2", "--max-batches", "5", "--time-budget-seconds", "60"]
 
     code = main(["embed", "drain", *argv])
 
@@ -70,7 +70,7 @@ def test_the_budget_flags_reach_the_policy(monkeypatch: pytest.MonkeyPatch, caps
     assert json.loads(capsys.readouterr().out)["claimed"] == 4
 
 
-@pytest.mark.parametrize("argv", [["--max-tasks", "0"], ["--max-tasks", "51"], ["--neuron-budget", "0"]])
+@pytest.mark.parametrize("argv", [["--max-tasks", "0"], ["--max-tasks", "51"], ["--max-batches", "0"]])
 def test_invalid_bounds_exit_2_before_any_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
 ) -> None:
@@ -92,18 +92,6 @@ def test_missing_credentials_exit_2_naming_only_the_variable(
 
     assert main(["embed", "drain"]) == 2
     assert "CLOUDFLARE_AI_API_TOKEN" in capsys.readouterr().err and not api.bodies["claim"]
-
-
-def test_an_unreadable_ledger_refuses_to_start(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """embed drain · without a readable neuron ledger the drain does not spend: exit 1 and nothing claimed."""
-    api = EmbedApi([task(0)])
-    api.ledger.down = True
-    api.install(monkeypatch)
-
-    assert main(["embed", "drain"]) == 1
-    assert "ledger" in capsys.readouterr().err and not api.bodies["claim"]
 
 
 def test_a_rejected_token_exits_1_with_the_report(

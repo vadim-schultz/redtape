@@ -7,7 +7,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.cli import main
 from discovery_ingest.extract.llm.prices import cost
 from discovery_ingest.schemas import WORKER_DEFAULT_TASK_KINDS
@@ -21,7 +20,7 @@ from drain_deps_for import deps_for
 from llm_transport import ACCOUNT_ID, TOKEN, failure, success
 from llm_worker_fakes import MODEL, SERVICE, LlmApi, ScriptedLlm, llm_task, resources
 
-DRAIN = ["worker", "drain", "--kinds", "llm_extract", "--neuron-budget", "800"]
+DRAIN = ["worker", "drain", "--kinds", "llm_extract"]
 USAGE = {"prompt_tokens": 1000, "completion_tokens": 200}
 
 
@@ -50,10 +49,8 @@ def _nothing_was_claimed(api: LlmApi) -> bool:
 
 def test_default_kinds_exclude_llm_extract_and_the_dispatch_table_contains_it(monkeypatch: pytest.MonkeyPatch) -> None:
     """kinds · a plain drain never claims llm_extract; a drain of the kind has a handler for it."""
-    api = LlmApi([])
-    guard = BudgetGuard(api.client(monkeypatch).budget)
-    policy = DrainPolicy(kinds=("llm_extract",), neuron_budget=800)
-    drain = open_llm_drain(policy, guard, resources(ScriptedLlm(SERVICE)), no_after_extract)
+    policy = DrainPolicy(kinds=("llm_extract",))
+    drain = open_llm_drain(policy, resources(ScriptedLlm(SERVICE)), no_after_extract)
     assert drain is not None
 
     table = handler_table(deps_for(None, None), (None, None, lambda task, artifact: None), drain)
@@ -70,7 +67,7 @@ def test_llm_drains_claim_small_batches_by_default_and_plain_drains_keep_fifty()
     assert drain_options([*DRAIN, "--max-tasks", "2"]).policy().max_tasks == 2
 
 
-def test_a_drain_without_the_ai_token_or_the_model_or_a_known_price_fails_before_claiming(
+def test_a_drain_without_the_ai_token_or_the_model_fails_before_claiming(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """worker drain · each missing setting exits 2 naming the variable (never a value) and claims nothing."""
@@ -82,35 +79,19 @@ def test_a_drain_without_the_ai_token_or_the_model_or_a_known_price_fails_before
     monkeypatch.setenv("LLM_MODEL", "")
     assert main(DRAIN) == 2
     model_err = capsys.readouterr().err
-    monkeypatch.setenv("LLM_MODEL", "@cf/acme/mystery-model")
-    assert main(DRAIN) == 2
-    price_err = capsys.readouterr().err
 
     assert "CLOUDFLARE_AI_API_TOKEN" in token_err and ACCOUNT_ID not in token_err
-    assert "LLM_MODEL" in model_err and "mystery-model" in price_err
+    assert "LLM_MODEL" in model_err
     assert _nothing_was_claimed(api)
 
 
-def test_a_drain_without_a_neuron_budget_fails_before_claiming(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """worker drain · llm_extract with no --neuron-budget exits 2 and claims nothing."""
-    api = _api(monkeypatch)
-
-    assert main(["worker", "drain", "--kinds", "llm_extract"]) == 2
-
-    assert "neuron_budget" in capsys.readouterr().err and _nothing_was_claimed(api)
-
-
-@pytest.mark.parametrize("problem", ["ledger", "storage_off", "storage_error", "taxonomy"])
-def test_a_drain_with_an_unreadable_ledger_taxonomy_or_missing_storage_fails_before_claiming(
+@pytest.mark.parametrize("problem", ["storage_off", "storage_error", "taxonomy"])
+def test_a_drain_with_an_unreadable_taxonomy_or_missing_storage_fails_before_claiming(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], problem: str
 ) -> None:
-    """worker drain · no readable ledger, no storage or no taxonomy exits 1 with a clear message, nothing claimed."""
+    """worker drain · no storage or no taxonomy exits 1 with a clear message, nothing claimed."""
     api = _api(monkeypatch)
     match problem:
-        case "ledger":
-            api.ledger_remaining = None
         case "storage_off":
             api.storage_enabled = False
         case "storage_error":
@@ -120,7 +101,7 @@ def test_a_drain_with_an_unreadable_ledger_taxonomy_or_missing_storage_fails_bef
 
     code = main(DRAIN)
 
-    word = {"ledger": "ledger", "storage_off": "storage", "storage_error": "storage", "taxonomy": "taxonomy"}[problem]
+    word = {"storage_off": "storage", "storage_error": "storage", "taxonomy": "taxonomy"}[problem]
     assert code == 1 and word in capsys.readouterr().err and _nothing_was_claimed(api)
 
 
@@ -140,7 +121,7 @@ def test_the_drain_report_includes_neurons_calls_released_and_the_llm_stop_reaso
     assert main(DRAIN) == 0
     stopped = json.loads(capsys.readouterr().out)
     assert (stopped["stop_reason"], stopped["released"], stopped["succeeded"]) == ("llm_quota", 3, True)
-    assert limited.ledger_exhausted and limited.finishes[0]["stop_reason"] == "llm_quota"
+    assert limited.finishes[0]["stop_reason"] == "llm_quota"
 
 
 def test_a_rejected_ai_token_fails_the_run_and_the_command(
@@ -155,17 +136,6 @@ def test_a_rejected_ai_token_fails_the_run_and_the_command(
     report = json.loads(capsys.readouterr().out)
     assert code == 1 and (report["succeeded"], report["stop_reason"], report["released"]) == (False, "error", 2)
     assert api.finishes[0]["status"] == "failed" and TOKEN not in json.dumps(report) + str(api.finishes)
-
-
-def test_the_drain_neuron_budget_help_says_the_last_call_may_pass_the_budget(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """worker drain --help · the run stops once the budget is reached and the last call may pass it by its own cost."""
-    assert main(["worker", "drain", "--help"]) == 0
-
-    help_text = " ".join(capsys.readouterr().out.split())
-    assert "stops once the budget is reached" in help_text and "may pass it by its own cost" in help_text
-    assert "would pass" not in help_text
 
 
 def _record_llm_http_clients(monkeypatch: pytest.MonkeyPatch) -> list[httpx.Client]:
@@ -214,7 +184,7 @@ def test_a_drain_closes_the_browser_client_when_llm_setup_refuses(monkeypatch: p
 
     monkeypatch.setattr(CloudflareBrowserClient, "__init__", recording_init)
 
-    code = main(["worker", "drain", "--kinds", "render_page,llm_extract", "--neuron-budget", "800"])
+    code = main(["worker", "drain", "--kinds", "render_page,llm_extract"])
 
     assert code == 2
     assert created and created[0]._http.is_closed  # type: ignore[attr-defined]

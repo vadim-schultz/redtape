@@ -103,5 +103,4 @@ def drain_options(argv: list[str]) -> DrainOptions:
         max_batches=params["max_batches"],
         time_budget_seconds=params["time_budget_seconds"],
         browser_budget_seconds=params["browser_budget_seconds"],
-        neuron_budget=params["neuron_budget"],
     )

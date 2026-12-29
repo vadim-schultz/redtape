@@ -21,7 +21,6 @@ from discovery_ingest.llm_settings import load_llm_settings
 from discovery_ingest.operations.eval import (
     DEFAULT_CACHE_DIR,
     DEFAULT_GOLD_DIR,
-    DEFAULT_NEURON_BUDGET,
     EvalOptions,
     EvalRefused,
     run_eval,
@@ -61,22 +60,12 @@ def llm_group(ctx: typer.Context) -> None:
 @llm_app.command("eval")
 def llm_eval(
     ctx: typer.Context,
-    model: Annotated[str, typer.Option("--model", help="A Workers AI model id with a price row")],
+    model: Annotated[str, typer.Option("--model", help="A Workers AI model id")],
     prompt_version: Annotated[
         str, typer.Option("--prompt-version", help=f"The prompt version (default {PROMPT_VERSION})")
     ] = PROMPT_VERSION,
     limit: Annotated[int | None, typer.Option("--limit", help="Only the first N gold pages by name")] = None,
     out: Annotated[str | None, typer.Option("--out", help="Write the per-page results as JSON to this file")] = None,
-    neuron_budget: Annotated[
-        float,
-        typer.Option(
-            "--neuron-budget",
-            help=(
-                "Stop once this many neurons are used; the last call may pass it by its own cost "
-                f"(default {DEFAULT_NEURON_BUDGET:g})"
-            ),
-        ),
-    ] = DEFAULT_NEURON_BUDGET,
     gold_dir: Annotated[str, typer.Option("--gold-dir", help="Directory of the gold pages and labels")] = str(
         DEFAULT_GOLD_DIR
     ),
@@ -94,7 +83,6 @@ def llm_eval(
         prompt_version=prompt_version,
         limit=limit,
         out=out,
-        neuron_budget=neuron_budget,
         gold_dir=gold_dir,
         cache_dir=cache_dir,
     )

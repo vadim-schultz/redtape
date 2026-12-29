@@ -38,8 +38,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "4",
             "--time-budget-seconds",
             "600",
-            "--neuron-budget",
-            "2500",
             "--kinds",
             "llm_extract",
         ],
@@ -187,7 +185,7 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
     ("docs/operations (llm requeue host)", ["llm", "requeue", "--host", "verwaltung.bund.de", "--limit", "50"]),
     (
         "docs/operations (llm eval)",
-        ["llm", "eval", "--model", "@cf/meta/llama-3.1-8b-instruct", "--neuron-budget", "4000", "--out", "eval-1.json"],
+        ["llm", "eval", "--model", "@cf/meta/llama-3.1-8b-instruct", "--out", "eval-1.json"],
     ),
     (
         "docs/operations (capture requeue)",
@@ -214,8 +212,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "1",
             "--max-batches",
             "1",
-            "--neuron-budget",
-            "1000",
         ],
     ),
     ("docs/operations (browser probe)", ["browser", "probe", "--url", "https://example.com", "--variant", "content"]),

@@ -13,11 +13,9 @@ from discovery_ingest.extract.llm.evaluation.gold import GoldDocument, GoldPage,
 from discovery_ingest.extract.llm.evaluation.runner import EvalRunner
 from discovery_ingest.extract.llm.evaluation.setup import EvalSetup
 from discovery_ingest.extract.llm.evaluation.summary import summarise
-from discovery_ingest.extract.llm.meter import NeuronMeter
 from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 
 from eval_fakes import FakeLlm
-from ledger_fakes import FakeLedger, guard_for
 from llm_fakes import taxonomy
 
 MODEL = "@cf/meta/llama-3.1-8b-instruct"
@@ -42,10 +40,9 @@ def _gold_page(
     )
 
 
-def _runner(monkeypatch: pytest.MonkeyPatch, llm: Any, cache_dir: Path) -> EvalRunner:
-    meter = NeuronMeter(guard_for(monkeypatch, FakeLedger(remaining=1_000_000)), 1_000_000)
-    setup = EvalSetup(MODEL, PROMPT_VERSION, taxonomy(), 2000, 30_000, 1_000_000)
-    return EvalRunner(llm, meter, setup, ResultCache(cache_dir))
+def _runner(llm: Any, cache_dir: Path) -> EvalRunner:
+    setup = EvalSetup(MODEL, PROMPT_VERSION, taxonomy(), 2000, 30_000)
+    return EvalRunner(llm, setup, ResultCache(cache_dir))
 
 
 def test_document_cases_skip_documents_without_document_text() -> None:
@@ -70,7 +67,7 @@ def test_document_cases_is_empty_when_no_gold_document_has_text() -> None:
     assert document_cases([page]) == []
 
 
-def test_run_documents_scores_canonical_categories(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_run_documents_scores_canonical_categories(tmp_path: Path) -> None:
     """run_documents · situation tag agreement is computed from the document-level grounded codes, not the page's."""
     matching = _gold_page(
         name="beta1",
@@ -105,7 +102,7 @@ def test_run_documents_scores_canonical_categories(monkeypatch: pytest.MonkeyPat
             "dependencies": [],
         },
     }
-    runner = _runner(monkeypatch, FakeLlm(answers), tmp_path / "cache")
+    runner = _runner(FakeLlm(answers), tmp_path / "cache")
 
     run = runner.run_documents(cases)
 
@@ -114,7 +111,7 @@ def test_run_documents_scores_canonical_categories(monkeypatch: pytest.MonkeyPat
     assert summarise(run.pages).category_tag_agreement == pytest.approx(0.5)
 
 
-def test_run_documents_does_not_fall_back_to_page_text(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_run_documents_does_not_fall_back_to_page_text(tmp_path: Path) -> None:
     """run_documents · the model sees the document's own text only, never the full cleaned page (no silent fallback)."""
     page_only = "Diese Seite handelt von einem ganz anderen Vorgang mit vielen weiteren Dokumenten."
     doc_only = "Formular Z: Antrag auf Erteilung einer Bescheinigung."
@@ -141,7 +138,7 @@ def test_run_documents_does_not_fall_back_to_page_text(monkeypatch: pytest.Monke
             return LlmResult(json.dumps(answer), 100, 20, MODEL)
 
     llm = RecordingLlm()
-    runner = _runner(monkeypatch, llm, tmp_path / "cache")
+    runner = _runner(llm, tmp_path / "cache")
 
     runner.run_documents([case])
 
@@ -150,9 +147,7 @@ def test_run_documents_does_not_fall_back_to_page_text(monkeypatch: pytest.Monke
     assert page_only not in llm.sent[0]
 
 
-def test_document_level_cache_key_does_not_collide_with_the_page_level_key(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_document_level_cache_key_does_not_collide_with_the_page_level_key(tmp_path: Path) -> None:
     """run_documents · the same gold page run through run and run_documents writes two cache entries, not one."""
     html = (
         "<html lang='de'><body><main><h1>Verfahren</h1><p>Formular X: amtlicher Hinweistext.</p></main></body></html>"
@@ -168,8 +163,8 @@ def test_document_level_cache_key_does_not_collide_with_the_page_level_key(
     llm = FakeLlm({"Formular X": answer})
     cache_dir = tmp_path / "cache"
 
-    _runner(monkeypatch, llm, cache_dir).run([page])
-    _runner(monkeypatch, llm, cache_dir).run_documents([case])
+    _runner(llm, cache_dir).run([page])
+    _runner(llm, cache_dir).run_documents([case])
 
     assert llm.calls == ["Formular X", "Formular X"]
     assert len(list(cache_dir.glob("*.json"))) == 2

@@ -82,7 +82,6 @@ def _close_tally(deps: TranslateDeps, tally: Tally, meter: UsageMeter | None, gu
     tally.neurons_used = _neurons_spent(deps, meter)
     tally.tokens_used = _tokens_spent(deps, meter)
     tally.characters_used = _characters_spent(deps, meter)
-    tally.ledger_unavailable = guard.ledger_unavailable
 
 
 def _report(deps: TranslateDeps, tally: Tally, finish: Finish) -> DrainReport:

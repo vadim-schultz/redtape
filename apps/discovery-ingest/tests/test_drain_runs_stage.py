@@ -73,7 +73,6 @@ def _client(monkeypatch: pytest.MonkeyPatch, starts: Starts, finishes: Finishes)
 def _no_real_engines(monkeypatch: pytest.MonkeyPatch) -> None:
     """The three drains build engines from the environment; the tests replace every engine with a stand-in."""
     monkeypatch.setattr(embed_drain, "_check_credentials", lambda settings: None)
-    monkeypatch.setattr(embed_drain, "_check_ledger", lambda client: None)
     monkeypatch.setattr(embed_drain, "CloudflareEmbeddingClient", lambda *args, **kwargs: object())
     monkeypatch.setattr(translate_drain, "build_translation_engine", lambda settings, http, interval: object())
     monkeypatch.setattr(translate_drain, "_drain_deps", lambda client, engine, settings: object())

@@ -13,7 +13,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.catalogue_export import CatalogueExportItem
 from discovery_ingest.enrich import (
     fim_steckbrief_claim_requests,
@@ -38,7 +37,7 @@ from discovery_ingest.worker.policy import DrainPolicy
 
 from drain_deps_for import deps_for
 from llm_transport import ACCOUNT_ID, TOKEN
-from llm_worker_fakes import MODEL, SERVICE, LlmApi, ScriptedLlm, resources
+from llm_worker_fakes import MODEL, SERVICE, ScriptedLlm, resources
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PVOG = FIXTURES / "pvog"
@@ -565,10 +564,8 @@ def test_run_body_messages_are_plain_dicts() -> None:
 def test_every_task_kind_has_a_handler_when_all_parts_exist(monkeypatch: pytest.MonkeyPatch) -> None:
     """handler_table · with browser parts and an LLM drain every claimable task kind has a handler."""
     _llm_env(monkeypatch)
-    api = LlmApi([])
     drain = open_llm_drain(
-        DrainPolicy(kinds=("llm_extract",), neuron_budget=800),
-        BudgetGuard(api.client(monkeypatch).budget),
+        DrainPolicy(kinds=("llm_extract",)),
         resources(ScriptedLlm(SERVICE)),
         no_after_extract,
     )

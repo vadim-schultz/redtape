@@ -64,7 +64,6 @@ def _embed_options(argv: list[str]) -> EmbedOptions:
         max_tasks=params["max_tasks"],
         max_batches=params["max_batches"],
         time_budget_seconds=params["time_budget_seconds"],
-        neuron_budget=params["neuron_budget"],
     )
 
 

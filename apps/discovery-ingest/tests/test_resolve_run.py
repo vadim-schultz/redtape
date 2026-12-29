@@ -14,7 +14,7 @@ from resolve_fakes import MODEL, ResolveApi, packet, reply
 
 
 def test_unset_model_posts_abstain_for_every_packet() -> None:
-    """resolve run · with no model set, each leased packet is posted as abstain, and no budget or model call happens."""
+    """resolve run · with no model set, each leased packet is posted as abstain, and no model call happens."""
     api = ResolveApi([packet(0, [0, 1]), packet(1, [0])])
 
     env = ResolveEnv(machine=api.machine(), llm=settings(), model=None)
@@ -23,7 +23,7 @@ def test_unset_model_posts_abstain_for_every_packet() -> None:
 
     verdicts = [item["verdict"] for body in api.bodies["complete"] for item in body["items"]]
     assert verdicts == [{"verdict": "abstain"}, {"verdict": "abstain"}]
-    assert api.ledger.calls == []
+    assert report.llm_calls == 0
     assert (report.claimed, report.completed, report.stop_reason) == (2, 2, "batch_limit")
 
 
