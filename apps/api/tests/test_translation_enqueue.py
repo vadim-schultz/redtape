@@ -343,3 +343,28 @@ def _candidate_of(session: Session, candidate_id: UUID) -> DiscoveryDocumentCand
     candidate = session.get(DiscoveryDocumentCandidate, candidate_id)
     assert candidate is not None
     return candidate
+
+
+@pytest.mark.parametrize("priority", [700, 20_000, 100_700])
+def test_a_settled_slot_retires_its_pending_task_at_any_priority(db_session: Session, priority: int) -> None:
+    row = _tail_row(db_session, "Antrag Erledigt")
+    TaskRepository(db_session).upsert_pending(row.candidate_id, "tr", row.source_hash, priority)
+
+    enqueuer(db_session, ("tr",)).enqueue_many([row.candidate_id])
+
+    assert task_rows(db_session) == []
+
+
+def test_a_settled_slot_keeps_its_claimed_task(db_session: Session) -> None:
+    """Both slots are settled: the claimed task stays with its worker, and the pending sibling is retired."""
+    row = _tail_row(db_session, "Antrag Vergeben")
+    stored_row(db_session, _candidate_of(db_session, row.candidate_id), "en", row.source_hash, key="k/en.json")
+    tasks = TaskRepository(db_session)
+    tasks.upsert_pending(row.candidate_id, "tr", row.source_hash, 100_700)
+    (claimed,) = task_rows(db_session)
+    claimed_by(db_session, claimed, make_key(db_session))
+    tasks.upsert_pending(row.candidate_id, "en", row.source_hash, 100_700)
+
+    enqueuer(db_session).enqueue_many([row.candidate_id])
+
+    assert [(task.id, task.status) for task in task_rows(db_session)] == [(claimed.id, WorkTaskStatus.CLAIMED)]
