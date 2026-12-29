@@ -46,7 +46,7 @@ class SearchTextService:
     def for_session(cls, session: Session, object_store: ObjectStore | None) -> SearchTextService:
         """Build the service over ``session`` and ``object_store`` for the configured embedding model.
 
-        Raises :class:`ObjectStoreUnavailableError` for a ``None`` store: a default store would bypass the meter.
+        Raises :class:`ObjectStoreUnavailableError` for a ``None`` store, so the search never reads a store the app does not serve.
         """
         return cls(
             SearchTextRepository(session),
