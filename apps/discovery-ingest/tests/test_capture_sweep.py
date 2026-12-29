@@ -100,7 +100,7 @@ def test_the_hook_is_a_no_op_when_the_page_already_has_a_screenshot(monkeypatch:
 
 
 def _drain(monkeypatch: pytest.MonkeyPatch, api: FakeApi, kinds: tuple[str, ...], limit: int | None) -> None:
-    policy = DrainPolicy(max_tasks=5, kinds=kinds, browser_budget_seconds=480.0)
+    policy = DrainPolicy(max_tasks=5, kinds=kinds)
     deps = deps_for(api.client(monkeypatch), robots_fetcher(), browser=FakeBrowser(), screenshot_sweep_limit=limit)
     run_worker_drain(deps, policy)
 

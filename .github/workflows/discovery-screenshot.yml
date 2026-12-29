@@ -22,11 +22,6 @@ on:
         required: false
         default: "900"
         type: string
-      browser_budget_seconds:
-        description: "Browser seconds this run may spend (the free plan allows 600 a day, shared with every other run)"
-        required: false
-        default: "570"
-        type: string
       kinds:
         description: "Comma separated browser task kinds to claim"
         required: false
@@ -55,7 +50,6 @@ jobs:
       MAX_TASKS: ${{ inputs.max_tasks || '5' }}
       MAX_BATCHES: ${{ inputs.max_batches || '40' }}
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '900' }}
-      BROWSER_BUDGET_SECONDS: ${{ inputs.browser_budget_seconds || '570' }}
       TASK_KINDS: ${{ inputs.kinds || 'capture_screenshot' }}
     steps:
       - name: Record the job start time
@@ -104,7 +98,6 @@ jobs:
             --max-tasks "${MAX_TASKS}"
             --max-batches "${MAX_BATCHES}"
             --time-budget-seconds "${TIME_BUDGET_SECONDS}"
-            --browser-budget-seconds "${BROWSER_BUDGET_SECONDS}"
             --kinds "${TASK_KINDS}"
           )
           python -m discovery_ingest worker drain "${args[@]}" | tee drain-report.json
@@ -128,7 +121,7 @@ jobs:
       - name: Fail the job when the drain did not succeed
         if: steps.budget.outputs.skip != 'true'
         run: |
-          # browser_budget, browser_quota, storage_unavailable, db_limit, time_budget and queue_empty all succeed;
+          # browser_quota, storage_unavailable, db_limit, time_budget and queue_empty all succeed;
           # only an infrastructure error (a rejected token, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
 

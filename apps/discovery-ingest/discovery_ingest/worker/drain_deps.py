@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from discovery_ingest.browser.port import BrowserClient
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.config import DEFAULT_FIM_PORTAL_URL
 from discovery_ingest.worker.drain_loop import monotonic
@@ -21,9 +20,9 @@ from discovery_ingest.worker.render import AfterSnapshot
 class DrainDeps:
     """The client, the fetcher and the optional collaborators one drain uses.
 
-    ``browser`` and ``llm`` are required only when their kinds are drained; ``budget`` defaults to a guard over the
-    client's ledger; ``fim_base_url`` is the portal the enrich handler links its entities to. ``fused_screenshot``
-    makes a render take its HTML and screenshot from one call; it is off unless the operator turns it on.
+    ``browser`` and ``llm`` are required only when their kinds are drained; ``fim_base_url`` is the portal the enrich
+    handler links its entities to. ``fused_screenshot`` makes a render take its HTML and screenshot from one call; it is
+    off unless the operator turns it on.
     """
 
     client: DiscoveryIngestClient
@@ -33,7 +32,6 @@ class DrainDeps:
     after_extract: AfterExtract = no_after_extract
     llm_enqueue: LlmEnqueuer | None = None
     after_snapshot: AfterSnapshot | None = None
-    budget: BudgetGuard | None = None
     clock: Callable[[], float] = monotonic
     fim_base_url: str = DEFAULT_FIM_PORTAL_URL
     fused_screenshot: bool = False

@@ -9,7 +9,6 @@ import httpx
 import pytest
 from discovery_ingest.cli import main
 
-from cli_adapters import parsed_params
 from render_fakes import FakeApi, task_json
 
 ACCOUNT_ID = "acc0123456789abcdef0123456789abc"
@@ -114,17 +113,8 @@ def test_a_rejected_cloudflare_token_fails_the_run_and_the_command(
     assert TOKEN not in json.dumps(report)
 
 
-def test_the_drain_cli_default_browser_budget_is_570() -> None:
-    """worker drain · without the flag the run budget is 570 s; an explicit value still wins."""
-    assert parsed_params(DRAIN)["browser_budget_seconds"] == 570.0
-    assert parsed_params([*DRAIN, "--browser-budget-seconds", "120"])["browser_budget_seconds"] == 120.0
-
-
-@pytest.mark.parametrize("flags", [["--browser-budget-seconds", "0"], ["--browser-budget-seconds", "-5"]])
-def test_a_non_positive_browser_budget_is_rejected_before_claiming(
-    monkeypatch: pytest.MonkeyPatch, flags: list[str]
-) -> None:
-    """worker drain · --browser-budget-seconds must be positive; nothing is claimed."""
+def test_the_removed_browser_budget_flag_is_a_usage_error_before_claiming(monkeypatch: pytest.MonkeyPatch) -> None:
+    """worker drain · no flag caps browser time; --browser-budget-seconds exits 2 and nothing is claimed."""
     api = _api(monkeypatch)
 
-    assert main([*DRAIN, *flags]) == 2 and api.calls == []
+    assert main([*DRAIN, "--browser-budget-seconds", "570"]) == 2 and api.calls == []

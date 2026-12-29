@@ -27,13 +27,11 @@ class DrainPolicy:
     max_batches: int = 1
     time_budget_seconds: float | None = None
     kinds: tuple[DiscoveryTaskKind, ...] = WORKER_DEFAULT_TASK_KINDS
-    browser_budget_seconds: float | None = None
     concurrency: int = 1
 
     def __post_init__(self) -> None:
         """Reject bounds that would make a drain empty or unbounded."""
         self._check_batches()
-        self._check_browser_budget()
         self._check_concurrency()
 
     def _check_concurrency(self) -> None:
@@ -51,15 +49,9 @@ class DrainPolicy:
         if not self.kinds:
             raise ValueError("kinds must name at least one task kind")
 
-    def _check_browser_budget(self) -> None:
-        if self.browser_budget_seconds is not None and self.browser_budget_seconds <= 0:
-            raise ValueError("browser_budget_seconds must be positive")
-        if self.drains_browser_kinds and self.browser_budget_seconds is None:
-            raise ValueError("browser_budget_seconds is required when a browser kind is drained")
-
     @property
     def drains_browser_kinds(self) -> bool:
-        """Whether any drained kind spends Cloudflare browser time."""
+        """Whether any drained kind needs Cloudflare browser time."""
         return any(kind in BROWSER_TASK_KINDS for kind in self.kinds)
 
     @property

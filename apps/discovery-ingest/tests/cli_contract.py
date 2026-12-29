@@ -121,7 +121,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--max-tasks", "int"),
             _opt("--max-batches", "int", default=1),
             _opt("--time-budget-seconds", "float"),
-            _opt("--browser-budget-seconds", "float", default=570.0),
             _opt("--kinds", "str", default=",".join(WORKER_DEFAULT_TASK_KINDS)),
             _opt("--concurrency", "custom", default=1),
         ),

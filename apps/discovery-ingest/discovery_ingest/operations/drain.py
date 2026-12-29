@@ -20,8 +20,6 @@ from discovery_ingest.worker.run import run_recorded_drain
 LLM_BATCH_SIZE = 5
 """Tasks per claim for an llm drain, so a stop releases at most four unstarted tasks."""
 
-DEFAULT_BROWSER_BUDGET_SECONDS = 570.0
-
 
 @dataclass(frozen=True, slots=True)
 class DrainOptions:
@@ -34,7 +32,6 @@ class DrainOptions:
     max_tasks: int | None = None
     max_batches: int = 1
     time_budget_seconds: float | None = None
-    browser_budget_seconds: float | None = DEFAULT_BROWSER_BUDGET_SECONDS
     concurrency: int = 1
     """Model calls in flight at once; above 1 only for a drain whose only kind is ``llm_extract``."""
 
@@ -48,7 +45,6 @@ class DrainOptions:
             max_batches=self.max_batches,
             time_budget_seconds=self.time_budget_seconds,
             kinds=self.kinds,
-            browser_budget_seconds=self.browser_budget_seconds,
             concurrency=self.concurrency,
         )
 

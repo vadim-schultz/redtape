@@ -48,13 +48,6 @@ def worker_drain(
         float | None,
         typer.Option("--time-budget-seconds", help="Optional positive wall-clock budget for the whole drain"),
     ] = None,
-    browser_budget_seconds: Annotated[
-        float,
-        typer.Option(
-            "--browser-budget-seconds",
-            help="Browser seconds this run may spend on render_page and capture_screenshot (positive, default 570)",
-        ),
-    ] = 570.0,
     concurrency: Annotated[
         int,
         typer.Option(
@@ -87,7 +80,6 @@ def worker_drain(
         max_tasks=max_tasks,
         max_batches=max_batches,
         time_budget_seconds=time_budget_seconds,
-        browser_budget_seconds=browser_budget_seconds,
         concurrency=concurrency,
     )
     try:

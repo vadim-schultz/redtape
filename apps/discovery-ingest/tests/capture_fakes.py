@@ -5,10 +5,8 @@ from __future__ import annotations
 from typing import NamedTuple
 
 import pytest
-from discovery_ingest.browser.budget import BrowserBudget
 from discovery_ingest.browser.errors import BrowserError
 from discovery_ingest.browser.port import RenderedPage, ScreenshotImage
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.worker.batch import BatchResult, DrainContext, run_batch
 from discovery_ingest.worker.browser_spend import BrowserSpend
 from discovery_ingest.worker.capture import CaptureScreenshotHandler
@@ -53,7 +51,7 @@ def shot(
 
 
 class Drained(NamedTuple):
-    """What one batch left behind: the counters, the batch result and the browser budget."""
+    """What one batch left behind: the counters, the batch result and the browser time."""
 
     tally: Tally
     batch: BatchResult
@@ -65,13 +63,12 @@ def drain_captures(
     api: FakeApi,
     camera: FakeCamera,
     *,
-    budget_seconds: float = 480.0,
     robots: str | None = None,
 ) -> Drained:
     """Claim one batch of ``capture_screenshot`` tasks and settle it with the handler under test."""
     client = api.client(monkeypatch)
-    spend = BrowserSpend(BrowserBudget(budget_seconds), BudgetGuard(client.budget))
-    policy = DrainPolicy(max_tasks=5, kinds=("capture_screenshot",), browser_budget_seconds=budget_seconds)
+    spend = BrowserSpend()
+    policy = DrainPolicy(max_tasks=5, kinds=("capture_screenshot",))
     handlers = {"capture_screenshot": CaptureScreenshotHandler(camera, spend)}
     ctx = DrainContext(client, robots_fetcher(robots), policy, handlers)
     tally = Tally()

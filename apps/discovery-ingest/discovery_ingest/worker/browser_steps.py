@@ -58,7 +58,7 @@ def skip_login_url(job: Job) -> None:
 
 
 def call_browser(job: Job, spend: BrowserSpend, action: Callable[[], T], cost_ms: Callable[[T], int]) -> T:
-    """Run a browser call under the budgets; a request error settles the task as failed (retryable per the error)."""
+    """Run a browser call and count its time; a request error settles the task as failed (retryable per the error)."""
     try:
         return spend.call(action, cost_ms)
     except BrowserRequestError as err:

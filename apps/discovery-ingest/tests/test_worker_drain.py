@@ -400,8 +400,6 @@ def _claim_bodies_handler(bodies: list[dict[str, object]]) -> Any:
             return stub
         if request.url.path.endswith("/tasks/summary"):
             return httpx.Response(500, text="no summary")
-        if request.url.path.endswith("/budgets"):
-            return httpx.Response(404, text="no ledger")
         bodies.append(json.loads(request.content.decode()))
         return httpx.Response(200, json={"items": []})
 
@@ -657,7 +655,7 @@ def test_capture_screenshot_is_dispatched_to_its_handler_and_absent_from_the_def
 ) -> None:
     """worker drain · capture_screenshot reaches the capture handler; the default kinds never include it."""
     api, camera = _capture_api(), FakeCamera(shot())
-    policy = DrainPolicy(max_tasks=5, kinds=("capture_screenshot",), browser_budget_seconds=480)
+    policy = DrainPolicy(max_tasks=5, kinds=("capture_screenshot",))
 
     report = run_worker_drain(deps_for(api.client(monkeypatch), robots_fetcher(), browser=camera), policy)
 

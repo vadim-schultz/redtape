@@ -31,7 +31,7 @@ def _render(
 ) -> DrainReport:
     api.batches = [[task_json(uuid.uuid4(), URL) for _ in range(tasks)]]
     client = api.client(monkeypatch)
-    policy = DrainPolicy(max_tasks=5, kinds=("render_page",), browser_budget_seconds=480.0)
+    policy = DrainPolicy(max_tasks=5, kinds=("render_page",))
     browser = FakeBrowser(*[page() for _ in range(tasks)])
     hook = LlmEnqueuer(client, model) if enqueue else None
     return run_worker_drain(deps_for(client, robots_fetcher(), browser=browser, llm_enqueue=hook), policy)
