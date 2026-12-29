@@ -7,13 +7,14 @@ Each chapter file is one unit of work. The [rollout](../01-rollout.md) gives the
 | ID | Chapter | Depends on | Chapter file |
 | --- | --- | --- | --- |
 | N1 | Ingest limits | none | N1-ingest-limits.md |
+| N5 | Translation claim fix | none | N5-translation-claim.md |
 | D0 | Journey README | none | D0-journey-readme.md |
 | L1 | Providers and baseline | none | L1-providers-baseline.md |
-| N2 | API limits | N1 | N2-api-limits.md |
+| N2 | API limits | N1, N5 | N2-api-limits.md |
 | N3 | Dashboard limits | N2 | N3-dashboard-limits.md |
 | C2 | All states | N2 | C2-all-states.md |
 | N4 | Retire Azure Translator | N3, C2 | N4-retire-azure-translator.md |
-| R1 | Release 1 | N1, N2, N3, N4, C2, D0, L1 | R1-release.md |
+| R1 | Release 1 | N1, N2, N3, N4, N5, C2, D0, L1 | R1-release.md |
 | D1 | Registry and entries | R1 | D1-registry-entries.md |
 | D2 | Linking worker | D1 | D2-linking-worker.md |
 | D3a | Page API | D2 | D3a-page-api.md |
@@ -33,6 +34,7 @@ Each chapter file is one unit of work. The [rollout](../01-rollout.md) gives the
 ## Dependency graph
 
 ```text
+N5 -> N2
 N1 -> N2 -> N3 -------> N4 ----------> R1
              \-> C2 --/
 D0 ----------------------------------> R1

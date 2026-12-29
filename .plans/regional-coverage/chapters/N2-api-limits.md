@@ -2,7 +2,7 @@
 name: Chapter N2 - API limits
 overview: "Remove the budget ledger and every spend cap and size cap from apps/api, and drop the ledger table."
 id: N2
-depends_on: [N1]
+depends_on: [N1, N5]
 touches: ["apps/api/", "apps/web/src/test/contract/openapi.schemas.json", "apps/web/src/test/contract/contract.test.ts", "docs/operations/", "render.yaml", ".plans/features-layering/inventory.md", "apps/discovery-ingest/tests/test_api_contract.py"]
 execution: chapter-implementer
 isProject: false
@@ -10,7 +10,7 @@ isProject: false
 
 # N2 - API limits
 
-**Depends on:** N1 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
+**Depends on:** N1, N5 · **Architecture:** [00-architecture.md](../00-architecture.md) · **Rollout:** [01-rollout.md](../01-rollout.md)
 
 ## Goal
 

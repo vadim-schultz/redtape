@@ -3,7 +3,7 @@ name: Chapter N1 - Ingest limits
 overview: "apps/discovery-ingest holds no spend cap and no size cap, and it calls no budget route of the API."
 id: N1
 depends_on: []
-touches: ["apps/discovery-ingest/", ".github/workflows/", "docs/operations/", "apps/api/tests/", "scripts/neuron_reconcile.py"]
+touches: ["apps/discovery-ingest/", ".github/workflows/", "docs/operations/", "apps/api/tests/test_crawlers_docs.py", "apps/api/tests/test_discovery_operations_runbook.py", "apps/api/tests/test_extraction_docs.py", "apps/api/tests/test_extraction_docs_structure.py", "scripts/neuron_reconcile.py"]
 execution: chapter-implementer
 isProject: false
 ---
