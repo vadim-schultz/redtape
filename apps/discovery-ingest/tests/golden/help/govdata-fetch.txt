@@ -7,7 +7,7 @@ options:
   --jurisdiction-id JURISDICTION_ID
                         Jurisdiction UUID for federal rows (ars 000000000000)
   --max-pages MAX_PAGES
-                        Maximum Leistungen feed pages per run (default 150)
+                        Optional bound on Leistungen feed pages per run
   --page-size PAGE_SIZE
                         Rows per Leistungen feed page (default 100)
   --max-records MAX_RECORDS

@@ -83,22 +83,14 @@ COMMANDS: tuple[CommandSpec, ...] = (
         "fetch",
         (
             UUID_REQUIRED,
-            _opt("--max-pages", "int", default=150),
+            _opt("--max-pages", "int"),
             _opt("--page-size", "int", default=100),
             _opt("--max-records", "int"),
         ),
     ),
     CommandSpec("pvog", "run", (UUID_REQUIRED, _opt("--max-pages", "int"))),
     CommandSpec("pvog", "vocabulary"),
-    CommandSpec(
-        "catalogue",
-        "refresh",
-        (
-            _opt("--max-rows", "int", default=0),
-            _opt("--govdata-max-pages", "int", default=150),
-            _opt("--pvog-max-pages", "int", default=50),
-        ),
-    ),
+    CommandSpec("catalogue", "refresh", (_opt("--max-rows", "int", default=0),)),
     CommandSpec(
         "fim",
         "enrich",

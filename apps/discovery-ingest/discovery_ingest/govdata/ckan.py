@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from itertools import count
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import httpx
@@ -44,27 +45,41 @@ class GovDataCkanClient:
     def iter_record_pages(
         self,
         *,
-        max_pages: int,
+        max_pages: int | None = None,
         page_size: int = DEFAULT_PAGE_SIZE,
         max_records: int | None = None,
     ) -> Iterator[list[GovDataRow]]:
-        """Yield each page of Leistungen rows (empty list ends pagination)."""
+        """Yield each page of Leistungen rows; a short or empty page ends the walk, and ``None`` caps nothing.
+
+        A full page that repeats the one before it raises :class:`GovDataCkanError`, so a feed that ignores
+        ``page`` cannot keep an uncapped walk running.
+        """
         budget = PageBudget(max_pages=max_pages, max_records=max_records)
-        if budget.exhausted:
-            return
-        feed_template = self._leistungen_feed_template_url()
-        page_index = 0
-        while not budget.exhausted:
-            page_url = _page_url(feed_template, page=page_index, size=page_size)
-            fetched = OzgPage.model_validate(self._fetch_json(page_url)).content
-            budget.spend_page()
+        for fetched in self._walk_feed(budget, page_size):
             kept = budget.admit(fetched)
             if not kept:
-                break
+                return
             yield kept
+
+    def _walk_feed(self, budget: PageBudget, page_size: int) -> Iterator[list[GovDataRow]]:
+        """Yield the raw rows of each feed page until the budget is used up or a short page ends the feed."""
+        if budget.exhausted:
+            return
+        template = self._leistungen_feed_template_url()
+        previous: list[GovDataRow] = []
+        for page_index in count():
+            if budget.exhausted:
+                return
+            fetched = self._fetch_rows(_page_url(template, page=page_index, size=page_size))
+            budget.spend_page()
+            _refuse_repeated_page(previous, fetched)
+            yield fetched
             if len(fetched) < page_size:
-                break
-            page_index += 1
+                return
+            previous = fetched
+
+    def _fetch_rows(self, page_url: str) -> list[GovDataRow]:
+        return OzgPage.model_validate(self._fetch_json(page_url)).content
 
     def _leistungen_feed_template_url(self) -> str:
         package = self._fetch_package_show()
@@ -100,6 +115,12 @@ class GovDataCkanClient:
             return self._http_client.get(url)
         with httpx.Client(trust_env=True, timeout=120.0) as client:
             return client.get(url)
+
+
+def _refuse_repeated_page(previous: list[GovDataRow], fetched: list[GovDataRow]) -> None:
+    """Raise when a page holds the rows of the page before it."""
+    if fetched and fetched == previous:
+        raise GovDataCkanError("GovData Leistungen feed repeated a full page; it ignores the page parameter")
 
 
 def _leistungen_url_from_package(package: CkanPackage) -> str:

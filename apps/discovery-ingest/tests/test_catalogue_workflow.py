@@ -1,4 +1,4 @@
-"""The catalogue workflows: GovData and PVOG run weekly with variable caps, and the monthly maintenance keeps OpenPLZ only."""
+"""The catalogue workflows: GovData and PVOG run weekly with no page cap, and the monthly maintenance keeps OpenPLZ only."""
 
 from __future__ import annotations
 
@@ -38,16 +38,15 @@ def _run_scripts(job: dict[str, Any]) -> list[str]:
     return [str(step.get("run", "")) for step in job["steps"]]
 
 
-def test_the_weekly_workflow_runs_govdata_and_pvog_with_the_variable_caps(catalogue: dict[Any, Any]) -> None:
-    """catalogue workflow · happy: GovData and PVOG take their page caps from the repository variables, with defaults."""
+def test_the_weekly_workflow_runs_govdata_and_pvog_with_no_page_cap(catalogue: dict[Any, Any]) -> None:
+    """catalogue workflow · happy: GovData and PVOG walk every page; no variable and no flag caps them."""
     job = catalogue["jobs"]["catalogue"]
     scripts = _run_scripts(job)
 
-    assert job["env"]["GOVDATA_MAX_PAGES"] == "${{ vars.CATALOGUE_GOVDATA_MAX_PAGES || '150' }}"
-    assert job["env"]["PVOG_MAX_PAGES"] == "${{ vars.CATALOGUE_PVOG_MAX_PAGES || '50' }}"
-    assert any(GOVDATA in run and '--max-pages "${GOVDATA_MAX_PAGES}"' in run for run in scripts)
-    assert any(PVOG in run and '--max-pages "${PVOG_MAX_PAGES}"' in run for run in scripts)
-    assert not any("--max-pages 15" in run or "--max-pages 50" in run for run in scripts)
+    assert any(GOVDATA in run for run in scripts)
+    assert any(PVOG in run for run in scripts)
+    assert not any("max-pages" in run for run in scripts)
+    assert not any("MAX_PAGES" in name for name in job["env"])
 
 
 def test_the_weekly_workflow_is_scheduled_weekly_and_can_be_dispatched(catalogue: dict[Any, Any]) -> None:
