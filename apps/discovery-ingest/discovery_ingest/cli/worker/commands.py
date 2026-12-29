@@ -48,23 +48,6 @@ def worker_drain(
         float | None,
         typer.Option("--time-budget-seconds", help="Optional positive wall-clock budget for the whole drain"),
     ] = None,
-    browser_budget_seconds: Annotated[
-        float,
-        typer.Option(
-            "--browser-budget-seconds",
-            help="Browser seconds this run may spend on render_page and capture_screenshot (positive, default 570)",
-        ),
-    ] = 570.0,
-    neuron_budget: Annotated[
-        float | None,
-        typer.Option(
-            "--neuron-budget",
-            help=(
-                "Workers AI neurons this run may spend on llm_extract: it stops once the budget is reached, "
-                "and the last call may pass it by its own cost (positive; required for that kind, no default)"
-            ),
-        ),
-    ] = None,
     concurrency: Annotated[
         int,
         typer.Option(
@@ -84,7 +67,7 @@ def worker_drain(
             help=(
                 "Comma separated task kinds to claim (default fetch_url,enrich_metadata,harvest_payload; "
                 "render_page and capture_screenshot need Cloudflare settings and artifact storage; llm_extract also "
-                "needs the Workers AI token, LLM_MODEL, a readable ledger and --neuron-budget)"
+                "needs the Workers AI token and LLM_MODEL)"
             ),
         ),
     ] = ",".join(WORKER_DEFAULT_TASK_KINDS),
@@ -97,8 +80,6 @@ def worker_drain(
         max_tasks=max_tasks,
         max_batches=max_batches,
         time_budget_seconds=time_budget_seconds,
-        browser_budget_seconds=browser_budget_seconds,
-        neuron_budget=neuron_budget,
         concurrency=concurrency,
     )
     try:

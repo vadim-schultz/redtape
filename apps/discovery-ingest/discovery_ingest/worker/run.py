@@ -21,7 +21,7 @@ _MAX_ERROR_DETAIL = 1000
 
 
 def _spend(report: DrainReport) -> dict[str, float]:
-    """Return the browser seconds, neurons and Azure characters the drain used, by the ledger's resource names."""
+    """Return the browser seconds, neurons and Azure characters the drain used, by the spend resource names."""
     return {
         "browser_seconds": report.browser_seconds_used,
         "neurons": report.neurons_used,
@@ -113,7 +113,7 @@ def run_recorded(client: DiscoveryIngestClient, stage: RunStage, drain: Callable
     """Run ``drain`` between a run start for ``stage`` and a run finish, and return its report.
 
     Individual task failures stay in the report; an API failure or an infrastructure stop (``error``) marks the run
-    failed. Limits (browser budget or quota, storage, database) are stops, not failures. An exception from ``drain``
+    failed. Limits (browser quota, storage) are stops, not failures. An exception from ``drain``
     (a refused setup included) closes the run as failed and is raised again.
     """
     with recorded_run(client, stage) as run:

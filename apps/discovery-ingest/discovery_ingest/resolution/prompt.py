@@ -33,11 +33,6 @@ class ResolveRequest:
     temperature: float
     max_tokens: int
 
-    @property
-    def input_chars(self) -> int:
-        """Return the characters the messages send, which the neuron reservation prices."""
-        return sum(len(message["content"]) for message in self.messages)
-
 
 def build_request(packet: ClaimedPacket) -> ResolveRequest:
     """Return the request that asks the model to choose among the documents of ``packet``, and only among them."""

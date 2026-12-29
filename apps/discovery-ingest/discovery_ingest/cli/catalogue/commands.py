@@ -6,12 +6,7 @@ import typer
 
 from discovery_ingest.cli.context import api_client
 from discovery_ingest.cli.errors import EXIT_FAILED, HELP_OPTIONS, handles_api_errors, show_help_without_subcommand
-from discovery_ingest.operations.catalogue_refresh import (
-    DEFAULT_GOVDATA_MAX_PAGES,
-    DEFAULT_PVOG_MAX_PAGES,
-    refresh_bound,
-    refresh_stale_fetches,
-)
+from discovery_ingest.operations.catalogue_refresh import refresh_bound, refresh_stale_fetches
 from discovery_ingest.operations.requeue import Counts
 
 catalogue_app = typer.Typer(
@@ -44,18 +39,9 @@ def catalogue_refresh_command(
         int,
         typer.Option("--max-rows", help="Stale pages to re-fetch this run; 0, the default, turns the refresh off"),
     ] = 0,
-    govdata_max_pages: Annotated[
-        int,
-        typer.Option("--govdata-max-pages", help="The GovData page cap of the weekly run; the bound stays under it"),
-    ] = DEFAULT_GOVDATA_MAX_PAGES,
-    pvog_max_pages: Annotated[
-        int,
-        typer.Option("--pvog-max-pages", help="The PVOG page cap of the weekly run; the bound stays under it"),
-    ] = DEFAULT_PVOG_MAX_PAGES,
 ) -> None:
     """Re-enqueue stale portal pages for a bounded weekly refresh."""
-    caps = (govdata_max_pages, pvog_max_pages)
-    counts = refresh_stale_fetches(api_client(ctx), max_rows=max_rows, page_caps=caps)
-    typer.echo(_report(refresh_bound(max_rows, page_caps=caps), counts))
+    counts = refresh_stale_fetches(api_client(ctx), max_rows=max_rows)
+    typer.echo(_report(refresh_bound(max_rows), counts))
     if counts.failed:
         raise typer.Exit(EXIT_FAILED)

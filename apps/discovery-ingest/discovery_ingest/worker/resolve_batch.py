@@ -60,9 +60,8 @@ def run_resolve_batch(ctx: ResolveContext, tally: Tally) -> BatchResult:
 
 
 def _run_verdicts(ctx: ResolveContext, tally: Tally) -> BatchResult:
-    """Check the budget, claim one batch of packets and settle every packet in it."""
+    """Claim one batch of packets and settle every packet in it."""
     try:
-        ctx.adjudicator.before_claim()
         packets = _claim(ctx)
     except StopDrain as stop:
         return BatchResult(0, stop)
@@ -72,12 +71,11 @@ def _run_verdicts(ctx: ResolveContext, tally: Tally) -> BatchResult:
 
 
 def _run_summaries(ctx: ResolveContext, tally: Tally) -> BatchResult:
-    """Check the budget, claim one batch of summary tasks and settle each one; with no summarizer, none is claimed."""
+    """Claim one batch of summary tasks and settle each one; with no summarizer, none is claimed."""
     if ctx.summarizer is None:
         return BatchResult(0)
     step = SummaryStep(api=ctx.api, model=ctx.summarizer)
     try:
-        ctx.adjudicator.before_claim()
         tasks = _claim_summaries(ctx)
     except StopDrain as stop:
         return BatchResult(0, stop)

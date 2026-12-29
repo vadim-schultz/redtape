@@ -9,7 +9,6 @@ from discovery_ingest.cli.options import probe_variant
 from discovery_ingest.config import load_browser_settings
 from discovery_ingest.operations.probes import browser_probe, canary_probe
 
-DEFAULT_MAX_BROWSER_SECONDS = 240.0
 EXIT_MISSING_SETTINGS = 2
 
 browser_app = typer.Typer(
@@ -40,13 +39,6 @@ def browser_probe_command(
         list[str] | None,
         typer.Option("--variant", parser=probe_variant, help="Only these variants (default all)"),
     ] = None,
-    max_browser_seconds: Annotated[
-        float,
-        typer.Option(
-            "--max-browser-seconds",
-            help=f"Stop once this many browser seconds are spent (default {DEFAULT_MAX_BROWSER_SECONDS:g})",
-        ),
-    ] = DEFAULT_MAX_BROWSER_SECONDS,
     canary: Annotated[
         int | None,
         typer.Option(
@@ -61,15 +53,9 @@ def browser_probe_command(
     if settings.missing_credentials():
         fail(f"missing environment: {', '.join(settings.missing_credentials())}", EXIT_MISSING_SETTINGS)
     if canary is not None:
-        outcome = canary_probe(settings, urls=url or [], required=canary, max_browser_seconds=max_browser_seconds)
+        outcome = canary_probe(settings, urls=url or [], required=canary)
     else:
-        outcome = browser_probe(
-            settings,
-            urls=url or [],
-            error_urls=error_url or [],
-            variants=variant,
-            max_browser_seconds=max_browser_seconds,
-        )
+        outcome = browser_probe(settings, urls=url or [], error_urls=error_url or [], variants=variant)
     typer.echo("\n".join(outcome.lines))
     if outcome.failed:
         raise typer.Exit(EXIT_FAILED)

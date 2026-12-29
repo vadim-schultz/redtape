@@ -14,7 +14,6 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 from discovery_ingest.artifacts import ArtifactQuery, ArtifactUpload
-from discovery_ingest.budget_models import BudgetResource
 from discovery_ingest.candidate_sources import SourceQuery
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.edges import EdgeItem
@@ -38,7 +37,6 @@ API_KEY = "test-machine-key"
 PREFIX = "/api/v1/discovery/machine"
 ID = uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 JURISDICTION = uuid.UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
-RESOURCE: BudgetResource = "neurons"
 Call = Callable[[DiscoveryIngestClient], object]
 
 
@@ -189,10 +187,6 @@ ROUTES: list[tuple[str, Call, str, str]] = [
         "GET",
         "/artifacts",
     ),
-    ("budget.snapshot", lambda c: c.budget.snapshot(), "GET", "/budgets"),
-    ("budget.reserve", lambda c: c.budget.reserve(RESOURCE, 10.0), "POST", f"/budgets/{RESOURCE}/reserve"),
-    ("budget.adjust", lambda c: c.budget.adjust(RESOURCE, -2.0), "POST", f"/budgets/{RESOURCE}/adjust"),
-    ("budget.exhaust", lambda c: c.budget.exhaust(RESOURCE), "POST", f"/budgets/{RESOURCE}/exhaust"),
     ("embeddings.claim", lambda c: c.embeddings.claim("model-x", limit=5), "POST", "/embeddings/claim"),
     (
         "embeddings.complete",
@@ -300,15 +294,6 @@ def _upload_created_flag(status: int) -> bool:
 def test_upload_201_is_created_and_200_is_a_match() -> None:
     assert _upload_created_flag(201) is True
     assert _upload_created_flag(200) is False
-
-
-def test_reserve_409_is_an_answer_not_an_error() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(409, json={"granted": False, "remaining": 0.0})
-
-    client = DiscoveryIngestClient(API_BASE, SecretStr(API_KEY), transport=httpx.MockTransport(handler))
-    answer = client.budget.reserve(RESOURCE, 10.0)
-    assert answer.granted is False
 
 
 def test_error_status_raises_with_the_body_text() -> None:

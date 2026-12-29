@@ -11,6 +11,7 @@ import logging
 from collections.abc import Callable
 
 import pytest
+from discovery_ingest.translation.engine_run import EngineRun
 from discovery_ingest.translation.errors import (
     PermanentError,
     QuotaExceeded,
@@ -20,11 +21,10 @@ from discovery_ingest.translation.errors import (
     UnusableOutputError,
 )
 from discovery_ingest.translation.locale_codes import DEFAULT_TARGET_LOCALES, provider_code
-from discovery_ingest.translation.metered import MeteredTranslator
 from discovery_ingest.translation.units import TranslationBatch
 from discovery_ingest.translation.validate import token_findings
 
-from translation_fakes import RecordingMeter, batch, unit
+from translation_fakes import batch, unit
 from translation_harnesses import FAILURES, AdapterHarness, Behaviour
 
 SAMPLE = batch(
@@ -77,15 +77,16 @@ def every_target_locale_maps(harness: AdapterHarness) -> None:
         assert provider_code(harness.name, locale)
 
 
-def usage_is_in_the_declared_unit_and_settles_on_actuals(harness: AdapterHarness) -> None:
-    """The outcome and the estimate use the engine's unit, and the drain settles the reservation with the actual usage."""
-    engine, meter = harness.build(Behaviour.FAITHFUL), RecordingMeter()
+def usage_is_in_the_declared_unit_and_is_what_the_run_counts(harness: AdapterHarness) -> None:
+    """The outcome uses the engine's unit, and the run counts the usage the outcome reports."""
+    engine = harness.build(Behaviour.FAITHFUL)
+    run = EngineRun(engine)
 
-    outcome = MeteredTranslator(engine, meter).translate(SAMPLE)
+    outcome = run.translate(SAMPLE)
 
-    assert outcome.usage.unit == engine.usage_unit == engine.estimate(SAMPLE).unit
-    assert outcome.usage.amount > 0
-    assert meter.settled == [outcome.usage]
+    assert outcome.usage.unit == engine.usage_unit
+    counted = {"neurons": run.neurons, "characters": run.characters, "subscription": run.tokens}
+    assert counted[engine.usage_unit] == pytest.approx(outcome.usage.amount, abs=0.5)
 
 
 def failures_map_to_the_drain_categories(harness: AdapterHarness) -> None:
@@ -111,7 +112,7 @@ CONTRACT: tuple[Callable[..., None], ...] = (
     a_short_response_is_an_error,
     tokens_survive_a_faithful_round_trip,
     every_target_locale_maps,
-    usage_is_in_the_declared_unit_and_settles_on_actuals,
+    usage_is_in_the_declared_unit_and_is_what_the_run_counts,
     failures_map_to_the_drain_categories,
     the_secret_never_appears_in_errors_or_logs,
 )

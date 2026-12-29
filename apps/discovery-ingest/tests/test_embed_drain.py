@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from discovery_ingest.extract.embedding.client import Embedder
 from discovery_ingest.extract.llm.errors import LlmAuthError, LlmQuotaExceeded, LlmRequestError
@@ -11,7 +12,6 @@ from discovery_ingest.worker.policy import DrainPolicy
 
 from embed_fakes import API_KEY, MODEL, EmbedApi, ScriptedEmbedder, task, task_id, vector_of
 from embedding_transport import TOKEN, embedding_client, embedding_success, failure, vectors
-from ledger_fakes import FakeLedger
 from llm_transport import ACCOUNT_ID
 
 
@@ -21,9 +21,8 @@ def _drain(
     *,
     max_tasks: int = 50,
     max_batches: int = 10,
-    neuron_budget: float = 1000.0,
 ) -> DrainReport:
-    policy = DrainPolicy(max_tasks=max_tasks, max_batches=max_batches, neuron_budget=neuron_budget)
+    policy = DrainPolicy(max_tasks=max_tasks, max_batches=max_batches)
     return run_embed_drain(EmbedDeps(client=api.client(), embedder=embedder, model=MODEL), policy)
 
 
@@ -57,15 +56,15 @@ def test_stops_with_queue_empty_after_the_last_claim_returns_nothing() -> None:
     assert (report.stop_reason, report.batches, report.claimed, report.completed) == ("queue_empty", 3, 3, 3)
 
 
-def test_an_empty_queue_makes_no_embedding_call_and_reserves_nothing() -> None:
-    """embed drain · an empty queue stops queue_empty without a provider call or a reservation."""
+def test_an_empty_queue_makes_no_embedding_call() -> None:
+    """embed drain · an empty queue stops queue_empty without a provider call."""
     api = EmbedApi([])
     embedder = ScriptedEmbedder()
 
     report = _drain(api, embedder)
 
     assert (report.stop_reason, report.claimed, report.neurons_used) == ("queue_empty", 0, 0.0)
-    assert embedder.batches == [] and "reserve" not in api.ledger.actions()
+    assert embedder.batches == []
 
 
 def test_stale_and_stored_results_are_both_counted_and_nothing_is_retried() -> None:
@@ -100,30 +99,7 @@ def test_quota_exhaustion_stops_with_llm_quota_and_releases_the_whole_batch() ->
     assert (report.stop_reason, report.succeeded, report.claimed, report.released) == ("llm_quota", True, 3, 3)
     assert api.bodies["release"][0]["task_ids"] == _ids(0, 1, 2) and "llm_quota" in api.bodies["release"][0]["reason"]
     assert not api.bodies["fail"] and not api.bodies["complete"]
-    assert "exhaust" in api.ledger.actions() and api.ledger.remaining == 9000.0
-
-
-def test_an_exhausted_ledger_stops_with_llm_budget_before_claiming_anything() -> None:
-    """embed drain · an exhausted ledger stops with llm_budget before any claim or call."""
-    api = EmbedApi([task(0)], ledger=FakeLedger(0.0, exhausted=True))
-    embedder = ScriptedEmbedder()
-
-    report = _drain(api, embedder)
-
-    assert (report.stop_reason, report.claimed, report.succeeded) == ("llm_budget", 0, True)
-    assert not api.bodies["claim"] and embedder.batches == []
-
-
-def test_a_reached_run_budget_stops_with_llm_budget_and_releases_the_unstarted_batch() -> None:
-    """embed drain · an exhausted reservation stops with llm_budget before the call and releases that batch."""
-    api = EmbedApi([task(number) for number in range(4)])
-    embedder = ScriptedEmbedder(neurons=5.0)
-
-    report = _drain(api, embedder, max_tasks=2, neuron_budget=1.0)
-
-    assert (report.stop_reason, report.completed, report.released) == ("llm_budget", 2, 2)
-    assert len(embedder.batches) == 1 and api.bodies["release"][0]["task_ids"] == _ids(2, 3)
-    assert not api.bodies["fail"]
+    assert report.neurons_used == 0.0
 
 
 @pytest.mark.parametrize("retryable", [True, False])
@@ -137,7 +113,7 @@ def test_a_request_error_fails_the_batch_tasks_and_the_drain_goes_on(retryable: 
     fails = api.bodies["fail"]
     assert [body["task_id"] for body in fails] == _ids(0, 1) and {body["retryable"] for body in fails} == {retryable}
     assert (report.failed, report.completed, report.succeeded, report.stop_reason) == (2, 2, True, "queue_empty")
-    assert api.ledger.remaining == pytest.approx(9000.0 - 0.1)
+    assert report.neurons_used == pytest.approx(0.1)
 
 
 def test_a_rejected_token_stops_as_infrastructure_and_releases_the_batch() -> None:
@@ -150,25 +126,14 @@ def test_a_rejected_token_stops_as_infrastructure_and_releases_the_batch() -> No
     assert report.error is not None and "credentials" in report.error and not api.bodies["fail"]
 
 
-def test_the_database_soft_limit_on_complete_stops_with_db_limit_and_releases_the_batch() -> None:
-    """embed drain · the 507 soft limit on complete stops with db_limit and releases the batch."""
-    api = EmbedApi([task(number) for number in range(2)])
-    api.forced["complete"] = (507, "database_soft_limit")
-
-    report = _drain(api, ScriptedEmbedder())
-
-    assert (report.stop_reason, report.succeeded, report.released, report.completed) == ("db_limit", True, 2, 0)
-    assert not api.bodies["fail"]
-
-
-def test_the_database_soft_limit_on_claim_stops_with_db_limit() -> None:
-    """embed drain · the 507 soft limit on claim stops with db_limit having claimed nothing."""
+def test_a_507_on_claim_stops_as_error_and_claims_nothing() -> None:
+    """embed drain · a 507 on claim is an ordinary refusal: stop as error with nothing claimed."""
     api = EmbedApi([task(0)])
     api.forced["claim"] = (507, "database_soft_limit")
 
     report = _drain(api, ScriptedEmbedder())
 
-    assert (report.stop_reason, report.claimed, report.succeeded) == ("db_limit", 0, True)
+    assert (report.stop_reason, report.claimed, report.succeeded) == ("error", 0, False)
 
 
 def test_a_server_error_on_complete_stops_as_error_and_releases_the_batch() -> None:
@@ -228,19 +193,6 @@ def test_secrets_never_reach_the_report() -> None:
     assert auth_report.error is not None and api_report.error is not None
 
 
-def test_a_drain_policy_without_a_neuron_budget_is_refused() -> None:
-    """embed drain · a drain without a neuron budget raises before anything is claimed."""
-    api = EmbedApi([task(0)])
-
-    with pytest.raises(ValueError, match="neuron_budget"):
-        run_embed_drain(
-            EmbedDeps(client=api.client(), embedder=ScriptedEmbedder(), model=MODEL),
-            DrainPolicy(max_tasks=1),
-        )
-
-    assert not api.bodies["claim"]
-
-
 def test_a_server_error_on_claim_stops_as_error_with_a_report() -> None:
     """embed drain · a 500 on claim is infrastructure: a report with stop error and succeeded false, never a traceback."""
     api = EmbedApi([task(0)])
@@ -291,3 +243,51 @@ def test_a_timeout_on_fail_stops_as_error_and_releases_the_batch() -> None:
     report = _drain(api, ScriptedEmbedder(LlmRequestError("503", retryable=True)))
 
     assert (report.stop_reason, report.succeeded, report.released) == ("error", False, 2)
+
+
+def _paths(api: EmbedApi) -> list[str]:
+    """Record the path of every request the fake API serves."""
+    paths: list[str] = []
+    serve = api.handler
+
+    def recording(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return serve(request)
+
+    api.handler = recording  # type: ignore[method-assign]
+    return paths
+
+
+def test_a_drain_passes_the_old_neuron_allotment_and_reports_neurons_used() -> None:
+    """embed drain · two batches of 4,000 neurons are past the old 3,000-neuron run; both complete and are counted."""
+    api = EmbedApi([task(number) for number in range(4)])
+    paths = _paths(api)
+    deps = EmbedDeps(client=api.client(), embedder=ScriptedEmbedder(neurons=4000.0), model=MODEL)
+
+    report = run_embed_drain(deps, DrainPolicy(max_tasks=2, max_batches=3))
+
+    assert (report.neurons_used, report.completed, report.released, report.llm_calls) == (8000.0, 4, 0, 2)
+    assert not [path for path in paths if "/budgets" in path]
+
+
+def test_a_quota_error_stops_with_llm_quota_releases_the_rest_and_calls_no_budget_route() -> None:
+    """embed drain · Workers AI says the day is spent: the batch goes back and no ledger is told."""
+    api = EmbedApi([task(number) for number in range(3)])
+    paths = _paths(api)
+    embedder = ScriptedEmbedder(LlmQuotaExceeded("daily free allocation used up"))
+    deps = EmbedDeps(client=api.client(), embedder=embedder, model=MODEL)
+
+    report = run_embed_drain(deps, DrainPolicy(max_tasks=3))
+
+    assert (report.stop_reason, report.released, report.neurons_used) == ("llm_quota", 3, 0.0)
+    assert not [path for path in paths if "/budgets" in path]
+
+
+def test_a_model_without_a_neuron_price_drains() -> None:
+    """embed drain · a model with no price row runs; tokens without reported neurons count 0."""
+    api = EmbedApi([task(number) for number in range(2)])
+    deps = EmbedDeps(client=api.client(), embedder=ScriptedEmbedder(neurons=None), model="@cf/acme/mystery")
+
+    report = run_embed_drain(deps, DrainPolicy(max_tasks=2, max_batches=1))
+
+    assert (report.completed, report.neurons_used) == (2, 0.0)

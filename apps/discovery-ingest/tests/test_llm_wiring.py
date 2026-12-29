@@ -23,7 +23,7 @@ from render_fakes import FakeApi, FakeBrowser, page, robots_fetcher, task_json
 URL = "https://portal.example/service/1"
 OTHER_MODEL = "@cf/meta/llama-3.1-8b-instruct"
 RENDER = ["worker", "drain", "--kinds", "render_page"]
-EXTRACT = ["worker", "drain", "--kinds", "llm_extract", "--neuron-budget", "800"]
+EXTRACT = ["worker", "drain", "--kinds", "llm_extract"]
 
 
 def _render(
@@ -31,7 +31,7 @@ def _render(
 ) -> DrainReport:
     api.batches = [[task_json(uuid.uuid4(), URL) for _ in range(tasks)]]
     client = api.client(monkeypatch)
-    policy = DrainPolicy(max_tasks=5, kinds=("render_page",), browser_budget_seconds=480.0)
+    policy = DrainPolicy(max_tasks=5, kinds=("render_page",))
     browser = FakeBrowser(*[page() for _ in range(tasks)])
     hook = LlmEnqueuer(client, model) if enqueue else None
     return run_worker_drain(deps_for(client, robots_fetcher(), browser=browser, llm_enqueue=hook), policy)

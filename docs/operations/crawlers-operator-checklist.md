@@ -7,6 +7,7 @@ Tick the box in the table when a step is done. Write the date and, where a workf
 the same row and in [`run-ledger.md`](../../.plans/crawlers/run-ledger.md). Never paste a secret, a token or an access
 key into this file, a commit or a chat. The suite and its known gaps: [loops/crawlers.md](loops/crawlers.md).
 Drain and probe behaviour: [discovery-online.md](discovery-online.md) and [scheduled-jobs.md](scheduled-jobs.md).
+Provider quotas and billing alerts are the only spend stop: the drains and probes hold no spend cap.
 
 **Short path after the release deploys:** [crawlers-post-deploy-human-steps.md](crawlers-post-deploy-human-steps.md) lists only the steps a person must do.
 
@@ -136,7 +137,7 @@ gh run view <run-id> --log
 | 16, 20 | As an admin: a rendered row's pipeline detail shows the snapshot, its link works within five minutes and fails after expiry; Tasks lists `render_page` with a `login_wall` chip; Coverage shows byte chips and budget meters, including the 80 percent warning; the document detail page shows evidence. Check light and dark, `de` and `en`, 360 px |
 | 17 | `discovery-drain.yml -f kinds=extract_page` ends `queue_empty`. `discovery-fixture-capture.yml -f host=verwaltung.bund.de -f limit=5` returns rendered HTML |
 | 19 | Needs an extractor or the extraction suite. `discovery-render.yml -f kinds=capture_screenshot -f max_tasks=5 -f max_batches=1`. Record run ID, artifact id, browser seconds, stored bytes. A known login URL completes `login_wall` with no upload |
-| 23 | `GET …/machine/budgets` lists five resources with caps. `discovery-drain.yml -f max_batches=1 -f max_tasks=5` logs `budget show` first and reports minutes last (about 1 to 3 minutes of `actions_minutes`) |
+| 23 | `GET …/machine/budgets` lists five resources with caps |
 
 **S8: Monitor limits (monthly, or when alerted).** Supabase free plan: 500 MB database; the project goes read-only above
 it, and the API soft limit is 475 MB (95 percent). Cloudflare free plan: R2 10 GB-month, 1 million Class A and 10 million Class B
@@ -308,11 +309,11 @@ Render variables (S3) are missing.
 ```bash
 cd apps/discovery-ingest && pip install -e .
 python -m discovery_ingest worker drain --kinds render_page --max-tasks 5 --max-batches 40 \
-  --time-budget-seconds 900 --browser-budget-seconds 570
+  --time-budget-seconds 900
 ```
 
-At most one run a day: the free allowance is 10 browser minutes a day and the budget leaves a margin of about two
-minutes. A page takes about 15 seconds (the 11 second gap plus the render), so a 900 second run renders about 55 to 65
+At most one run a day: the free allowance is 10 browser minutes a day, and the drain holds no browser-time budget. When
+the day is used up, Cloudflare answers 429 and the run stops `browser_quota`. A page takes about 15 seconds (the 11 second gap plus the render), so a 900 second run renders about 55 to 65
 pages. A screenshot adds about 1 to 2.5 seconds of browser time and 60 to 300 KB. The report shows
 `browser_seconds_used`, `released` and the stop reason.
 
@@ -320,9 +321,9 @@ pages. A screenshot adds about 1 to 2.5 seconds of browser time and 60 to 300 KB
 only while the account stays on the Workers **Free** plan. Do not upgrade to Workers Paid: Workers AI would then bill
 $0.011 per 1,000 neurons, and R2 bills regardless. Dashboard, Notifications: add a usage-based billing alert and, if
 offered, R2 storage and operation alerts at 80 percent of the free allowance. Record the plan name and the alert ids in
-the ledger. This is the only guard that sees what the application cannot.
+the ledger. These alerts and the provider quotas are the only spend stop.
 
-**S20: Actions usage (retired by D17).** This repository is public, so its standard runners are not metered and nothing needs a monthly comparison. `python -m discovery_ingest budget show` still prints the ledger's `actions_minutes`, which the stage prechecks read.
+**S20: Actions usage (retired by D17).** This repository is public, so its standard runners are not metered and nothing needs a monthly comparison.
 
 **S21: Set the budget caps (Render).** Variables on `redtape-api`: `OBJECT_STORE_MAX_BYTES` (default 9500000000),
 `BUDGET_R2_CLASS_A_MONTHLY` (950000), `BUDGET_R2_CLASS_B_MONTHLY` (9500000), `BUDGET_BROWSER_SECONDS_DAILY` (570),

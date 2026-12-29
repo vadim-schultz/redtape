@@ -27,11 +27,6 @@ on:
         required: false
         default: "600"
         type: string
-      neuron_budget:
-        description: "Workers AI neurons this run may spend (a long page reserves up to about 900; the day allows 9500)"
-        required: false
-        default: "2500"
-        type: string
       kinds:
         description: "Comma separated task kinds to claim"
         required: false
@@ -66,13 +61,9 @@ jobs:
       MAX_TASKS: ${{ inputs.max_tasks || '5' }}
       MAX_BATCHES: ${{ inputs.max_batches || '20' }}
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || '600' }}
-      NEURON_BUDGET: ${{ inputs.neuron_budget || '2500' }}
       TASK_KINDS: ${{ inputs.kinds || 'llm_extract' }}
       CONCURRENCY: ${{ inputs.concurrency || '3' }}
     steps:
-      - name: Record the job start time
-        run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
-
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -89,40 +80,28 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
-      - name: Check the model and the neurons budget
-        id: budget
+      - name: Skip when no model is set
+        id: model
         run: |
           # No model: skip without failing (a scheduled run takes it from the repository variable DISCOVERY_LLM_MODEL).
           if [ -z "${LLM_MODEL}" ]; then
             echo "skip=true" >> "${GITHUB_OUTPUT}"
             echo "### Discovery llm skipped: no model (pass llm_model, or set the repository variable DISCOVERY_LLM_MODEL)" >> "${GITHUB_STEP_SUMMARY}"
-            exit 0
           fi
-          # Exit 3 means fewer than 300 neurons are left today (a short page reserves about 200); skip the drain without
-          # failing the run. An unreachable ledger lets the drain run, and the drain itself refuses to start without a
-          # readable ledger.
-          code=0
-          python -m discovery_ingest budget show --resource neurons --require-remaining neurons=300 || code=$?
-          if [ "${code}" -eq 3 ]; then
-            echo "skip=true" >> "${GITHUB_OUTPUT}"
-            echo "### Discovery llm skipped: the neurons are used up" >> "${GITHUB_STEP_SUMMARY}"
-            exit 0
-          fi
-          exit "${code}"
 
       - name: Wait for Render API health
-        if: steps.budget.outputs.skip != 'true'
+        if: steps.model.outputs.skip != 'true'
         run: |
           python -c "import os; from discovery_ingest.health import wait_for_api; wait_for_api(os.environ['DISCOVERY_API_URL'])"
 
       - name: Drain llm_extract tasks
-        if: steps.budget.outputs.skip != 'true'
+        if: steps.model.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          python -m discovery_ingest worker drain --max-tasks "${MAX_TASKS}" --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" --neuron-budget "${NEURON_BUDGET}" --kinds "${TASK_KINDS}" --concurrency "${CONCURRENCY}" | tee drain-report.json
+          python -m discovery_ingest worker drain --max-tasks "${MAX_TASKS}" --max-batches "${MAX_BATCHES}" --time-budget-seconds "${TIME_BUDGET_SECONDS}" --kinds "${TASK_KINDS}" --concurrency "${CONCURRENCY}" | tee drain-report.json
 
       - name: Write drain report to job summary
-        if: always() && steps.budget.outputs.skip != 'true'
+        if: always() && steps.model.outputs.skip != 'true'
         run: |
           if [ -s drain-report.json ]; then
             {
@@ -138,18 +117,8 @@ jobs:
           fi
 
       - name: Fail the job when the drain did not succeed
-        if: steps.budget.outputs.skip != 'true'
+        if: steps.model.outputs.skip != 'true'
         run: |
-          # llm_budget, llm_quota, db_limit, time_budget, batch_limit and queue_empty all succeed; only an
+          # llm_quota, time_budget, batch_limit and queue_empty all succeed; only an
           # infrastructure error (a rejected token, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
-
-      - name: Report Actions minutes to the budget ledger
-        if: always()
-        continue-on-error: true
-        run: |
-          # Whole minutes since the first step, rounded up, plus one for runner setup and rounding.
-          started="${DRAIN_STARTED_AT:-$(date +%s)}"
-          elapsed=$(( $(date +%s) - started ))
-          minutes=$(( (elapsed + 59) / 60 + 1 ))
-          python -m discovery_ingest budget report-minutes --minutes "${minutes}"

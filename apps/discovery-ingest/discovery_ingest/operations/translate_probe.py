@@ -28,24 +28,22 @@ SHEET_DIR = Path("translation-probe")
 
 @dataclass(frozen=True, slots=True)
 class TranslateProbeRequest:
-    """What the operator asked for: engine, locale, sample size, caps and where the sheet goes."""
+    """What the operator asked for: engine, locale, sample size, daily budget and where the sheet goes."""
 
     engine: str
     locale: str
     sample: int
     model: str | None
     sheet: Path | None
-    max_usage: float
     daily_budget: float
 
 
 @dataclass(frozen=True, slots=True)
 class AzureProbeRequest:
-    """What the operator asked for on azure-translator: the locales, the reviewed units, the spend cap and the report file."""
+    """What the operator asked for on azure-translator: the locales, the reviewed units and the report file."""
 
     locales: tuple[str, ...]
     units: Path
-    max_characters: float
     report: Path | None
 
 
@@ -55,7 +53,6 @@ def _options(request: TranslateProbeRequest) -> ProbeOptions:
         glossary=load_glossary(request.locale),
         sample=request.sample,
         batch_size=BATCH_SIZE,
-        max_usage=request.max_usage,
         daily_budget=request.daily_budget,
         target_count=len(DEFAULT_TARGET_LOCALES),
     )
@@ -85,7 +82,7 @@ def translate_azure_probe(request: AzureProbeRequest) -> ProbeOutcome:
     """
     units = load_units(request.units)
     connection = connection_from_settings()
-    plan = AzureProbePlan(units, request.locales, request.max_characters, connection, AZURE_PROBE_MIN_INTERVAL_SECONDS)
+    plan = AzureProbePlan(units, request.locales, connection, AZURE_PROBE_MIN_INTERVAL_SECONDS)
     with httpx.Client(trust_env=True) as http:
         report = build_report(plan, run_azure_probe(plan, http))
     text = report.model_dump_json(indent=2)

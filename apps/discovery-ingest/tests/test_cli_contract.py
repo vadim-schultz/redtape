@@ -19,7 +19,7 @@ from cli_contract import COMMANDS, GROUPS, CommandSpec, OptionSpec
 SAMPLE_UUID = "00000000-0000-0000-0000-000000000001"
 GOLDEN_HELP = Path(__file__).parent / "golden" / "help"
 HELP_PATHS: list[tuple[str, ...]] = [(), *[(group,) for group in GROUPS], *[spec.path for spec in COMMANDS]]
-CUSTOM_SAMPLES = {"--keys": "12345678901234", "--minutes": "5", "--limit": "1"}
+CUSTOM_SAMPLES = {"--keys": "12345678901234", "--limit": "1"}
 
 
 def run_cli(argv: list[str]) -> int:
@@ -60,12 +60,25 @@ def _argv_without(spec: CommandSpec, skipped_flag: str) -> list[str]:
     return argv
 
 
-def test_the_command_set_is_exactly_the_thirty_documented_commands() -> None:
+def test_the_help_lists_fifteen_groups_and_twenty_eight_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    """cli · the help lists no budget group; fifteen groups hold twenty-eight commands."""
+    assert run_cli(["--help"]) == 0
+    assert "budget" not in capsys.readouterr().out
+    assert len(groups()) == 15 and len(describe()) == 28
+
+
+def test_the_budget_group_is_an_unknown_command(capsys: pytest.CaptureFixture[str]) -> None:
+    """cli · ``budget show`` is not a command any more: exit 2, before any request."""
+    assert run_cli(["budget", "show"]) == 2
+    assert "No such command 'budget'" in capsys.readouterr().err
+
+
+def test_the_command_set_is_exactly_the_twenty_eight_documented_commands() -> None:
     assert [spec.path for spec in describe()] == [spec.path for spec in COMMANDS]
-    assert len(describe()) == 30
+    assert len(describe()) == 28
 
 
-def test_the_root_registers_the_sixteen_groups_in_order() -> None:
+def test_the_root_registers_the_fifteen_groups_in_order() -> None:
     assert groups() == list(GROUPS)
 
 
@@ -80,18 +93,14 @@ def test_every_command_matches_its_contract_row(spec: CommandSpec) -> None:
 
 def test_defaults_match_the_contract() -> None:
     assert _option(("llm", "eval"), "--prompt-version").default == "ext-7"
-    assert _option(("worker", "drain"), "--browser-budget-seconds").default == 570.0
     assert _option(("worker", "drain"), "--max-batches").default == 1
-    assert _option(("govdata", "fetch"), "--max-pages").default == 150
+    assert _option(("govdata", "fetch"), "--max-pages").default is None
     assert _option(("candidates", "emit"), "--limit").default == 10
     assert _option(("candidates", "emit"), "--min-mentions").default == 0
     assert _option(("llm", "requeue"), "--limit").default == 50
     assert _option(("capture", "requeue"), "--limit").default == 50
     assert _option(("artifacts", "list"), "--limit").default == 20
     assert _option(("artifacts", "list"), "--kind").default == "html_snapshot"
-    assert _option(("llm", "eval"), "--neuron-budget").default == 4000.0
-    assert _option(("llm", "probe"), "--max-neurons").default == 900.0
-    assert _option(("browser", "probe"), "--max-browser-seconds").default == 240.0
     assert _option(("candidates", "curate"), "--check-pages").default is True
 
 
@@ -112,10 +121,10 @@ def test_missing_required_flag_exits_2(spec: CommandSpec) -> None:
 
 
 def test_unknown_flag_exits_2() -> None:
-    assert run_cli(["budget", "show", "--no-such-flag"]) == 2
+    assert run_cli(["catalogue", "refresh", "--no-such-flag"]) == 2
 
 
-@pytest.mark.parametrize("argv", [["nope"], ["budget", "nope"], ["candidates", "nope"]])
+@pytest.mark.parametrize("argv", [["nope"], ["catalogue", "nope"], ["candidates", "nope"]])
 def test_unknown_command_exits_2(argv: list[str]) -> None:
     assert run_cli(argv) == 2
 
@@ -129,10 +138,6 @@ _TWENTY_ONE_SERVICE_IDS = [arg for _ in range(21) for arg in ("--service-id", SA
         ["worker", "drain", "--max-tasks", "x"],
         ["worker", "drain", "--kinds", "nope"],
         ["worker", "drain", "--max-batches", "x"],
-        ["budget", "show", "--resource", "nope"],
-        ["budget", "show", "--require-remaining", "actions_minutes"],
-        ["budget", "show", "--require-remaining", "x=1"],
-        ["budget", "report-minutes", "--minutes", "0"],
         ["llm", "requeue", "--limit", "0"],
         ["llm", "requeue", "--limit", "201"],
         ["capture", "requeue", "--limit", "0"],
@@ -165,6 +170,21 @@ def test_no_command_prints_help_and_exits_2(path: tuple[str, ...], capsys: pytes
 def test_help_exits_0_for_every_command(spec: CommandSpec, capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli([spec.group, spec.name, "--help"]) == 0
     assert "usage:" in capsys.readouterr().out.lower()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["llm", "probe", "--fixture", "page.html", "--max-neurons", "900"],
+        ["browser", "probe", "--max-browser-seconds", "240"],
+        ["translate", "probe", "--engine", "azure-translator", "--max-usage", "10"],
+    ],
+    ids=lambda argv: argv[0],
+)
+def test_the_probe_commands_reject_the_removed_cap_flags(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    """probe · no flag caps a probe: each removed cap flag is an unknown option and exits 2 before any call."""
+    assert run_cli(argv) == 2
+    assert f"No such option: {argv[-2]}" in capsys.readouterr().err
 
 
 def _option_sentences(golden: str) -> list[str]:

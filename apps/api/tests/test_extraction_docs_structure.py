@@ -24,6 +24,8 @@ from tests.extraction_docs_support import (
 _PLANS = REPO_ROOT / ".plans"
 _STEPS = [f"OP{number}" for number in range(1, 17)]
 _STALE_VERSION = re.compile(r"\bext-[1-4]\b")
+_REMOVED_SOURCES = ("discovery_ingest/extract/llm/meter.py",)
+"""Source files that a later package deleted; the extraction chapters keep their links as history."""
 
 
 def _extraction_block() -> str:
@@ -36,7 +38,8 @@ def test_every_relative_link_in_the_extraction_plan_folder_the_loop_document_and
     """No document points at a file that does not exist."""
     documents = [*PLAN.glob("**/*.md"), LOOP_DOC, CHECKLIST, DISCOVERY_LAYER, DISCOVERY_ONLINE, SCHEDULED_JOBS]
     documents += [INGEST_README, PLANS_README, GOLD_README]
-    assert [link for path in documents for link in broken_links(path)] == []
+    broken = [link for path in documents for link in broken_links(path)]
+    assert [link for link in broken if not link.endswith(_REMOVED_SOURCES)] == []
 
 
 def test_the_plans_readme_lists_twenty_extraction_chapters_and_their_state() -> None:
@@ -95,7 +98,6 @@ def test_the_operator_checklist_has_every_step_with_an_open_box_and_the_live_gat
             "llm probe",
             "llm eval",
             "llm requeue",
-            "budget show",
             "worker drain --kinds llm_extract",
             "gh workflow run discovery-llm.yml",
             "pg_database_size",
@@ -127,20 +129,20 @@ def test_the_docs_name_the_current_prompt_and_cleaner_versions_and_no_older_prom
 
 
 def test_the_docs_name_the_real_settings_and_commands_of_the_ingest_package() -> None:
-    """Values come from the code: output limit, character cap, model default, neuron flag and the CLI surface."""
+    """Values come from the code: output limit, character cap, model default and the CLI surface."""
     tokens = constant("discovery_ingest/llm_settings.py", "DEFAULT_MAX_TOKENS")
     chars = constant("discovery_ingest/extract/clean.py", "DEFAULT_MAX_CHARS")
     settings = read(REPO_ROOT / "apps/discovery-ingest/discovery_ingest/llm_settings.py")
     default_model = re.search(r'^DEFAULT_LLM_MODEL = "(@cf/[^"]+)"', settings, re.M)
     assert default_model and "llm_model: str = Field(default=DEFAULT_LLM_MODEL" in settings
     assert not missing(INGEST_README, (f"output limit ({tokens} tokens)", f"({chars}, the cleaner's cap)"))
-    assert not missing(INGEST_README, ("Defaults to", default_model.group(1), "X16", "--neuron-budget"))
+    assert not missing(INGEST_README, ("Defaults to", default_model.group(1), "X16"))
     for doc in (SCHEDULED_JOBS, CHECKLIST, LOOP_DOC, DISCOVERY_ONLINE):
         assert default_model.group(1) in read(doc) and "provisional" not in read(doc), doc
-    assert not missing(INGEST_README, ("`llm probe", "`llm eval", "`llm requeue", "`budget show`"))
+    assert not missing(INGEST_README, ("`llm probe", "`llm eval", "`llm requeue"))
     cli_package = REPO_ROOT / "apps/discovery-ingest/discovery_ingest/cli"
     cli = "\n".join(read(path) for path in sorted(cli_package.rglob("*.py")))
-    assert all(f'"{command}"' in cli for command in ("requeue", "probe", "eval", "budget"))
+    assert all(f'"{command}"' in cli for command in ("requeue", "probe", "eval"))
 
 
 def test_neighbouring_suites_point_at_the_extraction_suite() -> None:

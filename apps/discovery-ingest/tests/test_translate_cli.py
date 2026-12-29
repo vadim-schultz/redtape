@@ -70,25 +70,18 @@ def test_the_command_prints_one_json_report_and_never_a_secret(
     assert TOKEN not in out and ACCOUNT_ID not in out and "test-machine-key" not in out
 
 
-def test_the_flags_reach_the_policy_and_the_floor_default_protects_the_day(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """translate drain · --max-tasks bounds the claim; QUERY_EMBED_RESERVE leaves the floor: stops llm_budget below it."""
+def test_the_flags_reach_the_policy(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """translate drain · --max-tasks bounds every claim."""
     api = TranslateApi([task(number) for number in range(4)])
     _install(monkeypatch, api)
-    argv = ["--max-tasks", "2", "--max-batches", "5", "--neuron-budget", "500", "--time-budget-seconds", "60"]
+    argv = ["--max-tasks", "2", "--max-batches", "5", "--time-budget-seconds", "60"]
 
-    assert main(["translate", "drain", *argv]) == 0 and {body["limit"] for body in api.bodies["claim"]} == {2}
-    capsys.readouterr()
-
-    monkeypatch.setenv("QUERY_EMBED_RESERVE", "8999")
-    api.queue = [task(number) for number in range(4)]
-    api.ledger.remaining = 9000.0
-    main(["translate", "drain", *argv])
-    assert json.loads(capsys.readouterr().out)["stop_reason"] == "llm_budget" and api.ledger.remaining >= 8999.0
+    assert main(["translate", "drain", *argv]) == 0
+    assert {body["limit"] for body in api.bodies["claim"]} == {2}
+    assert json.loads(capsys.readouterr().out)["completed"] == 4
 
 
-@pytest.mark.parametrize("argv", [["--max-tasks", "0"], ["--max-tasks", "51"], ["--neuron-budget", "0"]])
+@pytest.mark.parametrize("argv", [["--max-tasks", "0"], ["--max-tasks", "51"]])
 def test_invalid_bounds_exit_2_before_any_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
 ) -> None:
@@ -123,18 +116,6 @@ def test_missing_engine_credentials_exit_2_naming_only_the_variable(
     assert main(["translate", "drain"]) == 2
     err = capsys.readouterr().err
     assert "CLOUDFLARE_AI_API_TOKEN" in err and ACCOUNT_ID not in err and not api.bodies["claim"]
-
-
-def test_an_unreadable_ledger_refuses_to_start(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """translate drain · without a readable neuron ledger the drain does not spend (the floor is unprovable): exit 1."""
-    api = TranslateApi([task(0)])
-    api.ledger.down = True
-    api.install(monkeypatch)
-
-    assert main(["translate", "drain"]) == 1
-    assert "ledger" in capsys.readouterr().err and not api.bodies["claim"]
 
 
 def test_a_rejected_token_exits_1_with_the_report(

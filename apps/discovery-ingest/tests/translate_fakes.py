@@ -1,4 +1,4 @@
-"""Fakes for the translate drain tests: a machine API with the translation routes and the ledger, and a scripted engine."""
+"""Fakes for the translate drain tests: a machine API with the translation routes and a scripted engine."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ from discovery_ingest.translation.units import (
 )
 from pydantic import SecretStr
 
-from ledger_fakes import FakeLedger
 from run_stub import run_response
 
 API_BASE = "https://redtape.test"
@@ -55,20 +54,17 @@ def task(number: int, locale: str = "en") -> dict[str, str]:
 
 
 class TranslateApi:
-    """The translation machine routes and the neuron ledger behind one mock transport; every body is recorded per route."""
+    """The translation machine routes behind one mock transport; every body is recorded per route."""
 
-    def __init__(self, tasks: Sequence[dict[str, str]], *, ledger: FakeLedger | None = None) -> None:
+    def __init__(self, tasks: Sequence[dict[str, str]]) -> None:
         self.queue = list(tasks)
-        self.ledger = ledger or FakeLedger(9000.0)
         self.outcomes: dict[str, tuple[str, str | None]] = {}
         self.forced: dict[str, tuple[int, str]] = {}
         self.unreachable: set[str] = set()
         self.bodies: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
-        """Serve the five translation routes; the ledger routes go to the :class:`FakeLedger`."""
-        if "/budgets" in request.url.path:
-            return self.ledger(request)
+        """Serve the five translation routes."""
         if (run := run_response(request)) is not None:
             return run
         route = request.url.path.rsplit("/", 1)[-1]
@@ -176,10 +172,6 @@ class ScriptedEngine:
     def limits(self) -> CallLimits:
         """One call of up to 50 units at a time, as the Workers AI adapter has it."""
         return CallLimits(units_per_call=50, concurrency=1)
-
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Reserve the cost of the units plus one."""
-        return Usage(self.usage_unit, self.neurons * (len(batch.units) + 1))
 
     def _render(self, batch: TranslationBatch, unit: TranslationUnit, repairing: bool) -> TranslationUnit:
         lose = unit.key in self.stubborn or (unit.key in self.broken and not repairing)

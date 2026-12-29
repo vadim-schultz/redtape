@@ -1,4 +1,4 @@
-"""Fakes for the embedding drain tests: a machine API with the embedding routes and the ledger, and a scripted embedder."""
+"""Fakes for the embedding drain tests: a machine API with the embedding routes, and a scripted embedder."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.extract.embedding.client import EmbeddingResult
 from pydantic import SecretStr
 
-from ledger_fakes import FakeLedger
 from run_stub import run_response
 
 MODEL = "@cf/qwen/qwen3-embedding-0.6b"
@@ -49,20 +48,17 @@ def vector_of(text: str) -> tuple[float, ...]:
 
 
 class EmbedApi:
-    """The embedding machine routes and the neuron ledger behind one mock transport; every body is recorded per route."""
+    """The embedding machine routes behind one mock transport; every body is recorded per route."""
 
-    def __init__(self, tasks: Sequence[dict[str, str]], *, ledger: FakeLedger | None = None) -> None:
+    def __init__(self, tasks: Sequence[dict[str, str]]) -> None:
         self.queue = list(tasks)
-        self.ledger = ledger or FakeLedger(9000.0)
         self.outcomes: dict[str, tuple[str, str | None]] = {}
         self.forced: dict[str, tuple[int, str]] = {}
         self.unreachable: set[str] = set()
         self.bodies: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
-        """Serve the five embedding routes; the ledger routes go to the :class:`FakeLedger`."""
-        if "/budgets" in request.url.path:
-            return self.ledger(request)
+        """Serve the five embedding routes."""
         if (run := run_response(request)) is not None:
             return run
         route = request.url.path.rsplit("/", 1)[-1]

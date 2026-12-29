@@ -264,7 +264,6 @@ class DrainReport(BaseModel):
     stop_reason: StopReason
     run_id: UUID | None = None
     succeeded: bool = True
-    ledger_unavailable: bool = False
     released: int = 0
     stale: int = 0
     rejected: int = 0

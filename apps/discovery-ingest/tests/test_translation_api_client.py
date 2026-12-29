@@ -107,15 +107,15 @@ def test_a_refusal_raises_the_machine_error_with_the_key_scrubbed() -> None:
     assert caught.value.status_code == 409 and API_KEY not in str(caught.value) and "<redacted>" in str(caught.value)
 
 
-def test_a_507_on_claim_is_recognised_as_the_database_limit() -> None:
-    """translation api · the soft-limit refusal is flagged so the drain can stop with db_limit instead of failing."""
+def test_a_507_on_claim_raises_with_its_status() -> None:
+    """translation api · a 507 is an ordinary refusal that carries its status."""
     api = _api(0)
     api.forced["claim"] = (507, json.dumps({"detail": "database_soft_limit"}))
 
     with pytest.raises(DiscoveryMachineApiError) as caught:
         api.client().translations.claim(limit=1)
 
-    assert caught.value.is_database_limit
+    assert caught.value.status_code == 507
 
 
 def test_a_claim_sends_the_engine_and_the_band_only_when_they_are_given() -> None:

@@ -32,7 +32,8 @@ def _ckan_client(monkeypatch: pytest.MonkeyPatch, fetched: list[str], rows_per_p
             return httpx.Response(200, json=package_show)
         if "/open-pvog/000000000000" in url:
             fetched.append(url)
-            return httpx.Response(200, json=ozg_page)
+            rows = [{**row, "beschreibung": f"page {len(fetched)}"} for row in ozg_page["content"]]
+            return httpx.Response(200, json={**ozg_page, "content": rows})
         return httpx.Response(404, text=f"unexpected url {url}")
 
     def client_factory(**kwargs: Any) -> httpx.Client:

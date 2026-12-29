@@ -60,7 +60,6 @@ class Tally:
     tokens_used: int = 0
     characters_used: int = 0
     auth_mode: str | None = None
-    ledger_unavailable: bool = False
 
     def record(self, outcome: str) -> None:
         """Count one task outcome label; an unknown label counts as skipped."""

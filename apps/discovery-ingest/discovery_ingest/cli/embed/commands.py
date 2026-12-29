@@ -15,7 +15,7 @@ from discovery_ingest.cli.errors import (
     show_help_without_subcommand,
 )
 from discovery_ingest.llm_settings import load_llm_settings
-from discovery_ingest.operations.embed_drain import DEFAULT_NEURON_BUDGET, EmbedOptions, run_embed
+from discovery_ingest.operations.embed_drain import EmbedOptions, run_embed
 from discovery_ingest.operations.embed_probe import embed_probe
 from discovery_ingest.worker.llm_setup import LlmSetupError
 
@@ -69,19 +69,9 @@ def embed_drain(
         float | None,
         typer.Option("--time-budget-seconds", help="Optional positive wall-clock budget for the whole drain"),
     ] = None,
-    neuron_budget: Annotated[
-        float,
-        typer.Option(
-            "--neuron-budget",
-            help=(
-                "Workers AI neurons this run may spend: it stops once the budget is reached, and the last call may "
-                "pass it by its own cost (positive, default 3000)"
-            ),
-        ),
-    ] = DEFAULT_NEURON_BUDGET,
 ) -> None:
     """Claim embedding tasks, embed them on Workers AI and post the vectors."""
-    options = EmbedOptions(max_tasks, max_batches, time_budget_seconds, neuron_budget)
+    options = EmbedOptions(max_tasks, max_batches, time_budget_seconds)
     try:
         options.policy()
     except ValueError as err:

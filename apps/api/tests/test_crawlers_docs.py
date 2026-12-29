@@ -83,12 +83,11 @@ def test_storage_credentials_stay_out_of_render_yaml_and_the_drain_workflows() -
     assert "discovery-storage-probe.yml" in read(SCHEDULED_JOBS)
 
 
-def test_crawl_docs_document_the_cloudflare_browser_budget_the_release_on_limit_rule_and_the_token_scope() -> None:
+def test_crawl_docs_document_the_cloudflare_browser_quota_the_release_on_limit_rule_and_the_token_scope() -> None:
     """Browser limits release tasks, and the Browser Run token is deliberately not a Render variable or an API setting."""
     assert not missing_terms(
         DISCOVERY_ONLINE,
         (
-            "browser_budget",
             "browser_quota",
             "429",
             "released",
@@ -126,23 +125,13 @@ def test_the_loop_doc_lists_the_out_of_scope_topics() -> None:
     assert all(topic in text for topic in ("link-following", "freshness crawling", "llm extraction", "new_requirement"))
 
 
-def test_crawl_docs_state_the_free_allocation_caps_and_that_actions_minutes_are_not_metered() -> None:
-    """Each cap the ledger enforces is written down, and this repository's Actions minutes are not metered (D17)."""
+def test_crawl_docs_state_the_api_caps_and_that_providers_are_the_only_spend_stop() -> None:
+    """The API cap settings stay written down, and the Actions page holds only the spend statement."""
     assert not missing_terms(DEPLOYMENT_CHECKLIST, ("BUDGET_R2_CLASS_A_MONTHLY", "BUDGET_R2_CLASS_B_MONTHLY"))
     assert not missing_terms(
         DEPLOYMENT_CHECKLIST, ("BUDGET_BROWSER_SECONDS_DAILY", "DB_SOFT_LIMIT_BYTES", "9500000000")
     )
-    assert not missing_terms(GHA_BUDGET, ("not metered", "D17", "budget show"))
-    assert not missing_terms(SCHEDULED_JOBS, ("actions_minutes", "browser_seconds", "report-minutes"))
-
-
-def test_no_document_assumes_about_960_minutes_as_a_forward_looking_share() -> None:
-    """October's 960 minutes stay as history; no document budgets with them."""
-    for path in OPS.glob("**/*.md"):
-        for line in read(path).splitlines():
-            if "960" in line:
-                assert "October" in line or "used" in line, f"{path.name}: {line.strip()}"
-    assert "Assume about 960" not in read(GHA_BUDGET)
+    assert "Provider quotas and billing alerts are the only spend stop" in " ".join(read(GHA_BUDGET).split())
 
 
 def test_the_drain_runbook_names_every_stop_reason_and_the_render_throughput() -> None:

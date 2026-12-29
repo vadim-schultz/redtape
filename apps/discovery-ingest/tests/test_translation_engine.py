@@ -1,4 +1,4 @@
-"""The Cloudflare LLM translator and the metered call: results in order, usage in neurons, errors as categories."""
+"""The Cloudflare LLM translator and its run: results in order, usage in neurons, errors as categories."""
 
 from __future__ import annotations
 
@@ -6,17 +6,14 @@ import json
 
 import httpx
 import pytest
-from discovery_ingest.extract.llm.prices import UnknownModelError
 from discovery_ingest.translation.adapters.cloudflare_llm import LlmTranslator
+from discovery_ingest.translation.engine_run import EngineRun
 from discovery_ingest.translation.errors import QuotaExceeded, UnusableOutputError
-from discovery_ingest.translation.meter import NeuronUsageMeter, UsageDenied
-from discovery_ingest.translation.metered import MeteredTranslator
 from discovery_ingest.translation.units import Usage
 from discovery_ingest.worker.stop import StopDrain
 
-from ledger_fakes import FakeLedger, guard_for
 from llm_transport import MODEL, client, failure, success
-from translation_fakes import RecordingMeter, batch, unit
+from translation_fakes import batch, unit
 
 BATCH = batch(unit("a", "Antrag auf Kindergeld", "Bitte reichen Sie den Antrag ein."), unit("b", "Wohngeld", ""))
 
@@ -26,7 +23,7 @@ def _answer(*keys: str) -> dict[str, list[dict[str, str]]]:
 
 
 def _translator(handler: object, *, max_tokens: int = 2000) -> LlmTranslator:
-    return LlmTranslator(client(handler), model=MODEL, max_tokens=max_tokens)  # type: ignore[arg-type]
+    return LlmTranslator(client(handler), max_tokens=max_tokens)  # type: ignore[arg-type]
 
 
 def test_the_translator_returns_one_result_per_unit_in_order_and_reports_neurons() -> None:
@@ -40,15 +37,15 @@ def test_the_translator_returns_one_result_per_unit_in_order_and_reports_neurons
     assert outcome.model == MODEL
 
 
-def test_usage_falls_back_to_the_priced_tokens_and_then_to_the_estimate() -> None:
-    """engine · without reported neurons the tokens are priced; without tokens the estimate stands."""
+def test_usage_falls_back_to_the_priced_tokens_and_then_to_zero() -> None:
+    """engine · without reported neurons the tokens are priced; without tokens nothing is counted."""
     translator = _translator(
         lambda _request: success(_answer("a", "b"), {"prompt_tokens": 1_000_000, "completion_tokens": 0})
     )
     bare = _translator(lambda _request: success(_answer("a", "b")))
 
     assert translator.translate(BATCH).usage == Usage("neurons", 25_608)
-    assert bare.translate(BATCH).usage == bare.estimate(BATCH)
+    assert bare.translate(BATCH).usage == Usage("neurons", 0.0)
 
 
 def test_the_request_carries_the_glossary_the_target_language_and_the_units_as_data() -> None:
@@ -84,65 +81,33 @@ def test_a_response_that_does_not_cover_every_unit_is_an_unusable_output_error(a
         _translator(lambda _request: success(answer)).translate(BATCH)
 
 
-def test_the_estimate_grows_with_the_batch() -> None:
-    """engine · the estimate is in neurons, positive, and larger for a larger batch."""
-    translator = _translator(lambda _request: success(_answer()))
-
-    many = batch(
-        *(unit(f"k{i}", "Antrag auf Kindergeld" * 5, "Bitte reichen Sie den Antrag ein. " * 8) for i in range(10))
-    )
-    small, large = translator.estimate(BATCH), translator.estimate(many)
-
-    assert small.unit == large.unit == "neurons"
-    assert 0 < small.amount < large.amount
-
-
-def test_a_quota_error_releases_the_reservation_and_raises_the_stop_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    """engine · a quota error refunds the meter reservation, marks the day exhausted and stops with llm_quota."""
-    engine = _translator(lambda _request: failure(429, 4006, "you have used up your daily free allocation"))
-    ledger = FakeLedger(remaining=5000)
-    meter = NeuronUsageMeter(guard_for(monkeypatch, ledger), run_limit=4000)
+def test_a_quota_error_raises_the_stop_reason_and_counts_nothing() -> None:
+    """engine · a quota error stops the run with llm_quota."""
+    run = EngineRun(_translator(lambda _request: failure(429, 4006, "you have used up your daily free allocation")))
 
     with pytest.raises(StopDrain) as stop:
-        MeteredTranslator(engine, meter).translate(BATCH)
+        run.translate(BATCH)
 
-    assert stop.value.reason == "llm_quota"
-    assert ledger.remaining == 5000 and ledger.exhausted
-    assert meter.used == 0
+    assert stop.value.reason == "llm_quota" and run.neurons == 0
 
 
-def test_a_successful_call_settles_the_reservation_with_the_reported_neurons(monkeypatch: pytest.MonkeyPatch) -> None:
-    """engine · the ledger ends up charged the actual neurons, not the estimate."""
-    engine = _translator(lambda _request: success(_answer("a", "b"), {"neurons": 7.0}))
-    ledger = FakeLedger(remaining=5000)
-    meter = NeuronUsageMeter(guard_for(monkeypatch, ledger), run_limit=4000)
+def test_a_successful_call_counts_the_reported_neurons() -> None:
+    """engine · the run counts the neurons the provider reported."""
+    run = EngineRun(_translator(lambda _request: success(_answer("a", "b"), {"neurons": 7.0})))
 
-    MeteredTranslator(engine, meter).translate(BATCH)
+    run.translate(BATCH)
 
-    assert ledger.remaining == pytest.approx(5000 - 7.0)
-    assert meter.used == pytest.approx(7.0)
+    assert run.neurons == pytest.approx(7.0)
 
 
-def test_a_denied_reservation_stops_with_llm_budget_before_any_call() -> None:
-    """engine · a meter that denies the estimate stops the drain with llm_budget and the engine is never called."""
-    calls: list[int] = []
-    engine = _translator(lambda _request: calls.append(1) or success(_answer("a", "b")))
+def test_an_unauthorised_error_stops_with_an_error_reason() -> None:
+    """engine · rejected credentials stop the drain as an infrastructure error."""
+    run = EngineRun(_translator(lambda _request: failure(401, 10000, "authentication error")))
 
     with pytest.raises(StopDrain) as stop:
-        MeteredTranslator(engine, RecordingMeter(deny=UsageDenied("ledger"))).translate(BATCH)
+        run.translate(BATCH)
 
-    assert stop.value.reason == "llm_budget" and calls == []
-
-
-def test_an_unauthorised_error_refunds_and_stops_with_an_error_reason() -> None:
-    """engine · rejected credentials refund the reservation and stop the drain as an infrastructure error."""
-    meter = RecordingMeter()
-    engine = _translator(lambda _request: failure(401, 10000, "authentication error"))
-
-    with pytest.raises(StopDrain) as stop:
-        MeteredTranslator(engine, meter).translate(BATCH)
-
-    assert stop.value.reason == "error" and len(meter.refunded) == 1
+    assert stop.value.reason == "error"
 
 
 def test_the_engine_error_for_quota_is_a_translation_error_not_an_llm_error() -> None:
@@ -151,27 +116,3 @@ def test_the_engine_error_for_quota_is_a_translation_error_not_an_llm_error() ->
 
     with pytest.raises(QuotaExceeded):
         engine.translate(BATCH)
-
-
-def test_an_unreachable_ledger_falls_back_to_the_run_budget_and_an_exhausted_run_is_denied(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """meter · with the ledger down the reservation is granted against the run budget alone; once it is used up it is denied."""
-    meter = NeuronUsageMeter(guard_for(monkeypatch, FakeLedger(remaining=100, down=True)), run_limit=20)
-
-    first = meter.reserve(Usage("neurons", 25), "llm")
-    second = meter.reserve(Usage("neurons", 5), "llm")
-
-    assert first.ledgered is False and first.usage == Usage("neurons", 25)  # type: ignore[union-attr]
-    assert second == UsageDenied("run_budget")
-    assert meter.remaining() == 0.0
-
-
-def test_a_model_without_a_price_is_refused_rather_than_guessed() -> None:
-    """engine · estimating for a model with no neuron price raises UnknownModelError, so the CLI can say which one."""
-    translator = LlmTranslator(
-        client(lambda _request: success(_answer())), model="@cf/acme/mystery-model", max_tokens=100
-    )
-
-    with pytest.raises(UnknownModelError, match="mystery-model"):
-        translator.estimate(BATCH)

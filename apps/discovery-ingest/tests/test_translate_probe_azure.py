@@ -98,10 +98,9 @@ def _report(
     units: tuple[TranslationUnit, ...] | None = None,
     *,
     locales: tuple[str, ...] = LOCALES,
-    cap: float = 10_000.0,
 ) -> AzureProbeReport:
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    plan = AzureProbePlan(units or _units(), locales, cap, connection(), 0.0)
+    plan = AzureProbePlan(units or _units(), locales, connection(), 0.0)
     return build_report(plan, run_azure_probe(plan, http))
 
 
@@ -164,24 +163,22 @@ def test_the_recommended_mode_is_strict_only_when_every_locale_reaches_ninety_pe
 
 
 def test_a_locale_that_was_not_measured_counts_as_not_reaching_the_threshold() -> None:
-    """Probe · a spend cap that ends the probe before a locale leaves that locale unmeasured and the mode advisory."""
-    report = _report(_service(), _units(4), cap=5.0)
+    """Probe · a refusal that ends the probe before a locale leaves that locale unmeasured and the mode advisory."""
+    report = _report(lambda _request: failure(403, "403001", "quota exceeded"))
 
-    assert report.stopped is not None and "max usage" in report.stopped
+    assert report.stopped is not None and "QuotaExceeded" in report.stopped
     assert report.billed_characters == 0
     assert all(not row.measured and row.valid_share == 0.0 for row in report.locales)
     assert report.recommended_glossary_mode == "advisory"
 
 
-def test_the_probe_never_bills_past_the_spend_cap() -> None:
-    """Probe · the probe reserves each call's characters before it sends it, so billed characters stay under the cap."""
-    cap = 500.0
+def test_the_azure_probe_runs_every_case_with_no_character_cap() -> None:
+    """Probe · no character cap: a run that bills more than 10,000 characters measures every locale."""
+    report = _report(_service(), _units(60), locales=DEFAULT_TARGET_LOCALES)
 
-    report = _report(_service(), _units(3), cap=cap)
-
-    assert report.stopped is not None and "max usage" in report.stopped
-    assert 0 < report.billed_characters <= cap
-    assert report.max_characters == cap
+    assert report.stopped is None and report.billed_characters > 10_000
+    assert all(row.measured for row in report.locales)
+    assert "max_characters" not in report.model_dump()
 
 
 def test_billed_characters_come_from_the_metered_header_and_estimated_from_the_request() -> None:
@@ -331,7 +328,7 @@ def test_the_cli_probes_every_target_locale_by_default_and_writes_the_report_fil
     report = json.loads(out)
     assert code == 0 and report["stopped"] is None
     assert [row["locale"] for row in report["locales"]] == list(DEFAULT_TARGET_LOCALES)
-    assert report["max_characters"] == 10_000.0 and report["engine"] == "azure-translator"
+    assert report["engine"] == "azure-translator"
     assert json.loads(report_path.read_text(encoding="utf-8")) == report
 
 

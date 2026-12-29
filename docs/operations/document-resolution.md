@@ -87,7 +87,6 @@ The workflow runs the resolve worker with
 | `max_tasks` | 20 | Packets per claim request, from 1 to 50 |
 | `max_batches` | 10 | Maximum claim batches |
 | `time_budget_seconds` | 600 | Wall-clock budget for the drain |
-| `neuron_budget` | 1000 | Workers AI neurons that the run may spend |
 
 - **Schedule.** The cron runs at 06:40 and 18:40 UTC. The job starts only when
   the repository variable `DISCOVERY_RESOLVE_SCHEDULE` equals `enabled`. The
@@ -104,18 +103,16 @@ no options, and it uses one claim batch and no time budget. Pass
 
 The job runs these steps in order:
 
-1. Check the neuron budget. The job skips the drain when fewer than 100 neurons
-   remain today.
-2. Wait until the API answers its health check.
-3. Run `summary --require-pending`. The job skips the drain when no packet is
+1. Wait until the API answers its health check.
+2. Run `summary --require-pending`. The job skips the drain when no packet is
    ready.
-4. Run `drain` and save its JSON report.
-5. Write the report to the job summary.
-6. Fail the job when the report says `succeeded` is false. Only an
+3. Run `drain` and save its JSON report.
+4. Write the report to the job summary.
+5. Fail the job when the report says `succeeded` is false. Only an
    infrastructure error sets it to false.
-7. Record the Actions minutes in the budget ledger.
 
-Steps 1 and 3 skip the drain on exit code 3. Any other failure fails the job.
+Step 2 skips the drain on exit code 3. Any other failure fails the job. The job
+holds no spend cap: provider quotas and billing alerts are the only spend stop.
 
 ### Models and abstain
 
@@ -124,9 +121,8 @@ Steps 1 and 3 skip the drain on exit code 3. Any other failure fails the job.
   each abstained candidate its own singleton document.
 - A run with no model still writes one `document` row for each ambiguous
   candidate that it settles.
-- With a model set, `drain` checks the model before it claims any packet. It
-  stops when the model has no price row, when a Cloudflare variable is missing,
-  or when the neuron ledger cannot be read.
+- With a model set, `drain` checks the Cloudflare variables before it claims any
+  packet, and stops when one is missing. A model without a price row is accepted.
 - Summary synthesis (rung 2, see Summary ladder) uses the same model. With no
   model set, no summary task is claimed.
 

@@ -1,4 +1,4 @@
-"""The daily pipeline: the plan from queue summaries and budgets, and the three-phase run of its stages."""
+"""The daily pipeline: the plan from queue summaries, and the three-phase run of its stages."""
 
 from discovery_ingest.operations.pipeline.deadline import RUN_CEILING_SECONDS, stage_seconds
 from discovery_ingest.operations.pipeline.plan import OmittedStage, PipelinePlan, PlanFacts, build_plan

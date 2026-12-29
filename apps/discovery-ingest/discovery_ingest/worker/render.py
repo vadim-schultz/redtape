@@ -42,7 +42,7 @@ class RenderPageHandler:
     """Steps in order: robots, login url, render, verdict, upload, hook, complete. Renders on ``/content``."""
 
     def __init__(self, browser: BrowserClient, spend: BrowserSpend, after_snapshot: AfterSnapshot) -> None:
-        """Wire the browser port, the budgets and the hook that runs after a snapshot is stored."""
+        """Wire the browser port, the count of browser time and the hook that runs after a snapshot is stored."""
         self._browser = browser
         self._spend = spend
         self._after_snapshot = after_snapshot

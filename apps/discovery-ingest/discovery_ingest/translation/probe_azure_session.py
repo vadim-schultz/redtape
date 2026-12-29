@@ -1,7 +1,6 @@
-"""The probe's session: one engine on a recording transport, the spend reserved before each call, and the calls themselves.
+"""The probe's session: one engine on a recording transport and the calls themselves.
 
-A call reserves its estimated characters before it is sent, so the billed characters never pass the plan's cap. A
-refusal of the service, or the cap, ends the session with :class:`ProbeStop`.
+A refusal of the service ends the session with :class:`ProbeStop`.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ SOURCE_LOCALE: Final = "de"
 
 
 class ProbeStop(Exception):
-    """The probe must end: the spend cap is reached, or the service refused the calls."""
+    """The probe must end: the service refused the calls."""
 
 
 class _RecordingTransport(AzureTransport):
@@ -52,18 +51,13 @@ def _sent_characters(body: Mapping[str, object]) -> int:
     return sum(len(item["text"]) for item in inputs)
 
 
-def _billed(exchange: Exchange) -> float:
-    """Return what the service billed for a request; without the header, what was sent (the adapter's own fallback)."""
-    return exchange.sent if exchange.metered is None else exchange.metered
-
-
 def _unusable(unit: TranslationUnit) -> Checked:
     """Return a unit whose answer was unusable: it fails, with no translation to show."""
     return Checked(unit, TranslationUnit(unit.key, "", ""), (Finding("unusable_output", "text", "no usable answer"),))
 
 
 class Session:
-    """One probe run's calls: the engine, its recording transport, and the spend reserved before each call."""
+    """One probe run's calls: the engine and its recording transport."""
 
     def __init__(self, plan: AzureProbePlan, http: httpx.Client) -> None:
         """Build the engine on a recording transport paced by the plan's interval."""
@@ -78,16 +72,9 @@ class Session:
         """Every request answered so far, in order."""
         return tuple(self._transport.exchanges)
 
-    def reserve(self, need: float) -> None:
-        """Raise :class:`ProbeStop` unless ``need`` more characters fit under the cap."""
-        spent = sum(_billed(exchange) for exchange in self._transport.exchanges)
-        if spent + need > self.plan.max_characters:
-            raise ProbeStop(f"max usage {self.plan.max_characters} reached")
-
     def translate(self, units: tuple[TranslationUnit, ...], locale: str, translator: Translator) -> list[Checked]:
         """Translate ``units`` into ``locale`` through ``translator`` and check each answer against its source."""
         batch = TranslationBatch(SOURCE_LOCALE, locale, units, load_glossary(locale))
-        self.reserve(self.engine.estimate(batch).amount)
         try:
             return check_outcome(batch, translator.translate(batch))
         except UnusableOutputError:
@@ -95,9 +82,8 @@ class Session:
         except TranslationEngineError as err:
             raise ProbeStop(f"{type(err).__name__}: {err}") from err
 
-    def send(self, body: Mapping[str, object], need: int) -> Exchange:
-        """Send one raw request that needs ``need`` characters and return its exchange."""
-        self.reserve(need)
+    def send(self, body: Mapping[str, object]) -> Exchange:
+        """Send one raw request and return its exchange."""
         try:
             self._transport.send(body)
         except TranslationEngineError as err:

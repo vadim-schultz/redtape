@@ -1,4 +1,4 @@
-"""Catalogue refresh: the weekly step re-enqueues stale pages as fetch_url under the week key, never past the bound."""
+"""Catalogue refresh: the weekly step re-enqueues stale pages as fetch_url under the week key, never past the requested bound."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from render_fakes import CATALOGUE_ID, STALE_INPUT_KEY, FakeApi, stale_row
 
 URL_A = "https://portal.example/service/a"
 URL_B = "https://portal.example/service/b"
-CAPS = (150, 50)
 
 
 def _url(n: int) -> str:
@@ -34,7 +33,7 @@ def test_a_stale_page_is_enqueued_once_as_a_fetch_under_the_week_key(monkeypatch
     api = FakeApi([])
     api.stale_rows = [stale_row(URL_A)]
 
-    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=5, page_caps=CAPS)
+    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=5)
 
     assert (counts.pages, counts.queued, counts.already_queued, counts.failed) == (1, 1, 0, 0)
     assert [(b["kind"], b["target_url"], b["input_key"], b["catalogue_service_id"]) for b in _fetch_enqueues(api)] == [
@@ -48,7 +47,7 @@ def test_a_zero_bound_enqueues_nothing_and_makes_no_request(monkeypatch: pytest.
     api = FakeApi([])
     api.stale_rows = [stale_row(URL_A)]
 
-    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=0, page_caps=CAPS)
+    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=0)
 
     assert counts == Counts()
     assert api.stale_queries == [] and api.calls == []
@@ -59,7 +58,7 @@ def test_the_bound_limits_the_pages_read_and_enqueued(monkeypatch: pytest.Monkey
     api = FakeApi([])
     api.stale_rows = [stale_row(_url(n)) for n in range(5)]
 
-    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=2, page_caps=CAPS)
+    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=2)
 
     assert counts.queued == 2
     assert api.stale_queries == [{"limit": "2"}]
@@ -72,26 +71,19 @@ def test_a_page_already_queued_under_the_week_key_is_counted_not_queued_again(mo
     api.stale_rows = [stale_row(URL_A)]
     api.enqueued.add(("fetch_url", URL_A, STALE_INPUT_KEY))
 
-    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=5, page_caps=CAPS)
+    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=5)
 
     assert (counts.queued, counts.already_queued) == (0, 1)
 
 
-def test_the_requested_bound_stands_when_it_is_under_both_weekly_caps() -> None:
-    """catalogue refresh · happy: a request under both weekly page caps is the bound."""
-    assert refresh_bound(10, page_caps=CAPS) == 10
+def test_the_requested_bound_stands_above_the_old_weekly_page_caps() -> None:
+    """catalogue refresh · happy: no page cap clamps the request."""
+    assert refresh_bound(500) == 500
 
 
-def test_the_bound_never_exceeds_the_smaller_weekly_page_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    """catalogue refresh · negative: a request above the PVOG cap of 50 is clamped to 50, and no more than 50 are enqueued."""
-    api = FakeApi([])
-    api.stale_rows = [stale_row(_url(n)) for n in range(60)]
-
-    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=500, page_caps=CAPS)
-
-    assert refresh_bound(500, page_caps=CAPS) == 50
-    assert api.stale_queries == [{"limit": "50"}]
-    assert counts.queued == 50
+def test_a_negative_bound_reads_as_zero() -> None:
+    """catalogue refresh · negative: a request below zero refreshes nothing."""
+    assert refresh_bound(-1) == 0
 
 
 def test_a_refused_stale_read_raises_and_enqueues_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -100,7 +92,7 @@ def test_a_refused_stale_read_raises_and_enqueues_nothing(monkeypatch: pytest.Mo
     api.stale_status = 500
 
     with pytest.raises(DiscoveryMachineApiError):
-        refresh_stale_fetches(api.client(monkeypatch), max_rows=5, page_caps=CAPS)
+        refresh_stale_fetches(api.client(monkeypatch), max_rows=5)
     assert _fetch_enqueues(api) == []
 
 
@@ -110,7 +102,7 @@ def test_a_refused_enqueue_is_counted_as_failed_and_the_run_goes_on(monkeypatch:
     api.stale_rows = [stale_row(URL_A), stale_row(URL_B)]
     api.enqueue_status = 503
 
-    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=5, page_caps=CAPS)
+    counts = refresh_stale_fetches(api.client(monkeypatch), max_rows=5)
 
     assert (counts.queued, counts.failed) == (0, 2)
     assert len(_fetch_enqueues(api)) == 2

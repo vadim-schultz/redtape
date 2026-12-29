@@ -38,7 +38,7 @@ class CaptureScreenshotHandler:
     """Steps in order: robots, login url, capture, oversize, verdict, upload, complete."""
 
     def __init__(self, browser: BrowserClient, spend: BrowserSpend) -> None:
-        """Wire the browser port and the budgets that every capture spends under."""
+        """Wire the browser port and the count of browser time."""
         self._browser = browser
         self._spend = spend
 

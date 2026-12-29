@@ -6,7 +6,7 @@ query, even when no keyword matches. The keyword leg is unchanged. The two legs 
 The switch is one API variable. Its default is `false`, which keeps keyword-only search. The owner sets the value on the
 `redtape-api` service on Render. No code change is needed.
 
-Related: [translation-engines.md](translation-engines.md) (the shared neuron ledger).
+Related: [translation-engines.md](translation-engines.md) (translation and Workers AI).
 
 ## Switch on
 
@@ -53,7 +53,7 @@ These variables are read by the API. Each has a default in `apps/api/app/config.
 | `RRF_K` | `60` | The constant `k` in the fusion score `1 / (k + rank)`. |
 | `QUERY_EMBED_TIMEOUT_S` | `1.2` | The time limit for embedding one query. On expiry, the search answers with keyword results. |
 | `QUERY_EMBED_CACHE_SIZE` | `512` | The number of query vectors kept in memory. `0` turns the cache off. |
-| `QUERY_EMBED_NEURONS` | `0.1` | The neurons reserved on the shared ledger for each uncached query embedding. |
+| `QUERY_EMBED_NEURONS` | `0.1` | The neurons reserved on the API's neuron ledger for each uncached query embedding. |
 | `QUERY_EMBED_BREAKER_FAILURES` | `3` | The number of consecutive embedding misses that open the circuit breaker. |
 | `QUERY_EMBED_BREAKER_COOLDOWN_S` | `30` | The seconds the open breaker skips the embedder before it lets one probe through. |
 
@@ -64,13 +64,13 @@ The switch changes only `SEARCH_HYBRID_ENABLED`. Do not change the other variabl
 
 A query never fails because of the vector leg. The search answers with keyword results in each of these cases:
 
-- The neuron reservation is refused, because the shared ledger has no neurons left for the day.
+- The neuron reservation is refused, because the API's neuron ledger has no neurons left for the day.
 - The embedder does not answer within `QUERY_EMBED_TIMEOUT_S`.
 - The embedder fails, and the breaker opens after `QUERY_EMBED_BREAKER_FAILURES` misses. The breaker skips the embedder
   for `QUERY_EMBED_BREAKER_COOLDOWN_S` seconds, then lets one probe through.
 
-In each case, `search_mode` is `"keyword"`. Each uncached query embedding reserves `QUERY_EMBED_NEURONS` on the ledger
-before the call. The ledger is the same daily neuron ledger that extraction and embedding use.
+In each case, `search_mode` is `"keyword"`. Each uncached query embedding reserves `QUERY_EMBED_NEURONS` on the API's
+daily neuron ledger before the call. The ingest workers do not use that ledger.
 
 ## Rollback
 

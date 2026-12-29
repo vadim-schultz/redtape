@@ -1,18 +1,10 @@
-"""Neuron prices per model and the two formulas that use them; the only place either lives."""
+"""Neuron prices per model and the cost of a call; the only place either lives."""
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 from discovery_ingest.extract.llm.client import LlmResult
-
-CHARS_PER_TOKEN = 3
-PROMPT_OVERHEAD_TOKENS = 400
-"""Input tokens the prompt and vocabulary add to a page: measured 366 (1,597 prompt tokens for 3,694 characters)."""
-OUTPUT_FLOOR_TOKENS = 500
-OUTPUT_TOKENS_PER_PAGE_TOKEN = 0.25
-"""Output tokens reserved per page token on top of the floor; the 19 recorded answers used 0.0 to 0.43 of their page."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +41,7 @@ confirms the 1,075 of the pricing page.
 
 
 class UnknownModelError(ValueError):
-    """The model has no price row; a model is refused rather than guessed."""
+    """The model has no price row; the price table does not guess one."""
 
 
 def known_models() -> tuple[str, ...]:
@@ -62,23 +54,6 @@ def _price(model: str) -> NeuronPrice:
         return NEURON_PRICES[model]
     except KeyError:
         raise UnknownModelError(f"no neuron price for model {model}") from None
-
-
-def estimate(model: str, input_chars: int, max_tokens: int) -> int:
-    """Return the neurons to reserve for one call: the page and prompt in, ``max_tokens`` out, rounded up."""
-    price = _price(model)
-    tokens_in = input_chars / CHARS_PER_TOKEN + PROMPT_OVERHEAD_TOKENS
-    return math.ceil((tokens_in * price.per_million_input + max_tokens * price.per_million_output) / 1e6)
-
-
-def reserved_output_tokens(input_chars: int, max_tokens: int) -> int:
-    """Return the answer tokens to reserve for a page of ``input_chars``: a floor plus a share of the page, never above ``max_tokens``.
-
-    The answer lists what the page names, so it grows with the page; reserving the full limit for every page would
-    leave a 30,000-character budget for about four pages. Settlement corrects the reservation to the reported cost.
-    """
-    page_tokens = input_chars / CHARS_PER_TOKEN
-    return min(max_tokens, OUTPUT_FLOOR_TOKENS + math.ceil(page_tokens * OUTPUT_TOKENS_PER_PAGE_TOKEN))
 
 
 def cost(model: str, input_tokens: int, output_tokens: int) -> float:
@@ -94,11 +69,6 @@ def _embedding_price(model: str) -> float:
         raise UnknownModelError(f"no neuron price for embedding model {model}") from None
 
 
-def estimate_embedding(model: str, input_chars: int) -> int:
-    """Return the neurons to reserve for embedding ``input_chars`` of text: characters over three, priced, rounded up."""
-    return max(1, math.ceil(embedding_cost(model, math.ceil(input_chars / CHARS_PER_TOKEN))))
-
-
 def embedding_cost(model: str, input_tokens: int) -> float:
     """Return the neurons that ``input_tokens`` cost on the embedding ``model``."""
     return input_tokens * _embedding_price(model) / 1e6
@@ -108,6 +78,6 @@ def actual_neurons(result: LlmResult) -> float | None:
     """Return what ``result`` cost: the neurons the provider reported, else its tokens priced, else ``None``."""
     if result.neurons is not None:
         return result.neurons
-    if result.input_tokens is None or result.output_tokens is None:
+    if result.input_tokens is None or result.output_tokens is None or result.model not in NEURON_PRICES:
         return None
     return cost(result.model, result.input_tokens, result.output_tokens)

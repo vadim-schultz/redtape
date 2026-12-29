@@ -26,9 +26,25 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     monkeypatch.setenv("DISCOVERY_API_KEY", API_KEY)
     monkeypatch.setenv("AZURE_TRANSLATOR_KEY", AZURE_KEY)
     monkeypatch.setenv("AZURE_TRANSLATOR_REGION", REGION)
-    monkeypatch.delenv("AZURE_DOCUMENT_BUDGET_SHARE", raising=False)
     monkeypatch.setattr("discovery_ingest.operations.snapshot_drain.SNAPSHOT_MIN_INTERVAL_SECONDS", 0.0)
     yield
+
+
+def test_a_snapshot_drain_translates_with_no_document_share_or_daily_pace(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """translate drain · a zero share and a pace of one character stop no page: neither setting is read."""
+    monkeypatch.setenv("AZURE_DOCUMENT_BUDGET_SHARE", "0")
+    monkeypatch.setenv("AZURE_DAILY_CHAR_PACE", "1")
+    api = SnapshotApi([snapshot_task(0, "en")], {0: page_html()})
+    api.install(monkeypatch, lambda request: faithful_answer(request, metered=1234.0))
+
+    code = main(["translate", "drain", "--unit", "snapshot", "--max-tasks", "5", "--max-batches", "2"])
+
+    report = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert (report["completed"], report["characters_used"], report["stop_reason"]) == (1, 1234, "queue_empty")
+    assert not any("/budgets" in path for path in api.paths)
 
 
 def test_drain_unit_snapshot_refuses_more_than_five_pages_a_claim_before_any_request(
@@ -58,20 +74,6 @@ def test_drain_unit_snapshot_without_azure_credentials_exits_2_naming_only_the_v
     captured = capsys.readouterr()
     assert code == EXIT_USAGE and "AZURE_TRANSLATOR_KEY" in captured.err
     assert AZURE_KEY not in captured.out + captured.err and api.paths == []
-
-
-def test_drain_unit_snapshot_with_a_share_outside_0_to_1_exits_2_before_any_request(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """translate drain · an AZURE_DOCUMENT_BUDGET_SHARE outside 0 to 1 exits 2 before any request, never a traceback."""
-    monkeypatch.setenv("AZURE_DOCUMENT_BUDGET_SHARE", "1.5")
-    api = SnapshotApi([snapshot_task(0)], {0: page_html()})
-    api.install(monkeypatch)
-
-    code = main(["translate", "drain", "--unit", "snapshot", "--max-tasks", "5"])
-
-    assert code == EXIT_USAGE and "AZURE_DOCUMENT_BUDGET_SHARE" in capsys.readouterr().err
-    assert api.paths == []
 
 
 def test_drain_an_unknown_unit_is_a_usage_error(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -58,7 +58,6 @@ class AzureProbeReport(BaseModel):
     engine: str = "azure-translator"
     api_version: str
     units: int
-    max_characters: float
     locales: list[LocaleRow]
     markup: MarkupRow | None
     throttle: ThrottleRow | None

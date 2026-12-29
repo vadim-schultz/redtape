@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from discovery_ingest.extract.llm.errors import LlmInvalidOutput
+from discovery_ingest.extract.llm.errors import LlmInvalidOutput, LlmQuotaExceeded, LlmRequestError
 from discovery_ingest.worker.resolve_batch import BatchResult, ResolveContext, run_resolve_batch
 from discovery_ingest.worker.tally import Tally
 
@@ -12,7 +12,7 @@ from resolve_fakes import ResolveApi, ScriptedModel, batch_context, document_id,
 
 
 def _context(api: ResolveApi, llm: ScriptedModel) -> ResolveContext:
-    """A batch context with the default claim size and a generous neuron run budget."""
+    """A batch context with the default claim size."""
     return batch_context(api, llm)
 
 
@@ -56,7 +56,6 @@ def test_invalid_json_posts_abstain_and_changes_nothing() -> None:
     assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}]
     assert api.bodies["fail"] == [] and api.bodies["release"] == []
     assert (tally.completed, tally.failed) == (1, 0)
-    assert api.ledger.writes_to("neurons") == ["reserve", "adjust"]
 
 
 def test_unknown_document_id_in_reply_posts_abstain() -> None:
@@ -70,15 +69,14 @@ def test_unknown_document_id_in_reply_posts_abstain() -> None:
     assert (tally.completed, tally.failed) == (1, 0)
 
 
-def test_model_invalid_output_posts_abstain_and_keeps_the_reservation() -> None:
-    """resolve batch · an answer the adapter cannot read posts abstain; the reservation stays, since the call was billed."""
+def test_model_invalid_output_posts_abstain() -> None:
+    """resolve batch · an answer the adapter cannot read posts abstain."""
     api = ResolveApi([packet(0, [0, 1])])
     llm = ScriptedModel(LlmInvalidOutput("the model answer is not valid JSON"))
 
     _result, tally = _run(_context(api, llm))
 
     assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "abstain"}}]}]
-    assert api.ledger.writes_to("neurons") == ["reserve"]
     assert (tally.completed, tally.failed) == (1, 0)
 
 
@@ -91,3 +89,38 @@ def test_none_reply_posts_new_verdict() -> None:
 
     assert api.bodies["complete"] == [{"items": [{"task_id": str(task_uuid(0)), "verdict": {"verdict": "new"}}]}]
     assert tally.completed == 1
+
+
+def test_the_neurons_of_every_answered_call_are_written_into_the_tally() -> None:
+    """resolve batch · two answered packets count two calls and the neurons both reported."""
+    api = ResolveApi([packet(0, [0, 1]), packet(1, [0, 1])])
+    ctx = batch_context(api, ScriptedModel(reply(1), neurons=5.0))
+
+    _result, tally = _run(ctx)
+    ctx.adjudicator.settle_tally(tally)
+
+    assert (tally.llm_calls, tally.neurons_used) == (2, 10.0)
+
+
+def test_quota_refusal_stops_the_drain_and_posts_nothing() -> None:
+    """resolve batch · a provider quota error posts nothing and stops with llm_quota."""
+    api = ResolveApi([packet(0, [0, 1]), packet(1, [0, 1])])
+    ctx = batch_context(api, ScriptedModel(LlmQuotaExceeded("daily neurons used up")))
+
+    result, _tally = _run(ctx)
+
+    assert result.stop is not None and result.stop.reason == "llm_quota"
+    assert api.bodies["complete"] == []
+
+
+def test_retryable_request_error_leaves_its_packet_unposted() -> None:
+    """resolve batch · a failed request gets its packet no verdict; the batch goes on with the next one."""
+    api = ResolveApi([packet(0, [0, 1]), packet(1, [0, 1])])
+    ctx = batch_context(api, ScriptedModel(LlmRequestError("Cloudflare HTTP 503", retryable=True), reply(1)))
+
+    result, tally = _run(ctx)
+
+    assert result.stop is None and result.size == 2
+    assert [item["task_id"] for item in api.bodies["complete"][0]["items"]] == [str(task_uuid(1))]
+    assert (tally.completed, tally.failed) == (1, 1)
+    assert api.bodies["fail"] == [] and api.bodies["release"] == []

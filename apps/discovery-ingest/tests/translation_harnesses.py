@@ -32,7 +32,7 @@ from claude_code_fakes import (
     answered,
     timeout_reply,
 )
-from llm_transport import MODEL, TOKEN, client, failure, success
+from llm_transport import TOKEN, client, failure, success
 
 
 class Behaviour(StrEnum):
@@ -109,7 +109,7 @@ class CloudflareLlmHarness:
             }
             return success(_faithful(answered), usage)
 
-        return LlmTranslator(client(handler), model=MODEL, max_tokens=2000)
+        return LlmTranslator(client(handler), max_tokens=2000)
 
 
 _CLAUDE_REPLIES: dict[Behaviour, Reply] = {

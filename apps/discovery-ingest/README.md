@@ -22,9 +22,8 @@ Run `python -m discovery_ingest <command> --help` for every flag.
 | `llm requeue [--host H] [--limit N] [--dry-run]` | Queue `llm_extract` for the latest snapshot of each catalogue row under the current model, prompt and cleaner versions |
 | `embed probe`, `embed drain`, `embed summary` | Probe the Workers AI embedding model; drain the embedding queue (claim text, embed, post vectors); print the queue counts; see [Drain embeddings](#drain-embeddings) |
 | `translate probe`, `translate drain`, `translate summary` | Cost a translation engine on a sample of real cards; drain the translation queue (claim German units, translate, validate, repair once, post the text); print the queue counts; see [Drain translations](#drain-translations) |
-| `i18n translate-ui` | Translate the interface strings and category labels into `tr`, `ru`, `uk`, `pl` or `ro` (resumable, charged to the neuron ledger, status `machine` until reviewed); see [docs/operations/locales.md](../../docs/operations/locales.md) |
+| `i18n translate-ui` | Translate the interface strings and category labels into `tr`, `ru`, `uk`, `pl` or `ro` (resumable, reports the neurons it used, status `machine` until reviewed); see [docs/operations/locales.md](../../docs/operations/locales.md) |
 | `artifacts list`, `artifacts download` | List stored snapshots of a host and write one to a file |
-| `budget show`, `budget report-minutes` | Show the budget ledger (`--resource`, `--require-remaining RESOURCE=N` exits 3 when short, `--strict` exits 4 when the API is unreachable); add Actions minutes to it |
 
 ### Drain tasks
 
@@ -39,13 +38,13 @@ python -m discovery_ingest worker drain --kinds fetch_url,harvest_payload --max-
 | `--max-tasks` | 50 (5 for `llm_extract`) | Tasks per claim request (1–50) |
 | `--max-batches` | 1 | Maximum batches |
 | `--time-budget-seconds` | none | Wall-clock budget for the whole drain |
-| `--browser-budget-seconds` | 570 | Browser seconds for `render_page` and `capture_screenshot` |
-| `--neuron-budget` | none | Workers AI neurons for `llm_extract`; required for that kind |
 
 The command prints one JSON report with `stop_reason`, `remaining`, `released`, `browser_seconds_used`, `neurons_used`
-and `llm_calls`. Kinds,
-retry rules, stop reasons and the free-plan limits are in
+and `llm_calls`. Kinds, retry rules, stop reasons and the provider limits are in
 [`docs/operations/discovery-online.md`](../../docs/operations/discovery-online.md).
+
+No command holds a spend cap. The drains and the probes count what they use and report it. Provider quotas and billing
+alerts are the only spend stop.
 
 ### Emit document candidates
 
@@ -133,7 +132,7 @@ defaults, exit codes and the stdout formats the workflows read are unchanged. Wh
 | `BOT_CONTACT_URL` | no | Contact URL in the `RedtapeBot/1.0 (+<url>)` User-Agent; defaults to the repository URL |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_BROWSER_API_TOKEN` | only for browser kinds and `browser probe` | Cloudflare account and a custom token with only "Browser Run - Edit". Never a Render variable; never commit them |
 | `CLOUDFLARE_AI_API_TOKEN` | only for `llm probe` and `llm_extract` | A custom token with only the Workers AI permission, next to `CLOUDFLARE_ACCOUNT_ID`. Never a Render variable; never commit it |
-| `LLM_MODEL` | for `llm_extract`, `llm requeue` and `LLM_ENQUEUE` | A Workers AI model id with a price row in `prices.py`. Defaults to `@cf/qwen/qwen3-30b-a3b-fp8`, the choice of decision X16 (decided 2026-10-30); set `LLM_MODEL` to override, and an empty `LLM_MODEL=` means no model (exit 2) |
+| `LLM_MODEL` | for `llm_extract`, `llm requeue` and `LLM_ENQUEUE` | A Workers AI model id. Without a price row in `prices.py`, unreported neurons count as 0. Defaults to `@cf/qwen/qwen3-30b-a3b-fp8`, the choice of decision X16 (decided 2026-10-30); set `LLM_MODEL` to override, and an empty `LLM_MODEL=` means no model (exit 2) |
 | `LLM_ENQUEUE`, `LLM_MAX_TOKENS`, `LLM_INPUT_CHARS`, `LLM_REQUEST_TIMEOUT_SECONDS` | no | Render-time `llm_extract` enqueue switch (`false`; needs `LLM_MODEL`), output limit (4000 tokens), page characters sent (30000, the cleaner's cap) and per-call timeout (60 s) |
 | `BROWSER_MIN_INTERVAL_SECONDS`, `BROWSER_REQUEST_TIMEOUT_SECONDS` | no | Seconds between the end of one Cloudflare call and the start of the next (default 11) and the per-call timeout (default 60) |
 
@@ -167,8 +166,8 @@ Operations runbook: [`docs/operations/discovery-layer.md`](../../docs/operations
 ## Render pages through Cloudflare Browser Run
 
 `render_page` and `capture_screenshot` tasks spend Cloudflare browser time, so they are never in the default kinds. The
-free plan allows 10 browser minutes a day and one request every 10 seconds. Every run also shares one daily budget
-ledger (`GET /machine/budgets`) with every other run, so a laptop run and a GitHub run never overspend together.
+free plan allows 10 browser minutes a day and one request every 10 seconds. The worker holds no browser-time budget:
+when Cloudflare answers 429, the drain releases its tasks and stops with `browser_quota`.
 
 ```bash
 # Check the quick actions and the credentials (prints a table, never the token; needs only the two Cloudflare variables):
@@ -176,7 +175,7 @@ python -m discovery_ingest browser probe --url https://example.com --variant con
 
 # Drain the render queue; fails before claiming without the Cloudflare variables or artifact storage:
 python -m discovery_ingest worker drain --kinds render_page --max-tasks 5 --max-batches 40 \
-  --time-budget-seconds 900 --browser-budget-seconds 570
+  --time-budget-seconds 900
 ```
 
 `capture requeue` queues `capture_screenshot` for each page that carries candidate mentions and has no screenshot. It
@@ -191,8 +190,8 @@ python -m discovery_ingest capture requeue --limit 50 [--host verwaltung.bund.de
 It prints `pages=N queued=N already_queued=N failed=N` (and `dry_run=true`) and exits 1 when `failed` is not zero.
 `--limit` is 1 to 200 (default 50); `--service-id` is repeatable, at most 20.
 
-`browser probe` takes `--url` (repeatable), `--error-url`, `--variant` (repeatable) and `--max-browser-seconds`
-(default 240). It exits 2 when a Cloudflare variable is missing and 1 when Cloudflare refused.
+`browser probe` takes `--url` (repeatable), `--error-url` and `--variant` (repeatable). It has no browser-time cap and
+stops on 401, 403 or 429. It exits 2 when a Cloudflare variable is missing and 1 when Cloudflare refused.
 
 ### Probe Workers AI
 
@@ -206,9 +205,9 @@ python -m discovery_ingest llm probe --model @cf/meta/llama-3.3-70b-instruct-fp8
   --model @cf/meta/llama-3.1-8b-instruct --fixture tests/fixtures/pages/table_page.html
 ```
 
-`--max-neurons` (default 900) stops the probe before the next model once the computed spend reaches it. It exits 2 when
-a variable, the fixture or a model is missing and 1 when Cloudflare rejected the token or the daily allowance is gone.
-The manual workflow `discovery-llm-probe.yml` runs the same command.
+The probe sends every model and page: it has no neuron cap. It exits 2 when a variable, the fixture or a model is
+missing and 1 when Cloudflare rejected the token or the daily allowance is gone. The manual workflow
+`discovery-llm-probe.yml` runs the same command.
 
 ### Evaluate a model on the gold set
 
@@ -222,20 +221,17 @@ header and the JSON (`metric_version`) say `grounded_rate=quote`; the JSON `grou
 and `kept_rate` is the old figure. Next to each other metric the table prints the starting target of decision X16.
 
 ```bash
-python -m discovery_ingest llm eval --model @cf/meta/llama-3.1-8b-instruct --neuron-budget 4000 --out /tmp/eval-1.json
+python -m discovery_ingest llm eval --model @cf/meta/llama-3.1-8b-instruct --out /tmp/eval-1.json
 ```
 
-It needs `DISCOVERY_API_URL` and `DISCOVERY_API_KEY` (the budget ledger and `GET /machine/taxonomy`) next to the two
-Cloudflare variables, and it never prints the token. Every call reserves neurons from the ledger first, so an eval
-cannot spend more than the day has left.
+It needs `DISCOVERY_API_URL` and `DISCOVERY_API_KEY` (for `GET /machine/taxonomy`) next to the two Cloudflare
+variables, and it never prints the token. It holds no neuron cap. A provider quota error or a rejected token ends the
+run: the pages done so far are printed and written, and the exit code is 1.
 
-- `--neuron-budget` (default 4000; use 5000 for the 70b model) ends the run once the budget is reached; the last call may pass it by its own cost (up to about 900 neurons for a long page). The pages done so far are
-  printed and written, and the exit code is 1. A spent day, a provider quota error (the ledger is told) or a rejected
-  token end the run the same way. An unreadable ledger or a spent day refuses to start (exit 1).
 - `--limit N` runs the first N pages by name. `--prompt-version` must match the checkout (`PROMPT_VERSION` in
   `extract/llm/prompt.py`, currently `ext-7`; `CLEAN_VERSION` is `clean-4`); the option names the version a result
-  belongs to, it does not select a wording and the default is the checkout's. Exit 2 means a missing variable, an unpriced model or
-  a gold label outside the taxonomy.
+  belongs to, it does not select a wording and the default is the checkout's. Exit 2 means a missing variable, another
+  prompt version, a refused taxonomy request or a gold label outside the taxonomy.
 - `--out FILE` writes the per-page results and, for every item grounding dropped, its reason (`quote`, `duplicate`,
   `noise`, `data_field`, `generic_name`, `dependency_endpoint`, `dependency_quote`, `dependency_duplicate`, or `page_kind` for a login page).
 - Answers are cached in `--cache-dir` (default `.llm-eval-cache/`, ignored by git) by model, prompt version, cleaner
@@ -248,33 +244,27 @@ cannot spend more than the day has left.
 ### Drain `llm_extract`
 
 `llm_extract` reads a stored snapshot, cleans it, asks the model for documents, dependencies and tags, grounds the
-answer against the page and stages mentions, then edges. It is never in the default kinds. Name it explicitly, with a
-neuron budget:
+answer against the page and stages mentions, then edges. It is never in the default kinds. Name it explicitly:
 
 ```bash
-python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 1 --neuron-budget 2500
+python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 1
 ```
 
 The drain exits before claiming anything when a requirement is missing: exit 2 for `CLOUDFLARE_ACCOUNT_ID`,
-`CLOUDFLARE_AI_API_TOKEN`, `LLM_MODEL` (empty, or a model without a price row), or `--neuron-budget`; exit 1 when the neuron ledger
-(`GET /machine/budgets`), artifact storage or the taxonomy (`GET /machine/taxonomy`) cannot be read. An llm drain claims
-5 tasks per batch unless `--max-tasks` says otherwise.
+`CLOUDFLARE_AI_API_TOKEN` or an empty `LLM_MODEL`; exit 1 when artifact storage or the taxonomy
+(`GET /machine/taxonomy`) cannot be read. An llm drain claims 5 tasks per batch unless `--max-tasks` says otherwise.
 
-Neurons come from two meters. The ledger (`GET /machine/budgets`, 9,500 a day) counts what drains and `llm eval`
-reserve and settle. Cloudflare's own free allocation (10,000 a day) counts all Workers AI use on the account, including
-`llm probe` and anything that bypasses the ledger, so a provider `429` with code 4006 can arrive before the ledger is
-spent; the drain then stops `llm_quota` and releases its tasks. Settlement uses the `usage.neurons` that the API
-reports. Wait for 00:00 UTC.
+The drain holds no neuron budget. It counts the neurons that the API reports for each call (the priced token usage when
+it reports none) in `neurons_used`, and the calls in `llm_calls`. Cloudflare's free allocation of 10,000 neurons a day
+counts all Workers AI use on the account. A provider `429` with code 4006 stops the drain `llm_quota` and releases its
+tasks; wait for 00:00 UTC.
 
-Every model call reserves its estimated neurons first (the page's tokens at the input price, plus an answer sized to the page: 500 tokens and a quarter of the page, never above `LLM_MAX_TOKENS`; about 890 neurons for a 30,000-character page on the 70b model, about 270 for an average page) and settles to the neurons the API reported (the priced token usage when it reports none) afterwards. A page whose cleaned
-text is under 200 characters (a client-side shell) completes as `no_content` without a reservation or a call. Other
+A page whose cleaned text is under 200 characters (a client-side shell) completes as `no_content` without a call. Other
 completion notes are `login_wall`, `no_documents` and the counts of a posted page, for example `docs=7 edges=5
-dropped=2`. An unusable model answer is retried once under a second reservation, then the task fails permanently.
+dropped=2`. An unusable model answer is retried once, then the task fails permanently.
 
-A spent run budget or day (`llm_budget`), a provider quota error (`llm_quota`, the ledger is told), the database soft
-limit (`db_limit`) and unavailable storage release the in-flight and unstarted tasks and end the run successfully. A
-rejected token ends it as `error` (exit 1). A ledger that stops answering falls back to the run budget and the report
-says `ledger_unavailable`.
+A provider quota error (`llm_quota`) and unavailable storage (`storage_unavailable`) release the in-flight and unstarted
+tasks and end the run successfully. A rejected token ends it as `error` (exit 1).
 
 Two things queue `llm_extract`; neither runs on its own. A render drain with `LLM_ENQUEUE=true` (default `false`, needs a
 non-empty `LLM_MODEL`) enqueues one task per stored snapshot at priority 200; a failed enqueue is logged and counted as
@@ -289,10 +279,9 @@ python -m discovery_ingest llm requeue --host verwaltung.bund.de --limit 50
 The task key is `llm:` plus eight hex digits of the model, `PROMPT_VERSION` and `CLEAN_VERSION`, so a page already
 queued, running or done under the current versions is counted as `already_queued` and a bump queues it again. `--limit`
 defaults to 50 and is refused above 200. A page that staged mentions then gets one `capture_screenshot` task (priority
-300). The workflow `discovery-llm.yml` drains the kind with an `llm_model` input (default the X16 model) and a
-2,500-neuron default (`neuron_budget`); a scheduled run (`DISCOVERY_LLM_SCHEDULE=enabled`) takes the model from the repository variable
-`DISCOVERY_LLM_MODEL`. It skips itself when the Actions minutes, the neurons or the model are missing. The render
-workflow does not set `LLM_ENQUEUE` or `LLM_MODEL`: to queue after scheduled renders add both to the `env` of its
+300). The workflow `discovery-llm.yml` drains the kind with an `llm_model` input (default the X16 model); a scheduled
+run (`DISCOVERY_LLM_SCHEDULE=enabled`) takes the model from the repository variable `DISCOVERY_LLM_MODEL`. It skips
+itself when the model is missing. The render workflow does not set `LLM_ENQUEUE` or `LLM_MODEL`: to queue after scheduled renders add both to the `env` of its
 job. The operator steps are in
 [`docs/operations/extraction-operator-checklist.md`](../../docs/operations/extraction-operator-checklist.md).
 
@@ -306,23 +295,22 @@ embedding queue is not a `discovery_task` kind, and the worker never touches the
 
 ```bash
 python -m discovery_ingest embed summary                  # queue counts as JSON; --require-pending exits 3 when none is ready
-python -m discovery_ingest embed drain --max-tasks 50 --max-batches 60 --time-budget-seconds 600 --neuron-budget 3000
+python -m discovery_ingest embed drain --max-tasks 50 --max-batches 60 --time-budget-seconds 600
 ```
 
 The command prints one `DrainReport` JSON (the same shape as `worker drain`, plus `stale`) and exits 1 only when
 `succeeded` is false. It exits 2 for a missing `CLOUDFLARE_ACCOUNT_ID` or `CLOUDFLARE_AI_API_TOKEN` or an out-of-range
-bound, and 1 before claiming anything when the neuron ledger cannot be read. `EMBEDDING_MODEL` must equal the API's
-setting: a different model has an empty queue, which looks like `queue_empty`.
+bound. `EMBEDDING_MODEL` must equal the API's setting: a different model has an empty queue, which looks like
+`queue_empty`.
 
-Every batch reserves `characters / 3` tokens at 1,075 neurons per million input tokens (output is not billed), then
-settles to the neurons the API reported (the priced token count when it reports none) and refunds a refused call. A
-spent run budget or day (`llm_budget`), a provider quota error (`llm_quota`, the ledger is told) and the database soft
-limit (`db_limit`) **release** the batch in hand, so no attempt is consumed. A rejected Workers AI token, a refused or
-unreachable machine API ends the run as `error` (exit 1) and releases the batch. A provider `5xx` or `429` without the
-quota code fails the batch's tasks retryably; any other provider rejection, or an answer with fewer vectors than texts,
-is a failure of the batch, never of single silently dropped texts. Per posted vector the API answers `stored`, `stale`
-(the text changed meanwhile; the API queued the new text, counted in `completed` and `stale`) or `rejected` (logged with
-its reason, counted in `failed`; a replayed `complete` answers `rejected` for a finished task).
+The drain holds no neuron budget: it counts the neurons that the API reports (the priced token count when it reports
+none). A provider quota error (`llm_quota`) **releases** the batch in hand, so no attempt is consumed. A rejected
+Workers AI token, or a refused or unreachable machine API, ends the run as `error` (exit 1) and releases the batch. A
+provider `5xx` or `429` without the quota code fails the batch's tasks retryably; any other provider rejection, or an
+answer with fewer vectors than texts, is a failure of the batch, never of single silently dropped texts. Per posted
+vector the API answers `stored`, `stale` (the text changed meanwhile; the API queued the new text, counted in
+`completed` and `stale`) or `rejected` (logged with its reason, counted in `failed`; a replayed `complete` answers
+`rejected` for a finished task).
 
 The workflow `discovery-embed.yml` runs the drain twice a day when the repository variable `DISCOVERY_EMBED_SCHEDULE` is
 `enabled`; see [`docs/operations/scheduled-jobs.md`](../../docs/operations/scheduled-jobs.md).
@@ -340,29 +328,25 @@ Translator; `llm`, Workers AI, is the rollback, and `TRANSLATION_MODEL` override
 
 ```bash
 python -m discovery_ingest translate summary                 # counts per locale and pending_ready; --require-pending exits 3 when none is ready
-python -m discovery_ingest translate drain --max-tasks 10 --max-batches 60 --time-budget-seconds 600 --neuron-budget 2500
+python -m discovery_ingest translate drain --max-tasks 10 --max-batches 60 --time-budget-seconds 600
 ```
 
 The command prints one `DrainReport` JSON (the shape of `embed drain`, plus `rejected`, `unavailable`, `repaired` and
 `invalid`) and exits 1 only when `succeeded` is false. It exits 2 for an unknown `TRANSLATION_ENGINE`, an engine that
 cannot start (a missing `CLOUDFLARE_ACCOUNT_ID` or `CLOUDFLARE_AI_API_TOKEN` for `llm`, or a missing `AZURE_TRANSLATOR_KEY`
-or `AZURE_TRANSLATOR_REGION` for `azure-translator`) or an out-of-range bound, and 1 before claiming anything when the
-engine's ledger (neurons or characters) cannot be read.
+or `AZURE_TRANSLATOR_REGION` for `azure-translator`) or an out-of-range bound.
 
 - **Validation and repair.** A translated unit that fails a validator (numbers, dates, URLs, citations, placeholders,
   glossary, length, markup, unchanged copy) is asked for **once more** with the rules it broke. Units that pass are
   posted at once; a unit that still fails is failed **non-retryably** with its reasons (`failed` and `invalid` in the
   report) and never stored. `repaired` counts units that passed after the second request, so the validator failure rate
   is `(repaired + invalid) / units`. An answer with fewer results than units fails the batch retryably.
-- **Budget and floor.** Every call reserves the engine's estimate through the meter of its usage unit and settles to the
-  reported usage. For a neuron-billed engine the drain also keeps `QUERY_EMBED_RESERVE` neurons (default 1000, a
-  worker setting) of the day's ledger untouched for request-time query embedding: it checks the ledger before and after
-  each reservation and stops with `llm_budget` rather than take the day below the floor. An engine billed in another
-  unit is bounded by its own meter and the floor does not apply.
-- **Stops.** `llm_budget` (the run budget, the day or the floor), `llm_quota` (the provider's allowance; the ledger is
-  told), `db_limit` and `storage_unavailable` **release** the tasks nobody has settled, so no attempt is consumed. A
-  rejected token or an unreachable or failing machine API ends the run as `error` (exit 1) and releases them. A provider
-  `5xx` fails the batch retryably (the API retries with a backoff and a cap of three attempts).
+- **No spend cap.** The drain holds no character, token or neuron budget. It reports `characters_used`, `tokens_used`
+  and `neurons_used`.
+- **Stops.** `llm_quota` (the provider's quota) and `storage_unavailable` **release** the tasks nobody has settled, so no
+  attempt is consumed. A rejected token or an unreachable or failing machine API ends the run as `error` (exit 1) and
+  releases them. A provider `5xx` fails the batch retryably (the API retries with a backoff and a cap of three
+  attempts).
 - **Per posted item** the API answers `stored`, `stale` (the German text changed meanwhile; counted in `completed` and
   `stale`), `rejected` (logged with its reason; counted in `failed` and `rejected`; a replayed `complete` and a human
   translation answer this) or `unavailable` (the object store is not configured or its cap is reached: the API has
@@ -382,9 +366,8 @@ before claiming when `GET /machine/artifacts/status` shows `storage_enabled: fal
 missing. Run it at most once a day. The pace is about 4 pages a minute, because the worker leaves 11 seconds between
 calls (`BROWSER_MIN_INTERVAL_SECONDS`).
 
-A browser limit (`browser_budget`, `browser_quota`), unavailable storage (`storage_unavailable`) or the database soft
-limit (`db_limit`) releases the in-flight and unstarted tasks and ends the run successfully. Only a rejected token or
-an API failure fails it. The manual workflows are `discovery-browser-probe.yml` and `discovery-render.yml`.
+The browser quota (`browser_quota`) or unavailable storage (`storage_unavailable`) releases the in-flight and unstarted
+tasks and ends the run successfully. Only a rejected token or an API failure fails it. The manual workflows are `discovery-browser-probe.yml` and `discovery-render.yml`.
 
 The extract stage (`extract_page`) was removed in discovery stabilisation C1: no host extractor was ever registered. The
 LLM pass, `llm_extract`, extracts documents from stored snapshots.

@@ -1,4 +1,4 @@
-"""The llm_extract kind: never a default, needs a neuron budget, and its stop reasons and report fields (chapter E6, C)."""
+"""The llm_extract kind: never a default, and its stop reasons and report fields (chapter E6, C)."""
 
 from __future__ import annotations
 
@@ -24,21 +24,10 @@ def test_llm_extract_is_a_known_kind_but_never_a_default_kind() -> None:
     assert DrainPolicy().drains_llm_kinds is False
 
 
-def test_a_policy_that_drains_llm_extract_needs_a_positive_neuron_budget() -> None:
-    """policy · llm_extract without a neuron budget, or with zero, is rejected; with one it drains the kind."""
-    with pytest.raises(ValueError, match="neuron_budget is required"):
-        DrainPolicy(kinds=("llm_extract",))
-    with pytest.raises(ValueError, match="neuron_budget must be positive"):
-        DrainPolicy(kinds=("llm_extract",), neuron_budget=0)
-
-    assert DrainPolicy(kinds=("llm_extract",), neuron_budget=800).drains_llm_kinds is True
-    assert DrainPolicy(neuron_budget=800).drains_llm_kinds is False
-
-
 def test_the_drain_report_carries_neurons_calls_released_and_the_llm_stop_reasons() -> None:
     """report · neurons_used and llm_calls default to zero; llm_budget and llm_quota are stop reasons, others are not."""
     empty = _report()
-    assert (empty.neurons_used, empty.llm_calls, empty.released, empty.ledger_unavailable) == (0.0, 0, 0, False)
+    assert (empty.neurons_used, empty.llm_calls, empty.released) == (0.0, 0, 0)
 
     for reason in ("llm_budget", "llm_quota", "db_limit"):
         assert _report(stop_reason=reason, neurons_used=12.5, llm_calls=3).llm_calls == 3

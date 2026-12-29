@@ -59,23 +59,17 @@ class Failure:
     retryable: bool
 
 
-def _api_stop(err: DiscoveryMachineApiError) -> StopDrain:
-    if err.is_database_limit:
-        return StopDrain("db_limit", err.detail)
-    return StopDrain("error", str(err))
-
-
 @contextmanager
 def refusals_as_stops() -> Iterator[None]:
     """Turn a machine API call that failed into the stop that ends the drain.
 
-    The soft limit is ``db_limit``; any other refusal and any transport failure (the outcome of the call is unknown)
-    is ``error``, so the batch in hand is released and the report is still printed.
+    A refusal and a transport failure (the outcome of the call is unknown) are ``error``, so the batch in hand is
+    released and the report is still printed.
     """
     try:
         yield
     except DiscoveryMachineApiError as err:
-        raise _api_stop(err) from err
+        raise StopDrain("error", str(err)) from err
     except httpx.HTTPError as err:
         raise StopDrain("error", f"{type(err).__name__}: {err}") from err
 

@@ -8,7 +8,6 @@ import httpx
 from pydantic import SecretStr
 
 from discovery_ingest.client.artifacts_api import ArtifactsAPI
-from discovery_ingest.client.budget_api import BudgetAPI
 from discovery_ingest.client.candidates_api import CandidatesAPI
 from discovery_ingest.client.catalogue_api import CatalogueAPI
 from discovery_ingest.client.embedding_api import EmbeddingsAPI
@@ -33,7 +32,6 @@ class DiscoveryIngestClient:
         self.tasks = TasksAPI(self._http)
         self.candidates = CandidatesAPI(self._http)
         self.artifacts = ArtifactsAPI(self._http)
-        self.budget = BudgetAPI(self._http)
         self.embeddings = EmbeddingsAPI(self._http)
         self.translations = TranslationsAPI(self._http)
         self.snapshots = SnapshotsAPI(self._http)

@@ -18,13 +18,13 @@ from discovery_ingest.worker.llm_drain import LlmDrain
 from discovery_ingest.worker.render import AfterSnapshot, RenderPageHandler
 from discovery_ingest.worker.render_fused import FusedRenderPageHandler
 
-BrowserParts = tuple[BrowserClient | None, BrowserSpend | None, AfterSnapshot]
-"""The browser port, its spend and the after-snapshot hook; the browser kinds are served only when the first two exist."""
+BrowserParts = tuple[BrowserClient | None, BrowserSpend, AfterSnapshot]
+"""The browser port, its spend and the after-snapshot hook; the browser kinds are served only when the port exists."""
 
 
 def _browser_handlers(parts: BrowserParts, render: type[RenderPageHandler]) -> Mapping[DiscoveryTaskKind, TaskHandler]:
     browser, spend, hook = parts
-    if browser is None or spend is None:
+    if browser is None:
         return {}
     return {
         "render_page": render(browser, spend, hook),

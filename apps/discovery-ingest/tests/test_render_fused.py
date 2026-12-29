@@ -38,7 +38,7 @@ def _drain(
     hook_uploads: list[int] | None = None,
 ) -> DrainReport:
     after = (lambda task, artifact: hook_uploads.append(len(api.uploads))) if hook_uploads is not None else None
-    policy = DrainPolicy(max_tasks=5, kinds=("render_page",), browser_budget_seconds=480.0)
+    policy = DrainPolicy(max_tasks=5, kinds=("render_page",))
     deps = deps_for(
         api.client(monkeypatch),
         robots_fetcher(),

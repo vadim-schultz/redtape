@@ -2,8 +2,7 @@
 
 Cards go to the engine as the drain sends them. The token and plural units go through the machine path of interface
 strings (chapter 04). The locale cases run for every target locale, in the order of :data:`LOCALE_CASES`; the markup and
-throttle cases run once, on the first locale. A refusal or the spend cap ends the run, and the result keeps what was
-measured.
+throttle cases run once, on the first locale. A refusal ends the run, and the result keeps what was measured.
 """
 
 from __future__ import annotations
@@ -63,7 +62,7 @@ def _markup(session: Session, locale: str) -> MarkupRun:
     """Send one HTML-tagged input, to see whether the service bills the tags (O2)."""
     target = {"language": provider_code(NAME, locale)}
     text = {"text": MARKUP_HTML, "language": SOURCE_LOCALE, "textType": "html", "targets": [target]}
-    exchange = session.send({"inputs": [text]}, len(MARKUP_HTML))
+    exchange = session.send({"inputs": [text]})
     return MarkupRun(len(MARKUP_HTML), len(MARKUP_VISIBLE), exchange.metered)
 
 
@@ -71,11 +70,8 @@ def _throttle(session: Session, locale: str) -> ThrottleRun:
     """Repeat one short text at the minimum interval; each attempt records its answer, a 429 with its code included."""
     unit = TranslationUnit("probe.throttle", THROTTLE_TEXT, "")
     batch = TranslationBatch(SOURCE_LOCALE, locale, (unit,), load_glossary(locale))
-    answers = []
-    for _ in range(THROTTLE_CALLS):
-        session.reserve(len(THROTTLE_TEXT))
-        answers.append(session.attempt(batch))
-    return ThrottleRun(THROTTLE_CALLS, tuple(answers))
+    answers = tuple(session.attempt(batch) for _ in range(THROTTLE_CALLS))
+    return ThrottleRun(THROTTLE_CALLS, answers)
 
 
 def _locale(session: Session, locale: str) -> LocaleRun:
@@ -86,7 +82,7 @@ def _locale(session: Session, locale: str) -> LocaleRun:
 
 
 def run_azure_probe(plan: AzureProbePlan, http: httpx.Client) -> AzureProbeResult:
-    """Run the cases of ``plan`` over ``http`` and return what they measured; nothing is sent past the cap."""
+    """Run the cases of ``plan`` over ``http`` and return what they measured."""
     session = Session(plan, http)
     locales: dict[str, LocaleRun] = {}
     markup: MarkupRun | None = None

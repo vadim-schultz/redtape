@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import httpx
 
-HTTP_INSUFFICIENT_STORAGE = 507
-DATABASE_LIMIT_DETAIL = "database_soft_limit"
 MAX_ERROR_DETAIL_CHARS = 1000
 """Same bound ``worker/run.py`` applies to ``error_detail``."""
 TRUNCATION_MARK = "...[truncated]"
@@ -20,11 +18,6 @@ class DiscoveryMachineApiError(Exception):
         self.status_code = status_code
         self.detail = detail
         super().__init__(f"discovery machine API {status_code}: {detail}")
-
-    @property
-    def is_database_limit(self) -> bool:
-        """Whether the API refused a write because the database is above its soft limit (stop, do not fail)."""
-        return self.status_code == HTTP_INSUFFICIENT_STORAGE and DATABASE_LIMIT_DETAIL in self.detail
 
     @classmethod
     def from_response(cls, response: httpx.Response, secret: str) -> DiscoveryMachineApiError:

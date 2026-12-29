@@ -15,8 +15,7 @@ from discovery_ingest.cli.i18n.app import i18n_app
 from discovery_ingest.i18n.files import Layout
 from discovery_ingest.i18n.locales import UI_TARGET_LOCALES
 from discovery_ingest.i18n.translate_ui import BATCH_SIZE, UiReport
-from discovery_ingest.operations.translate_ui import DEFAULT_NEURON_BUDGET, TranslateUiRequest, run_translate_ui
-from discovery_ingest.translation.meter import NoMeterForUnitError
+from discovery_ingest.operations.translate_ui import TranslateUiRequest, run_translate_ui
 from discovery_ingest.translation.settings import TranslationSettings, load_translation_settings
 from discovery_ingest.worker.llm_setup import LlmSetupError
 
@@ -31,15 +30,15 @@ def _settings() -> TranslationSettings:
         fail(f"invalid translation settings: {err}", EXIT_USAGE)
 
 
-def _request(locale: str, repo_root: Path, batch_size: int, neuron_budget: float) -> TranslateUiRequest:
+def _request(locale: str, repo_root: Path, batch_size: int) -> TranslateUiRequest:
     """Return the request, or exit 2 for a locale that is not a UI target, a bound out of range or a missing checkout."""
     if locale not in UI_TARGET_LOCALES:
         fail(f"--locale must be one of: {', '.join(UI_TARGET_LOCALES)}", EXIT_USAGE)
-    if batch_size < 1 or neuron_budget < 1:
-        fail("--batch-size and --neuron-budget must be at least 1", EXIT_USAGE)
+    if batch_size < 1:
+        fail("--batch-size must be at least 1", EXIT_USAGE)
     if not (Layout.under(repo_root).seed_dir / "en.json").is_file():
         fail(f"{repo_root} is not a redtape checkout (no English seed file); pass --repo-root", EXIT_USAGE)
-    return TranslateUiRequest(locale, repo_root, batch_size, neuron_budget)
+    return TranslateUiRequest(locale, repo_root, batch_size)
 
 
 def _exit_code(report: UiReport) -> int:
@@ -56,26 +55,17 @@ def translate_ui(
         Path | None, typer.Option("--repo-root", help="The redtape checkout to read and write (default: this one)")
     ] = None,
     batch_size: Annotated[int, typer.Option("--batch-size", help="Strings per model call")] = BATCH_SIZE,
-    neuron_budget: Annotated[
-        float,
-        typer.Option(
-            "--neuron-budget",
-            help="Neurons this run may spend; it never takes the day's ledger below QUERY_EMBED_RESERVE",
-        ),
-    ] = DEFAULT_NEURON_BUDGET,
 ) -> None:
     """Translate the interface strings and category labels the locale lacks; a rerun continues where this one stopped.
 
     Writes the API seed file, its web mirror, the taxonomy module and review.json (status machine). Exit 3 when the
-    run stopped early (quota, budget), 1 when strings were rejected, 0 otherwise.
+    run stopped early (quota), 1 when strings were rejected, 0 otherwise.
     """
-    request = _request(locale, repo_root or DEFAULT_REPO_ROOT, batch_size, neuron_budget)
+    request = _request(locale, repo_root or DEFAULT_REPO_ROOT, batch_size)
     try:
         outcome = run_translate_ui(request, _settings(), api_client(ctx))
     except LlmSetupError as err:
         fail(str(err), err.exit_code)
-    except NoMeterForUnitError as err:
-        fail(str(err), EXIT_USAGE)
     typer.echo(json.dumps(outcome.as_json(), ensure_ascii=False))
     if code := _exit_code(outcome.report):
         raise typer.Exit(code)

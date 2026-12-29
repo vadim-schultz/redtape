@@ -101,26 +101,16 @@ def test_capture_fails_permanently_when_robots_txt_disallows(monkeypatch: pytest
     assert camera.calls == [] and (done.tally.failed, done.tally.completed) == (1, 0)
 
 
-@pytest.mark.parametrize(
-    ("outcome", "reason", "released"),
-    [
-        (BrowserQuotaExceeded("limit", 3600.0), "browser_quota", 3),
-        (shot(ms=6000), "browser_budget", 2),
-    ],
-    ids=["quota", "budget"],
-)
-def test_capture_releases_the_task_and_stops_the_run_on_quota_or_a_spent_budget(
-    monkeypatch: pytest.MonkeyPatch, outcome: ScreenshotImage | BrowserError, reason: str, released: int
-) -> None:
-    """capture · quota 429 or a spent run budget release this and every unstarted task; none fails."""
+def test_capture_releases_the_task_and_stops_the_run_on_a_quota_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """capture · a 429 releases this and every unstarted task; none fails."""
     tasks = _tasks(3)
     api = FakeApi([tasks])
 
-    done = drain_captures(monkeypatch, api, FakeCamera(outcome), budget_seconds=5.0)
+    done = drain_captures(monkeypatch, api, FakeCamera(BrowserQuotaExceeded("limit", 3600.0)))
 
-    assert done.batch.stop is not None and done.batch.stop.reason == reason
-    assert [task for task, _ in api.named("release")] == [str(task["id"]) for task in tasks][-released:]
-    assert api.named("fail") == [] and done.tally.released == released
+    assert done.batch.stop is not None and done.batch.stop.reason == "browser_quota"
+    assert [task for task, _ in api.named("release")] == [str(task["id"]) for task in tasks]
+    assert api.named("fail") == [] and done.tally.released == 3
 
 
 @pytest.mark.parametrize(
@@ -128,13 +118,13 @@ def test_capture_releases_the_task_and_stops_the_run_on_quota_or_a_spent_budget(
     [
         (503, "object store is not configured", "storage_unavailable"),
         (507, "object store byte cap reached", "storage_unavailable"),
-        (507, '{"detail": "database_soft_limit"}', "db_limit"),
+        (507, '{"detail": "database_soft_limit"}', "storage_unavailable"),
     ],
 )
 def test_capture_releases_the_batch_and_stops_when_storage_or_the_database_refuses_the_upload(
     monkeypatch: pytest.MonkeyPatch, status: int, detail: str, reason: str
 ) -> None:
-    """capture · upload 503, 507 and 507 database_soft_limit release both tasks, no attempt is failed."""
+    """capture · upload 503 and 507, whatever the detail says, release both tasks; no attempt is failed."""
     api = FakeApi([_tasks(2)])
     api.upload_status, api.upload_detail = status, detail
 

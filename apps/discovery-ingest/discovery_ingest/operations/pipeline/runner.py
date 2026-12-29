@@ -72,21 +72,21 @@ def run_phase(stages: Sequence[PlannedStage], ctx: RunContext) -> list[StageOutc
 
 
 def _run_phases(ctx: RunContext) -> RunResult:
-    """Run each phase in turn; a ledger error or a stop ends the run before the next phase."""
+    """Run each phase in turn; a plan error or a stop ends the run before the next phase."""
     result = RunResult()
     for phase in PHASES:
         result = _run_one_phase(ctx, result, phase)
-        if result.ledger_error is not None or ctx.registry.stopping:
+        if result.plan_error is not None or ctx.registry.stopping:
             break
     return result
 
 
 def _run_one_phase(ctx: RunContext, result: RunResult, phase: Phase) -> RunResult:
-    """Plan one phase from fresh facts and run it; a ledger that cannot be read starts no stage of it."""
+    """Plan one phase from fresh facts and run it; facts that cannot be read start no stage of it."""
     try:
         facts = ctx.read_facts()
     except (DiscoveryMachineApiError, httpx.HTTPError) as err:
-        return replace(result, ledger_error=str(err))
+        return replace(result, plan_error=str(err))
     plan = build_plan(facts, {stage: phase.number for stage in phase.stage_ids})
     outcomes = run_phase(plan.stages, ctx)
     return replace(
@@ -127,7 +127,7 @@ def _not_started(stage: PlannedStage, note: str) -> StageOutcome:
 def _execute(stage: PlannedStage, seconds: float, ctx: RunContext) -> StageOutcome:
     """Start the stage's process under its budget and wait for it; a process that cannot be started is a failure."""
     try:
-        process = ctx.spawn(stage_by_id(stage.stage).argv(stage.caps, seconds))
+        process = ctx.spawn(stage_by_id(stage.stage).argv(seconds))
     except OSError as err:
         return _spawn_failed(stage, err)
     return _wait_started(stage, seconds, process, ctx)

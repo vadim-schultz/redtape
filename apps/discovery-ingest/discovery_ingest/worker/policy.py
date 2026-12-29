@@ -16,7 +16,7 @@ MAX_TASKS_PER_CLAIM = 50
 MAX_CONCURRENCY = 4
 """The most engine calls one drain may have in flight; an engine may allow fewer (its own ``CallLimits``)."""
 MAX_LLM_CONCURRENCY = 8
-"""The most model calls one llm_extract drain may have in flight (chapter 5); the neuron meter still bounds the spend."""
+"""The most model calls one llm_extract drain may have in flight (chapter 5)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,15 +27,11 @@ class DrainPolicy:
     max_batches: int = 1
     time_budget_seconds: float | None = None
     kinds: tuple[DiscoveryTaskKind, ...] = WORKER_DEFAULT_TASK_KINDS
-    browser_budget_seconds: float | None = None
-    neuron_budget: float | None = None
     concurrency: int = 1
 
     def __post_init__(self) -> None:
         """Reject bounds that would make a drain empty or unbounded."""
-        self._check_batches()
-        self._check_browser_budget()
-        self._check_neuron_budget()
+        self._check_bounds()
         self._check_concurrency()
 
     def _check_concurrency(self) -> None:
@@ -43,7 +39,7 @@ class DrainPolicy:
         if not 1 <= self.concurrency <= cap:
             raise ValueError(f"concurrency must be between 1 and {cap}")
 
-    def _check_batches(self) -> None:
+    def _check_bounds(self) -> None:
         if not 1 <= self.max_tasks <= MAX_TASKS_PER_CLAIM:
             raise ValueError("max_tasks must be between 1 and 50")
         if self.max_batches < 1:
@@ -53,21 +49,9 @@ class DrainPolicy:
         if not self.kinds:
             raise ValueError("kinds must name at least one task kind")
 
-    def _check_browser_budget(self) -> None:
-        if self.browser_budget_seconds is not None and self.browser_budget_seconds <= 0:
-            raise ValueError("browser_budget_seconds must be positive")
-        if self.drains_browser_kinds and self.browser_budget_seconds is None:
-            raise ValueError("browser_budget_seconds is required when a browser kind is drained")
-
-    def _check_neuron_budget(self) -> None:
-        if self.neuron_budget is not None and self.neuron_budget <= 0:
-            raise ValueError("neuron_budget must be positive")
-        if self.drains_llm_kinds and self.neuron_budget is None:
-            raise ValueError("neuron_budget is required when llm_extract is drained")
-
     @property
     def drains_browser_kinds(self) -> bool:
-        """Whether any drained kind spends Cloudflare browser time."""
+        """Whether any drained kind needs Cloudflare browser time."""
         return any(kind in BROWSER_TASK_KINDS for kind in self.kinds)
 
     @property

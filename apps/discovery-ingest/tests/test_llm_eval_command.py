@@ -1,4 +1,4 @@
-"""``llm eval``: the gold set through the cleaner, a fake model and grounding, under the ledger (chapter E5, loop B)."""
+"""``llm eval``: the gold set through the cleaner, a fake model and grounding (chapter E5, loop B)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,6 @@ from discovery_ingest.operations.eval import EvalRuntime
 
 from crosswalk_fakes import VOCABULARY
 from eval_fakes import ANSWERS, MODEL, PAGES, FakeLlm, write_gold, write_long_gold
-from ledger_fakes import FakeLedger, guard_for
 from llm_fakes import taxonomy
 from llm_transport import ACCOUNT_ID, TOKEN, failure, success
 
@@ -36,14 +35,9 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("CLOUDFLARE_AI_API_TOKEN", TOKEN)
 
 
-def _wire(
-    monkeypatch: pytest.MonkeyPatch, llm: FakeLlm, ledger: FakeLedger | None = None, vocabulary: Taxonomy | None = None
-) -> FakeLedger:
-    ledger = ledger or FakeLedger(remaining=9000)
-    guard = guard_for(monkeypatch, ledger)
-    runtime = EvalRuntime(llm, guard, vocabulary or taxonomy())
+def _wire(monkeypatch: pytest.MonkeyPatch, llm: FakeLlm, vocabulary: Taxonomy | None = None) -> None:
+    runtime = EvalRuntime(llm, vocabulary or taxonomy())
     monkeypatch.setattr(evaluation, "_runtime", lambda _settings, _model, _stack: runtime)
-    return ledger
 
 
 def _eval(tmp_path: Path, *extra: str, model: str = MODEL) -> int:
@@ -89,10 +83,10 @@ def test_eval_runs_every_gold_page_through_clean_client_and_grounding_and_prints
     assert (summary["input_tokens"], summary["output_tokens"]) == (3000, 600)
 
 
-def test_a_page_the_model_answers_badly_is_a_failed_page_not_a_crash_and_an_unpriced_model_is_refused(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_a_page_the_model_answers_badly_is_a_failed_page_not_a_crash(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """eval · invalid JSON scores as nothing found and the run goes on; a model without a price exits 2 before any call."""
+    """eval · invalid JSON scores as nothing found and the run goes on."""
     write_gold(tmp_path / "gold", names=["alpha", "gamma"])
     llm = FakeLlm({**ANSWERS, "Reisepass": "this is not json"})
     _wire(monkeypatch, llm)
@@ -102,9 +96,17 @@ def test_a_page_the_model_answers_badly_is_a_failed_page_not_a_crash_and_an_unpr
     assert pages["alpha"]["status"] == "invalid_output" and pages["gamma"]["status"] == "ok"
     assert _out(tmp_path)["summary"]["recall"] == 0.0 and _out(tmp_path)["summary"]["failed_pages"] == 1
 
-    llm.calls.clear()
-    assert _eval(tmp_path, model="@cf/acme/mystery") == 2
-    assert "mystery" in capsys.readouterr().err and llm.calls == []
+
+def test_a_model_without_a_neuron_price_is_evaluated_and_counts_no_neurons(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """eval · a model with no price row runs every page; neurons nobody reported or priced count 0."""
+    write_gold(tmp_path / "gold", names=["alpha", "gamma"])
+    llm = FakeLlm(model="@cf/acme/mystery")
+    _wire(monkeypatch, llm)
+
+    assert _eval(tmp_path, model="@cf/acme/mystery") == 0
+    assert len(llm.calls) == 2 and _out(tmp_path)["neurons_used"] == 0
 
 
 def test_limit_keeps_the_first_pages_by_name(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -117,111 +119,35 @@ def test_limit_keeps_the_first_pages_by_name(monkeypatch: pytest.MonkeyPatch, tm
     assert [page["name"] for page in _out(tmp_path)["pages"]] == ["alpha"] and llm.calls == ["Reisepass"]
 
 
-def test_eval_reserves_from_the_ledger_and_stops_with_a_clear_message_when_the_budget_is_spent(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """eval · each call reserves first and settles after; once a call has reached the run budget the run ends, kept results stay."""
-    write_gold(tmp_path / "gold", names=["alpha", "beta", "gamma"])
-    llm = FakeLlm()
-    ledger = _wire(monkeypatch, llm)
-
-    code = _eval(tmp_path, "--neuron-budget", "40")
-
-    report = _out(tmp_path)
-    shown = capsys.readouterr().out
-    assert code == 1 and llm.calls == ["Reisepass"]
-    assert ledger.actions()[:3] == ["budgets", "reserve", "adjust"]
-    assert ledger.remaining == pytest.approx(9000 - cost(MODEL, 1000, 200))
-    assert [page["name"] for page in report["pages"]] == ["alpha"] and report["stopped"]["reason"] == "budget"
-    assert "neuron budget of 40 is reached" in shown and "pages run 1 of 3" in shown
-
-
-def test_the_eval_neuron_budget_help_says_the_last_call_may_pass_the_budget(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """llm eval --help · the run stops once the budget is reached and the last call may pass it by its own cost."""
-    assert main(["llm", "eval", "--help"]) == 0
-
-    help_text = " ".join(capsys.readouterr().out.split())
-    assert "Stop once this many neurons are used" in help_text and "may pass it by its own cost" in help_text
-    assert "would pass" not in help_text
-
-
-def test_the_eval_budget_stop_message_does_not_say_would_pass(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """eval · a budget spent by the last call is reported as reached, without a claim about the next page."""
-    write_gold(tmp_path / "gold", names=["alpha", "beta"])
-    _wire(monkeypatch, FakeLlm())
-
-    assert _eval(tmp_path, "--neuron-budget", "40") == 1
-
-    stopped = _out(tmp_path)["stopped"]["message"]
-    assert "neuron budget of 40 is reached" in stopped and "would pass" not in stopped
-    assert "neuron budget of 40 is reached" in capsys.readouterr().out
-
-
-def test_an_eval_run_with_the_default_budget_processes_at_least_five_long_pages_before_it_stops(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """eval · eight 25,000-character pages at 8,700 tokens in and 2,500 out on the 70B model: five or more run, then the budget ends it."""
+def test_every_long_page_runs_past_the_old_neuron_allotment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """eval · eight 25,000-character pages cost more than the old 4,000-neuron run; all eight run and are counted."""
     write_long_gold(tmp_path / "gold", count=8)
-    monkeypatch.setenv("LLM_MAX_TOKENS", "4000")  # the default output limit of chapter E14
     llm = FakeLlm({"Hinweis": ANSWERS["Neuigkeiten"]}, usage=(8_700, 2_500), model=LLAMA_70B)
     _wire(monkeypatch, llm)
 
-    code = _eval(tmp_path, model=LLAMA_70B)
+    assert _eval(tmp_path, model=LLAMA_70B) == 0
 
     report = _out(tmp_path)
-    assert len(llm.calls) >= 5 and len(report["pages"]) >= 5
-    assert code == 1 and report["stopped"]["reason"] == "budget"
+    assert len(llm.calls) == 8 and report["stopped"] is None
+    assert report["neurons_used"] == pytest.approx(8 * cost(LLAMA_70B, 8_700, 2_500), abs=0.1)
 
 
-def test_a_page_pays_for_its_own_reservation_not_for_the_maximum_answer(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """eval · a short page on the 70B model reserves a few hundred neurons, so a 600-neuron budget still runs it."""
-    write_gold(tmp_path / "gold", names=["alpha"])
-    monkeypatch.setenv("LLM_MAX_TOKENS", "4000")
-    llm = FakeLlm(usage=(1000, 200), model=LLAMA_70B)
-    _wire(monkeypatch, llm)
-
-    assert _eval(tmp_path, "--neuron-budget", "600", model=LLAMA_70B) == 0
-    assert len(llm.calls) == 1
-
-
-def test_eval_refuses_to_start_when_the_day_is_spent_or_the_ledger_cannot_be_read(
+def test_a_provider_quota_error_and_a_rejected_token_stop_the_run(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """eval · an exhausted day and an unreachable ledger both exit 1 before any model call and write no file."""
-    write_gold(tmp_path / "gold", names=["alpha"])
-    llm = FakeLlm()
-    _wire(monkeypatch, llm, FakeLedger(remaining=0, exhausted=True))
-    assert _eval(tmp_path) == 1
-    assert "no neurons are left today" in capsys.readouterr().err
-
-    _wire(monkeypatch, llm, FakeLedger(remaining=9000, down=True))
-    assert _eval(tmp_path) == 1
-    assert "ledger is unreachable" in capsys.readouterr().err
-    assert llm.calls == [] and not (tmp_path / "out.json").exists()
-
-
-def test_a_provider_quota_error_marks_the_day_exhausted_and_a_rejected_token_stops_the_run(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """eval · LlmQuotaExceeded tells the ledger and stops with llm_quota; LlmAuthError stops with llm_auth."""
+    """eval · LlmQuotaExceeded stops with llm_quota; LlmAuthError stops with llm_auth."""
     write_gold(tmp_path / "gold", names=["alpha", "gamma"])
     quota = FakeLlm({**ANSWERS, "Reisepass": LlmQuotaExceeded("daily free allocation used up")})
-    ledger = _wire(monkeypatch, quota)
+    _wire(monkeypatch, quota)
 
     assert _eval(tmp_path) == 1
-    assert "exhaust" in ledger.actions() and _out(tmp_path)["stopped"]["reason"] == "llm_quota"
+    assert _out(tmp_path)["stopped"]["reason"] == "llm_quota"
     assert "daily free allocation used up" in capsys.readouterr().out
 
     denied = FakeLlm({**ANSWERS, "Reisepass": LlmAuthError("Cloudflare HTTP 403")})
-    ledger = _wire(monkeypatch, denied)
+    _wire(monkeypatch, denied)
     assert _eval(tmp_path) == 1
-    assert "exhaust" not in ledger.actions() and _out(tmp_path)["stopped"]["reason"] == "llm_auth"
+    assert _out(tmp_path)["stopped"]["reason"] == "llm_auth"
 
 
 REAL_TAXONOMY = Path(__file__).parent / "fixtures" / "gold" / "taxonomy.json"
@@ -231,18 +157,17 @@ BIG_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 def test_a_cached_page_is_not_sent_again_for_the_same_model_prompt_and_cleaner_version(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """eval · a second run answers every page from the cache: no model call, no reservation, same scores and cost."""
+    """eval · a second run answers every page from the cache: no model call, same scores and cost."""
     write_gold(tmp_path / "gold", names=["alpha", "gamma"])
     llm = FakeLlm()
-    ledger = _wire(monkeypatch, llm)
+    _wire(monkeypatch, llm)
     assert _eval(tmp_path) == 0
     first = _out(tmp_path)
-    reserved = ledger.actions().count("reserve")
 
     assert _eval(tmp_path) == 0
 
     second = _out(tmp_path)
-    assert llm.calls == ["Reisepass", "Neuigkeiten"] and ledger.actions().count("reserve") == reserved
+    assert llm.calls == ["Reisepass", "Neuigkeiten"]
     assert [page["cached"] for page in second["pages"]] == [True, True] and second["neurons_used"] == 0
     assert second["summary"]["precision"] == first["summary"]["precision"]
     assert second["summary"]["neurons_per_page"] == pytest.approx(first["summary"]["neurons_per_page"])
@@ -299,15 +224,15 @@ def test_the_output_file_lists_dropped_items_with_their_reasons(
     assert (pages["beta"]["raw_items"], pages["beta"]["kept_items"]) == (1, 0)
 
 
-def _router(monkeypatch: pytest.MonkeyPatch, ledger: FakeLedger, cloudflare: Callable[[str], httpx.Response]) -> None:
-    """Serve the machine API (taxonomy and ledger) and Cloudflare from one mock transport, behind the real wiring."""
+def _router(monkeypatch: pytest.MonkeyPatch, cloudflare: Callable[[str], httpx.Response]) -> None:
+    """Serve the machine API (taxonomy) and Cloudflare from one mock transport, behind the real wiring."""
     real_client = httpx.Client
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "redtape.test" and request.url.path.endswith("/taxonomy"):
             return httpx.Response(200, json=VOCABULARY)
         if request.url.host == "redtape.test":
-            return ledger(request)
+            return httpx.Response(404, json={"detail": f"no route {request.url.path}"})
         return cloudflare(request.content.decode())
 
     monkeypatch.setattr("time.sleep", lambda _seconds: None)
@@ -362,11 +287,11 @@ def test_the_json_report_has_the_quote_grounded_rate_the_kept_rate_and_names_the
 def test_a_run_that_stopped_early_still_prints_both_rows_and_writes_both_rates(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """eval · when the budget ends the run after one page, both rate rows and both JSON figures are there (negative: stop)."""
+    """eval · when a quota error ends the run after one page, both rate rows and both JSON figures are there."""
     write_gold(tmp_path / "gold", names=["alpha", "beta", "gamma"])
-    _wire(monkeypatch, FakeLlm())
+    _wire(monkeypatch, FakeLlm({**ANSWERS, "BundID": LlmQuotaExceeded("daily free allocation used up")}))
 
-    assert _eval(tmp_path, "--neuron-budget", "40") == 1
+    assert _eval(tmp_path) == 1
 
     rows = _rows(capsys.readouterr().out)
     assert rows["quote-grounded rate"].startswith("0.50") and rows["kept rate"] == "0.50 |"
@@ -379,7 +304,7 @@ def test_eval_never_prints_the_token_or_the_account_id_even_when_cloudflare_echo
     """eval · through the real client and taxonomy route, neither the table, stderr nor the JSON holds a credential."""
     write_gold(tmp_path / "gold", names=["alpha", "gamma"])
     echo = failure(400, 1000, f"bad request for {TOKEN} on account {ACCOUNT_ID}")
-    _router(monkeypatch, FakeLedger(remaining=9000), lambda body: echo if "Neuigkeiten" in body else _answer(body))
+    _router(monkeypatch, lambda body: echo if "Neuigkeiten" in body else _answer(body))
 
     assert _eval(tmp_path) == 0
 
@@ -395,7 +320,7 @@ def test_eval_never_prints_the_token_or_the_account_id_even_when_cloudflare_echo
 def test_llm_eval_closes_its_http_client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """eval · the httpx.Client the real _runtime builds is closed once the run ends."""
     write_gold(tmp_path / "gold", names=["alpha", "gamma"])
-    _router(monkeypatch, FakeLedger(remaining=9000), _answer)
+    _router(monkeypatch, _answer)
 
     created: list[httpx.Client] = []
     inner_factory = httpx.Client

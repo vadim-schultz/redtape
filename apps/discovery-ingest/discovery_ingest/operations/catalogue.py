@@ -48,9 +48,9 @@ class GovDataRecordPages(Protocol):
     """The CKAN feed pages of GovData Leistungen rows."""
 
     def iter_record_pages(
-        self, *, max_pages: int, page_size: int, max_records: int | None
+        self, *, max_pages: int | None, page_size: int, max_records: int | None
     ) -> Iterator[list[GovDataRow]]:
-        """Yield each page of rows under the caps."""
+        """Yield each page of rows under the bounds of the run."""
         ...
 
 
@@ -99,11 +99,11 @@ class GovDataCkanSource:
         ckan: GovDataRecordPages,
         jurisdiction_id: UUID,
         *,
-        max_pages: int,
+        max_pages: int | None,
         page_size: int,
         max_records: int | None = None,
     ) -> None:
-        """Keep the feed client, the jurisdiction and the page and record caps of the run."""
+        """Keep the feed client, the jurisdiction and the page and record bounds of the run."""
         self._ckan = ckan
         self._jurisdiction_id = jurisdiction_id
         self._max_pages = max_pages
@@ -128,7 +128,7 @@ class PvogSource:
     def __init__(
         self, walk: PvogRecordWalk, jurisdiction_id: UUID, *, max_pages: int | None, mapping_version: str
     ) -> None:
-        """Keep the row walk, the jurisdiction of the federal rows, the optional page cap and the served mapping version."""
+        """Keep the row walk, the jurisdiction of the federal rows, the optional page bound and the served mapping version."""
         self._walk = walk
         self._jurisdiction_id = jurisdiction_id
         self._max_pages = max_pages

@@ -10,7 +10,6 @@ from typing import Any
 
 import httpx
 import pytest
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.client.errors import MAX_ERROR_DETAIL_CHARS, TRUNCATION_MARK
 from discovery_ingest.config import IngestSettings
@@ -47,8 +46,8 @@ def test_one_http_client_serves_every_request(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr("discovery_ingest.client.http_client.httpx.Client", factory)
     client = _client(lambda request: httpx.Response(200, json={"items": [], "total": 0}))
     with client:
-        client.budget.snapshot()
-        client.budget.snapshot()
+        with suppress(ValidationError):
+            client.artifacts.status()
         with suppress(ValidationError):
             client.tasks.summary(kinds=("fetch_url",))
         client.runs.finish(
@@ -63,11 +62,11 @@ def test_base_url_trailing_slash_is_normalised() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(200, json={"items": [], "total": 0})
+        return httpx.Response(200, json={"storage_enabled": True, "bytes_used": 0})
 
     client = DiscoveryIngestClient(API_BASE + "/", SecretStr(API_KEY), transport=httpx.MockTransport(handler))
-    client.budget.snapshot()
-    assert seen[0].url.path == f"{PREFIX}/budgets"
+    client.artifacts.status()
+    assert seen[0].url.path == f"{PREFIX}/artifacts/status"
     assert seen[0].headers["X-API-Key"] == API_KEY
 
 
@@ -129,26 +128,11 @@ def test_context_manager_closes_the_http_client() -> None:
     assert client._http._client.is_closed
 
 
-def test_budget_guard_accepts_the_budget_resource() -> None:
-    row = {
-        "resource": "neurons",
-        "period": "2026-10-26",
-        "cap": 100,
-        "used": 0,
-        "remaining": 100,
-        "exhausted": False,
-    }
-    client = _client(lambda request: httpx.Response(200, json={"items": [row]}))
-    snapshot = BudgetGuard(client.budget).snapshot()
-    assert snapshot is not None
-    assert snapshot.items[0].remaining == 100
-
-
 def test_error_detail_is_truncated_to_the_limit() -> None:
     huge = "<html>" + "x" * 1_000_000
     client = _client(lambda request: httpx.Response(500, text=huge))
     with pytest.raises(DiscoveryMachineApiError) as raised:
-        client.budget.snapshot()
+        client.artifacts.status()
     assert len(raised.value.detail) <= MAX_ERROR_DETAIL_CHARS + len(TRUNCATION_MARK)
     assert raised.value.detail.endswith(TRUNCATION_MARK)
 
@@ -157,29 +141,11 @@ def test_error_detail_never_contains_the_api_key() -> None:
     body = f"bad key {API_KEY} echoed back"
     client = _client(lambda request: httpx.Response(401, text=body))
     with pytest.raises(DiscoveryMachineApiError) as raised:
-        client.budget.snapshot()
+        client.artifacts.status()
     assert API_KEY not in raised.value.detail
     assert "<redacted>" in raised.value.detail
     assert API_KEY not in str(raised.value)
     assert API_KEY not in repr(raised.value)
-
-
-def test_database_limit_survives_truncation() -> None:
-    limit_body = json.dumps({"detail": "database_soft_limit", "padding": "x" * 5000})
-    client = _client(lambda request: httpx.Response(507, text=limit_body))
-    with pytest.raises(DiscoveryMachineApiError) as raised:
-        client.budget.snapshot()
-    assert raised.value.is_database_limit
-
-    other = _client(lambda request: httpx.Response(507, text=json.dumps({"detail": "quota"})))
-    with pytest.raises(DiscoveryMachineApiError) as other_raised:
-        other.budget.snapshot()
-    assert not other_raised.value.is_database_limit
-
-    sentinel_500 = _client(lambda request: httpx.Response(500, text="database_soft_limit"))
-    with pytest.raises(DiscoveryMachineApiError) as server_raised:
-        sentinel_500.budget.snapshot()
-    assert not server_raised.value.is_database_limit
 
 
 def test_settings_repr_hides_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -196,10 +162,10 @@ def test_transport_error_is_not_wrapped() -> None:
         raise httpx.ConnectError("refused")
 
     with pytest.raises(httpx.ConnectError):
-        _client(handler).budget.snapshot()
+        _client(handler).artifacts.status()
 
 
 def test_invalid_success_body_raises_validation_error() -> None:
     client = _client(lambda request: httpx.Response(200, json={}))
     with pytest.raises(ValidationError):
-        client.budget.snapshot()
+        client.artifacts.status()

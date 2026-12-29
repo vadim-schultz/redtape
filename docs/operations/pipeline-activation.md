@@ -39,7 +39,7 @@ Then set the schedule and dispatch one or two backfill runs for the backlog of a
 
 ```bash
 gh variable set DISCOVERY_LLM_SCHEDULE --body enabled
-gh workflow run discovery-llm.yml -f neuron_budget=4500 -f time_budget_seconds=1000
+gh workflow run discovery-llm.yml -f time_budget_seconds=1000
 ```
 
 **No-go:** the query returns rows, or the model variable is unset. The scheduled run skips itself when the model is missing.
@@ -57,18 +57,17 @@ gh variable set DISCOVERY_EMBED_SCHEDULE --body enabled
 
 ## Step 3: Card translation (S4 and S6, chapter 6)
 
-**Go only when all four hold:**
+**Go only when all three hold:**
 
 1. Chapter 6 is merged (run ledger, 2026-11-15). Done.
 2. The Azure F0 reset date is read from the Azure portal (S6). The 2026-11-13 anchor is the operator's count. The monthly rule that follows from it is inferred, not confirmed.
-3. The pacing decision is recorded. The pace uses the window anchored at `AZURE_WINDOW_ANCHOR` (2026-11-13), but the ledger resets on the calendar month. From 1 to 12 December the pace overstates what is left. Either accept that and record it, or make the change in a follow-up chapter before enabling.
-4. `TRANSLATION_TAIL_LOCALES` is empty, as D14 requires, unless a locale has passed its probe (chapter 7).
+3. `TRANSLATION_TAIL_LOCALES` is empty, as D14 requires, unless a locale has passed its probe (chapter 7).
 
 ```bash
 gh variable set DISCOVERY_TRANSLATE_SCHEDULE --body enabled
 ```
 
-**No-go:** any of the four is open. Leave the schedule unset and run `translate drain` by hand where needed.
+**No-go:** any of the three is open. Leave the schedule unset and run `translate drain` by hand where needed.
 
 ## Step 4: One pipeline job for a day (chapter 12, D16, D20)
 

@@ -110,7 +110,7 @@ def test_the_fetcher_reports_robots_disallowed_with_the_unchanged_message() -> N
 
 def _render(monkeypatch: pytest.MonkeyPatch, url: str) -> tuple[FakeApi, FakeBrowser]:
     api, browser = FakeApi([[task_json(uuid.uuid4(), url)]]), FakeBrowser(page("<p>x</p>"))
-    policy = DrainPolicy(max_tasks=5, kinds=("render_page",), browser_budget_seconds=480)
+    policy = DrainPolicy(max_tasks=5, kinds=("render_page",))
     run_worker_drain(deps_for(api.client(monkeypatch), robots_fetcher(ALLOW_ONE_PAGE), browser=browser), policy)
     return api, browser
 
