@@ -1,0 +1,115 @@
+# Regional coverage - rollout
+
+Three releases ship the code. Four live chapters load and publish the data.
+
+The loop branch is `feat/regional-coverage`. The release branch is `main`. The host is GitHub. The local gate is
+`./ci.sh`, run from the repository root. After each release, the loop branch stays. Work for the next release starts
+after `main` is merged into it.
+
+Prerequisites:
+
+- Docker runs, because `./ci.sh` starts the Postgres service for the database tests.
+- A fresh worktree needs `uv venv` in `apps/api` and in `apps/discovery-ingest` before the gate.
+- Commit `.plans/regional-coverage/` before the loop branch is created. Chapter worktrees are created from the loop
+  head, so an untracked plan folder is missing from them.
+- Run one local gate at a time. The gate drops and recreates `redtape_pytest` and `redtape_migrations`.
+- R1 needs S12 of `static-content-offload` recorded as passed. D1 needs S12, S14, R2 and S15 of that package done,
+  and `main` merged into the loop branch (N-20).
+
+## Scheduling matrix
+
+| ID | Chapter | Depends on | Batch | Touches |
+| --- | --- | --- | ---: | --- |
+| N1 | [Ingest limits](chapters/N1-ingest-limits.md) | none | 1 | `apps/discovery-ingest/`, `.github/workflows/`, `docs/operations/`, `apps/api/tests/`, `scripts/neuron_reconcile.py` |
+| D0 | [Journey README](chapters/D0-journey-readme.md) | none | 1 | `docs/document-journey/` |
+| L1 | [Providers and baseline](chapters/L1-providers-baseline.md) | none | 1 | none |
+| N2 | [API limits](chapters/N2-api-limits.md) | N1 | 2 | `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/web/src/test/contract/contract.test.ts`, `docs/operations/`, `render.yaml`, `.plans/features-layering/inventory.md` |
+| N3 | [Dashboard limits](chapters/N3-dashboard-limits.md) | N2 | 3 | `apps/web/`, `apps/api/scripts/seed_data/translations/` |
+| C2 | [All states](chapters/C2-all-states.md) | N2 | 3 | `apps/discovery-ingest/`, `apps/api/app/features/discovery/`, `apps/api/tests/`, `apps/api/scripts/print_jurisdiction_id.py`, `.github/workflows/discovery-catalogue.yml`, `docs/operations/`, `docs/discovery/government-data-sources.md` |
+| R1 | [Release 1](chapters/R1-release.md) | N1, N2, N3, C2, D0, L1 | 4 | none |
+| D1 | [Registry and entries](chapters/D1-registry-entries.md) | R1 | 5 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
+| D2 | [Linking worker](chapters/D2-linking-worker.md) | D1 | 6 | `apps/discovery-ingest/`, `apps/api/app/features/items/`, `apps/api/tests/`, `docs/`, `.plans/regional-coverage/probes/linking/`, `apps/api/app/schema/items/`, `apps/api/scripts/export_machine_contract.py`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
+| D3a | [Page API](chapters/D3a-page-api.md) | D2 | 7 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
+| D3b | [Web pages](chapters/D3b-web-pages.md) | D3a | 8 | `apps/web/`, `apps/api/scripts/seed_data/translations/`, `docs/` |
+| D4a | [Item translation](chapters/D4a-item-translation.md) | D3b | 9 | `apps/api/`, `apps/web/`, `.plans/features-layering/inventory.md` |
+| D4b | [Item search](chapters/D4b-item-search.md) | D4a | 10 | `apps/api/`, `apps/web/src/test/contract/`, `apps/discovery-ingest/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
+| R2 | [Release 2](chapters/R2-release.md) | D1, D2, D3a, D3b, D4a, D4b | 11 | none |
+| L2 | [Load all states](chapters/L2-load-states.md) | R2 | 12 | none |
+| L3 | [Link and publish](chapters/L3-link-publish.md) | L2 | 13 | none |
+| E1 | [Municipal measurement](chapters/E1-municipal-measure.md) | L2 | 13 | none |
+| E3 | [Source survey](chapters/E3-source-survey.md) | R2 | 13 | `docs/discovery/` |
+| E2 | [Linked content](chapters/E2-linked-content.md) | L2 | 14 | `apps/discovery-ingest/`, `apps/api/`, `docs/operations/` |
+| X1 | [Retire old layers](chapters/X1-retire-old-layers.md) | L3, E2 | 15 | `apps/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
+| R3 | [Release 3](chapters/R3-release.md) | E2, E3, X1 | 16 | none |
+| L4 | [Extend](chapters/L4-extend.md) | R3, E1 | 17 | none |
+
+Each batch holds chapters whose `Touches` paths do not overlap.
+
+E1, E2, E3, X1 and L4 are provisional. Their scope depends on results that do not exist yet. Revise each one before it
+starts.
+
+## Parallel batches
+
+| Batch | Chapters | Why the batch is safe |
+| ---: | --- | --- |
+| 1 | N1, D0, L1 | N1 owns the ingest package and the workflows. D0 owns one new folder. L1 changes no file. |
+| 2 | N2 | One chapter. |
+| 3 | N3, C2 | N3 owns the web app. C2 owns the crawler, the discovery feature and the catalogue workflow. |
+| 4 to 12 | R1, D1, D2, D3a, D3b, D4a, D4b, R2, L2 (in this order) | One chapter each. |
+| 13 | L3, E1, E3 | L3 and E1 change no file. E3 owns `docs/discovery/`. |
+| 14 to 17 | E2, X1, R3, L4 (in this order) | One chapter each. |
+
+## Integration order
+
+1. N1 - Ingest limits
+2. D0 - Journey README
+3. N2 - API limits
+4. N3 - Dashboard limits
+5. C2 - All states
+6. L1 - Providers and baseline
+7. R1 - Release 1
+8. D1 - Registry and entries
+9. D2 - Linking worker
+10. D3a - Page API
+11. D3b - Web pages
+12. D4a - Item translation
+13. D4b - Item search
+14. R2 - Release 2
+15. L2 - Load all states
+16. L3 - Link and publish
+17. E3 - Source survey
+18. E1 - Municipal measurement
+19. E2 - Linked content
+20. X1 - Retire old layers
+21. R3 - Release 3
+22. L4 - Extend
+
+## Critical path
+
+N1 -> N2 -> C2 -> R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
+
+## Per-chapter gate
+
+A chapter passes the gate when all of the following are true:
+
+1. The red tests are committed and fail for the stated reason.
+2. The verification commands of the chapter pass on the chapter branch.
+3. `./ci.sh` passes on the chapter branch, with the loop branch merged in.
+4. The refactor report is filled in.
+5. The chief of staff merges the chapter branch into the loop branch with `--no-ff`, and `./ci.sh` passes on the
+   loop branch.
+
+A live chapter (L1 to L4, E1) passes when its verification commands pass and the run ledger records the result.
+
+Chapters do not push and get no remote CI. Each release chapter runs remote CI once, on its pull request into `main`.
+
+## Final gate
+
+A release pull request opens only when all of the following are true:
+
+- Every chapter that the release chapter names is integrated into the loop branch.
+- `./ci.sh` passes on the loop branch head.
+- The preconditions of the release chapter hold.
+
+The chief of staff runs each release. It opens one pull request from the loop branch into `main`, watches the remote
+checks, and merges only after they pass. No tag is created.

@@ -1,0 +1,4241 @@
+[
+ {
+  "name": "Theoretische Prüfungsbescheinigung",
+  "keys": [
+   "99080065012001"
+  ]
+ },
+ {
+  "name": "Triebfahrzeugführerschein",
+  "keys": [
+   "99159009001000"
+  ]
+ },
+ {
+  "name": "Energieeffizienz‑Sachverständigen‑Bescheinigung",
+  "keys": [
+   "99138027007000"
+  ]
+ },
+ {
+  "name": "Zulassung zum Wirtschaftsprüfungsexamen",
+  "keys": [
+   "99132009007000"
+  ]
+ },
+ {
+  "name": "Führungszeugnis",
+  "keys": [
+   "99049001001000",
+   "99049001001001"
+  ]
+ },
+ {
+  "name": "Sozialversicherungsausweis",
+  "keys": [
+   "99114018012000"
+  ]
+ },
+ {
+  "name": "Lizenzbestätigung",
+  "keys": [
+   "99080050012002"
+  ]
+ },
+ {
+  "name": "Betäubungsmittelverkehrserlaubnis",
+  "keys": [
+   "99003007001000"
+  ]
+ },
+ {
+  "name": "Berufszulassung als Patentanwalt",
+  "keys": [
+   "99082005007000"
+  ]
+ },
+ {
+  "name": "Baugenehmigung",
+  "keys": [
+   "99108060006000",
+   "99012009001000",
+   "99012070006000",
+   "99012070006001",
+   "99012072006000",
+   "99012071006000",
+   "99012072006001",
+   "99012071006001"
+  ]
+ },
+ {
+  "name": "Zertifikat für Riester‑ bzw. Rürup‑Vertrag",
+  "keys": [
+   "99102069001000"
+  ]
+ },
+ {
+  "name": "Sperrvermerk",
+  "keys": [
+   "99102070001000"
+  ]
+ },
+ {
+  "name": "Entlastungsbescheinigung nach § 50c EStG",
+  "keys": [
+   "99102073001000"
+  ]
+ },
+ {
+  "name": "Jahresabrechnung Künstlersozialkasse",
+  "keys": [
+   "99107076012000"
+  ]
+ },
+ {
+  "name": "Befreiungsbescheinigung für ausländische Anleger",
+  "keys": [
+   "99102075012000"
+  ]
+ },
+ {
+  "name": "Statusbescheinigung für Steuerermäßigung",
+  "keys": [
+   "99102077001000"
+  ]
+ },
+ {
+  "name": "Steuerermäßigungsbescheid",
+  "keys": [
+   "99102134001002"
+  ]
+ },
+ {
+  "name": "EORI‑Nummer",
+  "keys": [
+   "99122042001000"
+  ]
+ },
+ {
+  "name": "Steuervertretungserlaubnis",
+  "keys": [
+   "99102117001004"
+  ]
+ },
+ {
+  "name": "Freistellungsbescheid",
+  "keys": [
+   "99102179001000"
+  ]
+ },
+ {
+  "name": "Auskunftsbescheid",
+  "keys": [
+   "99102180001000"
+  ]
+ },
+ {
+  "name": "Reisepass",
+  "keys": [
+   "99085001012012",
+   "99085001012007",
+   "99085001012008",
+   "99085001012005",
+   "99085001012006",
+   "99085001012009",
+   "99085001012010",
+   "99085001012000",
+   "99085001012011",
+   "99085001012004",
+   "99085001012001",
+   "99085001012002"
+  ]
+ },
+ {
+  "name": "Personalausweis",
+  "keys": [
+   "99008001012011",
+   "99008001012008",
+   "99008001012000",
+   "99008001012001",
+   "99008001012012",
+   "99008001012002",
+   "99008001012003",
+   "99008001012004",
+   "99008001012005",
+   "99008001012006",
+   "99008001012007"
+  ]
+ },
+ {
+  "name": "Diplomatenpass",
+  "keys": [
+   "99085008012000"
+  ]
+ },
+ {
+  "name": "Notreiseausweis",
+  "keys": [
+   "99085004012001",
+   "99085004012000"
+  ]
+ },
+ {
+  "name": "IARS‑Berechtigung",
+  "keys": [
+   "99080066001000"
+  ]
+ },
+ {
+  "name": "Bonuspunktgenehmigung",
+  "keys": [
+   "99080067006000"
+  ]
+ },
+ {
+  "name": "OJT‑Bescheinigung",
+  "keys": [
+   "99080069006000"
+  ]
+ },
+ {
+  "name": "Prüferlaubnis",
+  "keys": [
+   "99080071001000"
+  ]
+ },
+ {
+  "name": "Teil‑66‑Lizenz",
+  "keys": [
+   "99080072001000"
+  ]
+ },
+ {
+  "name": "Entwicklungsgenehmigung",
+  "keys": [
+   "99080117006000"
+  ]
+ },
+ {
+  "name": "Flugbegleiterbescheinigung",
+  "keys": [
+   "99080124012000"
+  ]
+ },
+ {
+  "name": "Prüfstellenbenennung",
+  "keys": [
+   "99080130012000"
+  ]
+ },
+ {
+  "name": "Staatsangehörigkeitsverzichtserklärung",
+  "keys": [
+   "99099010006002"
+  ]
+ },
+ {
+  "name": "Reiseausweis",
+  "keys": [
+   "99085005012000",
+   "99085005012001"
+  ]
+ },
+ {
+  "name": "Seeleuteausweis",
+  "keys": [
+   "99096017012000"
+  ]
+ },
+ {
+  "name": "Amateurfunkprüfungsbescheinigung",
+  "keys": [
+   "99109033007000"
+  ]
+ },
+ {
+  "name": "Amateurfunkzeugnis",
+  "keys": [
+   "99109034012000"
+  ]
+ },
+ {
+  "name": "Amateurfunklizenz",
+  "keys": [
+   "99109036007000"
+  ]
+ },
+ {
+  "name": "Prüfungszulassung",
+  "keys": [
+   "99109057007001"
+  ]
+ },
+ {
+  "name": "Flugfunkzeugnis",
+  "keys": [
+   "99109057016001"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid",
+  "keys": [
+   "99109057016002",
+   "99019006016000",
+   "99018007016000",
+   "99150074016000",
+   "99018007016001",
+   "99075003016000",
+   "99103001016000",
+   "99061015016000",
+   "99019028016001",
+   "99019028016000",
+   "99105014016000",
+   "99019007016000",
+   "99088002016000",
+   "99131018016000",
+   "99002001016000",
+   "99019069007000",
+   "99018057016000",
+   "99018095016000",
+   "99019003016000",
+   "99150069001000",
+   "99150070001000",
+   "99150107016000",
+   "99129018007000",
+   "99135009016000",
+   "99088017016000",
+   "99070001016000",
+   "99019063016000",
+   "99063020016001",
+   "99018128016000",
+   "99018129016000",
+   "99020032016000",
+   "99131034016000",
+   "99129036016000",
+   "99109013016000"
+  ]
+ },
+ {
+  "name": "Frequenzzuteilung",
+  "keys": [
+   "99109072001005"
+  ]
+ },
+ {
+  "name": "Zweitschrift Flugfunkzeugnis",
+  "keys": [
+   "99109057012001"
+  ]
+ },
+ {
+  "name": "Pilotenlizenz",
+  "keys": [
+   "99080050001001",
+   "99080050012001"
+  ]
+ },
+ {
+  "name": "Lufttüchtigkeitsbescheinigung (ARC)",
+  "keys": [
+   "99080095012000"
+  ]
+ },
+ {
+  "name": "Spätaussiedler‑Aufnahmebescheid",
+  "keys": [
+   "99097009001001",
+   "99097008001001"
+  ]
+ },
+ {
+  "name": "Wettbewerbsregisterauszug",
+  "keys": [
+   "99600002001000"
+  ]
+ },
+ {
+  "name": "Sportbootführerschein",
+  "keys": [
+   "99096024012001"
+  ]
+ },
+ {
+  "name": "Ersatzsportbootführerschein",
+  "keys": [
+   "99096024012002"
+  ]
+ },
+ {
+  "name": "Umschreibung Sportbootführerschein",
+  "keys": [
+   "99096024012003"
+  ]
+ },
+ {
+  "name": "Herstellungsgenehmigung Luftfahrtprodukte",
+  "keys": [
+   "99080116006000"
+  ]
+ },
+ {
+  "name": "Zulassung zur UBI‑Prüfung",
+  "keys": [
+   "99096048012001"
+  ]
+ },
+ {
+  "name": "Ersatz‑UBI",
+  "keys": [
+   "99096048012002"
+  ]
+ },
+ {
+  "name": "Short Range Certificate (SRC)",
+  "keys": [
+   "99096049001001"
+  ]
+ },
+ {
+  "name": "Ersatz‑SRC",
+  "keys": [
+   "99096049001002"
+  ]
+ },
+ {
+  "name": "Long Range Certificate (LRC)",
+  "keys": [
+   "99096050001001"
+  ]
+ },
+ {
+  "name": "Ersatz‑LRC",
+  "keys": [
+   "99096050001002"
+  ]
+ },
+ {
+  "name": "Selbstauskunft Visa‑Warndatei",
+  "keys": [
+   "99011024001000"
+  ]
+ },
+ {
+  "name": "VIS‑Auskunft",
+  "keys": [
+   "99011025001000"
+  ]
+ },
+ {
+  "name": "Visa‑Warndatei‑Auskunft (Organisation)",
+  "keys": [
+   "99011026001000"
+  ]
+ },
+ {
+  "name": "Betroffenenauskunft",
+  "keys": [
+   "99011033001000"
+  ]
+ },
+ {
+  "name": "Spätaussiedlerbescheinigung",
+  "keys": [
+   "99097003012000"
+  ]
+ },
+ {
+  "name": "Schengen‑Visum",
+  "keys": [
+   "99125003001000"
+  ]
+ },
+ {
+  "name": "Höherstufungsbescheid",
+  "keys": [
+   "99097010001001"
+  ]
+ },
+ {
+  "name": "Fahrerlaubnisregisterauszug",
+  "keys": [
+   "99024003001000"
+  ]
+ },
+ {
+  "name": "Fahreignungsregisterauskunft",
+  "keys": [
+   "99029005001000"
+  ]
+ },
+ {
+  "name": "Ausnahmebescheid",
+  "keys": [
+   "99080136001000"
+  ]
+ },
+ {
+  "name": "Fahrzeugregisterauskunft",
+  "keys": [
+   "99036043001001"
+  ]
+ },
+ {
+  "name": "Allgemeine Betriebserlaubnis",
+  "keys": [
+   "99108066012000"
+  ]
+ },
+ {
+  "name": "Flaggenzertifikat",
+  "keys": [
+   "99096003012000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Amateurfunk",
+  "keys": [
+   "99109035016000"
+  ]
+ },
+ {
+  "name": "Kurzzeitzulassung Amateurfunk",
+  "keys": [
+   "99109044001000"
+  ]
+ },
+ {
+  "name": "Frequenzzuteilung Satellitenfunk",
+  "keys": [
+   "99109072001007"
+  ]
+ },
+ {
+  "name": "EU‑Kompetenznachweis A1/A3",
+  "keys": [
+   "99080132012000"
+  ]
+ },
+ {
+  "name": "Versammlungsbewilligung",
+  "keys": [
+   "99030024001000"
+  ]
+ },
+ {
+  "name": "CITES‑Genehmigung",
+  "keys": [
+   "99093005006000"
+  ]
+ },
+ {
+  "name": "Ernennungsurkunde",
+  "keys": [
+   "99080091001000"
+  ]
+ },
+ {
+  "name": "Ausflugerlaubnis",
+  "keys": [
+   "99080092001000"
+  ]
+ },
+ {
+  "name": "Wet‑Lease‑Meldung",
+  "keys": [
+   "99080093001000"
+  ]
+ },
+ {
+  "name": "Versichertenkarte",
+  "keys": [
+   "99134043012000"
+  ]
+ },
+ {
+  "name": "elektronische Gesundheitskarte",
+  "keys": [
+   "99134044012000"
+  ]
+ },
+ {
+  "name": "Schulungsunterlagen‑Genehmigung",
+  "keys": [
+   "99005068006000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung (LFGB)",
+  "keys": [
+   "99118030001000"
+  ]
+ },
+ {
+  "name": "IFG‑Auskunft",
+  "keys": [
+   "99064008001000",
+   "99064008001001"
+  ]
+ },
+ {
+  "name": "Sortenzulassung",
+  "keys": [
+   "99093014001000"
+  ]
+ },
+ {
+  "name": "Wasserrechtliche Genehmigung",
+  "keys": [
+   "99159006001000"
+  ]
+ },
+ {
+  "name": "Seeschiffsbewachungszulassung",
+  "keys": [
+   "99050114001000"
+  ]
+ },
+ {
+  "name": "Radonmessstellen‑Anerkennung",
+  "keys": [
+   "99009029016000"
+  ]
+ },
+ {
+  "name": "Luftfahrtbetriebsgenehmigung",
+  "keys": [
+   "99080089001000"
+  ]
+ },
+ {
+  "name": "Kontrollstellenzulassung Ökolandbau",
+  "keys": [
+   "99090004007000"
+  ]
+ },
+ {
+  "name": "Patentanwaltsgesellschaftszulassung",
+  "keys": [
+   "99082008007000"
+  ]
+ },
+ {
+  "name": "Bauartzulassung Spielgeräte",
+  "keys": [
+   "99050027007000"
+  ]
+ },
+ {
+  "name": "Finanzdienstleistererlaubnis",
+  "keys": [
+   "99050039005000"
+  ]
+ },
+ {
+  "name": "KVG‑Erlaubnis",
+  "keys": [
+   "99050080005000"
+  ]
+ },
+ {
+  "name": "Ultraleichtflugsportgeräte‑Zulassung",
+  "keys": [
+   "99080049007001"
+  ]
+ },
+ {
+  "name": "ZWB‑Statusbescheinigung",
+  "keys": [
+   "99122054001000"
+  ]
+ },
+ {
+  "name": "IT‑Sicherheitszertifikat",
+  "keys": [
+   "99109029001000"
+  ]
+ },
+ {
+  "name": "Anerkennung Konformitätsbewertungsstelle",
+  "keys": [
+   "99037010016000"
+  ]
+ },
+ {
+  "name": "Vorübergehende Flugerlaubnis",
+  "keys": [
+   "99080057001000"
+  ]
+ },
+ {
+  "name": "Flugmedizinische Untersuchungsstellen‑Anerkennung",
+  "keys": [
+   "99080165001000"
+  ]
+ },
+ {
+  "name": "Buchprüfungsgesellschaftszulassung",
+  "keys": [
+   "99132001016000"
+  ]
+ },
+ {
+  "name": "Wirtschaftsprüfungsgesellschaftszulassung",
+  "keys": [
+   "99132002016000"
+  ]
+ },
+ {
+  "name": "ETA",
+  "keys": [
+   "99012045012000"
+  ]
+ },
+ {
+  "name": "Bauartzulassung radioaktive Anlagen",
+  "keys": [
+   "99009018001000"
+  ]
+ },
+ {
+  "name": "Weinreben‑Neuanpflanzungsgenehmigung",
+  "keys": [
+   "99050125006000"
+  ]
+ },
+ {
+  "name": "VID‑Zulassung (MTS‑K)",
+  "keys": [
+   "99070011006000"
+  ]
+ },
+ {
+  "name": "Offshore‑Windpark‑Zulassung",
+  "keys": [
+   "99138012006000"
+  ]
+ },
+ {
+  "name": "Unbedenklichkeitsbescheinigung",
+  "keys": [
+   "99157003012000",
+   "99003069012000",
+   "99018033012000",
+   "99089058012000",
+   "99089058012002",
+   "99089058012001",
+   "99050108001000"
+  ]
+ },
+ {
+  "name": "Unbedenklichkeitsbescheinigung Pensionskasse",
+  "keys": [
+   "99142028006000"
+  ]
+ },
+ {
+  "name": "Technischer Geschäftsplan Genehmigung",
+  "keys": [
+   "99142029006000"
+  ]
+ },
+ {
+  "name": "Versicherungsbedingungen Genehmigung",
+  "keys": [
+   "99142030006000"
+  ]
+ },
+ {
+  "name": "Anlagebedingungen Genehmigung",
+  "keys": [
+   "99142032006000"
+  ]
+ },
+ {
+  "name": "Prospekt‑Einreichungsberechtigung",
+  "keys": [
+   "99142036001000"
+  ]
+ },
+ {
+  "name": "Änderungsgenehmigung für Anlagebedingungen",
+  "keys": [
+   "99142039006000"
+  ]
+ },
+ {
+  "name": "Verwahrstellenbescheinigung",
+  "keys": [
+   "99142042012000"
+  ]
+ },
+ {
+  "name": "Vertriebsbescheinigung",
+  "keys": [
+   "99142044012000"
+  ]
+ },
+ {
+  "name": "Verwaltungsübertragungsgenehmigung",
+  "keys": [
+   "99142045006000"
+  ]
+ },
+ {
+  "name": "Verwahrstellenwechselgenehmigung",
+  "keys": [
+   "99142047006000"
+  ]
+ },
+ {
+  "name": "Anwendungsgenehmigung für Pflanzenschutzmittel",
+  "keys": [
+   "99093032001000"
+  ]
+ },
+ {
+  "name": "Ausfuhrgenehmigung für Pflanzenschutzmittel",
+  "keys": [
+   "99093035001000"
+  ]
+ },
+ {
+  "name": "Zusatzstoffzulassung",
+  "keys": [
+   "99093036001000"
+  ]
+ },
+ {
+  "name": "Frequenzzuteilung Erdfunkstelle",
+  "keys": [
+   "99109072001006"
+  ]
+ },
+ {
+  "name": "Frequenzzuteilung GNSS‑Repeater",
+  "keys": [
+   "99109072001008"
+  ]
+ },
+ {
+  "name": "Kurzzeitfrequenzzuteilung",
+  "keys": [
+   "99109072001009"
+  ]
+ },
+ {
+  "name": "Versuchsfunkfrequenzzuteilung",
+  "keys": [
+   "99109072001010"
+  ]
+ },
+ {
+  "name": "Analoge Eisenbahnfunkfrequenzzuteilung",
+  "keys": [
+   "99109072001011"
+  ]
+ },
+ {
+  "name": "Frequenznutzungsparameter digitaler Eisenbahnbetriebsfunk",
+  "keys": [
+   "99109072001012"
+  ]
+ },
+ {
+  "name": "Bodenfunkfrequenzzuteilung",
+  "keys": [
+   "99109072001013"
+  ]
+ },
+ {
+  "name": "Punkt‑zu‑Punkt‑Frequenzzuteilung",
+  "keys": [
+   "99109072001015"
+  ]
+ },
+ {
+  "name": "Campusnetzfrequenzzuteilung",
+  "keys": [
+   "99109072001017"
+  ]
+ },
+ {
+  "name": "Standortbezogene Frequenznutzungsparameter drahtloser Netzzugang",
+  "keys": [
+   "99109072001018"
+  ]
+ },
+ {
+  "name": "Klinische Prüfungszulassung",
+  "keys": [
+   "99005059006000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung Kennzeichnung",
+  "keys": [
+   "99080063001000"
+  ]
+ },
+ {
+  "name": "Ausnahme‑ und Überfluggenehmigung Gefahrguttransport Luftverkehr",
+  "keys": [
+   "99080087001000"
+  ]
+ },
+ {
+  "name": "Anerkennung als Benannte Stelle",
+  "keys": [
+   "99159014006001"
+  ]
+ },
+ {
+  "name": "Anerkennung als Bestimmte Stelle",
+  "keys": [
+   "99159014006002"
+  ]
+ },
+ {
+  "name": "Anerkennung als Unabhängige Bewertungsstelle",
+  "keys": [
+   "99159014006003"
+  ]
+ },
+ {
+  "name": "Anerkennung als ECM‑Zertifizierungsstelle",
+  "keys": [
+   "99159014006004"
+  ]
+ },
+ {
+  "name": "Genehmigung Instandhaltungsbetrieb/Lufttüchtigkeitsorganisation",
+  "keys": [
+   "99080115006000"
+  ]
+ },
+ {
+  "name": "CAMO‑Genehmigung",
+  "keys": [
+   "99080118006000"
+  ]
+ },
+ {
+  "name": "Ausbildungsgenehmigung Luftfahrtpersonal",
+  "keys": [
+   "99080119006000"
+  ]
+ },
+ {
+  "name": "Schulungs‑ und Prüfprogrammgenehmigung Flug‑/Kabinenbesatzung",
+  "keys": [
+   "99080120006000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung Flug‑/Dienst‑/Ruhezeiten",
+  "keys": [
+   "99080121006000"
+  ]
+ },
+ {
+  "name": "MEL‑Genehmigung",
+  "keys": [
+   "99080125006000"
+  ]
+ },
+ {
+  "name": "Vereinfachtes Betreiberzeugnis LUC",
+  "keys": [
+   "99080129012000"
+  ]
+ },
+ {
+  "name": "Klassifizierungsunternehmenszulassung",
+  "keys": [
+   "99050192007000"
+  ]
+ },
+ {
+  "name": "Sprachprüfungsstellen‑Anerkennung",
+  "keys": [
+   "99080134016000"
+  ]
+ },
+ {
+  "name": "Handelserlaubnis Grundstoffe",
+  "keys": [
+   "99003095001000"
+  ]
+ },
+ {
+  "name": "Registrierung Grundstoffhandel",
+  "keys": [
+   "99003096001000"
+  ]
+ },
+ {
+  "name": "Änderungsgenehmigung Alt‑Lebensversicherungen",
+  "keys": [
+   "99142058006000"
+  ]
+ },
+ {
+  "name": "Ausbildungsbefreiung ICAO‑ATPL",
+  "keys": [
+   "99080153001000"
+  ]
+ },
+ {
+  "name": "Ausbildungserleichterung ICAO‑Lizenzen",
+  "keys": [
+   "99080154001000"
+  ]
+ },
+ {
+  "name": "Ausbildungsprogramm‑Genehmigung Militärpiloten",
+  "keys": [
+   "99080155001000"
+  ]
+ },
+ {
+  "name": "ATO‑Wechselbescheinigung",
+  "keys": [
+   "99080156001000"
+  ]
+ },
+ {
+  "name": "Bundesadlerverwendungsgenehmigung",
+  "keys": [
+   "99062001006000"
+  ]
+ },
+ {
+  "name": "De‑Mail‑Akkreditierung",
+  "keys": [
+   "99109018001000"
+  ]
+ },
+ {
+  "name": "Berechtigungszertifikat Online‑Ausweisfunktion",
+  "keys": [
+   "99008003001000"
+  ]
+ },
+ {
+  "name": "Waffenregisterauskunft",
+  "keys": [
+   "99089066001000"
+  ]
+ },
+ {
+  "name": "Zustimmung der Bundesagentur für Arbeit",
+  "keys": [
+   "99011006001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur Arbeitnehmerüberlassung",
+  "keys": [
+   "99007013001000"
+  ]
+ },
+ {
+  "name": "Vorabzustimmung der Bundesagentur für Arbeit",
+  "keys": [
+   "99011018001000"
+  ]
+ },
+ {
+  "name": "Saisonarbeitsgenehmigung",
+  "keys": [
+   "99011020001000"
+  ]
+ },
+ {
+  "name": "A1‑Bescheinigung",
+  "keys": [
+   "99107062012000"
+  ]
+ },
+ {
+  "name": "Beitragsbescheinigung Landwirtschaftliche Alterskasse",
+  "keys": [
+   "99158012012000"
+  ]
+ },
+ {
+  "name": "EMCS‑IT‑Dienstleister‑Genehmigung",
+  "keys": [
+   "99102104006000"
+  ]
+ },
+ {
+  "name": "Steuerentlastungsbescheid",
+  "keys": [
+   "99102111006000"
+  ]
+ },
+ {
+  "name": "Bierumgangserlaubnis",
+  "keys": [
+   "99102113001000"
+  ]
+ },
+ {
+  "name": "Biersteuererstattung",
+  "keys": [
+   "99102114006000"
+  ]
+ },
+ {
+  "name": "Alkoholsteuererstattung",
+  "keys": [
+   "99102115006000"
+  ]
+ },
+ {
+  "name": "Zulassung Sondervergällungsmittel",
+  "keys": [
+   "99102116001000"
+  ]
+ },
+ {
+  "name": "Energieerzeugnis‑Umgangserlaubnis",
+  "keys": [
+   "99102119001000"
+  ]
+ },
+ {
+  "name": "Kaffee‑Umgangserlaubnis",
+  "keys": [
+   "99102122001000"
+  ]
+ },
+ {
+  "name": "Kaffeesteuererstattung",
+  "keys": [
+   "99102123006000"
+  ]
+ },
+ {
+  "name": "Wein‑Umgangserlaubnis",
+  "keys": [
+   "99102131001000"
+  ]
+ },
+ {
+  "name": "Umsatzsteuerfreie Ausfuhrbescheinigung",
+  "keys": [
+   "99122021001000"
+  ]
+ },
+ {
+  "name": "Unverbindliche Umsatzsteuer‑Auskunft",
+  "keys": [
+   "99122028001000"
+  ]
+ },
+ {
+  "name": "Zertifikat Teilnehmersoftware",
+  "keys": [
+   "99122031006000"
+  ]
+ },
+ {
+  "name": "Linienverkehrsbewilligung",
+  "keys": [
+   "99122040007000"
+  ]
+ },
+ {
+  "name": "Tabakwaren‑Umgangserlaubnis",
+  "keys": [
+   "99102139001000"
+  ]
+ },
+ {
+  "name": "Alkoholerzeugnis‑Umgangserlaubnis",
+  "keys": [
+   "99102117001001"
+  ]
+ },
+ {
+  "name": "Abfindungsbrennerei‑Betriebserlaubnis",
+  "keys": [
+   "99102117001002"
+  ]
+ },
+ {
+  "name": "Erlaubnis steuerfreie Alkoholverwendung",
+  "keys": [
+   "99102117001003"
+  ]
+ },
+ {
+  "name": "Verbindliche Zolltarifauskunft",
+  "keys": [
+   "99122058001000"
+  ]
+ },
+ {
+  "name": "Alkopops‑Umgangserlaubnis",
+  "keys": [
+   "99102109001001"
+  ]
+ },
+ {
+  "name": "Erlaubnis steuerfreie Alkopops‑Verwendung",
+  "keys": [
+   "99102109001002"
+  ]
+ },
+ {
+  "name": "Umsatzsteuerbefreiungsbescheinigung Post‑Universaldienstleistungen",
+  "keys": [
+   "99102196012001"
+  ]
+ },
+ {
+  "name": "Planfeststellung Bundesfernstraßen",
+  "keys": [
+   "99153003006000"
+  ]
+ },
+ {
+  "name": "Planfeststellung Bundeswasserstraßen",
+  "keys": [
+   "99153005006000"
+  ]
+ },
+ {
+  "name": "Betriebsanlagen‑Zulassung",
+  "keys": [
+   "99159013001000"
+  ]
+ },
+ {
+  "name": "Filmförderungsbescheinigung",
+  "keys": [
+   "99077001012000"
+  ]
+ },
+ {
+  "name": "Vorläufige Projektbescheinigung",
+  "keys": [
+   "99077013012000"
+  ]
+ },
+ {
+  "name": "Ausfuhrgenehmigung für Kriegswaffen",
+  "keys": [
+   "99089143001003"
+  ]
+ },
+ {
+  "name": "Kriegswaffenhandelsgenehmigung",
+  "keys": [
+   "99089143001004"
+  ]
+ },
+ {
+  "name": "Bewertungsergebnis",
+  "keys": [
+   "99003100001000"
+  ]
+ },
+ {
+  "name": "Zollbeschlagnahmebeschluss",
+  "keys": [
+   "99122009001000"
+  ]
+ },
+ {
+  "name": "Anzeige über unbegleitete Barmittel",
+  "keys": [
+   "99122053001000"
+  ]
+ },
+ {
+  "name": "Herstellungsgenehmigung für Kriegswaffen",
+  "keys": [
+   "99089143001001"
+  ]
+ },
+ {
+  "name": "Einfuhrgenehmigung für Betäubungsmittel",
+  "keys": [
+   "99003085001000"
+  ]
+ },
+ {
+  "name": "Ausfuhrgenehmigung für Betäubungsmittel",
+  "keys": [
+   "99003086001000"
+  ]
+ },
+ {
+  "name": "Einfuhrgenehmigung für Grundstoffe",
+  "keys": [
+   "99003097006000"
+  ]
+ },
+ {
+  "name": "Ausfuhrgenehmigung für Grundstoffe",
+  "keys": [
+   "99003098006000"
+  ]
+ },
+ {
+  "name": "Ursprungszeugnis",
+  "keys": [
+   "99122014001001",
+   "99050031012000"
+  ]
+ },
+ {
+  "name": "Meldebestätigung",
+  "keys": [
+   "99601001006001",
+   "99601002006000"
+  ]
+ },
+ {
+  "name": "Unbedenklichkeitsbescheinigung für Investitionen",
+  "keys": [
+   "99601001006002"
+  ]
+ },
+ {
+  "name": "Schiffsmessbrief",
+  "keys": [
+   "99096036012002"
+  ]
+ },
+ {
+  "name": "Änderungszertifikat",
+  "keys": [
+   "99156002001000"
+  ]
+ },
+ {
+  "name": "Zugangsgenehmigung",
+  "keys": [
+   "99156003005000"
+  ]
+ },
+ {
+  "name": "Sortenschutzbescheinigung",
+  "keys": [
+   "99118063001000"
+  ]
+ },
+ {
+  "name": "Befähigungszeugnis",
+  "keys": [
+   "99096023001000"
+  ]
+ },
+ {
+  "name": "Beförderungsgenehmigung für Kriegswaffen",
+  "keys": [
+   "99089143001002"
+  ]
+ },
+ {
+  "name": "Fluglizenz",
+  "keys": [
+   "99080050001002",
+   "99080142001003",
+   "99080142001001"
+  ]
+ },
+ {
+  "name": "Einzelbestimmung",
+  "keys": [
+   "99080074006000"
+  ]
+ },
+ {
+  "name": "Genehmigung für Instandhaltungsprogramm",
+  "keys": [
+   "99080094001000"
+  ]
+ },
+ {
+  "name": "Luftsicherheitsprogramm‑Genehmigung",
+  "keys": [
+   "99080096001001",
+   "99080096001002"
+  ]
+ },
+ {
+  "name": "Besondere Berechtigung nach FCL 1000b",
+  "keys": [
+   "99080098001000"
+  ]
+ },
+ {
+  "name": "Prüferberechtigung",
+  "keys": [
+   "99080099001000"
+  ]
+ },
+ {
+  "name": "Sondergenehmigung für Luftfrachtkontrolle",
+  "keys": [
+   "99080100001000"
+  ]
+ },
+ {
+  "name": "Zulassung für die sichere Lieferkette",
+  "keys": [
+   "99080101001000"
+  ]
+ },
+ {
+  "name": "Zulassung von Luftsicherheitsausrüstung",
+  "keys": [
+   "99080102001000"
+  ]
+ },
+ {
+  "name": "Betriebsgenehmigung für Drohnen",
+  "keys": [
+   "99080103001000"
+  ]
+ },
+ {
+  "name": "Betriebsgenehmigung für Drohnen (Kategorie speziell)",
+  "keys": [
+   "99080104001000"
+  ]
+ },
+ {
+  "name": "Flugbetriebsgenehmigung für Flugzeuge",
+  "keys": [
+   "99080114006001"
+  ]
+ },
+ {
+  "name": "Flugbetriebsgenehmigung für Hubschrauber",
+  "keys": [
+   "99080114006002"
+  ]
+ },
+ {
+  "name": "Genehmigung Gefahrgutschulungsprogramm",
+  "keys": [
+   "99080123006000"
+  ]
+ },
+ {
+  "name": "Betriebsgenehmigung für UAS (Kategorie speziell)",
+  "keys": [
+   "99080127001000"
+  ]
+ },
+ {
+  "name": "Betriebsgenehmigung für grenzübergreifende UAS (Kategorie speziell)",
+  "keys": [
+   "99080128016000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung",
+  "keys": [
+   "99159018006000",
+   "99108025001000",
+   "99108004001000",
+   "99026005001001",
+   "99026005001000",
+   "99026005001002",
+   "99026004001007",
+   "99026004001006",
+   "99063010006000",
+   "99090028001000",
+   "99090027001000",
+   "99090002006000",
+   "99135014006000",
+   "99135010007000",
+   "99108058006002",
+   "99108058006001",
+   "99108058006000",
+   "99108059006004",
+   "99108059006003",
+   "99108059006000",
+   "99108059006002",
+   "99108059006001",
+   "99108019006000",
+   "99089083007000"
+  ]
+ },
+ {
+  "name": "Verbringungsgenehmigung",
+  "keys": [
+   "99089033006000"
+  ]
+ },
+ {
+  "name": "Auskunft aus der Luftfahrzeugrolle",
+  "keys": [
+   "99080003001001"
+  ]
+ },
+ {
+  "name": "Löschungs- bzw. Nichteintragungsbescheinigung",
+  "keys": [
+   "99080003012001"
+  ]
+ },
+ {
+  "name": "Zweitschrift",
+  "keys": [
+   "99080058012000"
+  ]
+ },
+ {
+  "name": "Lärmschutzzeugnis",
+  "keys": [
+   "99080062012000"
+  ]
+ },
+ {
+  "name": "Verkehrszulassung",
+  "keys": [
+   "99080078001000"
+  ]
+ },
+ {
+  "name": "Zertifikat Digitalfunk BOS",
+  "keys": [
+   "99156001001000"
+  ]
+ },
+ {
+  "name": "Zulassung neuer Stoffe für Lebensmittelkontakt",
+  "keys": [
+   "99118039001000"
+  ]
+ },
+ {
+  "name": "Zulassung aktiver Substanzen für Lebensmittelkontakt",
+  "keys": [
+   "99118040001000"
+  ]
+ },
+ {
+  "name": "Zulassung Recyclingverfahren",
+  "keys": [
+   "99118041001000"
+  ]
+ },
+ {
+  "name": "Zulassung neuer Stoffe für Zellglasfolien",
+  "keys": [
+   "99118042001000"
+  ]
+ },
+ {
+  "name": "Allgemeinverfügung",
+  "keys": [
+   "99003057001000"
+  ]
+ },
+ {
+  "name": "Zulassung neuartiger Tabakerzeugnisse",
+  "keys": [
+   "99003059001000"
+  ]
+ },
+ {
+  "name": "Anzeige",
+  "keys": [
+   "99005062007000"
+  ]
+ },
+ {
+  "name": "Chargenfreigabe",
+  "keys": [
+   "99005070001001",
+   "99005070001002",
+   "99005070001003",
+   "99005070001004"
+  ]
+ },
+ {
+  "name": "IT-Sicherheitskennzeichen",
+  "keys": [
+   "99118057001000"
+  ]
+ },
+ {
+  "name": "Geburtsurkunde",
+  "keys": [
+   "99101019012000",
+   "99027002012002",
+   "99027002012003",
+   "99027002012000",
+   "99027002012001"
+  ]
+ },
+ {
+  "name": "Aufenthaltserlaubnis",
+  "keys": [
+   "99010023001009",
+   "99010023001007",
+   "99010023001008",
+   "99010023001001",
+   "99010023001002",
+   "99010023001010",
+   "99010023001000",
+   "99010023001011",
+   "99010023001005",
+   "99010023001006",
+   "99010023001003",
+   "99010023001004",
+   "99010019001008",
+   "99010019001009",
+   "99010019001015",
+   "99010019001002",
+   "99010019001013",
+   "99010019001003",
+   "99010019001014",
+   "99010019001000",
+   "99010019001011",
+   "99010019001001",
+   "99010019001012",
+   "99010019001010",
+   "99010019001006",
+   "99010019001004",
+   "99010019001005",
+   "99010019001016",
+   "99010020001009",
+   "99010020001008",
+   "99010020001006",
+   "99010020001005",
+   "99010020001004",
+   "99010020001003",
+   "99010037001000",
+   "99010020001011",
+   "99010020001019",
+   "99010020001018",
+   "99010020001017",
+   "99010020001016",
+   "99010020001015",
+   "99010036001000",
+   "99010020001023",
+   "99010020001022",
+   "99010020001021",
+   "99010020001020",
+   "99010020001027",
+   "99010020001026",
+   "99010020001025",
+   "99010020001024",
+   "99010020001001",
+   "99010020001000",
+   "99010020001002",
+   "99010022001010",
+   "99010022001003",
+   "99010022001002",
+   "99010022001001",
+   "99010022001023",
+   "99010022001000",
+   "99010022001022",
+   "99010022001007",
+   "99010022001006",
+   "99010022001005",
+   "99010022001004",
+   "99010022001009",
+   "99010022001008",
+   "99010022001021",
+   "99010022001020",
+   "99010022001014",
+   "99010022001013",
+   "99010022001012",
+   "99010022001011",
+   "99010022001018",
+   "99010022001017",
+   "99010022001016",
+   "99010022001015",
+   "99010022001019"
+  ]
+ },
+ {
+  "name": "Aufenthaltskarte",
+  "keys": [
+   "99010009012002",
+   "99010009012001",
+   "99010009012000",
+   "99010009012005",
+   "99010009012004",
+   "99010009012003",
+   "99010015012000",
+   "99010015012001",
+   "99010015012002",
+   "99010015012003",
+   "99010015012004",
+   "99010016012001",
+   "99010015012005",
+   "99010016012000"
+  ]
+ },
+ {
+  "name": "Sozialpass, Familienpass",
+  "keys": [
+   "99107040001000",
+   "99107027001000"
+  ]
+ },
+ {
+  "name": "Eheurkunde",
+  "keys": [
+   "99059004012000"
+  ]
+ },
+ {
+  "name": "Lebenspartnerschaftsurkunde",
+  "keys": [
+   "99079003012000"
+  ]
+ },
+ {
+  "name": "Ehefähigkeitszeugnis",
+  "keys": [
+   "99059002012002",
+   "99059002012001",
+   "99059002012000"
+  ]
+ },
+ {
+  "name": "Berufserlaubnis",
+  "keys": [
+   "99050011005000",
+   "99018037001000",
+   "99150019001000",
+   "99018035001000",
+   "99018079001000",
+   "99150020001000",
+   "99018075005000",
+   "99018085001000",
+   "99018140001000",
+   "99018071001000",
+   "99018139001000",
+   "99018049001000",
+   "99018081001000",
+   "99018087001000",
+   "99018077005000",
+   "99018069001000",
+   "99018157001000",
+   "99018073001000",
+   "99018083001000",
+   "99150133001000",
+   "99150048001000",
+   "99150010001000",
+   "99018154001000",
+   "99150009001000",
+   "99150049001000",
+   "99150015001000",
+   "99150134001000",
+   "99018158001000",
+   "99018152001000",
+   "99018039001000",
+   "99018138001000",
+   "99150018001000",
+   "99150016001000",
+   "99018156001000",
+   "99018098001000",
+   "99018043001000",
+   "99150017001000",
+   "99150024001000",
+   "99150034001000",
+   "99150014001000",
+   "99150039001000",
+   "99150029001000",
+   "99150021001000",
+   "99150040001000",
+   "99150011001000",
+   "99150041001000",
+   "99150028001000",
+   "99118017016000",
+   "99150073001000",
+   "99150110016000",
+   "99150072001000",
+   "99018132016000",
+   "99150126016000",
+   "99150076001000",
+   "99018131016000",
+   "99150083016000"
+  ]
+ },
+ {
+  "name": "Verbindliche Auskunft",
+  "keys": [
+   "99135003001000"
+  ]
+ },
+ {
+  "name": "Approbation",
+  "keys": [
+   "99150047001000",
+   "99150043001000",
+   "99150044001000",
+   "99150046001000",
+   "99150092001000",
+   "99150104001000",
+   "99150090001000",
+   "99018142001000",
+   "99018025001000",
+   "99018023001000",
+   "99150045001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zum Führen der Berufsbezeichnung",
+  "keys": [
+   "99150036001000",
+   "99150026001000",
+   "99150038001000",
+   "99150013001000",
+   "99150023001000",
+   "99150033001000",
+   "99018173005000",
+   "99150035001000",
+   "99150025001000",
+   "99150030001000",
+   "99150012001000",
+   "99150022001000",
+   "99150042001000",
+   "99150027001000",
+   "99150037001000",
+   "99150031001000",
+   "99018096001000",
+   "99150032001000"
+  ]
+ },
+ {
+  "name": "Fahrlehrerlaubnis",
+  "keys": [
+   "99150005001000"
+  ]
+ },
+ {
+  "name": "Zulassung zur Steuerberaterprüfung",
+  "keys": [
+   "99135002007000",
+   "99135002007001"
+  ]
+ },
+ {
+  "name": "Anerkennung",
+  "keys": [
+   "99135006016000",
+   "99050081016000",
+   "99028007016000",
+   "99028008016000",
+   "99012026016000",
+   "99012053001000",
+   "99012052016000",
+   "99012055001000",
+   "99012050001000",
+   "99037008001000",
+   "99129023001000",
+   "99107036016000",
+   "99075005016000",
+   "99075006016000"
+  ]
+ },
+ {
+  "name": "Zulassung als europäischer Rechtsanwalt",
+  "keys": [
+   "99082009007000"
+  ]
+ },
+ {
+  "name": "Duldung",
+  "keys": [
+   "99010031001000",
+   "99010032001000"
+  ]
+ },
+ {
+  "name": "Europäischer Berufsausweis",
+  "keys": [
+   "99019039016000"
+  ]
+ },
+ {
+  "name": "Anerkennung der Facharztbezeichnung",
+  "keys": [
+   "99018107001000",
+   "99018101001000",
+   "99018106001000",
+   "99018111001000",
+   "99018108001000",
+   "99018115001000",
+   "99018105001000",
+   "99018115001001"
+  ]
+ },
+ {
+  "name": "Facharztanerkennungsbescheid",
+  "keys": [
+   "99018100001000",
+   "99018110001000",
+   "99018109001000",
+   "99018104001000",
+   "99018113001000",
+   "99018114001000",
+   "99018115001006",
+   "99018112001000",
+   "99018102001000",
+   "99018103001000"
+  ]
+ },
+ {
+  "name": "Anmeldebestätigung",
+  "keys": [
+   "99019034007000",
+   "99019058007000",
+   "99019060007000",
+   "99019065007000",
+   "99019057007000"
+  ]
+ },
+ {
+  "name": "Unterrichtsbestätigung",
+  "keys": [
+   "99050029007000"
+  ]
+ },
+ {
+  "name": "Lehrbefähigungsbescheid",
+  "keys": [
+   "99019040016000"
+  ]
+ },
+ {
+  "name": "Approbationsurkunde",
+  "keys": [
+   "99018001001000",
+   "99018021001000",
+   "99018011001000",
+   "99150089001000",
+   "99150103001000",
+   "99150091001000",
+   "99018019001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+  "keys": [
+   "99018041001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur vorübergehenden Ausübung des ärztlichen Berufs",
+  "keys": [
+   "99018055001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur vorübergehenden Ausübung des zahnärztlichen Berufs",
+  "keys": [
+   "99018051001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur vorübergehenden Ausübung des tierärztlichen Berufs",
+  "keys": [
+   "99018012001001",
+   "99018012001002",
+   "99018012001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur vorübergehenden Ausübung des Apothekerberufs",
+  "keys": [
+   "99018053001000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid",
+  "keys": [
+   "99082002001001",
+   "99018005007000",
+   "99082002001000",
+   "99018141007000",
+   "99080047001000",
+   "99131020007000",
+   "99093015007000"
+  ]
+ },
+ {
+  "name": "Heilpraktikererlaubnis",
+  "keys": [
+   "99018008005000",
+   "99018008005001",
+   "99018008005002"
+  ]
+ },
+ {
+  "name": "Bestellungsurkunde",
+  "keys": [
+   "99150071001000",
+   "99150121001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur Führung der Berufsbezeichnung",
+  "keys": [
+   "99150085001000",
+   "99150079001000",
+   "99150078001000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zur Eignungsprüfung",
+  "keys": [
+   "99150129007000"
+  ]
+ },
+ {
+  "name": "Sprengstofferlaubnis",
+  "keys": [
+   "99089004001000",
+   "99089007001000",
+   "99089006001000",
+   "99089006001001"
+  ]
+ },
+ {
+  "name": "Niederlassungserlaubnis",
+  "keys": [
+   "99010003001003",
+   "99010003001014",
+   "99010003001002",
+   "99010003001013",
+   "99010003001001",
+   "99010003001012",
+   "99010003001000",
+   "99010003001011",
+   "99010003001010",
+   "99010003001009",
+   "99010003001008",
+   "99010003001007",
+   "99010003001006",
+   "99010003001005"
+  ]
+ },
+ {
+  "name": "Blaue Karte EU",
+  "keys": [
+   "99010038001000"
+  ]
+ },
+ {
+  "name": "Zulassung",
+  "keys": [
+   "99005025016000",
+   "99018092007000",
+   "99050047016000",
+   "99050044007000",
+   "99050049007000",
+   "99081002001000",
+   "99050025016000",
+   "99031014001000",
+   "99082011007000",
+   "99110016005000"
+  ]
+ },
+ {
+  "name": "Zulassung zur staatlichen Prüfung",
+  "keys": [
+   "99018090007000",
+   "99018091007000"
+  ]
+ },
+ {
+  "name": "Lehrbefähigung",
+  "keys": [
+   "99150081016000",
+   "99150082016000"
+  ]
+ },
+ {
+  "name": "Gleichwertigkeitsbescheinigung",
+  "keys": [
+   "99019038016000"
+  ]
+ },
+ {
+  "name": "Sachkundenachweis",
+  "keys": [
+   "99050123007000",
+   "99050123001000",
+   "99093018012000",
+   "99093017012000",
+   "99110064012000",
+   "99050059007000",
+   "99050151007000",
+   "99050100007000"
+  ]
+ },
+ {
+  "name": "Facharztanerkennung",
+  "keys": [
+   "99150063001000",
+   "99150064001000"
+  ]
+ },
+ {
+  "name": "Weiterbildungsanerkennung",
+  "keys": [
+   "99018117001000",
+   "99150067001000",
+   "99150068001000"
+  ]
+ },
+ {
+  "name": "Gleichstellungsbescheinigung",
+  "keys": [
+   "99150101016000"
+  ]
+ },
+ {
+  "name": "Flugzeugführerschein",
+  "keys": [
+   "99080142001002",
+   "99080142001000"
+  ]
+ },
+ {
+  "name": "Beschäftigungserlaubnis",
+  "keys": [
+   "99010012001001",
+   "99010012001002",
+   "99010012001000"
+  ]
+ },
+ {
+  "name": "Fahrlehrerausweis",
+  "keys": [
+   "99018014001000",
+   "99018176001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur Kindertagespflege",
+  "keys": [
+   "99071002001000"
+  ]
+ },
+ {
+  "name": "Anliegerbescheinigung",
+  "keys": [
+   "99012003012000"
+  ]
+ },
+ {
+  "name": "Sondernutzungserlaubnis",
+  "keys": [
+   "99108012005001",
+   "99108004001001",
+   "99108012005002"
+  ]
+ },
+ {
+  "name": "Denkmalschutzgenehmigung",
+  "keys": [
+   "99033011006000"
+  ]
+ },
+ {
+  "name": "Denkmalschutzbescheinigung",
+  "keys": [
+   "99033009012000"
+  ]
+ },
+ {
+  "name": "Abgeschlossenheitsbescheinigung",
+  "keys": [
+   "99012002012000"
+  ]
+ },
+ {
+  "name": "Meldebescheinigung",
+  "keys": [
+   "99115003012000",
+   "99115009001000"
+  ]
+ },
+ {
+  "name": "Vorbescheid",
+  "keys": [
+   "99012068006000"
+  ]
+ },
+ {
+  "name": "Bebauungsplangenehmigung",
+  "keys": [
+   "99012011006000",
+   "99012012006000"
+  ]
+ },
+ {
+  "name": "Baustellensicherungsanordnung",
+  "keys": [
+   "99108013005000",
+   "99108012005003"
+  ]
+ },
+ {
+  "name": "Wohnberechtigungsschein",
+  "keys": [
+   "99107022012000"
+  ]
+ },
+ {
+  "name": "Entsorgungsnachweis",
+  "keys": [
+   "99001054006000"
+  ]
+ },
+ {
+  "name": "Steuerbescheinigung",
+  "keys": [
+   "99102037012000"
+  ]
+ },
+ {
+  "name": "Ausfuhrgenehmigung",
+  "keys": [
+   "99077037001002",
+   "99077037001001",
+   "99077031001002",
+   "99077036001000",
+   "99077028001000",
+   "99077032001001",
+   "99077035001002",
+   "99077034001002",
+   "99077033001001",
+   "99077032001002"
+  ]
+ },
+ {
+  "name": "Offene Ausfuhrgenehmigung",
+  "keys": [
+   "99077035001001",
+   "99077034001001"
+  ]
+ },
+ {
+  "name": "Dauerhafte Ausfuhrgenehmigung",
+  "keys": [
+   "99077031001001"
+  ]
+ },
+ {
+  "name": "Schwerbehindertenausweis",
+  "keys": [
+   "99015007012000"
+  ]
+ },
+ {
+  "name": "Bewohnerparkausweis",
+  "keys": [
+   "99108001001000"
+  ]
+ },
+ {
+  "name": "Beiblatt zum Schwerbehindertenausweis",
+  "keys": [
+   "99015013012000"
+  ]
+ },
+ {
+  "name": "Heimtierausweis",
+  "keys": [
+   "99110021012000"
+  ]
+ },
+ {
+  "name": "Elektronischer Aufenthaltstitel",
+  "keys": [
+   "99010006012000"
+  ]
+ },
+ {
+  "name": "Europäischer Feuerwaffenpass",
+  "keys": [
+   "99089010012000"
+  ]
+ },
+ {
+  "name": "Kinderreisepass",
+  "keys": [
+   "99008001012009",
+   "99085001012003",
+   "99085003012000"
+  ]
+ },
+ {
+  "name": "eID-Karte",
+  "keys": [
+   "99008005012000"
+  ]
+ },
+ {
+  "name": "Lebensbescheinigung",
+  "keys": [
+   "99114032012000"
+  ]
+ },
+ {
+  "name": "Sterbeurkunde",
+  "keys": [
+   "99101004012000",
+   "99101015012000",
+   "99014018012000",
+   "99101016012000"
+  ]
+ },
+ {
+  "name": "Rote Waffenbesitzkarte",
+  "keys": [
+   "99089018001019",
+   "99089018001002"
+  ]
+ },
+ {
+  "name": "Gelbe Waffenbesitzkarte",
+  "keys": [
+   "99089018001016"
+  ]
+ },
+ {
+  "name": "Waffenschein",
+  "keys": [
+   "99089122001000",
+   "99089190001000"
+  ]
+ },
+ {
+  "name": "Grüne Waffenbesitzkarte",
+  "keys": [
+   "99089018001001"
+  ]
+ },
+ {
+  "name": "Fischereischein",
+  "keys": [
+   "99042034012001",
+   "99042034012000",
+   "99042034012003",
+   "99042034012002",
+   "99042001012000"
+  ]
+ },
+ {
+  "name": "Voreintrag",
+  "keys": [
+   "99089018001022",
+   "99089018001021"
+  ]
+ },
+ {
+  "name": "Waffenmitführgenehmigung",
+  "keys": [
+   "99089130001000"
+  ]
+ },
+ {
+  "name": "Pflanzengesundheitszeugnis",
+  "keys": [
+   "99078001012000"
+  ]
+ },
+ {
+  "name": "Todesbescheinigung",
+  "keys": [
+   "99101007012000"
+  ]
+ },
+ {
+  "name": "Erbschein",
+  "keys": [
+   "99046068001005",
+   "99046068001007",
+   "99046068001008",
+   "99046068001001",
+   "99046068001012",
+   "99046068001002",
+   "99046068001013",
+   "99046068001003",
+   "99046068001004",
+   "99046068001009",
+   "99046010001001",
+   "99046010001000",
+   "99046010001003",
+   "99046010001002",
+   "99046068001010",
+   "99046068001000",
+   "99046068001011"
+  ]
+ },
+ {
+  "name": "Beisetzungsgenehmigung",
+  "keys": [
+   "99101009006000"
+  ]
+ },
+ {
+  "name": "Waffenverbringungsgenehmigung",
+  "keys": [
+   "99089188001000"
+  ]
+ },
+ {
+  "name": "Erweitertes Führungszeugnis",
+  "keys": [
+   "99049001001002"
+  ]
+ },
+ {
+  "name": "Jagdschein",
+  "keys": [
+   "99067008001000",
+   "99067008001001",
+   "99067008001002",
+   "99067010001002",
+   "99067010001001",
+   "99067010001000",
+   "99067012001001",
+   "99067012001002",
+   "99067006001000",
+   "99067006001001",
+   "99067006001002",
+   "99067012001000",
+   "99067011001000",
+   "99067011001001",
+   "99067011001002",
+   "99067007001001",
+   "99067007001002",
+   "99067007001000",
+   "99067004001005",
+   "99067004001004",
+   "99067004001000",
+   "99067009001000",
+   "99067009001001",
+   "99067009001002"
+  ]
+ },
+ {
+  "name": "Elektrofischereierlaubnis",
+  "keys": [
+   "99042029006000",
+   "99042008006000"
+  ]
+ },
+ {
+  "name": "Schießerlaubnis",
+  "keys": [
+   "99089088001000"
+  ]
+ },
+ {
+  "name": "Leichenüberführungsbescheinigung",
+  "keys": [
+   "99101005001000"
+  ]
+ },
+ {
+  "name": "Leichenpass",
+  "keys": [
+   "99101003012000"
+  ]
+ },
+ {
+  "name": "Melderegisterauskunft",
+  "keys": [
+   "99115004001000",
+   "99115004001001",
+   "99115004001002",
+   "99115004001005",
+   "99115004001003",
+   "99115004001004",
+   "99115004001006"
+  ]
+ },
+ {
+  "name": "Urlauberpatent",
+  "keys": [
+   "99096001001001"
+  ]
+ },
+ {
+  "name": "Bodenseeschifferpatent",
+  "keys": [
+   "99096001001000"
+  ]
+ },
+ {
+  "name": "Waffenbesitzkarte",
+  "keys": [
+   "99089018001015",
+   "99089018001018",
+   "99089018001017",
+   "99089018001006"
+  ]
+ },
+ {
+  "name": "Fischerprüfungsschein",
+  "keys": [
+   "99042003007000"
+  ]
+ },
+ {
+  "name": "Trichinenprobenentnahme‑Bescheinigung",
+  "keys": [
+   "99110046005000"
+  ]
+ },
+ {
+  "name": "Daueraufenthalt‑EU",
+  "keys": [
+   "99010002005000"
+  ]
+ },
+ {
+  "name": "Nationales Visum",
+  "keys": [
+   "99125002001000"
+  ]
+ },
+ {
+  "name": "Aufenthaltsgestattung",
+  "keys": [
+   "99011034012000"
+  ]
+ },
+ {
+  "name": "Betretenserlaubnis",
+  "keys": [
+   "99010035001000"
+  ]
+ },
+ {
+  "name": "Fahrerqualifizierungsnachweis",
+  "keys": [
+   "99023005012000"
+  ]
+ },
+ {
+  "name": "Luftfahrerschein",
+  "keys": [
+   "99080145001000",
+   "99080139001000"
+  ]
+ },
+ {
+  "name": "Feuerwehrführerschein",
+  "keys": [
+   "99108052001000"
+  ]
+ },
+ {
+  "name": "Fahrerlaubnis",
+  "keys": [
+   "99108047001002",
+   "99108053001002",
+   "99108053001003",
+   "99108053001000",
+   "99108053001001",
+   "99108049012006",
+   "99108053001004"
+  ]
+ },
+ {
+  "name": "Führerschein",
+  "keys": [
+   "99108047001004",
+   "99108047001003",
+   "99108047001005",
+   "99108047001000",
+   "99108047001001",
+   "99108049012005",
+   "99108049012004",
+   "99108049012003",
+   "99108049012000",
+   "99108049012001",
+   "99108049012007"
+  ]
+ },
+ {
+  "name": "Internationaler Führerschein",
+  "keys": [
+   "99108062012000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheinigung Teil I",
+  "keys": [
+   "99036020001001",
+   "99036020001000",
+   "99036020001002",
+   "99036047001000",
+   "99036048001000"
+  ]
+ },
+ {
+  "name": "Tageszulassungsbescheinigung",
+  "keys": [
+   "99036025001000"
+  ]
+ },
+ {
+  "name": "Außenstarterlaubnis",
+  "keys": [
+   "99080004001000"
+  ]
+ },
+ {
+  "name": "Einzelbetriebserlaubnis",
+  "keys": [
+   "99026007005000",
+   "99026006005000"
+  ]
+ },
+ {
+  "name": "Halterauskunft",
+  "keys": [
+   "99036043001002",
+   "99036043001000"
+  ]
+ },
+ {
+  "name": "Juleica",
+  "keys": [
+   "99068011012000"
+  ]
+ },
+ {
+  "name": "Bayerische Ehrenamtskarte",
+  "keys": [
+   "99030025012000"
+  ]
+ },
+ {
+  "name": "Wahlschein",
+  "keys": [
+   "99128009012000"
+  ]
+ },
+ {
+  "name": "Betriebserlaubnis",
+  "keys": [
+   "99089027005005",
+   "99071001001000",
+   "99004001005000",
+   "99006002005000",
+   "99006056006000",
+   "99006055005007",
+   "99006055005006",
+   "99006055005005",
+   "99006055005004",
+   "99006055005003",
+   "99006055005002",
+   "99006055005001",
+   "99080107005000"
+  ]
+ },
+ {
+  "name": "Vergnügungserlaubnis",
+  "keys": [
+   "99089001005000"
+  ]
+ },
+ {
+  "name": "Kleinfeuerwerkserlaubnis",
+  "keys": [
+   "99089045007000"
+  ]
+ },
+ {
+  "name": "Luftfahrtveranstaltungsgenehmigung",
+  "keys": [
+   "99080015001000"
+  ]
+ },
+ {
+  "name": "Nutzungsbewilligung",
+  "keys": [
+   "99098006005000"
+  ]
+ },
+ {
+  "name": "Genehmigung für Tierausstellung",
+  "keys": [
+   "99110078001000"
+  ]
+ },
+ {
+  "name": "Jägerprüfungsschein",
+  "keys": [
+   "99067003007001",
+   "99067003007002",
+   "99067003007000"
+  ]
+ },
+ {
+  "name": "Falknerprüfungsschein",
+  "keys": [
+   "99067013007000"
+  ]
+ },
+ {
+  "name": "Fischbesatzgenehmigung",
+  "keys": [
+   "99042013006000",
+   "99042009006000"
+  ]
+ },
+ {
+  "name": "Veterinärbescheinigung",
+  "keys": [
+   "99003009012002"
+  ]
+ },
+ {
+  "name": "Kampfhundehaltungserlaubnis",
+  "keys": [
+   "99110009005000"
+  ]
+ },
+ {
+  "name": "Haltungsbewilligung für gefährliche Wildtiere",
+  "keys": [
+   "99110025007000"
+  ]
+ },
+ {
+  "name": "Entschädigungsbescheid",
+  "keys": [
+   "99003031016000"
+  ]
+ },
+ {
+  "name": "Förderbescheid",
+  "keys": [
+   "99106022016000"
+  ]
+ },
+ {
+  "name": "Umweltinformationsauskunft",
+  "keys": [
+   "99064009001000"
+  ]
+ },
+ {
+  "name": "Naturschutzrechtliche Genehmigung",
+  "keys": [
+   "99090003006000"
+  ]
+ },
+ {
+  "name": "Wasserrechtliche Gestattung",
+  "keys": [
+   "99129062005000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zum Umgang mit Krankheitserregern",
+  "keys": [
+   "99003021005000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid für Insolvenzberatung",
+  "keys": [
+   "99066006016000"
+  ]
+ },
+ {
+  "name": "Bewachungserlaubnis",
+  "keys": [
+   "99050004005000"
+  ]
+ },
+ {
+  "name": "Gaststättenerlaubnis",
+  "keys": [
+   "99025008007000",
+   "99050002005000",
+   "99025012001000",
+   "99025011001000",
+   "99025002005001",
+   "99025002005000"
+  ]
+ },
+ {
+  "name": "Reisegewerbegenehmigung",
+  "keys": [
+   "99050023005001",
+   "99050023005000"
+  ]
+ },
+ {
+  "name": "Spielgenehmigung",
+  "keys": [
+   "99050001005001",
+   "99050001005000"
+  ]
+ },
+ {
+  "name": "Anmeldebestätigung zur Gaststättenunterrichtung",
+  "keys": [
+   "99025001012000"
+  ]
+ },
+ {
+  "name": "Tierschutzrechtliche Erlaubnis",
+  "keys": [
+   "99050051001000",
+   "99110077001000",
+   "99110082001000",
+   "99110079001000",
+   "99110080001000",
+   "99110083001000",
+   "99110076001000",
+   "99110003001000",
+   "99110074001000",
+   "99110081001000"
+  ]
+ },
+ {
+  "name": "Spielhallenerlaubnis",
+  "keys": [
+   "99050028005000",
+   "99050028005001"
+  ]
+ },
+ {
+  "name": "Genehmigung für gewerbsmäßige Entnahme von wildlebenden Pflanzen",
+  "keys": [
+   "99090011001000"
+  ]
+ },
+ {
+  "name": "Genehmigung für die Aufnahme des Betriebs im Energieversorgungsnetz",
+  "keys": [
+   "99050043006000"
+  ]
+ },
+ {
+  "name": "Betriebserlaubnis für Schießstätte",
+  "keys": [
+   "99089094001000",
+   "99089056001000"
+  ]
+ },
+ {
+  "name": "Zulassung als Untersuchungsstelle für Bodenschutz und Altlasten",
+  "keys": [
+   "99129042001000"
+  ]
+ },
+ {
+  "name": "Untersuchungsstellenzulassung",
+  "keys": [
+   "99050116016000"
+  ]
+ },
+ {
+  "name": "Versteigerungserlaubnis",
+  "keys": [
+   "99050036005000",
+   "99050212006000"
+  ]
+ },
+ {
+  "name": "Zulassung der Berufsausübungsgesellschaft",
+  "keys": [
+   "99082004007000"
+  ]
+ },
+ {
+  "name": "Handwerkskarte",
+  "keys": [
+   "99058003001000",
+   "99058033012000"
+  ]
+ },
+ {
+  "name": "Abfallwirtschaftserlaubnis",
+  "keys": [
+   "99001040001000",
+   "99001040001001",
+   "99001014006000",
+   "99001013006000"
+  ]
+ },
+ {
+  "name": "Anerkennung als Prüfungs‑ und Bescheinigungsstelle",
+  "keys": [
+   "99031007016000"
+  ]
+ },
+ {
+  "name": "Schaustellungsbetriebserlaubnis",
+  "keys": [
+   "99050053001000"
+  ]
+ },
+ {
+  "name": "Apothekenbetriebserlaubnis",
+  "keys": [
+   "99004002005000"
+  ]
+ },
+ {
+  "name": "Waffenhandelserlaubnis",
+  "keys": [
+   "99089153001000",
+   "99089015001001",
+   "99089015001000",
+   "99089015001003",
+   "99089015001002"
+  ]
+ },
+ {
+  "name": "Konzession für Privatkrankenanstalt",
+  "keys": [
+   "99050106001000"
+  ]
+ },
+ {
+  "name": "Aufstellgenehmigung für Spielgeräte mit Gewinnmöglichkeit",
+  "keys": [
+   "99050027005000"
+  ]
+ },
+ {
+  "name": "Handelsregisterauszug",
+  "keys": [
+   "99057004012000",
+   "99057004012002",
+   "99057004012001",
+   "99057004012003",
+   "99057006012000",
+   "99057003012003",
+   "99057003012002",
+   "99057003012001",
+   "99057003012000"
+  ]
+ },
+ {
+  "name": "Betriebsgenehmigung für Röntgeneinrichtungen",
+  "keys": [
+   "99006024006000",
+   "99006018006001",
+   "99006018006000",
+   "99006018001000",
+   "99006018001001",
+   "99006018001003",
+   "99006018001002"
+  ]
+ },
+ {
+  "name": "Prostitutionsgewerbeerlaubnis",
+  "keys": [
+   "99050183005000",
+   "99050181005000",
+   "99050180005000",
+   "99050182005000"
+  ]
+ },
+ {
+  "name": "Erlaubnis",
+  "keys": [
+   "99050021005000",
+   "99050091001000",
+   "99050109001000",
+   "99050109001001",
+   "99050110001000",
+   "99050034001000",
+   "99050034001001",
+   "99050035001000",
+   "99050013001000",
+   "99031016001000",
+   "99089027005002"
+  ]
+ },
+ {
+  "name": "Aufsuchungserlaubnis",
+  "keys": [
+   "99020027001000",
+   "99020044001000",
+   "99020028001000",
+   "99020045001000"
+  ]
+ },
+ {
+  "name": "Ausnahmebewilligung",
+  "keys": [
+   "99058065001000",
+   "99058023001000"
+  ]
+ },
+ {
+  "name": "Ausübungsberechtigung",
+  "keys": [
+   "99058064001000"
+  ]
+ },
+ {
+  "name": "Bescheinigung",
+  "keys": [
+   "99050099012000",
+   "99050152007000",
+   "99012067012000",
+   "99102196012006",
+   "99102196012005",
+   "99102196012008",
+   "99102196012007"
+  ]
+ },
+ {
+  "name": "Sachkundebescheinigung",
+  "keys": [
+   "99031012012000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zum Feilbieten",
+  "keys": [
+   "99050105001000"
+  ]
+ },
+ {
+  "name": "Zulassung als Tiertransportunternehmer",
+  "keys": [
+   "99110066007000",
+   "99110066007002",
+   "99110066007001"
+  ]
+ },
+ {
+  "name": "Zulassung von Straßentransportmitteln",
+  "keys": [
+   "99110065007000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zum Versand apothekenpflichtiger Arzneimittel",
+  "keys": [
+   "99005002005000"
+  ]
+ },
+ {
+  "name": "Zulassung als Handelsteilnehmer",
+  "keys": [
+   "99021002001000"
+  ]
+ },
+ {
+  "name": "Zulassung von Wertpapieren",
+  "keys": [
+   "99021004001000"
+  ]
+ },
+ {
+  "name": "Zulassung zum Börsenhandel",
+  "keys": [
+   "99021007001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zum Betrieb einer Wettvermittlungsstelle",
+  "keys": [
+   "99089027005003"
+  ]
+ },
+ {
+  "name": "Emissionsgenehmigung",
+  "keys": [
+   "99063004001000"
+  ]
+ },
+ {
+  "name": "Genehmigung für Tierversuche",
+  "keys": [
+   "99110072001000",
+   "99110014006000"
+  ]
+ },
+ {
+  "name": "Genehmigung zur Führung des Staatswappens",
+  "keys": [
+   "99062003006000"
+  ]
+ },
+ {
+  "name": "Betriebsgenehmigung",
+  "keys": [
+   "99088017006000"
+  ]
+ },
+ {
+  "name": "Flugplatzgenehmigung",
+  "keys": [
+   "99080007006000"
+  ]
+ },
+ {
+  "name": "EU-Gemeinschaftslizenz",
+  "keys": [
+   "99084026001000",
+   "99084025001000"
+  ]
+ },
+ {
+  "name": "Gentechnikgenehmigung",
+  "keys": [
+   "99045001006000"
+  ]
+ },
+ {
+  "name": "Lotterieerlaubnis",
+  "keys": [
+   "99089026005000",
+   "99089027005001"
+  ]
+ },
+ {
+  "name": "Seminarerlaubnis",
+  "keys": [
+   "99018126001000",
+   "99018127001000"
+  ]
+ },
+ {
+  "name": "Ausbildungsfahrlehrerlaubnis",
+  "keys": [
+   "99018125001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis für biologische Arbeitsstoffe",
+  "keys": [
+   "99006050001000"
+  ]
+ },
+ {
+  "name": "Immissionsschutzgenehmigung",
+  "keys": [
+   "99063001006003",
+   "99063001006002",
+   "99063016006000",
+   "99063009006000",
+   "99063012001000",
+   "99063014006000",
+   "99063055006000",
+   "99063001006001",
+   "99063015001000"
+  ]
+ },
+ {
+  "name": "Parkausweis",
+  "keys": [
+   "99108003001000",
+   "99108003001001",
+   "99108003001002",
+   "99108003001003",
+   "99108003001005"
+  ]
+ },
+ {
+  "name": "Bauvoranfrage",
+  "keys": [
+   "99012106007001"
+  ]
+ },
+ {
+  "name": "Fahrschulerlaubnis",
+  "keys": [
+   "99050209001000"
+  ]
+ },
+ {
+  "name": "Fahrschulzweigstellenerlaubnis",
+  "keys": [
+   "99018124001000"
+  ]
+ },
+ {
+  "name": "Schifffahrtsgenehmigung",
+  "keys": [
+   "99096016001000"
+  ]
+ },
+ {
+  "name": "Kleiner Waffenschein",
+  "keys": [
+   "99089124001000"
+  ]
+ },
+ {
+  "name": "Wappen- und Fahnenbewilligung",
+  "keys": [
+   "99062002006000"
+  ]
+ },
+ {
+  "name": "Güterkraftverkehrserlaubnis",
+  "keys": [
+   "99055031012000"
+  ]
+ },
+ {
+  "name": "Abgrabungsgenehmigung",
+  "keys": [
+   "99012057006000"
+  ]
+ },
+ {
+  "name": "Erlaubnis für überwachungsbedürftige Anlagen",
+  "keys": [
+   "99006055005000"
+  ]
+ },
+ {
+  "name": "Lagerungsgenehmigung für explosionsgefährliche Stoffe",
+  "keys": [
+   "99089013001000"
+  ]
+ },
+ {
+  "name": "Anerkennung als Kurort",
+  "keys": [
+   "99139001016000"
+  ]
+ },
+ {
+  "name": "Kenntnisnahmebestätigung",
+  "keys": [
+   "99080044006000"
+  ]
+ },
+ {
+  "name": "Betriebsplanzulassung",
+  "keys": [
+   "99020022007000",
+   "99020019007000",
+   "99020026007000",
+   "99020021007000",
+   "99020025007000",
+   "99020016007000",
+   "99020015007000",
+   "99020020007000",
+   "99020017007000",
+   "99020014007000",
+   "99020024007000",
+   "99020023007000",
+   "99020013007000",
+   "99020018007000"
+  ]
+ },
+ {
+  "name": "Arzneimittelgroßhandelserlaubnis",
+  "keys": [
+   "99005024001000"
+  ]
+ },
+ {
+  "name": "Freiverkaufszertifikat",
+  "keys": [
+   "99050178012000",
+   "99050178012001",
+   "99050178012002",
+   "99050178012003",
+   "99050178012004"
+  ]
+ },
+ {
+  "name": "Abweichungsbescheid",
+  "keys": [
+   "99012106007002",
+   "99012106007000"
+  ]
+ },
+ {
+  "name": "Zustimmung im Einzelfall",
+  "keys": [
+   "99012075006000",
+   "99012058001001"
+  ]
+ },
+ {
+  "name": "Vereinsregisterauszug",
+  "keys": [
+   "99119010012002",
+   "99119010012001",
+   "99119010012000",
+   "99119011012001",
+   "99119013012000",
+   "99119011012000",
+   "99119011012002"
+  ]
+ },
+ {
+  "name": "Genossenschaftsregisterauszug",
+  "keys": [
+   "99044004012000",
+   "99044004012001",
+   "99044004012002",
+   "99044004012003",
+   "99044006012000",
+   "99044003012000",
+   "99044003012001",
+   "99044003012002",
+   "99044003012003"
+  ]
+ },
+ {
+  "name": "Zuverlässigkeitsnachweis",
+  "keys": [
+   "99080017001000"
+  ]
+ },
+ {
+  "name": "Beschäftigungsgenehmigung",
+  "keys": [
+   "99061027001000"
+  ]
+ },
+ {
+  "name": "Befähigungsschein",
+  "keys": [
+   "99031015001000"
+  ]
+ },
+ {
+  "name": "Lehrberechtigung",
+  "keys": [
+   "99080023001000",
+   "99080041001000",
+   "99080046001000",
+   "99080029001000"
+  ]
+ },
+ {
+  "name": "Genehmigung",
+  "keys": [
+   "99105012006000",
+   "99012041006000",
+   "99050045006000",
+   "99084005001000",
+   "99048006006000",
+   "99048003006001",
+   "99048003006000",
+   "99089158001000",
+   "99033012006000",
+   "99033012006002",
+   "99147005001000"
+  ]
+ },
+ {
+  "name": "Zustimmungsbescheid",
+  "keys": [
+   "99015005001000"
+  ]
+ },
+ {
+  "name": "Befreiungsbescheid",
+  "keys": [
+   "99102196012002"
+  ]
+ },
+ {
+  "name": "Umsatzsteuerheft",
+  "keys": [
+   "99102045012000"
+  ]
+ },
+ {
+  "name": "Auskunft",
+  "keys": [
+   "99012120001000"
+  ]
+ },
+ {
+  "name": "Planfeststellungsbeschluss",
+  "keys": [
+   "99012036001000"
+  ]
+ },
+ {
+  "name": "Grabmalgenehmigung",
+  "keys": [
+   "99101008001000"
+  ]
+ },
+ {
+  "name": "Einfuhrerlaubnis",
+  "keys": [
+   "99005008005000",
+   "99005006005000"
+  ]
+ },
+ {
+  "name": "WHO‑Zertifikat",
+  "keys": [
+   "99005105012001",
+   "99005105012000",
+   "99005105012002"
+  ]
+ },
+ {
+  "name": "Herstellungserlaubnis",
+  "keys": [
+   "99005001005000"
+  ]
+ },
+ {
+  "name": "Fahrerbescheinigung",
+  "keys": [
+   "99055010001000"
+  ]
+ },
+ {
+  "name": "Veranstaltungserlaubnis",
+  "keys": [
+   "99108024001000"
+  ]
+ },
+ {
+  "name": "Modellflugerlaubnis",
+  "keys": [
+   "99080106001000",
+   "99080105001000"
+  ]
+ },
+ {
+  "name": "Transportgenehmigung",
+  "keys": [
+   "99036003001000"
+  ]
+ },
+ {
+  "name": "Luftverkehrsbetreiberzeugnis",
+  "keys": [
+   "77000000006788"
+  ]
+ },
+ {
+  "name": "Mietwagengenehmigung",
+  "keys": [
+   "99084008001000",
+   "99084010001000"
+  ]
+ },
+ {
+  "name": "Betriebszulassung",
+  "keys": [
+   "99050197001000"
+  ]
+ },
+ {
+  "name": "Einzelfallgenehmigung",
+  "keys": [
+   "99093010006000"
+  ]
+ },
+ {
+  "name": "Einleitungsgenehmigung",
+  "keys": [
+   "99129005006000"
+  ]
+ },
+ {
+  "name": "Prüfbericht",
+  "keys": [
+   "99129006006000"
+  ]
+ },
+ {
+  "name": "Ablieferungsnachweis",
+  "keys": [
+   "99009009007000"
+  ]
+ },
+ {
+  "name": "Abfallerzeugernummer",
+  "keys": [
+   "99001042001000"
+  ]
+ },
+ {
+  "name": "Rodungsgenehmigung",
+  "keys": [
+   "99048007006000"
+  ]
+ },
+ {
+  "name": "Mahnbescheid",
+  "keys": [
+   "99046013001000"
+  ]
+ },
+ {
+  "name": "Standplatzzuweisung",
+  "keys": [
+   "99050054006001",
+   "99050054006000",
+   "99050054006003",
+   "99050054006002"
+  ]
+ },
+ {
+  "name": "Schulformwechselgenehmigung",
+  "keys": [
+   "99088013005000"
+  ]
+ },
+ {
+  "name": "Gleichwertigkeitsbescheid",
+  "keys": [
+   "99088038016000"
+  ]
+ },
+ {
+  "name": "Scheidungsanerkennungsbescheid",
+  "keys": [
+   "99095001016000"
+  ]
+ },
+ {
+  "name": "Bescheid über das Ruhen der Schulpflicht",
+  "keys": [
+   "99088044006000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zur Abschlussprüfung",
+  "keys": [
+   "99019004007000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zur Umschulungsprüfung",
+  "keys": [
+   "99019005007000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zum Abschnitt der zahnärztlichen Prüfung",
+  "keys": [
+   "99018094007000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zur Schwerpunktbereichsprüfung",
+  "keys": [
+   "99019059007000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zum juristischen Vorbereitungsdienst",
+  "keys": [
+   "99019061007000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zum juristischen Vorbereitungsdienst (EU)",
+  "keys": [
+   "99019062007000"
+  ]
+ },
+ {
+  "name": "Bescheid über Notenverbesserung",
+  "keys": [
+   "99061021007000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zur Gasthörerschaft",
+  "keys": [
+   "99061031007000"
+  ]
+ },
+ {
+  "name": "Befristete Berufserlaubnis",
+  "keys": [
+   "99018002001000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zur Führung der Berufsbezeichnung Gesundheitsaufseher/in",
+  "keys": [
+   "99018067001000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheid zum Abschnitt der ärztlichen Prüfung",
+  "keys": [
+   "99018093007000"
+  ]
+ },
+ {
+  "name": "Elektronischer Heilberufsausweis",
+  "keys": [
+   "99018122012000"
+  ]
+ },
+ {
+  "name": "Bescheinigung für steuerliche Vergünstigungen",
+  "keys": [
+   "99033010012000"
+  ]
+ },
+ {
+  "name": "Flüchtlingsreiseausweis",
+  "keys": [
+   "99085005012002"
+  ]
+ },
+ {
+  "name": "Staatenlosenreiseausweis",
+  "keys": [
+   "99085005012003"
+  ]
+ },
+ {
+  "name": "Beibehaltungsbescheinigung",
+  "keys": [
+   "99099001006000",
+   "99099001006002"
+  ]
+ },
+ {
+  "name": "Fiktionsbescheinigung",
+  "keys": [
+   "99010008012000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung nach § 70 StVZO",
+  "keys": [
+   "99026004001001",
+   "99026004001002",
+   "99026004001000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung (Ersatz)",
+  "keys": [
+   "99026004001005"
+  ]
+ },
+ {
+  "name": "Betriebserlaubnis (Ersatz)",
+  "keys": [
+   "99026006005001"
+  ]
+ },
+ {
+  "name": "Anhängerverzeichnis",
+  "keys": [
+   "99036041012000"
+  ]
+ },
+ {
+  "name": "Gemeinnützigkeitsbescheinigung",
+  "keys": [
+   "99103001016001"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung Fischereischein",
+  "keys": [
+   "99042004006000"
+  ]
+ },
+ {
+  "name": "Fischereischein für Menschen mit Behinderung",
+  "keys": [
+   "99042017006000"
+  ]
+ },
+ {
+  "name": "Ausländerfischereischein",
+  "keys": [
+   "99042018006000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung Waffen",
+  "keys": [
+   "99089104007000"
+  ]
+ },
+ {
+  "name": "Nachforschungsgenehmigung",
+  "keys": [
+   "99033012006001"
+  ]
+ },
+ {
+  "name": "Betriebserlaubnis Zweigapotheke",
+  "keys": [
+   "99004003005000"
+  ]
+ },
+ {
+  "name": "Zulassung Eierpackstelle",
+  "keys": [
+   "99050065007000"
+  ]
+ },
+ {
+  "name": "Anerkennung Erzeugergemeinschaft",
+  "keys": [
+   "99078012016000",
+   "99078012016001"
+  ]
+ },
+ {
+  "name": "Buchmachererlaubnis",
+  "keys": [
+   "99089041005000"
+  ]
+ },
+ {
+  "name": "Erlaubnis Spielvermittlung",
+  "keys": [
+   "99089050005000"
+  ]
+ },
+ {
+  "name": "Anerkennung Versuchseinrichtung Pflanzenschutzmittel",
+  "keys": [
+   "99093016016000"
+  ]
+ },
+ {
+  "name": "Anerkennung Prüfingenieur Baustatik",
+  "keys": [
+   "99012019016000"
+  ]
+ },
+ {
+  "name": "Anerkennung Prüfingenieur Bautechnik",
+  "keys": [
+   "99012048016000"
+  ]
+ },
+ {
+  "name": "Anerkennung Prüfsachverständiger TGA",
+  "keys": [
+   "99012065016000"
+  ]
+ },
+ {
+  "name": "Institutionszertifikat (SMC‑B/SM‑B)",
+  "keys": [
+   "99050159012000"
+  ]
+ },
+ {
+  "name": "Sachkundenachweis Selbstüberwachung Abwasser",
+  "keys": [
+   "99129035016000"
+  ]
+ },
+ {
+  "name": "Anerkennung Sachverständiger LBO",
+  "keys": [
+   "99140002016000"
+  ]
+ },
+ {
+  "name": "Zweigniederlassungsgenehmigung Brandschutz",
+  "keys": [
+   "99147005001001"
+  ]
+ },
+ {
+  "name": "Zweigniederlassungsgenehmigung Standsicherheit",
+  "keys": [
+   "99147005001002"
+  ]
+ },
+ {
+  "name": "Anerkennung Sachverständiger Gashochdruckleitungen",
+  "keys": [
+   "99147007016000"
+  ]
+ },
+ {
+  "name": "Fachkunde Strahlenschutz",
+  "keys": [
+   "99009054016000"
+  ]
+ },
+ {
+  "name": "Genehmigung Oberirdische Gewässer",
+  "keys": [
+   "99012098001000"
+  ]
+ },
+ {
+  "name": "Änderungsanzeige BImSchG",
+  "keys": [
+   "99063001006000"
+  ]
+ },
+ {
+  "name": "Genehmigung temporäre Luftfahrthindernisse",
+  "keys": [
+   "99080109006000"
+  ]
+ },
+ {
+  "name": "Taxigenehmigung",
+  "keys": [
+   "99084012001000"
+  ]
+ },
+ {
+  "name": "Wassersportveranstaltungserlaubnis",
+  "keys": [
+   "99096015001000"
+  ]
+ },
+ {
+  "name": "Tierhaltungsbewilligung Zoo",
+  "keys": [
+   "99110075001000"
+  ]
+ },
+ {
+  "name": "Abwasseranlagengenehmigung",
+  "keys": [
+   "99129015006000"
+  ]
+ },
+ {
+  "name": "Anerkennung Bauvorlageberechtigung",
+  "keys": [
+   "99012090016000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung für Sonn- und Feiertagsarbeit",
+  "keys": [
+   "99006001006000"
+  ]
+ },
+ {
+  "name": "Erlaubnis zum Aufstieg von Kinderballons",
+  "keys": [
+   "99080108006000"
+  ]
+ },
+ {
+  "name": "Betriebserlaubnis für Fahrzeugteile",
+  "keys": [
+   "99036006005000"
+  ]
+ },
+ {
+  "name": "Abfallentsorger‑Nummer",
+  "keys": [
+   "99001044001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid für Medizinische/r Sektions‑ und Präparationsassistent/in",
+  "keys": [
+   "99018065001001"
+  ]
+ },
+ {
+  "name": "Sachkundenachweis Asbest",
+  "keys": [
+   "99031013016003"
+  ]
+ },
+ {
+  "name": "Berufserlaubnis Kardiotechniker/in",
+  "keys": [
+   "99018063001000"
+  ]
+ },
+ {
+  "name": "Berufserlaubnis Medizinische/r Sektions‑ und Präparationsassistent/in",
+  "keys": [
+   "99018065001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid für Heilpädagoge/in",
+  "keys": [
+   "99150077001000"
+  ]
+ },
+ {
+  "name": "Berufserlaubnis Desinfektor/in",
+  "keys": [
+   "99018059001000"
+  ]
+ },
+ {
+  "name": "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+  "keys": [
+   "99050092012000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Fachapotheker/in (EU/EWR/Schweiz)",
+  "keys": [
+   "99150065001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Fachapotheker/in (Drittstaat)",
+  "keys": [
+   "99150066001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Desinfektor/in",
+  "keys": [
+   "99150086001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Anästhesietechnische/r Assistent/in (EU/EWR/Schweiz)",
+  "keys": [
+   "99150093001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Operationstechnische/r Assistent/in (EU/EWR/Schweiz)",
+  "keys": [
+   "99150095001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Anästhesietechnische/r Assistent/in (Drittstaat)",
+  "keys": [
+   "99150094001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Operationstechnische/r Assistent/in (Drittstaat)",
+  "keys": [
+   "99150096001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Gesundheitsaufseher/in",
+  "keys": [
+   "99150087001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Fachpsychotherapeut/in (EU/EWR/Schweiz)",
+  "keys": [
+   "99150105001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheid Fachpsychotherapeut/in (Drittstaat)",
+  "keys": [
+   "99150106001000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung für Versteigerung leicht verderblicher Waren (Reisegewerbe)",
+  "keys": [
+   "99050102007000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung für Versteigerung leicht verderblicher Waren auf Messen, Ausstellungen und Märkten",
+  "keys": [
+   "99050103007000"
+  ]
+ },
+ {
+  "name": "Registrierungsnummer für Ferienwohnungsvermietung",
+  "keys": [
+   "11116904001000"
+  ]
+ },
+ {
+  "name": "EG‑Transportgenehmigung",
+  "keys": [
+   "99093021001000"
+  ]
+ },
+ {
+  "name": "Aufenthaltserlaubnis für die Schweiz",
+  "keys": [
+   "99010025001000"
+  ]
+ },
+ {
+  "name": "Bescheinigung über unbefristetes Aufenthaltsrecht",
+  "keys": [
+   "99010017012000"
+  ]
+ },
+ {
+  "name": "Aufenthaltserlaubnis für langfristig Aufenthaltsberechtigte aus anderen EU‑Staaten",
+  "keys": [
+   "99010024001004"
+  ]
+ },
+ {
+  "name": "Aufenthaltserlaubnis bei Recht auf Wiederkehr",
+  "keys": [
+   "99010024001001"
+  ]
+ },
+ {
+  "name": "Aufenthaltserlaubnis zur medizinischen Behandlung",
+  "keys": [
+   "99010027001000"
+  ]
+ },
+ {
+  "name": "Internationaler Zulassungsschein",
+  "keys": [
+   "99036039012000"
+  ]
+ },
+ {
+  "name": "Genehmigung zur Verwendung nicht heimischer und gebietsfremder Arten in der Aquakultur",
+  "keys": [
+   "99042031006000"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung nach der Fischereiverordnung",
+  "keys": [
+   "99042014006000"
+  ]
+ },
+ {
+  "name": "Wasserbehördliche Erlaubnis zur Nutzung von Erdwärme",
+  "keys": [
+   "99129053001000"
+  ]
+ },
+ {
+  "name": "Negativbescheinigung über die Anhängigkeit eines Insolvenzverfahrens",
+  "keys": [
+   "99050101001000"
+  ]
+ },
+ {
+  "name": "Vermittlerregisterauskunft",
+  "keys": [
+   "99050113001000"
+  ]
+ },
+ {
+  "name": "Gewerbelegitimationskarte",
+  "keys": [
+   "99050014012000"
+  ]
+ },
+ {
+  "name": "Genehmigung der Satzung",
+  "keys": [
+   "99058044006000"
+  ]
+ },
+ {
+  "name": "Anerkennung der Unternehmensbeteiligungsgesellschaft",
+  "keys": [
+   "99050083016000"
+  ]
+ },
+ {
+  "name": "Genehmigung der Satzung eines Landesinnungsverbands für mehrere Bundesländer",
+  "keys": [
+   "99058045001000"
+  ]
+ },
+ {
+  "name": "Unschädlichkeitszeugnis",
+  "keys": [
+   "99123011001000"
+  ]
+ },
+ {
+  "name": "Konzession",
+  "keys": [
+   "11084902001000"
+  ]
+ },
+ {
+  "name": "Bauartgenehmigung",
+  "keys": [
+   "99036007006000"
+  ]
+ },
+ {
+  "name": "Einschulungsbescheid",
+  "keys": [
+   "99088012005000"
+  ]
+ },
+ {
+  "name": "EUROPASS‑Mobilitätsnachweis",
+  "keys": [
+   "99019012012000"
+  ]
+ },
+ {
+  "name": "Gewerbeanmeldung",
+  "keys": [
+   "99102024007000"
+  ]
+ },
+ {
+  "name": "Sondernutzungsbescheid",
+  "keys": [
+   "99108012005000"
+  ]
+ },
+ {
+  "name": "Bootszeugnis",
+  "keys": [
+   "99042021001000",
+   "99096011001000"
+  ]
+ },
+ {
+  "name": "Zulassungsbescheinigung",
+  "keys": [
+   "99036011012000",
+   "99036012012000"
+  ]
+ },
+ {
+  "name": "Fischereipachtvertrag",
+  "keys": [
+   "99042016006000"
+  ]
+ },
+ {
+  "name": "Zoogenehmigung",
+  "keys": [
+   "99090007006000"
+  ]
+ },
+ {
+  "name": "Bekanntmachung",
+  "keys": [
+   "99063024016000"
+  ]
+ },
+ {
+  "name": "Notifizierung",
+  "keys": [
+   "99063017007000"
+  ]
+ },
+ {
+  "name": "Kontrollwerkstatt‑Anerkennungsbescheinigung",
+  "keys": [
+   "99093024001000"
+  ]
+ },
+ {
+  "name": "Anerkennungsbescheinigung für Prüfstellen",
+  "keys": [
+   "99108032001000"
+  ]
+ },
+ {
+  "name": "Sicherheitsprüfungs‑Werkstatt‑Anerkennungsbescheinigung",
+  "keys": [
+   "99108034001000"
+  ]
+ },
+ {
+  "name": "Gassystemeinbau‑Werkstatt‑Anerkennungsbescheinigung",
+  "keys": [
+   "99108033001000"
+  ]
+ },
+ {
+  "name": "Genehmigung für die Anwendung von Pflanzenschutzmitteln mit Luftfahrzeugen",
+  "keys": [
+   "99093033001000"
+  ]
+ },
+ {
+  "name": "Strahlenschutz‑Erlaubnis",
+  "keys": [
+   "99009013001000"
+  ]
+ },
+ {
+  "name": "Freigabe für Massenaufstieg von Kinderluftballons",
+  "keys": [
+   "99080014001001"
+  ]
+ },
+ {
+  "name": "Ausnahmegenehmigung Gefahrstoffverordnung",
+  "keys": [
+   "99031018007000"
+  ]
+ },
+ {
+  "name": "Befreiung von den Sonn- und Feiertagsverboten",
+  "keys": [
+   "99050026001000"
+  ]
+ },
+ {
+  "name": "Carnet ATA",
+  "keys": [
+   "99122002012000"
+  ]
+ },
+ {
+  "name": "Einfuhr‑ und Verwendungsgenehmigung für Schadorganismen",
+  "keys": [
+   "99093006006000"
+  ]
+ },
+ {
+  "name": "Genehmigung für technische Unterstützung bei kerntechnischen Anlagen",
+  "keys": [
+   "99009007006000"
+  ]
+ },
+ {
+  "name": "Handelserlaubnis für Restaurierungssubstanzen",
+  "keys": [
+   "99031010005000"
+  ]
+ },
+ {
+  "name": "Zustimmung im Einzelfall (ZiE) / vorhabenbezogene Bauartgenehmigung (vBG)",
+  "keys": [
+   "99012058001000"
+  ]
+ },
+ {
+  "name": "Lagerfeuer‑Genehmigung",
+  "keys": [
+   "99089147006000"
+  ]
+ }
+]

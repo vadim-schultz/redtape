@@ -1,0 +1,1922 @@
+[
+ {
+  "n": 0,
+  "entry": "Wenn Sie den Antrag für eine andere Person oder Organisation stellen, benötigen Sie eine Vollmacht.",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Einzelfallgenehmigung",
+   "Versammlungsbewilligung",
+   "Ausnahmebewilligung",
+   "Ausnahmegenehmigung",
+   "Nutzungsbewilligung",
+   "Veranstaltungserlaubnis",
+   "Verwaltungsübertragungsgenehmigung",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 1,
+  "entry": "Vollmacht oder",
+  "offered": [
+   "Erlaubnis zum Feilbieten",
+   "Voreintrag",
+   "Zustimmung im Einzelfall",
+   "Erlaubnis",
+   "Vorbescheid",
+   "Ausnahmebewilligung",
+   "Betretenserlaubnis",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Spielgenehmigung",
+   "Bescheinigung"
+  ]
+ },
+ {
+  "n": 2,
+  "entry": "bei nur einem anwesenden sorgeberechtigten Elternteil:",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Aufenthaltserlaubnis bei Recht auf Wiederkehr",
+   "Einzelfallgenehmigung",
+   "Einzelbestimmung",
+   "Vorübergehende Flugerlaubnis",
+   "Bescheid über das Ruhen der Schulpflicht",
+   "Verbringungsgenehmigung",
+   "Zugangsgenehmigung",
+   "Betretenserlaubnis",
+   "Erlaubnis zur vorübergehenden Ausübung des ärztlichen Berufs"
+  ]
+ },
+ {
+  "n": 3,
+  "entry": "bei Vertretung:",
+  "offered": [
+   "Steuervertretungserlaubnis",
+   "Voreintrag",
+   "Zustimmung im Einzelfall",
+   "Bekanntmachung",
+   "Prospekt‑Einreichungsberechtigung",
+   "Standplatzzuweisung",
+   "Anzeige",
+   "Versammlungsbewilligung",
+   "Vermittlerregisterauskunft",
+   "Staatsangehörigkeitsverzichtserklärung"
+  ]
+ },
+ {
+  "n": 4,
+  "entry": "Nachweis der wirtschaftlichen Leistungsfähigkeit",
+  "offered": [
+   "Zuverlässigkeitsnachweis",
+   "Lehrbefähigung",
+   "Sachkundenachweis",
+   "Befähigungszeugnis",
+   "Befähigungsschein",
+   "Lehrbefähigungsbescheid",
+   "Bescheinigung",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Unbedenklichkeitsbescheinigung für Investitionen",
+   "Gemeinnützigkeitsbescheinigung"
+  ]
+ },
+ {
+  "n": 5,
+  "entry": "Art und Umfang der Tätigkeit auf dem Gebiet der von den Bundes- oder Landesfinanzbehörden verwalteten Steuern (Anzahl der Wochenstunden)",
+  "offered": [
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Finanzdienstleistererlaubnis",
+   "Steuervertretungserlaubnis",
+   "Beschäftigungserlaubnis",
+   "Befristete Berufserlaubnis",
+   "Ausnahmegenehmigung Flug‑/Dienst‑/Ruhezeiten",
+   "Ausübungsberechtigung",
+   "Berufserlaubnis",
+   "Saisonarbeitsgenehmigung",
+   "Ausnahmegenehmigung für Sonn- und Feiertagsarbeit"
+  ]
+ },
+ {
+  "n": 6,
+  "entry": "Erforderliche Unterlagen richten sich nach dem jeweiligen Einzelfall.",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Einzelfallgenehmigung",
+   "Zustimmung im Einzelfall (ZiE) / vorhabenbezogene Bauartgenehmigung (vBG)",
+   "Abweichungsbescheid",
+   "Ausnahmebewilligung",
+   "Einzelbestimmung",
+   "Zustimmungsbescheid",
+   "Sondernutzungsbescheid",
+   "Verbindliche Auskunft",
+   "Auskunftsbescheid"
+  ]
+ },
+ {
+  "n": 7,
+  "entry": "personenbezogene Auskunft aus dem Gewerbezentralregister (Belegart 9) => für Personen, die Antragsteller sind bzw. bei einer juristischen Person oder Personenvereinigung als Antragsteller diesen gesetzlich vertreten, ferner für die vom Antragsteller benannten Personen, die für die Leitung und Beaufsichtigung des Betriebes verantwortlich sind",
+  "offered": [
+   "Auskunft",
+   "Gewerbeanmeldung",
+   "Auskunftsbescheid",
+   "Verbindliche Auskunft",
+   "Beschäftigungsgenehmigung",
+   "Ausübungsberechtigung",
+   "Einzelfallgenehmigung",
+   "Beschäftigungserlaubnis",
+   "Zulassung der Berufsausübungsgesellschaft",
+   "Vermittlerregisterauskunft"
+  ]
+ },
+ {
+  "n": 8,
+  "entry": "Arbeitsbescheinigung (vom Arbeitgeber auszufüllen)",
+  "offered": [
+   "Beschäftigungsgenehmigung",
+   "Beschäftigungserlaubnis",
+   "Bescheinigung",
+   "Steuerbescheinigung",
+   "Zulassungsbescheinigung",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Meldebescheinigung",
+   "Vertriebsbescheinigung",
+   "Sicherheitsprüfungs‑Werkstatt‑Anerkennungsbescheinigung"
+  ]
+ },
+ {
+  "n": 9,
+  "entry": "gegebenenfalls durchgeführte Behandlungen einschließlich Protokolle",
+  "offered": [
+   "Aufenthaltserlaubnis zur medizinischen Behandlung",
+   "Zustimmung im Einzelfall",
+   "Erlaubnis zur vorübergehenden Ausübung des ärztlichen Berufs",
+   "Prüfbericht",
+   "Einzelfallgenehmigung",
+   "Zulassungsbescheid zum Abschnitt der ärztlichen Prüfung",
+   "Zustimmungsbescheid",
+   "Meldebestätigung",
+   "Betroffenenauskunft",
+   "Kenntnisnahmebestätigung"
+  ]
+ },
+ {
+  "n": 10,
+  "entry": "gegebenenfalls Heiratsurkunde der Eltern",
+  "offered": [
+   "Lebenspartnerschaftsurkunde",
+   "Geburtsurkunde",
+   "Eheurkunde",
+   "Ehefähigkeitszeugnis",
+   "Approbationsurkunde",
+   "Rodungsgenehmigung",
+   "Ernennungsurkunde",
+   "Lebensbescheinigung",
+   "Scheidungsanerkennungsbescheid",
+   "Bestellungsurkunde"
+  ]
+ },
+ {
+  "n": 11,
+  "entry": "gegebenenfalls Nutzungskonzept",
+  "offered": [
+   "Nutzungsbewilligung",
+   "Sondernutzungsbescheid",
+   "Sondernutzungserlaubnis",
+   "Zustimmung im Einzelfall",
+   "Einzelfallgenehmigung",
+   "Zugangsgenehmigung",
+   "Technischer Geschäftsplan Genehmigung",
+   "Genehmigung für Instandhaltungsprogramm",
+   "Genehmigung für die Aufnahme des Betriebs im Energieversorgungsnetz",
+   "Betriebsgenehmigung"
+  ]
+ },
+ {
+  "n": 12,
+  "entry": "weitere Nachweise",
+  "offered": [
+   "Nachforschungsgenehmigung",
+   "Zuverlässigkeitsnachweis",
+   "Sachkundenachweis",
+   "Ablieferungsnachweis",
+   "Entsorgungsnachweis",
+   "Bescheinigung",
+   "Erweitertes Führungszeugnis",
+   "Meldebestätigung",
+   "Anerkennungsbescheid",
+   "Zustimmungsbescheid"
+  ]
+ },
+ {
+  "n": 13,
+  "entry": "­",
+  "offered": [
+   "Auskunft",
+   "Anzeige",
+   "Anerkennung",
+   "Genehmigung",
+   "Bewertungsergebnis",
+   "Approbation",
+   "Voreintrag",
+   "Verbindliche Auskunft",
+   "Notifizierung",
+   "EORI‑Nummer"
+  ]
+ },
+ {
+  "n": 14,
+  "entry": "TCO-Genehmigung des Lessors",
+  "offered": [
+   "Genehmigung",
+   "CAMO‑Genehmigung",
+   "Zulassungsbescheid",
+   "Lagerfeuer‑Genehmigung",
+   "Lagerungsgenehmigung für explosionsgefährliche Stoffe",
+   "Betriebsgenehmigung",
+   "Herstellungserlaubnis",
+   "Technischer Geschäftsplan Genehmigung",
+   "Zustimmungsbescheid",
+   "Betriebserlaubnis"
+  ]
+ },
+ {
+  "n": 15,
+  "entry": "Anschreiben mit",
+  "offered": [
+   "Meldebestätigung",
+   "Zustimmungsbescheid",
+   "Anmeldebestätigung",
+   "Anliegerbescheinigung",
+   "Bescheid über Notenverbesserung",
+   "Meldebescheinigung",
+   "Notifizierung",
+   "Zugangsgenehmigung",
+   "Voreintrag",
+   "Einschulungsbescheid"
+  ]
+ },
+ {
+  "n": 16,
+  "entry": "Identitätsdokument (zum Beispiel Reisepass oder Passersatz), sofern vorhanden",
+  "offered": [
+   "Reiseausweis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Reisepass",
+   "Aufenthaltskarte",
+   "Aufenthaltserlaubnis",
+   "Sozialpass, Familienpass",
+   "Lebensbescheinigung",
+   "Personalausweis",
+   "Anliegerbescheinigung",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 17,
+  "entry": "Gültige Akkreditierungsurkunde nach DIN EN ISO/IEC 17025 einschließlich der Urkundenanlage und des Akkreditierungsbescheids der Deutschen Akkreditierungsstelle GmbH (DAkkS) sowie Berichte zur letzten entsprechenden Begutachtung inklusive etwaiger Abweichungsberichte",
+  "offered": [
+   "Approbationsurkunde",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Sachkundebescheinigung",
+   "Sachkundenachweis",
+   "Bescheinigung",
+   "Sachkundenachweis Selbstüberwachung Abwasser",
+   "Zuverlässigkeitsnachweis",
+   "Zulassungsbescheid zur Abschlussprüfung",
+   "Zulassungsbescheinigung",
+   "Schulungsunterlagen‑Genehmigung"
+  ]
+ },
+ {
+  "n": 18,
+  "entry": "Angaben:",
+  "offered": [
+   "Auskunft",
+   "Bekanntmachung",
+   "Anzeige",
+   "Auskunftsbescheid",
+   "Meldebestätigung",
+   "Notifizierung",
+   "Verbindliche Auskunft",
+   "Kenntnisnahmebestätigung",
+   "Abweichungsbescheid",
+   "Nutzungsbewilligung"
+  ]
+ },
+ {
+  "n": 19,
+  "entry": "Nachweis über den Abschluss einer Berufshaftpflichtversicherung, die Schäden aus der Beratung im Recht des Herkunftsstaates und im Völkerrecht in Deutschland erfasst. In der Regel werden nur die standardisierten Bestätigungen der deutschen Versicherer anerkannt.",
+  "offered": [
+   "Versicherungsbedingungen Genehmigung",
+   "Zulassung der Berufsausübungsgesellschaft",
+   "Anerkennung Sachverständiger LBO",
+   "Anerkennung der Facharztbezeichnung",
+   "Zustimmung der Bundesagentur für Arbeit",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+   "Anerkennungsbescheid für Insolvenzberatung",
+   "Facharztanerkennung",
+   "Meldebestätigung"
+  ]
+ },
+ {
+  "n": 20,
+  "entry": "Nachweise über die berufliche Qualifikation der Einrichtungsleitung,",
+  "offered": [
+   "Erlaubnis zur Führung der Berufsbezeichnung",
+   "Zuverlässigkeitsnachweis",
+   "Lehrbefähigungsbescheid",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Sachkundenachweis",
+   "Gemeinnützigkeitsbescheinigung",
+   "Erlaubnis zum Führen der Berufsbezeichnung",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+   "Bescheinigung",
+   "Beschäftigungsgenehmigung"
+  ]
+ },
+ {
+  "n": 21,
+  "entry": "Formloser Antrag",
+  "offered": [
+   "Anzeige über unbegleitete Barmittel",
+   "Verbindliche Auskunft",
+   "Schulformwechselgenehmigung",
+   "Meldebestätigung",
+   "Ausnahmebewilligung",
+   "Ausnahmegenehmigung",
+   "Staatsangehörigkeitsverzichtserklärung",
+   "Betretenserlaubnis",
+   "Zugangsgenehmigung",
+   "Nutzungsbewilligung"
+  ]
+ },
+ {
+  "n": 22,
+  "entry": "Nachweise, dass die Ausübung des Berufs nicht, auch nicht vorübergehend, untersagt ist und keine Vorstrafen hinsichtlich der Ausübung des Berufes vorliegen (deutsche Übersetzung)",
+  "offered": [
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Erlaubnis zur vorübergehenden Ausübung des ärztlichen Berufs",
+   "Erlaubnis zur vorübergehenden Ausübung des zahnärztlichen Berufs",
+   "Erlaubnis zur Führung der Berufsbezeichnung",
+   "Erlaubnis zum Führen der Berufsbezeichnung",
+   "Berufserlaubnis",
+   "Erlaubnis zur vorübergehenden Ausübung des tierärztlichen Berufs",
+   "Ausübungsberechtigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Zuverlässigkeitsnachweis"
+  ]
+ },
+ {
+  "n": 23,
+  "entry": "Bestätigung über die Dokumentation der eingereichten Unterlagen beim Filmportal",
+  "offered": [
+   "Meldebestätigung",
+   "Filmförderungsbescheinigung",
+   "Anmeldebestätigung",
+   "Lizenzbestätigung",
+   "Zustimmungsbescheid",
+   "Kenntnisnahmebestätigung",
+   "Unterrichtsbestätigung",
+   "Anerkennungsbescheid",
+   "Auskunftsbescheid",
+   "Anerkennung Bauvorlageberechtigung"
+  ]
+ },
+ {
+  "n": 24,
+  "entry": "Konzept",
+  "offered": [
+   "Voreintrag",
+   "Bewertungsergebnis",
+   "Notifizierung",
+   "Konzession",
+   "Vorläufige Projektbescheinigung",
+   "Veranstaltungserlaubnis",
+   "Zustimmungsbescheid",
+   "Vorbescheid",
+   "Genehmigung",
+   "Betriebsplanzulassung"
+  ]
+ },
+ {
+  "n": 25,
+  "entry": "Deutsch",
+  "offered": [
+   "Führerschein",
+   "Anzeige",
+   "Fahrerlaubnis",
+   "Auskunft",
+   "Blaue Karte EU",
+   "Schießerlaubnis",
+   "Voreintrag",
+   "Erlaubnis",
+   "Zweitschrift",
+   "Schengen‑Visum"
+  ]
+ },
+ {
+  "n": 26,
+  "entry": "Vollmacht zur Antragstellung",
+  "offered": [
+   "Prospekt‑Einreichungsberechtigung",
+   "Versammlungsbewilligung",
+   "Erlaubnis zum Feilbieten",
+   "Zustimmungsbescheid",
+   "Zustimmung im Einzelfall",
+   "Zugangsgenehmigung",
+   "Ausnahmebewilligung",
+   "Einzelfallgenehmigung",
+   "Nutzungsbewilligung",
+   "Zulassungsbescheid zur Eignungsprüfung"
+  ]
+ },
+ {
+  "n": 27,
+  "entry": "Antrag auf eine Einzelauskunft nach § 6 Abs. 2 HwO Der Antrag ist formlos, in Textform bei der zuständigen Handwerkskammer zu stellen. Der Antrag muss neben den Angaben zum Antragssteller der Auskunft, auch Angaben zum Betrieb (Anschrift, Name) enthalten, für den eine Auskunft beantragt wird und das berechtigten Interesses des Antragsstellers glaubhaft machen. Mündliche Anträge sind nicht zulässig.",
+  "offered": [
+   "Verbindliche Auskunft",
+   "Auskunft",
+   "Auskunftsbescheid",
+   "Einzelfallgenehmigung",
+   "Zustimmung im Einzelfall",
+   "Zugangsgenehmigung",
+   "Handwerkskarte",
+   "Bauvoranfrage",
+   "Einzelbetriebserlaubnis",
+   "Beschäftigungserlaubnis"
+  ]
+ },
+ {
+  "n": 28,
+  "entry": "unterschriebene Nachweise von Ärzten, mit denen Sie bei Tauglichkeitsuntersuchungen in dieser Untersuchungsstelle regelmäßig zusammenarbeiten, inklusive folgender Angaben:",
+  "offered": [
+   "Untersuchungsstellenzulassung",
+   "Zuverlässigkeitsnachweis",
+   "Anerkennungsbescheid Gesundheitsaufseher/in",
+   "Flugmedizinische Untersuchungsstellen‑Anerkennung",
+   "Zulassungsbescheid zum Abschnitt der ärztlichen Prüfung",
+   "Anerkennung Konformitätsbewertungsstelle",
+   "Aufenthaltserlaubnis zur medizinischen Behandlung",
+   "Schulungsunterlagen‑Genehmigung",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Auskunftsbescheid"
+  ]
+ },
+ {
+  "n": 29,
+  "entry": "Formular „Antrag auf Erteilung eines Aufenthaltstitels“ (ausgefüllt)",
+  "offered": [
+   "Elektronischer Aufenthaltstitel",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Aufenthaltserlaubnis",
+   "Aufenthaltskarte",
+   "Aufenthaltsgestattung",
+   "Wohnberechtigungsschein",
+   "Anliegerbescheinigung",
+   "Aufenthaltserlaubnis zur medizinischen Behandlung",
+   "Aufenthaltserlaubnis für die Schweiz",
+   "Auskunftsbescheid"
+  ]
+ },
+ {
+  "n": 30,
+  "entry": "Ausweisdokumente der abzumeldenden Personen",
+  "offered": [
+   "Abgeschlossenheitsbescheinigung",
+   "Ablieferungsnachweis",
+   "Personalausweis",
+   "Entsorgungsnachweis",
+   "Staatsangehörigkeitsverzichtserklärung",
+   "Meldebescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Lebensbescheinigung",
+   "Reiseausweis",
+   "Löschungs- bzw. Nichteintragungsbescheinigung"
+  ]
+ },
+ {
+  "n": 31,
+  "entry": "Standortvermerk der Zentralen Servicestelle Berufsanerkennung (ZSBA) mit Empfehlung für das Bundesland Bayern",
+  "offered": [
+   "Zustimmung der Bundesagentur für Arbeit",
+   "Berufserlaubnis",
+   "Erlaubnis zum Führen der Berufsbezeichnung",
+   "Erlaubnis zur Führung der Berufsbezeichnung",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Weiterbildungsanerkennung",
+   "Beschäftigungserlaubnis",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+   "Prüfstellenbenennung",
+   "Zulassung der Berufsausübungsgesellschaft"
+  ]
+ },
+ {
+  "n": 32,
+  "entry": "Erforderliche Unterlage/n - Die durch einen zugelassenen Umweltgutachter für gültig erklärte Umwelterklärung",
+  "offered": [
+   "Naturschutzrechtliche Genehmigung",
+   "Zulassung als Untersuchungsstelle für Bodenschutz und Altlasten",
+   "Schulungsunterlagen‑Genehmigung",
+   "Anerkennung Bauvorlageberechtigung",
+   "Immissionsschutzgenehmigung",
+   "Emissionsgenehmigung",
+   "Zulassungsbescheid zur Eignungsprüfung",
+   "Umweltinformationsauskunft",
+   "Anerkennungsbescheid Gesundheitsaufseher/in",
+   "Verbindliche Auskunft"
+  ]
+ },
+ {
+  "n": 33,
+  "entry": "Meldebescheinigung Ihres Gastlandes",
+  "offered": [
+   "Meldebescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Bescheinigung",
+   "Zulassungsbescheid zur Gasthörerschaft",
+   "Reisegewerbegenehmigung",
+   "Anliegerbescheinigung",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Meldebestätigung",
+   "Steuerbescheinigung",
+   "Anmeldebestätigung zur Gaststättenunterrichtung"
+  ]
+ },
+ {
+  "n": 34,
+  "entry": "Steueridentifikationsnummer",
+  "offered": [
+   "Steuerbescheinigung",
+   "Steuervertretungserlaubnis",
+   "IT-Sicherheitskennzeichen",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Statusbescheinigung für Steuerermäßigung",
+   "Abfallerzeugernummer",
+   "Zulassungsbescheinigung",
+   "Steuerermäßigungsbescheid",
+   "Registrierungsnummer für Ferienwohnungsvermietung",
+   "Tageszulassungsbescheinigung"
+  ]
+ },
+ {
+  "n": 35,
+  "entry": "weitere für den Antrag relevante Unterlagen",
+  "offered": [
+   "Zustimmungsbescheid",
+   "Meldebestätigung",
+   "Schulungsunterlagen‑Genehmigung",
+   "Auskunftsbescheid",
+   "Zulassungsbescheid zur Eignungsprüfung",
+   "Verbindliche Auskunft",
+   "Ausnahmebewilligung",
+   "Zulassungsbescheid",
+   "Nutzungsbewilligung",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 36,
+  "entry": "Sehtestbescheinigung (nicht älter als 2 Jahre)",
+  "offered": [
+   "Bescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Unbedenklichkeitsbescheinigung",
+   "Gemeinnützigkeitsbescheinigung",
+   "Lebensbescheinigung",
+   "Meldebescheinigung",
+   "Erlaubnis zur Kindertagespflege",
+   "Filmförderungsbescheinigung",
+   "Zulassungsbescheinigung",
+   "Gleichwertigkeitsbescheinigung"
+  ]
+ },
+ {
+  "n": 37,
+  "entry": "Nachweise bei vorläufigem Reisepass: bei der Ausstellung eines vorläufigen Reisepasses können die Passbehörden die Vorlage von geeigneten Nachweisen verlangen, mit denen glaubhaft gemacht wird, dass sofort ein Pass benötigt und die Ausstellung eines Passes im Expressverfahren nicht bis zu dem Zeitpunkt des voraussichtlich erstmaligen Gebrauchs möglich ist",
+  "offered": [
+   "Reiseausweis",
+   "Reisepass",
+   "Vorübergehende Flugerlaubnis",
+   "Schulungs‑ und Prüfprogrammgenehmigung Flug‑/Kabinenbesatzung",
+   "Vorläufige Projektbescheinigung",
+   "Ausnahme‑ und Überfluggenehmigung Gefahrguttransport Luftverkehr",
+   "Transportgenehmigung",
+   "Sozialpass, Familienpass",
+   "Ausnahmebewilligung",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs"
+  ]
+ },
+ {
+  "n": 38,
+  "entry": "einfaches Schreiben mit folgenden Angaben:",
+  "offered": [
+   "Meldebestätigung",
+   "Anmeldebestätigung",
+   "Auskunftsbescheid",
+   "Kenntnisnahmebestätigung",
+   "Auskunft",
+   "Auskunft aus der Luftfahrzeugrolle",
+   "Voreintrag",
+   "Notifizierung",
+   "Staatsangehörigkeitsverzichtserklärung",
+   "Bescheid über Notenverbesserung"
+  ]
+ },
+ {
+  "n": 39,
+  "entry": "Halbjahreszeugnis der 4. Klasse",
+  "offered": [
+   "Unterrichtsbestätigung",
+   "Befähigungszeugnis",
+   "Einschulungsbescheid",
+   "Führungszeugnis",
+   "Bootszeugnis",
+   "Unschädlichkeitszeugnis",
+   "Prüfbericht",
+   "Sachkundenachweis",
+   "Flugfunkzeugnis",
+   "Fahrlehrerlaubnis"
+  ]
+ },
+ {
+  "n": 40,
+  "entry": "Geländegutachten (bei Start von fünf oder mehr Ballonen)",
+  "offered": [
+   "Erlaubnis zum Aufstieg von Kinderballons",
+   "Außenstarterlaubnis",
+   "Freigabe für Massenaufstieg von Kinderluftballons",
+   "Spielgenehmigung",
+   "Flugplatzgenehmigung",
+   "Zulassung als Untersuchungsstelle für Bodenschutz und Altlasten",
+   "Aufstellgenehmigung für Spielgeräte mit Gewinnmöglichkeit",
+   "Wassersportveranstaltungserlaubnis",
+   "Betriebsgenehmigung für Drohnen",
+   "Flugbetriebsgenehmigung für Flugzeuge"
+  ]
+ },
+ {
+  "n": 41,
+  "entry": "Deckblatt mit Projektbezeichnung, Postanschrift, Telefon und E-Mail des Einsenders sowie den Angaben zu Gesamtkosten, Zuwendungsbedarf und Laufzeit",
+  "offered": [
+   "Beiblatt zum Schwerbehindertenausweis",
+   "Verbindliche Auskunft",
+   "Auskunftsbescheid",
+   "Kenntnisnahmebestätigung",
+   "Vorläufige Projektbescheinigung",
+   "Meldebestätigung",
+   "Anmeldebestätigung",
+   "Bestellungsurkunde",
+   "Prospekt‑Einreichungsberechtigung",
+   "Förderbescheid"
+  ]
+ },
+ {
+  "n": 42,
+  "entry": "Bitte legen Sie eine Kopie von Ihrem Personalausweis oder Reisepass bei.",
+  "offered": [
+   "Reiseausweis",
+   "Personalausweis",
+   "Reisepass",
+   "Aufenthaltskarte",
+   "Lebensbescheinigung",
+   "Aufenthaltserlaubnis",
+   "Sozialpass, Familienpass",
+   "Zugangsgenehmigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Anliegerbescheinigung"
+  ]
+ },
+ {
+  "n": 43,
+  "entry": "ausgefüllter und unterschriebener Antrag (steht hier zum Download bereit)",
+  "offered": [
+   "Anmeldebestätigung",
+   "Zustimmungsbescheid",
+   "Kenntnisnahmebestätigung",
+   "Meldebestätigung",
+   "Auskunftsbescheid",
+   "Zugangsgenehmigung",
+   "Ablieferungsnachweis",
+   "Zulassungsbescheid",
+   "Zulassungsbescheid zum juristischen Vorbereitungsdienst (EU)",
+   "Ausnahmegenehmigung (Ersatz)"
+  ]
+ },
+ {
+  "n": 44,
+  "entry": "eine Betriebserklärung, in der die Verwendung der Energieerzeugnisse genau beschrieben ist; darin müssen Sie anzugeben",
+  "offered": [
+   "Betriebsgenehmigung",
+   "Genehmigung für die Aufnahme des Betriebs im Energieversorgungsnetz",
+   "Betriebserlaubnis",
+   "Wasserbehördliche Erlaubnis zur Nutzung von Erdwärme",
+   "Vertriebsbescheinigung",
+   "Energieerzeugnis‑Umgangserlaubnis",
+   "Sondernutzungsbescheid",
+   "Beschäftigungserlaubnis",
+   "Herstellungserlaubnis",
+   "Steuerbescheinigung"
+  ]
+ },
+ {
+  "n": 45,
+  "entry": "Eigenkapitalbescheinigung und - falls erforderlich - Zusatzbescheinigung (zum Antragszeitpunkt nicht älter als zwölf Monate)",
+  "offered": [
+   "Zulassungsbescheinigung",
+   "Steuerbescheinigung",
+   "Bescheinigung",
+   "Einzelfallgenehmigung",
+   "Gemeinnützigkeitsbescheinigung",
+   "Schulungsunterlagen‑Genehmigung",
+   "Ausnahmegenehmigung",
+   "Tageszulassungsbescheinigung",
+   "Meldebescheinigung",
+   "Bescheinigung für steuerliche Vergünstigungen"
+  ]
+ },
+ {
+  "n": 46,
+  "entry": "Antrag mit Angaben, für welche Verkehrsträger Sie Schulungen anbieten",
+  "offered": [
+   "Anmeldebestätigung zur Gaststättenunterrichtung",
+   "Schulungsunterlagen‑Genehmigung",
+   "Transportgenehmigung",
+   "Zulassung als Tiertransportunternehmer",
+   "Zulassungsbescheid zur Umschulungsprüfung",
+   "Schulformwechselgenehmigung",
+   "Unterrichtsbestätigung",
+   "Verkehrszulassung",
+   "Gewerbeanmeldung",
+   "Fahrlehrerausweis"
+  ]
+ },
+ {
+  "n": 47,
+  "entry": "Personalausweis oder Reisepass mit aktueller Meldebestätigung",
+  "offered": [
+   "Personalausweis",
+   "Meldebescheinigung",
+   "Reiseausweis",
+   "Meldebestätigung",
+   "Lebensbescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Aufenthaltserlaubnis",
+   "Anliegerbescheinigung",
+   "Reisepass",
+   "Bescheinigung"
+  ]
+ },
+ {
+  "n": 48,
+  "entry": "Nachweis über geeignete technische Einrichtungen",
+  "offered": [
+   "Erlaubnis für überwachungsbedürftige Anlagen",
+   "Zuverlässigkeitsnachweis",
+   "Genehmigung für technische Unterstützung bei kerntechnischen Anlagen",
+   "Sachkundenachweis",
+   "Zulassungsbescheid zur Eignungsprüfung",
+   "Bescheinigung",
+   "Entsorgungsnachweis",
+   "Technischer Geschäftsplan Genehmigung",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 49,
+  "entry": "Inhaltsangabe des Filmvorhabens, nicht länger als eine DIN-A4-Seite,",
+  "offered": [
+   "Filmförderungsbescheinigung",
+   "Vorläufige Projektbescheinigung",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Schaustellungsbetriebserlaubnis",
+   "Herstellungserlaubnis",
+   "Veranstaltungserlaubnis",
+   "Fiktionsbescheinigung",
+   "Voreintrag",
+   "Auskunftsbescheid",
+   "Bekanntmachung"
+  ]
+ },
+ {
+  "n": 50,
+  "entry": "Schutzmaßnahmen (inklusive technische und organisatorische Maßnahmen zur Verringerung beziehungsweise Vermeidung der Exposition)",
+  "offered": [
+   "Strahlenschutz‑Erlaubnis",
+   "Erlaubnis für überwachungsbedürftige Anlagen",
+   "Lagerungsgenehmigung für explosionsgefährliche Stoffe",
+   "Anwendungsgenehmigung für Pflanzenschutzmittel",
+   "Betriebserlaubnis (Ersatz)",
+   "Erlaubnis zur Führung der Berufsbezeichnung Gesundheitsaufseher/in",
+   "Ausnahmegenehmigung (Ersatz)",
+   "Ausfuhrgenehmigung für Pflanzenschutzmittel",
+   "Zulassung aktiver Substanzen für Lebensmittelkontakt",
+   "Aufenthaltserlaubnis zur medizinischen Behandlung"
+  ]
+ },
+ {
+  "n": 51,
+  "entry": "Nachweis über die Änderung, beispielsweise:",
+  "offered": [
+   "Änderungszertifikat",
+   "Änderungsgenehmigung für Anlagebedingungen",
+   "Änderungsanzeige BImSchG",
+   "Verwahrstellenwechselgenehmigung",
+   "Änderungsgenehmigung Alt‑Lebensversicherungen",
+   "Schulformwechselgenehmigung",
+   "ATO‑Wechselbescheinigung",
+   "Abweichungsbescheid",
+   "Bescheid über Notenverbesserung",
+   "Verwaltungsübertragungsgenehmigung"
+  ]
+ },
+ {
+  "n": 52,
+  "entry": "Vermögensnachweise (beispielsweise für kapitalbildende Versicherung (Lebensversicherung, Bausparversicherung, Riesterrentenverträge, Sterbegeldversicherung, Bestattungsvorsorge und Ähnliches), Sparkonten, Grundstücke, Immobilien, Wertgegenstände, Kfz)",
+  "offered": [
+   "Lebensbescheinigung",
+   "Zuverlässigkeitsnachweis",
+   "Sachkundenachweis",
+   "Fahrerqualifizierungsnachweis",
+   "Verwahrstellenbescheinigung",
+   "Beibehaltungsbescheinigung",
+   "Parkausweis",
+   "Anliegerbescheinigung",
+   "Steuerbescheinigung",
+   "Fahreignungsregisterauskunft"
+  ]
+ },
+ {
+  "n": 53,
+  "entry": "ggf. Wirksamkeitsnachweis Inaktivierung durch chemische Verfahren",
+  "offered": [
+   "Zulassung aktiver Substanzen für Lebensmittelkontakt",
+   "Anwendungsgenehmigung für Pflanzenschutzmittel",
+   "Zuverlässigkeitsnachweis",
+   "Anerkennung Versuchseinrichtung Pflanzenschutzmittel",
+   "Sachkundenachweis Selbstüberwachung Abwasser",
+   "Nutzungsbewilligung",
+   "Erlaubnis für biologische Arbeitsstoffe",
+   "Genehmigung für technische Unterstützung bei kerntechnischen Anlagen",
+   "Ausfuhrgenehmigung für Pflanzenschutzmittel",
+   "Löschungs- bzw. Nichteintragungsbescheinigung"
+  ]
+ },
+ {
+  "n": 54,
+  "entry": "Beschluss des Gerichts",
+  "offered": [
+   "Zollbeschlagnahmebeschluss",
+   "Planfeststellungsbeschluss",
+   "Ausnahmebescheid",
+   "Freistellungsbescheid",
+   "Höherstufungsbescheid",
+   "Abweichungsbescheid",
+   "Zustimmungsbescheid",
+   "Mahnbescheid",
+   "Entschädigungsbescheid",
+   "Betretenserlaubnis"
+  ]
+ },
+ {
+  "n": 55,
+  "entry": "Personalausweis oder ein vergleichbares Identifikationspapier der Gesellschafter oder Gesellschafterinnen beziehungsweise der vertretungsberechtigten Personen (Kopie)",
+  "offered": [
+   "Personalausweis",
+   "Zulassung der Berufsausübungsgesellschaft",
+   "Zulassungsbescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "Steuervertretungserlaubnis",
+   "Betriebserlaubnis",
+   "Erlaubnis zur Arbeitnehmerüberlassung",
+   "Betriebserlaubnis (Ersatz)",
+   "Vertriebsbescheinigung",
+   "Steuerbescheinigung"
+  ]
+ },
+ {
+  "n": 56,
+  "entry": "Erklärung, dass die Verantwortlichen ihre Verpflichtungen ständig erfüllen können",
+  "offered": [
+   "Zuverlässigkeitsnachweis",
+   "Verbindliche Auskunft",
+   "Anerkennung als Bestimmte Stelle",
+   "Unterrichtsbestätigung",
+   "Zustimmungsbescheid",
+   "Zustimmung im Einzelfall",
+   "Abgeschlossenheitsbescheinigung",
+   "Auskunft",
+   "Ausübungsberechtigung",
+   "Kenntnisnahmebestätigung"
+  ]
+ },
+ {
+  "n": 57,
+  "entry": "wenn Sie zur Schule gehen: aktuelle Schulbescheinigung",
+  "offered": [
+   "Bescheinigung",
+   "Unterrichtsbestätigung",
+   "Einschulungsbescheid",
+   "Lebensbescheinigung",
+   "Steuerbescheinigung",
+   "Tageszulassungsbescheinigung",
+   "Zulassungsbescheid zur Umschulungsprüfung",
+   "Bescheid über das Ruhen der Schulpflicht",
+   "Zulassungsbescheinigung",
+   "Beibehaltungsbescheinigung"
+  ]
+ },
+ {
+  "n": 58,
+  "entry": "Für Innungsmitglieder die Bescheinigung der Kreishandwerkerschaft.",
+  "offered": [
+   "Gemeinnützigkeitsbescheinigung",
+   "Bescheinigung",
+   "Kontrollwerkstatt‑Anerkennungsbescheinigung",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Beibehaltungsbescheinigung",
+   "Sicherheitsprüfungs‑Werkstatt‑Anerkennungsbescheinigung",
+   "Anerkennungsbescheid",
+   "Gassystemeinbau‑Werkstatt‑Anerkennungsbescheinigung",
+   "Meldebescheinigung",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 59,
+  "entry": "Bestätigung über den Haftpflichtversicherungsschutz für eine Veranstaltung (nach bundeseinheitlichem Formblatt)",
+  "offered": [
+   "Meldebestätigung",
+   "Anmeldebestätigung",
+   "Veranstaltungserlaubnis",
+   "Anmeldebestätigung zur Gaststättenunterrichtung",
+   "Kenntnisnahmebestätigung",
+   "Verbindliche Auskunft",
+   "Luftfahrtveranstaltungsgenehmigung",
+   "Unterrichtsbestätigung",
+   "Versammlungsbewilligung",
+   "Lizenzbestätigung"
+  ]
+ },
+ {
+  "n": 60,
+  "entry": "nur bei Verlängerung über das 60. Lebensjahr hinaus: zusätzlich leistungspsychologisches Gutachten Die leistungspsychologische Untersuchung beinhaltet beispielsweise eine Überprüfung von Belastbarkeit, Reaktionsfähigkeit, Orientierungsleistung und Konzentrationsfähigkeit. Der Nachweis über die Erfüllung dieser besonderen Anforderungen erfolgt durch ein betriebs- oder arbeitsmedizinisches Gutachten oder durch ein Gutachten einer amtlich anerkannten Begutachtungsstelle für Fahreignung.",
+  "offered": [
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Zulassungsbescheid zur Eignungsprüfung",
+   "Fahrerqualifizierungsnachweis",
+   "Prüfungszulassung",
+   "Untersuchungsstellenzulassung",
+   "Zulassungsbescheid zur Abschlussprüfung",
+   "Zulassung zur staatlichen Prüfung",
+   "Prüferberechtigung",
+   "Prüferlaubnis",
+   "Zuverlässigkeitsnachweis"
+  ]
+ },
+ {
+  "n": 61,
+  "entry": "Erlaubnis zur Einfuhr von Grundstoffen der Kategorie 1",
+  "offered": [
+   "Einfuhrgenehmigung für Grundstoffe",
+   "Ausfuhrgenehmigung für Grundstoffe",
+   "Handelserlaubnis Grundstoffe",
+   "Einfuhrgenehmigung für Betäubungsmittel",
+   "Einfuhrerlaubnis",
+   "Lagerungsgenehmigung für explosionsgefährliche Stoffe",
+   "Erlaubnis für biologische Arbeitsstoffe",
+   "Zulassungsbescheinigung Teil I",
+   "Ausnahmegenehmigung Gefahrstoffverordnung",
+   "Ausfuhrgenehmigung für Betäubungsmittel"
+  ]
+ },
+ {
+  "n": 62,
+  "entry": "schriftliche Vollmacht und Ausweisdokument der Halterin oder des Halters im Original; die bevollmächtigte Person selbst muss sich mit ihrem gültigen Personalausweis oder Reisepass ausweisen können.",
+  "offered": [
+   "Beibehaltungsbescheinigung",
+   "Personalausweis",
+   "Reiseausweis",
+   "Aufenthaltserlaubnis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Berechtigungszertifikat Online‑Ausweisfunktion",
+   "Zulassungsbescheinigung",
+   "Lebensbescheinigung",
+   "Bescheinigung",
+   "Verwahrstellenbescheinigung"
+  ]
+ },
+ {
+  "n": 63,
+  "entry": "Im Einzelfall können weitere Unterlagen erforderlich sein",
+  "offered": [
+   "Einzelfallgenehmigung",
+   "Zustimmung im Einzelfall",
+   "Ausnahmebewilligung",
+   "Ausnahmegenehmigung",
+   "Abweichungsbescheid",
+   "Sondernutzungsbescheid",
+   "Schulungsunterlagen‑Genehmigung",
+   "Ausnahmebescheid",
+   "Meldebescheinigung",
+   "Zustimmungsbescheid"
+  ]
+ },
+ {
+  "n": 64,
+  "entry": "bei unverheirateten Paaren",
+  "offered": [
+   "Eheurkunde",
+   "Lebenspartnerschaftsurkunde",
+   "Anzeige über unbegleitete Barmittel",
+   "Ehefähigkeitszeugnis",
+   "Scheidungsanerkennungsbescheid",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Zustimmung im Einzelfall",
+   "Unbedenklichkeitsbescheinigung",
+   "Unverbindliche Umsatzsteuer‑Auskunft",
+   "Ausnahmebewilligung"
+  ]
+ },
+ {
+  "n": 65,
+  "entry": "gegebenenfalls Europäischer Feuerwaffenpass",
+  "offered": [
+   "Europäischer Feuerwaffenpass",
+   "Ausnahmegenehmigung Waffen",
+   "Waffenhandelserlaubnis",
+   "Waffenverbringungsgenehmigung",
+   "Ausfuhrgenehmigung für Kriegswaffen",
+   "Waffenmitführgenehmigung",
+   "Kriegswaffenhandelsgenehmigung",
+   "Waffenschein",
+   "Sprengstofferlaubnis",
+   "Europäischer Berufsausweis"
+  ]
+ },
+ {
+  "n": 66,
+  "entry": "Liste über die gesamten Haushaltsgegenstände, das heißt einschließlich der bereits verteilten Haushaltsgegenstände und der Haushaltsgegenstände, über die eine Einigung erzielt wurde",
+  "offered": [
+   "Zustimmungsbescheid",
+   "Auskunftsbescheid",
+   "Auskunft",
+   "Versammlungsbewilligung",
+   "Waffenbesitzkarte",
+   "Scheidungsanerkennungsbescheid",
+   "Zustimmung im Einzelfall",
+   "Abgeschlossenheitsbescheinigung",
+   "Verbindliche Auskunft",
+   "Eheurkunde"
+  ]
+ },
+ {
+  "n": 67,
+  "entry": "Entsorgungsfachbetriebszertifikat bzw. Registrierungsurkunde als zertifizierter EMAS-Betrieb (soweit Ihr Betrieb eine entsprechende Zertifizierung besitzt)",
+  "offered": [
+   "Entsorgungsnachweis",
+   "Sachkundenachweis Selbstüberwachung Abwasser",
+   "Abfallwirtschaftserlaubnis",
+   "Einzelbetriebserlaubnis",
+   "Betriebserlaubnis",
+   "Anerkennungsbescheid Fachapotheker/in (EU/EWR/Schweiz)",
+   "Anerkennungsbescheid Desinfektor/in",
+   "Abwasseranlagengenehmigung",
+   "Energieerzeugnis‑Umgangserlaubnis",
+   "Betriebserlaubnis (Ersatz)"
+  ]
+ },
+ {
+  "n": 68,
+  "entry": "Personalausweis oder ein vergleichbares Identifikationspapier (Kopie)",
+  "offered": [
+   "Personalausweis",
+   "Gleichwertigkeitsbescheinigung",
+   "Reiseausweis",
+   "Lebensbescheinigung",
+   "Gleichstellungsbescheinigung",
+   "Betriebserlaubnis (Ersatz)",
+   "Anliegerbescheinigung",
+   "Aufenthaltserlaubnis",
+   "Zugangsgenehmigung",
+   "Aufenthaltskarte"
+  ]
+ },
+ {
+  "n": 69,
+  "entry": "Soweit vorhanden: sonstige Befähigungsnachweise in Originalsprache und in deutscher Übersetzung als Kopie (z.B. Zeugnisse und Zertifikate über Weiterbildungen, Lehrgänge, Kurse, Sprachniveau)",
+  "offered": [
+   "Befähigungszeugnis",
+   "Schulungsunterlagen‑Genehmigung",
+   "Befähigungsschein",
+   "Zulassungsbescheid zur Abschlussprüfung",
+   "Schulungs‑ und Prüfprogrammgenehmigung Flug‑/Kabinenbesatzung",
+   "Beibehaltungsbescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "Zuverlässigkeitsnachweis",
+   "Sachkundenachweis",
+   "Lehrbefähigungsbescheid"
+  ]
+ },
+ {
+  "n": 70,
+  "entry": "Anzahl der relevanten Tätigkeiten je inserierter Immobilieneinheit",
+  "offered": [
+   "Beschäftigungserlaubnis",
+   "Registrierungsnummer für Ferienwohnungsvermietung",
+   "Gewerbeanmeldung",
+   "Beschäftigungsgenehmigung",
+   "Einleitungsgenehmigung",
+   "Ausübungsberechtigung",
+   "Unbedenklichkeitsbescheinigung für Investitionen",
+   "Registrierung Grundstoffhandel",
+   "Umweltinformationsauskunft",
+   "Zulassung der Berufsausübungsgesellschaft"
+  ]
+ },
+ {
+  "n": 71,
+  "entry": "Lohnnachweise der beiden Monate vor Verdienstausfall je Arbeitnehmer*in",
+  "offered": [
+   "Zuverlässigkeitsnachweis",
+   "Entsorgungsnachweis",
+   "Beschäftigungserlaubnis",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Erlaubnis zur Arbeitnehmerüberlassung",
+   "Beschäftigungsgenehmigung",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Befähigungszeugnis",
+   "Ablieferungsnachweis",
+   "Statusbescheinigung für Steuerermäßigung"
+  ]
+ },
+ {
+  "n": 72,
+  "entry": "die Ausweise der Sorgeberechtigten und gegebenenfalls ein Nachweis über das Sorgerecht",
+  "offered": [
+   "Ablieferungsnachweis",
+   "Entsorgungsnachweis",
+   "Zuverlässigkeitsnachweis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Auskunftsbescheid",
+   "Sachkundenachweis",
+   "Bescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "Schwerbehindertenausweis",
+   "Anliegerbescheinigung"
+  ]
+ },
+ {
+  "n": 73,
+  "entry": "Auszug Gewerbezentralregister für das im Handelsregister eingetragene Unternehmen",
+  "offered": [
+   "Handelsregisterauszug",
+   "Wettbewerbsregisterauszug",
+   "Vereinsregisterauszug",
+   "Genossenschaftsregisterauszug",
+   "Fahrerlaubnisregisterauszug",
+   "Gewerbeanmeldung",
+   "Ausfuhrgenehmigung",
+   "Vermittlerregisterauskunft",
+   "Melderegisterauskunft",
+   "Umsatzsteuerfreie Ausfuhrbescheinigung"
+  ]
+ },
+ {
+  "n": 74,
+  "entry": "Personalausweis (oder Reisepass und Meldebescheinigung)",
+  "offered": [
+   "Personalausweis",
+   "Meldebescheinigung",
+   "Reiseausweis",
+   "Lebensbescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Aufenthaltserlaubnis",
+   "Anliegerbescheinigung",
+   "Bescheinigung",
+   "Zugangsgenehmigung",
+   "Meldebestätigung"
+  ]
+ },
+ {
+  "n": 75,
+  "entry": "Lageplan",
+  "offered": [
+   "Planfeststellungsbeschluss",
+   "Bebauungsplangenehmigung",
+   "Betriebsplanzulassung",
+   "Technischer Geschäftsplan Genehmigung",
+   "Planfeststellung Bundesfernstraßen",
+   "Betretenserlaubnis",
+   "Ausnahmegenehmigung",
+   "Ausflugerlaubnis",
+   "Planfeststellung Bundeswasserstraßen",
+   "Flugplatzgenehmigung"
+  ]
+ },
+ {
+  "n": 76,
+  "entry": "Erforderliche Unterlage/n keine",
+  "offered": [
+   "Nutzungsbewilligung",
+   "Ausnahmegenehmigung",
+   "Unbedenklichkeitsbescheinigung",
+   "Ausnahmegenehmigung (Ersatz)",
+   "Niederlassungserlaubnis",
+   "Ausnahmebewilligung",
+   "Schulungsunterlagen‑Genehmigung",
+   "Verbindliche Auskunft",
+   "Abweichungsbescheid",
+   "Freistellungsbescheid"
+  ]
+ },
+ {
+  "n": 77,
+  "entry": "Nachweis Altersvorsorge, insbesondere:",
+  "offered": [
+   "Beitragsbescheinigung Landwirtschaftliche Alterskasse",
+   "Zuverlässigkeitsnachweis",
+   "Entsorgungsnachweis",
+   "Änderungsgenehmigung Alt‑Lebensversicherungen",
+   "Ablieferungsnachweis",
+   "Sachkundenachweis Selbstüberwachung Abwasser",
+   "Sozialversicherungsausweis",
+   "Lufttüchtigkeitsbescheinigung (ARC)",
+   "EUROPASS‑Mobilitätsnachweis",
+   "Sachkundenachweis"
+  ]
+ },
+ {
+  "n": 78,
+  "entry": "Nachweise über Ihr Einkommen (Bescheinigung der Ausbildungsstätte über Ausbildungsvergütung)",
+  "offered": [
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Bescheinigung",
+   "Steuerbescheinigung",
+   "Gemeinnützigkeitsbescheinigung",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Befähigungszeugnis",
+   "Lehrbefähigungsbescheid",
+   "Schulungsunterlagen‑Genehmigung",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie"
+  ]
+ },
+ {
+  "n": 79,
+  "entry": "falls vorhanden: Testament oder Erbvertrag",
+  "offered": [
+   "Erbschein",
+   "Todesbescheinigung",
+   "Beibehaltungsbescheinigung",
+   "Beisetzungsgenehmigung",
+   "Verwahrstellenbescheinigung",
+   "Grabmalgenehmigung",
+   "Verbindliche Auskunft",
+   "Lebensbescheinigung",
+   "Anliegerbescheinigung",
+   "Eheurkunde"
+  ]
+ },
+ {
+  "n": 80,
+  "entry": "Auszug aus dem Handelsregister,",
+  "offered": [
+   "Handelsregisterauszug",
+   "Wettbewerbsregisterauszug",
+   "Vereinsregisterauszug",
+   "Genossenschaftsregisterauszug",
+   "Fahrerlaubnisregisterauszug",
+   "Melderegisterauskunft",
+   "Vermittlerregisterauskunft",
+   "Ausfuhrgenehmigung",
+   "Abweichungsbescheid",
+   "Fahrzeugregisterauskunft"
+  ]
+ },
+ {
+  "n": 81,
+  "entry": "gegebenenfalls Kopie der ersten Seite der Funkgenehmigungsurkunde",
+  "offered": [
+   "Amateurfunkprüfungsbescheinigung",
+   "Einzelfallgenehmigung",
+   "Zulassungsbescheinigung Teil I",
+   "Flugplatzgenehmigung",
+   "Flugfunkzeugnis",
+   "Kurzzeitzulassung Amateurfunk",
+   "Zweitschrift Flugfunkzeugnis",
+   "Amateurfunklizenz",
+   "Ausnahmegenehmigung",
+   "Nutzungsbewilligung"
+  ]
+ },
+ {
+  "n": 82,
+  "entry": "Sie müssen keine weiteren Unterlagen einreichen.",
+  "offered": [
+   "Anmeldebestätigung",
+   "Meldebestätigung",
+   "Unbedenklichkeitsbescheinigung",
+   "Staatsangehörigkeitsverzichtserklärung",
+   "Abgeschlossenheitsbescheinigung",
+   "Steuerentlastungsbescheid",
+   "Freistellungsbescheid",
+   "Meldebescheinigung",
+   "Steuerermäßigungsbescheid",
+   "Umsatzsteuerfreie Ausfuhrbescheinigung"
+  ]
+ },
+ {
+  "n": 83,
+  "entry": "gegebenenfalls: schriftliche Vollmacht für den Vertreter/die Vertreterin",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Steuervertretungserlaubnis",
+   "Versammlungsbewilligung",
+   "Einzelfallgenehmigung",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Verbindliche Auskunft",
+   "Kenntnisnahmebestätigung",
+   "Prospekt‑Einreichungsberechtigung",
+   "Zustimmungsbescheid",
+   "Ausnahmebewilligung"
+  ]
+ },
+ {
+  "n": 84,
+  "entry": "bearbeitbare Word-Dateien des vorgeschlagenen Schulungsmaterials, bei Änderungen zusätzlich Änderungsversionen",
+  "offered": [
+   "Schulungsunterlagen‑Genehmigung",
+   "Änderungszertifikat",
+   "Schulformwechselgenehmigung",
+   "Zulassungsbescheid zur Umschulungsprüfung",
+   "Erweitertes Führungszeugnis",
+   "Zustimmung der Bundesagentur für Arbeit",
+   "Zulassung von Wertpapieren",
+   "Weiterbildungsanerkennung",
+   "Bescheid über Notenverbesserung",
+   "Lehrbefähigung"
+  ]
+ },
+ {
+  "n": 85,
+  "entry": "Formular 1846 \"Antrag auf Erteilung eines Zusagescheins über die Entlastung von der Kaffeesteuer\"",
+  "offered": [
+   "Kaffeesteuererstattung",
+   "Kaffee‑Umgangserlaubnis",
+   "Steuerentlastungsbescheid",
+   "Steuerermäßigungsbescheid",
+   "Statusbescheinigung für Steuerermäßigung",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Umsatzsteuerfreie Ausfuhrbescheinigung",
+   "Erlaubnis steuerfreie Alkoholverwendung",
+   "Zulassungsbescheinigung",
+   "Zulassungsbescheid"
+  ]
+ },
+ {
+  "n": 86,
+  "entry": "gültiger Identitätsnachweis (z. B. Reisepass) (in beglaubigter Kopie)",
+  "offered": [
+   "Reiseausweis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Aufenthaltserlaubnis",
+   "Reisepass",
+   "Lebensbescheinigung",
+   "Personalausweis",
+   "EUROPASS‑Mobilitätsnachweis",
+   "Aufenthaltskarte",
+   "Zugangsgenehmigung",
+   "Sozialpass, Familienpass"
+  ]
+ },
+ {
+  "n": 87,
+  "entry": "Nachweise über einschlägige Berufserfahrung oder sonstige Befähigungsnachweise, jeweils in beglaubigter Kopie sowie in deutscher Übersetzung",
+  "offered": [
+   "Befähigungszeugnis",
+   "Zuverlässigkeitsnachweis",
+   "Befähigungsschein",
+   "Erlaubnis zur Arbeitnehmerüberlassung",
+   "Schulungsunterlagen‑Genehmigung",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Sachkundenachweis",
+   "Zulassungsbescheid zur Eignungsprüfung",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+   "Berufserlaubnis"
+  ]
+ },
+ {
+  "n": 88,
+  "entry": "Online-Antrag",
+  "offered": [
+   "Gewerbeanmeldung",
+   "Bauvoranfrage",
+   "Einzelfallgenehmigung",
+   "Nutzungsbewilligung",
+   "Meldebestätigung",
+   "Zugangsgenehmigung",
+   "Ausnahmebewilligung",
+   "Verwaltungsübertragungsgenehmigung",
+   "Prospekt‑Einreichungsberechtigung",
+   "Auskunft"
+  ]
+ },
+ {
+  "n": 89,
+  "entry": "gültiger Personalausweis oder Reisepass mit Meldebestätigung",
+  "offered": [
+   "Meldebestätigung",
+   "Meldebescheinigung",
+   "Personalausweis",
+   "Reiseausweis",
+   "Aufenthaltserlaubnis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Lebensbescheinigung",
+   "Zugangsgenehmigung",
+   "Anliegerbescheinigung",
+   "Bescheinigung"
+  ]
+ },
+ {
+  "n": 90,
+  "entry": "Gewerbeanmeldung (Kopie)",
+  "offered": [
+   "Gewerbeanmeldung",
+   "Betriebserlaubnis (Ersatz)",
+   "Betriebsgenehmigung",
+   "Betriebserlaubnis",
+   "Gewerbelegitimationskarte",
+   "Reisegewerbegenehmigung",
+   "Ausnahmegenehmigung (Ersatz)",
+   "Niederlassungserlaubnis",
+   "Beschäftigungsgenehmigung",
+   "Berufserlaubnis"
+  ]
+ },
+ {
+  "n": 91,
+  "entry": "Nachweis über den Bezug einer der genannten Sozialleistungen im Original (Bewilligungsbescheid oder Bescheinigung des Sozialleistungsträgers)",
+  "offered": [
+   "Gemeinnützigkeitsbescheinigung",
+   "Bescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Meldebescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "Beibehaltungsbescheinigung",
+   "Zulassungsbescheinigung",
+   "Ablieferungsnachweis",
+   "Steuerbescheinigung",
+   "Zustimmungsbescheid"
+  ]
+ },
+ {
+  "n": 92,
+  "entry": "den Wortlaut der Wettbewerbsregeln.",
+  "offered": [
+   "Wettbewerbsregisterauszug",
+   "Bewertungsergebnis",
+   "Wassersportveranstaltungserlaubnis",
+   "Zulassung als Handelsteilnehmer",
+   "Erlaubnis zum Betrieb einer Wettvermittlungsstelle",
+   "Anlagebedingungen Genehmigung",
+   "Versicherungsbedingungen Genehmigung",
+   "Zulassung von Wertpapieren",
+   "Aufstellgenehmigung für Spielgeräte mit Gewinnmöglichkeit",
+   "Sprachprüfungsstellen‑Anerkennung"
+  ]
+ },
+ {
+  "n": 93,
+  "entry": "Erklärung, ob und bei welcher Stelle und mit welchem Ergebnis bereits ein Antrag auf Feststellung der Gleichwertigkeit gestellt wurde.",
+  "offered": [
+   "Gleichwertigkeitsbescheid",
+   "Gleichwertigkeitsbescheinigung",
+   "Gleichstellungsbescheinigung",
+   "Meldebestätigung",
+   "Anerkennung als Bestimmte Stelle",
+   "Auskunftsbescheid",
+   "Bekanntmachung",
+   "Zustimmung im Einzelfall",
+   "Zustimmungsbescheid",
+   "Anerkennungsbescheid"
+  ]
+ },
+ {
+  "n": 94,
+  "entry": "Technische Anlage zum Verwendungsnachweis",
+  "offered": [
+   "Nutzungsbewilligung",
+   "Erlaubnis für überwachungsbedürftige Anlagen",
+   "Zuverlässigkeitsnachweis",
+   "Sondernutzungserlaubnis",
+   "Sondernutzungsbescheid",
+   "Genehmigung für technische Unterstützung bei kerntechnischen Anlagen",
+   "Anwendungsgenehmigung für Pflanzenschutzmittel",
+   "Entsorgungsnachweis",
+   "Kontrollwerkstatt‑Anerkennungsbescheinigung",
+   "Technischer Geschäftsplan Genehmigung"
+  ]
+ },
+ {
+  "n": 95,
+  "entry": "gegebenenfalls weitere Unterlagen Je nach Bauvorhaben können weitere Unterlagen erforderlich sein, beispielsweise eine Baumbestandserklärung. Dies aber nur, wenn die Gemeinde dies verlangt.",
+  "offered": [
+   "Baugenehmigung",
+   "Beibehaltungsbescheinigung",
+   "Anerkennung Bauvorlageberechtigung",
+   "Bebauungsplangenehmigung",
+   "Bauartgenehmigung",
+   "Versammlungsbewilligung",
+   "Zustimmung im Einzelfall (ZiE) / vorhabenbezogene Bauartgenehmigung (vBG)",
+   "Bauvoranfrage",
+   "Naturschutzrechtliche Genehmigung",
+   "Denkmalschutzbescheinigung"
+  ]
+ },
+ {
+  "n": 96,
+  "entry": "Identitätsnachweis",
+  "offered": [
+   "Personalausweis",
+   "Lebensbescheinigung",
+   "Fahrerqualifizierungsnachweis",
+   "Reiseausweis",
+   "Gleichstellungsbescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "IT-Sicherheitskennzeichen",
+   "Fahrerbescheinigung",
+   "Zuverlässigkeitsnachweis",
+   "Schwerbehindertenausweis"
+  ]
+ },
+ {
+  "n": 97,
+  "entry": "letzter Einkommensteuerbescheid oder",
+  "offered": [
+   "Steuerentlastungsbescheid",
+   "Steuerermäßigungsbescheid",
+   "Steuerbescheinigung",
+   "Auskunftsbescheid",
+   "Statusbescheinigung für Steuerermäßigung",
+   "Entschädigungsbescheid",
+   "Zulassungsbescheid zur Abschlussprüfung",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Ausnahmebescheid",
+   "Zustimmungsbescheid"
+  ]
+ },
+ {
+  "n": 98,
+  "entry": "Zeugnis über ein anerkanntes Studium inkl. zusätzlicher Bescheinigung (von Hochschulen, Ausbildungsstätte) oder",
+  "offered": [
+   "Zulassungsbescheid zur Abschlussprüfung",
+   "Anerkennungsbescheinigung für Prüfstellen",
+   "Bescheinigung",
+   "Befähigungszeugnis",
+   "Schulungsunterlagen‑Genehmigung",
+   "EU‑Bescheinigung nach der Berufsanerkennungsrichtlinie",
+   "Befähigungsschein",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Zulassungsbescheinigung",
+   "Sachkundebescheinigung"
+  ]
+ },
+ {
+  "n": 99,
+  "entry": "Auditorin oder Auditor Secure CA Operation:",
+  "offered": [
+   "Anerkennungsbescheid Operationstechnische/r Assistent/in (EU/EWR/Schweiz)",
+   "Anerkennungsbescheid Operationstechnische/r Assistent/in (Drittstaat)",
+   "Genehmigung Instandhaltungsbetrieb/Lufttüchtigkeitsorganisation",
+   "Visa‑Warndatei‑Auskunft (Organisation)",
+   "Zulassung für die sichere Lieferkette",
+   "Ausbildungserleichterung ICAO‑Lizenzen",
+   "Zulassung von Luftsicherheitsausrüstung",
+   "Sachkundenachweis Selbstüberwachung Abwasser",
+   "IT‑Sicherheitszertifikat",
+   "Betriebsgenehmigung für grenzübergreifende UAS (Kategorie speziell)"
+  ]
+ },
+ {
+  "n": 100,
+  "entry": "Unternehmen, die in das Handels-, Genossenschafts- oder Vereinsregister eingetragen sind:",
+  "offered": [
+   "Gewerbeanmeldung",
+   "Genossenschaftsregisterauszug",
+   "Handelsregisterauszug",
+   "Zulassung als Handelsteilnehmer",
+   "Vereinsregisterauszug",
+   "Registrierung Grundstoffhandel",
+   "Genehmigung für die Aufnahme des Betriebs im Energieversorgungsnetz",
+   "Anerkennung der Unternehmensbeteiligungsgesellschaft",
+   "Betriebsgenehmigung",
+   "Zulassung der Berufsausübungsgesellschaft"
+  ]
+ },
+ {
+  "n": 101,
+  "entry": "vergleichbarer Dokumente, die zu der behaupteten Doppelbesteuerung geführt haben",
+  "offered": [
+   "Steuerbescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "Gleichstellungsbescheinigung",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Gleichwertigkeitsbescheid",
+   "Meldebescheinigung",
+   "Steuerermäßigungsbescheid",
+   "Zweitschrift",
+   "Statusbescheinigung für Steuerermäßigung",
+   "Steuerentlastungsbescheid"
+  ]
+ },
+ {
+  "n": 102,
+  "entry": "bei ausländischen Rechtsformen: Registerauszug des zuständigen ausländischen Registers",
+  "offered": [
+   "Wettbewerbsregisterauszug",
+   "Handelsregisterauszug",
+   "Vereinsregisterauszug",
+   "Fahrerlaubnisregisterauszug",
+   "Genossenschaftsregisterauszug",
+   "Melderegisterauskunft",
+   "Vermittlerregisterauskunft",
+   "Ausfuhrgenehmigung",
+   "Fahrzeugregisterauskunft",
+   "Befreiungsbescheinigung für ausländische Anleger"
+  ]
+ },
+ {
+  "n": 103,
+  "entry": "Aktuelles biometrisches Foto im Passformat (45 x 35 mm)",
+  "offered": [
+   "Personalausweis",
+   "Sozialpass, Familienpass",
+   "Lebensbescheinigung",
+   "Nutzungsbewilligung",
+   "Reisepass",
+   "Zugangsgenehmigung",
+   "Zulassungsbescheinigung",
+   "Waffenbesitzkarte",
+   "Tageszulassungsbescheinigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht"
+  ]
+ },
+ {
+  "n": 104,
+  "entry": "Verzeichnis der Geschwindigkeiten,",
+  "offered": [
+   "Anhängerverzeichnis",
+   "Fahrzeugregisterauskunft",
+   "Fahrerlaubnis",
+   "Fahreignungsregisterauskunft",
+   "Fahrerbescheinigung",
+   "Zulassungsbescheinigung",
+   "Zulassung von Straßentransportmitteln",
+   "Zulassungsbescheid",
+   "Prüfstellenbenennung",
+   "Zulassungsbescheinigung Teil I"
+  ]
+ },
+ {
+  "n": 105,
+  "entry": "gegebenenfalls:",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Ausnahmebewilligung",
+   "Einzelfallgenehmigung",
+   "Ausnahmegenehmigung",
+   "Versicherungsbedingungen Genehmigung",
+   "Nutzungsbewilligung",
+   "Abweichungsbescheid",
+   "Bekanntmachung",
+   "Ausnahmebescheid",
+   "Anlagebedingungen Genehmigung"
+  ]
+ },
+ {
+  "n": 106,
+  "entry": "Geeignete Unterlagen, aus welchen die akute Obdachlosigkeit ersichtlich wird z. B. Räumungsklage, Räumungsurteil (Gerichtsbeschluss); Gerichtsvollziehermitteilung über Zwangsräumungstermin; sonstiger Nachweis über Unterkunftsverlust",
+  "offered": [
+   "Entsorgungsnachweis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Anliegerbescheinigung",
+   "Meldebescheinigung",
+   "Auskunftsbescheid",
+   "Verbringungsgenehmigung",
+   "Negativbescheinigung über die Anhängigkeit eines Insolvenzverfahrens",
+   "Aufenthaltsgestattung",
+   "Leichenüberführungsbescheinigung",
+   "Scheidungsanerkennungsbescheid"
+  ]
+ },
+ {
+  "n": 107,
+  "entry": "Eine Erklärung des Antragstellers darüber, dass er zum Zeitpunkt der Antragstellung nicht Beteiligter eines Verfahrens auf Erteilung der Approbation oder der Berufserlaubnis in einem anderen Bundesland in Deutschland ist (wird im Online-Antrag abgefragt).",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Ausnahmebewilligung",
+   "Berufserlaubnis",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Abweichungsbescheid",
+   "Erlaubnis zur Arbeitnehmerüberlassung",
+   "Zustimmungsbescheid",
+   "Auskunftsbescheid",
+   "Einzelfallgenehmigung",
+   "Verbindliche Auskunft"
+  ]
+ },
+ {
+  "n": 108,
+  "entry": "Bestätigung über Qualifikation und Effizienz der Laienarbeit: Bei erstmaliger Förderung ist außerdem eine Bestätigung über Qualifikation und Effizienz der Laienarbeit, zum Beispiel durch Spitzenverband, Sozialpsychiatrischen Dienst, niedergelassene Fachärztin oder niedergelassenen Facharzt für Neurologie oder für Psychiatrie und Psychotherapie, Bezirkskrankenhaus, Gesundheitsamt, vorzulegen.",
+  "offered": [
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Facharztanerkennung",
+   "Bescheinigung",
+   "Erlaubnis zur vorübergehenden Ausübung des ärztlichen Berufs",
+   "Anerkennung der Facharztbezeichnung",
+   "Zuverlässigkeitsnachweis",
+   "Weiterbildungsanerkennung",
+   "Zulassung der Berufsausübungsgesellschaft",
+   "Facharztanerkennungsbescheid",
+   "Zulassungsbescheid zur Eignungsprüfung"
+  ]
+ },
+ {
+  "n": 109,
+  "entry": "aktueller Handelsregisterauszug oder eine vergleichbare Unterlage oder ein Dokument eines anderen Mitgliedsstaates der Europäischen Union oder eines anderen Vertragsstaates des Abkommens über den Europäischen Wirtschaftsraum, das eine gleichwertige Funktion hat oder aus dem hervorgeht, dass die betreffende Anforderung erfüllt ist,",
+  "offered": [
+   "Handelsregisterauszug",
+   "Zulassung als Handelsteilnehmer",
+   "Ausfuhrgenehmigung",
+   "Umsatzsteuerfreie Ausfuhrbescheinigung",
+   "Gleichwertigkeitsbescheinigung",
+   "Melderegisterauskunft",
+   "Ablieferungsnachweis",
+   "Aufenthaltserlaubnis für langfristig Aufenthaltsberechtigte aus anderen EU‑Staaten",
+   "Offene Ausfuhrgenehmigung",
+   "Auskunftsbescheid"
+  ]
+ },
+ {
+  "n": 110,
+  "entry": "Bei Firmen : Bescheinigung der Gewerbemeldestelle (Ordnungsamt) und Personalausweis eines Vertretungsberechtigten",
+  "offered": [
+   "Meldebescheinigung",
+   "Steuervertretungserlaubnis",
+   "Gewerbeanmeldung",
+   "Betriebsgenehmigung",
+   "Bescheinigung für steuerliche Vergünstigungen",
+   "Betriebserlaubnis",
+   "Reisegewerbegenehmigung",
+   "Steuerbescheinigung",
+   "Vertriebsbescheinigung",
+   "Bescheinigung"
+  ]
+ },
+ {
+  "n": 111,
+  "entry": "die Durchführung von Zwangsbeitreibungsmaßnahmen, deren Art und Erfolg",
+  "offered": [
+   "Zustimmung der Bundesagentur für Arbeit",
+   "Ausfuhrgenehmigung für Betäubungsmittel",
+   "Zustimmung im Einzelfall",
+   "Zustimmungsbescheid",
+   "Einfuhrgenehmigung für Betäubungsmittel",
+   "Ausübungsberechtigung",
+   "Leichenüberführungsbescheinigung",
+   "Bewertungsergebnis",
+   "Scheidungsanerkennungsbescheid",
+   "Betäubungsmittelverkehrserlaubnis"
+  ]
+ },
+ {
+  "n": 112,
+  "entry": "ärztliche Bescheinigung, nicht in gesundheitlicher Hinsicht zur Ausübung des Berufs ungeeignet zu sein",
+  "offered": [
+   "Erlaubnis zur vorübergehenden Ausübung des ärztlichen Berufs",
+   "Erlaubnis zur vorübergehenden Ausübung des Berufs",
+   "Unbedenklichkeitsbescheinigung",
+   "Erlaubnis zur vorübergehenden Ausübung des zahnärztlichen Berufs",
+   "Zulassungsbescheid zum Abschnitt der ärztlichen Prüfung",
+   "Bescheinigung",
+   "Aufenthaltserlaubnis zur medizinischen Behandlung",
+   "Erlaubnis zur Führung der Berufsbezeichnung",
+   "Erlaubnis zum Umgang mit Krankheitserregern",
+   "Erlaubnis zur Führung der Berufsbezeichnung Gesundheitsaufseher/in"
+  ]
+ },
+ {
+  "n": 113,
+  "entry": "ein Lichtbild (biometrisch) (Mindestgröße 35 x 45 Millimeter ohne Kopfbedeckung) (nicht älter als 2 Jahre)",
+  "offered": [
+   "Lebensbescheinigung",
+   "Geburtsurkunde",
+   "Unbedenklichkeitsbescheinigung",
+   "Erlaubnis zur Kindertagespflege",
+   "Kleiner Waffenschein",
+   "Erlaubnis zum Aufstieg von Kinderballons",
+   "Bewachungserlaubnis",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Meldebescheinigung",
+   "Betretenserlaubnis"
+  ]
+ },
+ {
+  "n": 114,
+  "entry": "wenn Sie Krankengeld beziehen: Mitteilung eines Krankengeldbezuges",
+  "offered": [
+   "Meldebestätigung",
+   "Meldebescheinigung",
+   "Notifizierung",
+   "Auskunftsbescheid",
+   "Kenntnisnahmebestätigung",
+   "Facharztanerkennungsbescheid",
+   "Anerkennungsbescheid Gesundheitsaufseher/in",
+   "Aufenthaltserlaubnis zur medizinischen Behandlung",
+   "Melderegisterauskunft",
+   "Entschädigungsbescheid"
+  ]
+ },
+ {
+  "n": 115,
+  "entry": "Personalausweis (oder Reisepass mit aktueller Meldebestätigung)",
+  "offered": [
+   "Personalausweis",
+   "Meldebescheinigung",
+   "Reiseausweis",
+   "Meldebestätigung",
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Aufenthaltserlaubnis",
+   "Lebensbescheinigung",
+   "Anliegerbescheinigung",
+   "Sozialversicherungsausweis",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 116,
+  "entry": "ausschließlich online möglich",
+  "offered": [
+   "Zugangsgenehmigung",
+   "Berechtigungszertifikat Online‑Ausweisfunktion",
+   "Anmeldebestätigung",
+   "Ausnahmegenehmigung",
+   "Ausnahmebewilligung",
+   "Auskunft",
+   "Lizenzbestätigung",
+   "Meldebestätigung",
+   "Ausnahmegenehmigung für Sonn- und Feiertagsarbeit",
+   "Einzelfallgenehmigung"
+  ]
+ },
+ {
+  "n": 117,
+  "entry": "amtlich beglaubigte Kopie des Reisepasseses und des Aufenthaltstitel,",
+  "offered": [
+   "Bescheinigung über unbefristetes Aufenthaltsrecht",
+   "Aufenthaltserlaubnis",
+   "Elektronischer Aufenthaltstitel",
+   "Aufenthaltskarte",
+   "Aufenthaltserlaubnis bei Recht auf Wiederkehr",
+   "Reiseausweis",
+   "Reisegewerbegenehmigung",
+   "Reisepass",
+   "Beibehaltungsbescheinigung",
+   "Anliegerbescheinigung"
+  ]
+ },
+ {
+  "n": 118,
+  "entry": "Ab dem 01. Mai 2025 dürfen biometrische Passfotos grundsätzlich nur noch direkt in den Behörden oder in Fotostudios digital erstellt und auf einem gesicherten elektronischen Weg übermittelt werden.",
+  "offered": [
+   "Sozialpass, Familienpass",
+   "Reisepass",
+   "Personalausweis",
+   "Europäischer Berufsausweis",
+   "Berufserlaubnis",
+   "Befristete Berufserlaubnis",
+   "Zulassung von Wertpapieren",
+   "Erlaubnis für biologische Arbeitsstoffe",
+   "Änderungszertifikat",
+   "Zugangsgenehmigung"
+  ]
+ },
+ {
+  "n": 119,
+  "entry": "Diese Auszüge sind jeweils in beglaubigter Kopie einzureichen.",
+  "offered": [
+   "Zustimmung im Einzelfall",
+   "Zustimmungsbescheid",
+   "Ausfuhrgenehmigung",
+   "Auskunftsbescheid",
+   "Dauerhafte Ausfuhrgenehmigung",
+   "Einzelfallgenehmigung",
+   "Lizenzbestätigung",
+   "Kenntnisnahmebestätigung",
+   "Ablieferungsnachweis",
+   "Verbindliche Auskunft"
+  ]
+ }
+]
