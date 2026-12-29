@@ -76,10 +76,9 @@ def test_the_ai_token_is_not_shown_in_the_settings_repr() -> None:
 
 
 def test_query_path_settings_load_defaults_and_accept_overrides() -> None:
-    """config · query embedding neurons, index bypass, rate limit and proxy hops have safe defaults."""
+    """config · index bypass, rate limit and proxy hops have safe defaults."""
     defaults = _settings()
 
-    assert defaults.query_embed_neurons > 0
     assert defaults.search_vector_index_enabled is True
     assert defaults.search_rate_limit_per_minute > 0
     assert defaults.trusted_proxy_hops == 1
@@ -96,7 +95,6 @@ def test_query_path_settings_load_defaults_and_accept_overrides() -> None:
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"query_embed_neurons": 0},
         {"search_rate_limit_per_minute": 0},
         {"trusted_proxy_hops": -1},
         {"query_embed_breaker_failures": 0},
@@ -104,7 +102,7 @@ def test_query_path_settings_load_defaults_and_accept_overrides() -> None:
     ],
 )
 def test_query_path_settings_reject_invalid_values(overrides: dict[str, object]) -> None:
-    """config · rejects a zero reservation, a zero rate limit and a negative hop count."""
+    """config · rejects a zero rate limit, a negative hop count and a zero breaker setting."""
     with pytest.raises(ValidationError):
         _settings(**overrides)
 

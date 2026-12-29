@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
-
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -236,12 +234,6 @@ class Settings(BaseSettings):
     )
     query_embed_cache_size: int = Field(
         default=512, ge=0, description="Entries of the in-process query-embedding cache; 0 disables it."
-    )
-    query_embed_neurons: Decimal = Field(
-        default=Decimal("0.1"),
-        gt=0,
-        decimal_places=2,
-        description="Neurons reserved on the shared ledger for each uncached query embedding (the ledger counts hundredths).",
     )
     query_embed_breaker_failures: int = Field(
         default=3, gt=0, description="Consecutive query-embedding misses that open the circuit breaker."

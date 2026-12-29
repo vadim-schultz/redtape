@@ -8,10 +8,8 @@ from typing import Annotated
 from litestar.params import Dependency
 
 from app.config import settings
-from app.db import SessionLocal
 from app.features.search.adapters.embedder_factory import build_query_embedder
 from app.features.search.domain.query_embedder import QueryEmbedder
-from app.features.search.services.embedder_budget import LedgerReservation
 
 InjectedQueryEmbedder = Annotated[QueryEmbedder, Dependency(skip_validation=True)]
 """The ``query_embedder`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
@@ -19,8 +17,8 @@ InjectedQueryEmbedder = Annotated[QueryEmbedder, Dependency(skip_validation=True
 
 @lru_cache(maxsize=1)
 def get_query_embedder() -> QueryEmbedder:
-    """Build the query embedder from the settings once; its reservations commit in their own short transaction."""
-    return build_query_embedder(settings, LedgerReservation(SessionLocal.begin, settings.query_embed_neurons))
+    """Build the query embedder from the settings once, so that its cache is shared by all requests."""
+    return build_query_embedder(settings)
 
 
 def provide_query_embedder() -> QueryEmbedder:
