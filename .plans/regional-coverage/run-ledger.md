@@ -80,3 +80,14 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   `20261229_excerpt_key_width` and the column is 512 characters. `/health` returns 200.
 - 2026-12-29 (S12 restarted): the excerpt and documents steps run from the `s12-backfill` runner, with its log in
   `~/redtape-probes/s12-run/run2.log`. The failed run's log is kept as `run-failed-2026-12-28.log`.
+- 2026-12-29 (S12 excerpts done): `processed=5014`, `stopped=finished`, exit 0. Search step: `processed=0`, exit 0.
+  The documents step started at 18:19:38Z.
+- 2026-12-29 (N2 implemented, not integrated): `feat/regional-coverage-n2` at `6ab96a4d`, cut from `04016a4c`.
+  The local gate `./ci.sh` passed on `6ab96a4d` (exit 0, 2649 discovery-ingest tests). Its files stay inside
+  `touches`. Three items wait for the owner: (1) the `## Refactor report` in `N2-api-limits.md` is uncommitted, because
+  the auto-mode classifier blocked the commit; (2) its accepted-risk rows say the owner accepts 500s during a deploy
+  overlap, and no owner has accepted that; (3) the migration `20261229_drop_budget_ledger` drops
+  `discovery_budget_ledger` on every boot (`apps/api/scripts/start.sh`), so the drop needs an expand-and-contract plan.
+  N2 is not merged. N3, C2, N4 and R1 wait on it.
+- 2026-12-29 (N2 audit): the remote Postgres connections came from the S12 documents backfill, not from N2. The N2
+  implementer pushed nothing, opened no pull request, read no `probe.env` and connected to no production host.
