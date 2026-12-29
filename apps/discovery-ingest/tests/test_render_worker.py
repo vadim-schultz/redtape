@@ -142,8 +142,10 @@ def test_render_page_fails_retryably_when_robots_txt_is_unavailable(monkeypatch:
     assert body["retryable"] is True and browser.calls == []
 
 
-def test_render_page_releases_the_task_and_stops_the_run_on_quota_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
-    """render_page · a 429 releases the in-flight and the unstarted tasks, fails none, stops browser_quota."""
+def test_a_provider_429_stops_with_browser_quota_releases_the_rest_and_calls_no_budget_route(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """render_page · a 429 releases the in-flight and the unstarted tasks, fails none and asks no ledger route."""
     tasks = _tasks(3)
     api = FakeApi([tasks])
 
@@ -154,6 +156,19 @@ def test_render_page_releases_the_task_and_stops_the_run_on_quota_exceeded(monke
     assert all("browser_quota" in str(body["reason"]) for _, body in api.named("release"))
     assert api.named("fail") == [] and api.named("complete") == []
     assert (report.released, report.completed, report.stop_reason, report.succeeded) == (3, 0, "browser_quota", True)
+    assert [name for name in ("budgets", "reserve", "adjust", "exhaust") if api.named(name)] == []
+
+
+def test_a_render_drain_runs_past_570_browser_seconds_and_reports_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    """render_page · three calls of 400 s each all run; the report counts 1,200 browser seconds."""
+    api = FakeApi([_tasks(3)])
+    browser = FakeBrowser(page(ms=400_000), page(ms=400_000), page(ms=400_000))
+
+    report = _drain(monkeypatch, api, browser)
+
+    assert (report.completed, report.released, report.browser_seconds_used) == (3, 0, 1200.0)
+    assert report.stop_reason == "batch_limit"
+    assert [name for name in ("budgets", "reserve", "adjust") if api.named(name)] == []
 
 
 def test_render_page_stops_with_browser_budget_before_calling_the_browser_once_the_budget_is_spent(
