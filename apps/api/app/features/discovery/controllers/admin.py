@@ -17,5 +17,5 @@ class DiscoveryAdminController(Controller):
 
     @get("/flow", sync_to_thread=True)
     def flow(self, discovery_flow_service: FlowService) -> FlowResponse:
-        """Describe the pipeline: every stage with its state and last run, the edges, the allotments and the unused headroom."""
+        """Describe the pipeline: every stage with its state and last run, the edges and the summary totals."""
         return discovery_flow_service.flow()

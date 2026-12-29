@@ -181,11 +181,10 @@ def provide_discovery_emit_service(
 
 def provide_discovery_flow_service(
     discovery_repository: DiscoveryRepository,
-    discovery_budget_service: BudgetService,
     discovery_artifact_read_service: ArtifactReadService,
 ) -> FlowService:
-    """Build the pipeline flow service over the repository, the queues, the artifact reads and the budget ledger."""
-    sources = FlowSources(discovery_repository, discovery_budget_service, discovery_artifact_read_service)
+    """Build the pipeline flow service over the repository, the queues and the artifact reads."""
+    sources = FlowSources(discovery_repository, discovery_artifact_read_service)
     return FlowService(sources)
 
 

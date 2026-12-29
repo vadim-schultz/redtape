@@ -1,4 +1,4 @@
-"""Reads behind the flow: what each queue has held, the newest run of each run stage and the spend of the last day."""
+"""Reads behind the flow: what each queue has held and the newest run of each run stage."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ class LastRun:
 
 
 class FlowReads:
-    """Count queue intake, find the newest run of each run stage and total the spend of runs since a time."""
+    """Count queue intake and find the newest run of each run stage."""
 
     def __init__(self, session: Session) -> None:
         """Bind the reads to ``session``."""
@@ -87,11 +87,6 @@ class FlowReads:
             for run in self._session.scalars(stmt)
             if run.stage is not None
         }
-
-    def spend_since(self, since: datetime) -> list[tuple[str, dict[str, float] | None]]:
-        """Return the run stage and recorded spend of every run that started at or after ``since``."""
-        stmt = select(DiscoveryRun.stage, DiscoveryRun.spend).where(DiscoveryRun.started_at >= since)
-        return [(stage, spend) for stage, spend in self._session.execute(stmt).all() if stage is not None]
 
     def _intake(self, created_at: QueryableAttribute[datetime], scope: ColumnElement[bool], since: datetime) -> Intake:
         stmt = select(func.count(), func.count().filter(created_at >= since)).where(scope)

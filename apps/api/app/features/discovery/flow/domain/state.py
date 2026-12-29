@@ -15,9 +15,9 @@ from app.features.discovery.flow.domain.thresholds import FlowThresholds
 
 HOURS_PER_DAY = 24.0
 BUDGET_STOPS = frozenset({"browser_budget", "browser_quota", "llm_budget", "llm_quota"})
-"""Stop reasons that mean the stage spent its allotment, so more work waits for the next period."""
+"""Stop reasons that mean the stage spent its budget or quota, so more work waits for the next period."""
 CLOCK_STOPS = frozenset({"time_budget", "rate_limited"})
-"""Stop reasons that mean a run ended on the clock or a rate limit, while the allotment may still have room."""
+"""Stop reasons that mean a run ended on the clock or a rate limit, not on a spent budget."""
 QUEUE_EMPTY = "queue_empty"
 
 
@@ -46,8 +46,6 @@ class StageFacts:
     last_stop_reason: str | None
     last_run_age_hours: float | None
     upstream_overdue: bool
-    has_headroom: bool
-    allotment_full: bool
 
     @property
     def has_ready_work(self) -> bool:
@@ -75,12 +73,12 @@ def _no_producer(case: _Case) -> bool:
 
 def _budget_stopped(case: _Case) -> bool:
     facts = case.facts
-    return facts.has_ready_work and (facts.last_stop_reason in BUDGET_STOPS or facts.allotment_full)
+    return facts.has_ready_work and facts.last_stop_reason in BUDGET_STOPS
 
 
 def _throttled(case: _Case) -> bool:
     facts = case.facts
-    return facts.has_ready_work and facts.has_headroom and facts.last_stop_reason in CLOCK_STOPS
+    return facts.has_ready_work and facts.last_stop_reason in CLOCK_STOPS
 
 
 def _blocked(case: _Case) -> bool:

@@ -8,11 +8,6 @@ from decimal import Decimal
 import pytest
 from app.config import Settings
 from app.features.discovery.domain.budget_resources import BudgetResource
-from app.features.discovery.domain.budget_status import BudgetStatus
-from app.features.discovery.flow.domain.facts import StageReading, stage_facts
-from app.features.discovery.flow.domain.queue_figures import QueueFigures
-from app.features.discovery.flow.domain.thresholds import FlowThresholds
-from app.features.discovery.flow.repositories.reads import NO_INTAKE
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.budgets import BudgetService
 from sqlalchemy.orm import Session
@@ -80,32 +75,3 @@ def test_the_other_resources_keep_their_caps(db_session: Session) -> None:
     browser = service.status(BudgetResource.BROWSER_SECONDS, NOON)
 
     assert (browser.cap, browser.remaining) == (570, Decimal(570))
-
-
-def _reading(allotment: BudgetStatus | None) -> StageReading:
-    return StageReading(
-        queue=QueueFigures(ready=1, completed_24h=0, failed_24h=0),
-        intake=NO_INTAKE,
-        last_run=None,
-        last_run_age_hours=None,
-        upstream_overdue=False,
-        allotment=allotment,
-    )
-
-
-def _neurons(*, cap: int | None, exhausted: bool) -> BudgetStatus:
-    return BudgetStatus(NEURONS, "2026-10-26", cap, Decimal(12_000), exhausted)
-
-
-def test_an_unlimited_allotment_has_headroom_and_is_not_full() -> None:
-    """flow facts · an unlimited neuron allotment that is not exhausted has headroom and is not full."""
-    facts = stage_facts(_reading(_neurons(cap=None, exhausted=False)), FlowThresholds())
-
-    assert (facts.has_headroom, facts.allotment_full) == (True, False)
-
-
-def test_an_exhausted_unlimited_allotment_has_no_headroom_and_is_full() -> None:
-    """flow facts · an explicit exhaust closes an unlimited allotment: no headroom, and it is full."""
-    facts = stage_facts(_reading(_neurons(cap=None, exhausted=True)), FlowThresholds())
-
-    assert (facts.has_headroom, facts.allotment_full) == (False, True)

@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 
-from app.features.discovery.domain.budget_status import BudgetStatus
 from app.features.discovery.flow.domain.context import Gathered
 from app.features.discovery.flow.domain.stage import Edge, Stage
 from app.features.discovery.flow.domain.state import StageFacts, StageState
@@ -14,10 +13,8 @@ from app.features.discovery.flow.repositories.reads import Intake, LastRun
 from app.features.discovery.flow.repositories.task_reads import TaskTallies, tally_of_kinds
 from app.models.discovery import DiscoveryTaskStatus
 from app.schema.discovery.flow import (
-    FlowAllotmentRead,
     FlowEdgeRead,
     FlowFailureRead,
-    FlowHeadroomRead,
     FlowLastRunRead,
     FlowStageRead,
 )
@@ -96,24 +93,3 @@ def edge_read(edge: Edge, intake: Mapping[str, Intake]) -> FlowEdgeRead:
             "manual_only": edge.manual_only,
         }
     )
-
-
-def allotment_read(status: BudgetStatus, spent: Mapping[str, float]) -> FlowAllotmentRead:
-    """Return the response form of one allotment with its period, its exhausted flag and the spend of the last day."""
-    return FlowAllotmentRead(
-        resource=status.resource.value,
-        period=status.period,
-        exhausted=status.exhausted,
-        used=float(status.used),
-        cap=status.cap,
-        spent_by_stage=dict(spent),
-    )
-
-
-def unused_headroom_reads(stages: Sequence[Stage], facts: Mapping[str, StageFacts]) -> list[FlowHeadroomRead]:
-    """Return one entry per stage with ready work whose allotment still has headroom above the unused share."""
-    return [
-        FlowHeadroomRead(resource=stage.allotment.value, stage=stage.id)
-        for stage in stages
-        if stage.allotment is not None and facts[stage.id].has_headroom and facts[stage.id].has_ready_work
-    ]

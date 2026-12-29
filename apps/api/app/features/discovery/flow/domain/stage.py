@@ -5,7 +5,6 @@ from __future__ import annotations
 import enum
 from dataclasses import dataclass
 
-from app.features.discovery.domain.budget_resources import BudgetResource
 from app.models.discovery import DiscoveryRunStage, DiscoveryTaskKind
 
 
@@ -19,14 +18,13 @@ class FlowQueue(enum.StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Stage:
-    """One step of the flow: the work it reads, the run stage it writes, the allotment it draws on and its cadence."""
+    """One step of the flow: the work it reads, the run stage it writes and its cadence."""
 
     id: str
     label: str
     task_kinds: tuple[DiscoveryTaskKind, ...]
     queue: FlowQueue | None
     run_stage: DiscoveryRunStage
-    allotment: BudgetResource | None
     cadence_hours: float
 
 

@@ -3306,55 +3306,6 @@
     "title": "FetchLogAppendResponse",
     "type": "object"
   },
-  "FlowAllotmentRead": {
-    "properties": {
-      "cap": {
-        "oneOf": [
-          {
-            "type": "integer"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "exhausted": {
-        "type": "boolean"
-      },
-      "period": {
-        "type": "string"
-      },
-      "resource": {
-        "enum": [
-          "r2_class_a",
-          "r2_class_b",
-          "browser_seconds",
-          "neurons",
-          "actions_minutes",
-          "azure_translator_chars"
-        ],
-        "type": "string"
-      },
-      "spent_by_stage": {
-        "additionalProperties": {
-          "type": "number"
-        },
-        "type": "object"
-      },
-      "used": {
-        "type": "number"
-      }
-    },
-    "required": [
-      "exhausted",
-      "period",
-      "resource",
-      "spent_by_stage",
-      "used"
-    ],
-    "title": "FlowAllotmentRead",
-    "type": "object"
-  },
   "FlowCandidatesRead": {
     "properties": {
       "emit_ready": {
@@ -3451,30 +3402,6 @@
     "title": "FlowFailureRead",
     "type": "object"
   },
-  "FlowHeadroomRead": {
-    "properties": {
-      "resource": {
-        "enum": [
-          "r2_class_a",
-          "r2_class_b",
-          "browser_seconds",
-          "neurons",
-          "actions_minutes",
-          "azure_translator_chars"
-        ],
-        "type": "string"
-      },
-      "stage": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "resource",
-      "stage"
-    ],
-    "title": "FlowHeadroomRead",
-    "type": "object"
-  },
   "FlowLastRunRead": {
     "properties": {
       "finished_at": {
@@ -3520,12 +3447,6 @@
   },
   "FlowResponse": {
     "properties": {
-      "allotments": {
-        "items": {
-          "$ref": "#/components/schemas/FlowAllotmentRead"
-        },
-        "type": "array"
-      },
       "artifacts": {
         "$ref": "#/components/schemas/ArtifactCoverageRead"
       },
@@ -3586,16 +3507,9 @@
       },
       "translation": {
         "$ref": "#/components/schemas/FlowTranslationRead"
-      },
-      "unused_headroom": {
-        "items": {
-          "$ref": "#/components/schemas/FlowHeadroomRead"
-        },
-        "type": "array"
       }
     },
     "required": [
-      "allotments",
       "artifacts",
       "candidates",
       "catalogue",
@@ -3608,8 +3522,7 @@
       "stale_claims",
       "stale_runs",
       "tasks",
-      "translation",
-      "unused_headroom"
+      "translation"
     ],
     "title": "FlowResponse",
     "type": "object"

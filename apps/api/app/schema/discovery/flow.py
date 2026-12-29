@@ -32,16 +32,6 @@ FlowStageState = Literal[
 ]
 """The stage states, named as ``app.features.discovery.flow.domain.state.StageState`` names them."""
 
-FlowResource = Literal[
-    "r2_class_a",
-    "r2_class_b",
-    "browser_seconds",
-    "neurons",
-    "actions_minutes",
-    "azure_translator_chars",
-]
-"""The budget resources, named as ``app.features.discovery.domain.budget_resources.BudgetResource`` names them."""
-
 
 class FlowLastRunRead(BaseModel):
     """The newest run of a stage's run stage."""
@@ -96,24 +86,6 @@ class FlowEdgeRead(BaseModel):
     manual_only: bool
 
 
-class FlowAllotmentRead(BaseModel):
-    """One allotment: its period, whether the period is exhausted, its use, its cap and the spend of the last day."""
-
-    resource: FlowResource
-    period: str
-    exhausted: bool
-    used: float
-    cap: int | None
-    spent_by_stage: dict[str, float]
-
-
-class FlowHeadroomRead(BaseModel):
-    """Unused headroom: a stage with ready work draws on an allotment with room left."""
-
-    resource: FlowResource
-    stage: str
-
-
 class FlowCandidatesRead(CandidateCountsRead):
     """Document candidate totals, plus the catalogue rows that are ready to emit."""
 
@@ -137,10 +109,8 @@ class FlowSummary(BaseModel):
 
 
 class FlowResponse(FlowSummary):
-    """The whole pipeline flow: stages, edges, allotments, unused headroom, translation and the summary totals."""
+    """The whole pipeline flow: stages, edges, translation and the summary totals."""
 
     stages: list[FlowStageRead]
     edges: list[FlowEdgeRead]
-    allotments: list[FlowAllotmentRead]
-    unused_headroom: list[FlowHeadroomRead]
     translation: FlowTranslationRead
