@@ -1,4 +1,4 @@
-"""The machine routes the resolution worker uses, the queue, over one shared connection."""
+"""The machine routes of the resolution queue, over one connection that the resolution worker holds."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class ResolutionMachine:
     """Reach the resolution queue through one connection."""
 
     def __init__(self, base_url: str, api_key: SecretStr, *, transport: httpx.BaseTransport | None = None) -> None:
-        """Open one HTTP client for both areas; ``transport`` is the test seam."""
+        """Open one HTTP client; ``transport`` is the test seam."""
         self._http = MachineHttpClient(base_url, api_key, transport=transport)
         self.resolution = ResolutionAPI(self._http)
 
