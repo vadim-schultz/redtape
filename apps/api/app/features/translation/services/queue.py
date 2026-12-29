@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 from datetime import datetime
-from functools import partial
 from uuid import UUID
 
 from sqlalchemy import ColumnElement
@@ -19,11 +17,9 @@ from app.features.search.services.task_settle import fail_task
 from app.features.translation.domain.priority import PriorityRange
 from app.features.translation.domain.subject import Subject, SubjectKey
 from app.features.translation.domain.unit import TranslationUnit
-from app.features.translation.repositories.document_source import DocumentSourceRepository
-from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.repositories.translation import TranslationRepository
-from app.features.translation.services.units import CandidateUnits
-from app.models.translation import SubjectKind, TranslationTask
+from app.features.translation.services.units import SubjectUnits
+from app.models.translation import TranslationTask
 from app.schema.translation.machine import (
     ClaimedTranslationTask,
     TranslationClaimResponse,
@@ -37,25 +33,12 @@ from app.shared.object_store import ObjectStore
 SOURCE_MISSING = "german source missing"
 
 
-def _units_by_row(
-    reader: Callable[[Sequence[UUID]], dict[UUID, TranslationUnit]], subjects: Sequence[Subject]
-) -> dict[SubjectKey, TranslationUnit]:
-    """Return the units ``reader`` finds for the row ids of ``subjects``, keyed by the subject key, which is the row id."""
-    units = reader([subject.row_id for subject in subjects])
-    return {row_id: unit for row_id, unit in units.items()}
-
-
-def _band_clauses(band: PriorityRange) -> tuple[ColumnElement[bool], ...]:
-    """Return the predicates that keep a claim inside ``band``."""
+def _claim_clauses(band: PriorityRange) -> tuple[ColumnElement[bool], ...]:
+    """Return the predicates of a claim: a target locale and a priority inside ``band``."""
+    target = TranslationTask.locale.in_(settings.translation_target_locale_codes)
     lower = TranslationTask.priority >= band.minimum
-    if band.maximum is None:
-        return (lower,)
-    return (lower, TranslationTask.priority <= band.maximum)
-
-
-def _evidence_units(subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
-    """Return the unit of each evidence subject: its German text, keyed by the text's SHA-256."""
-    return {subject.key: TranslationUnit.of_evidence(subject.text) for subject in subjects}
+    upper = () if band.maximum is None else (TranslationTask.priority <= band.maximum,)
+    return (target, lower, *upper)
 
 
 def _claim_item(task: TranslationTask, unit: TranslationUnit) -> ClaimedTranslationTask:
@@ -81,8 +64,7 @@ class TranslationQueue:
     def __init__(self, session: Session, clock: Clock = utc_now, *, object_store: ObjectStore | None) -> None:
         """Bind the queue to ``session``, ``clock`` for the current time and ``object_store`` for the bundles of the units."""
         self._leased = LeasedQueue(session, TranslationTask)
-        self._units = CandidateUnits(SourceRepository(session), object_store)
-        self._documents = DocumentSourceRepository(session)
+        self._units = SubjectUnits(session, object_store)
         self._index = TranslationRepository(session)
         self._clock = clock
 
@@ -96,17 +78,15 @@ class TranslationQueue:
         This ensures breadth-first coverage (phase 1) followed by depth-first (phase 2).
         """
         now = self._clock()
-        targets = (TranslationTask.locale.in_(settings.translation_target_locale_codes),)
-        clauses = (*targets, *_band_clauses(band or PriorityRange()))
         tasks = self._leased.claim(
             api_key_id,
             now,
             limit,
-            clauses,
+            _claim_clauses(band or PriorityRange()),
             grouping=(TranslationTask.candidate_id,),
             phase_field=TranslationTask.phase,
         )
-        units = self._units_of(tasks)
+        units = self._units.units_of(tasks)
         return TranslationClaimResponse(items=[item for task in tasks if (item := self._serve(task, units, now))])
 
     def fail(self, api_key_id: UUID, request: TranslationFailRequest) -> TranslationFailResponse:
@@ -125,19 +105,6 @@ class TranslationQueue:
         return TranslationSummaryResponse(
             locales=self._index.summary(settings.translation_target_locale_codes, self._clock())
         )
-
-    def _units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
-        """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""
-        readers: dict[SubjectKind, Callable[[Sequence[Subject]], dict[SubjectKey, TranslationUnit]]] = {
-            SubjectKind.CANDIDATE: partial(_units_by_row, self._units.units_for),
-            SubjectKind.DOCUMENT: partial(_units_by_row, self._documents.summary_units),
-            SubjectKind.EVIDENCE: _evidence_units,
-        }
-        return {
-            key: unit
-            for kind, subjects in Subject.by_kind(tasks).items()
-            for key, unit in readers[kind](subjects).items()
-        }
 
     def _serve(
         self, task: TranslationTask, units: dict[SubjectKey, TranslationUnit], now: datetime

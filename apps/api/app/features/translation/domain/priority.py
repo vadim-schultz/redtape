@@ -18,8 +18,6 @@ from typing import Final
 RANK_STEPS: Final = 1000
 """Resolution of the confidence rank: a confidence of ``0.9`` ranks 100, of ``0.0`` ranks 1000."""
 FIRST_BASE: Final = 0
-FIRST_CEILING: Final = FIRST_BASE + RANK_STEPS
-"""The lowest-ranked first translation (confidence ``0.0``): the top of the first-translation band."""
 RETRANSLATION_BASE: Final = 10_000
 """A stale translation still serves readers, so its refresh waits behind every untranslated candidate."""
 PHASE_BAND_WIDTH: Final = 100_000

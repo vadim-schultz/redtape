@@ -95,7 +95,19 @@ Expected: the `grep` prints nothing (exit 1). `./ci.sh` exits 0.
 
 ## Refactor report
 
-_<WHAT THE REFACTOR PASS CHANGED, OR "no refactor needed" WITH THE REASON>_
+Containing entities: `TranslationQueue` and its module, `TaskRepository`, `TranslationEnqueuer`, `priority.py`.
+
+| Smell | Evidence | Refactoring applied |
+| --- | --- | --- |
+| Lazy element | `ClaimScope` held only a priority band after the lanes went | Inlined into `PriorityRange`; `lanes.py` deleted |
+| Divergent change, large module | `services/queue.py` read subject units and also leased and settled tasks, 149 lines | Extract Class: `SubjectUnits` in `services/units.py`; `queue.py` is 116 lines, code under 100 |
+| Long function | `claim` built the locale predicate and the band predicates itself | Extract Function: `_claim_clauses` |
+| Dead code | `FIRST_CEILING` had no reader after the lanes went | Remove Dead Code |
+
+`TaskRepository` is 88 lines after the sweep removal, so no split. `_retire_pending` keeps two callers and stays.
+`TranslationEnqueuer` needs no change.
+
+Observed, not touched: `TranslationClaimRequest.engine` has no reader. It stays for the current client.
 
 ## Git workflow
 
