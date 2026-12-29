@@ -7,6 +7,7 @@ from datetime import datetime
 from functools import partial
 from uuid import UUID
 
+from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -15,7 +16,7 @@ from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.repositories.leased_queue import LeasedQueue
 from app.features.search.services.leased_settle import fail_owned, release_owned
 from app.features.search.services.task_settle import fail_task
-from app.features.translation.domain.lanes import ClaimScope, scope_clauses
+from app.features.translation.domain.priority import PriorityRange
 from app.features.translation.domain.subject import Subject, SubjectKey
 from app.features.translation.domain.unit import TranslationUnit
 from app.features.translation.repositories.document_source import DocumentSourceRepository
@@ -42,6 +43,14 @@ def _units_by_row(
     """Return the units ``reader`` finds for the row ids of ``subjects``, keyed by the subject key, which is the row id."""
     units = reader([subject.row_id for subject in subjects])
     return {row_id: unit for row_id, unit in units.items()}
+
+
+def _band_clauses(band: PriorityRange) -> tuple[ColumnElement[bool], ...]:
+    """Return the predicates that keep a claim inside ``band``."""
+    lower = TranslationTask.priority >= band.minimum
+    if band.maximum is None:
+        return (lower,)
+    return (lower, TranslationTask.priority <= band.maximum)
 
 
 def _evidence_units(subjects: Sequence[Subject]) -> dict[SubjectKey, TranslationUnit]:
@@ -77,18 +86,18 @@ class TranslationQueue:
         self._index = TranslationRepository(session)
         self._clock = clock
 
-    def claim(self, api_key_id: UUID, limit: int, scope: ClaimScope | None = None) -> TranslationClaimResponse:
-        """Lease up to ``limit`` ready tasks of the target locales inside ``scope``, best candidates first, with their unit.
+    def claim(self, api_key_id: UUID, limit: int, band: PriorityRange | None = None) -> TranslationClaimResponse:
+        """Lease up to ``limit`` ready tasks of the target locales inside ``band``, best candidates first, with their unit.
 
-        ``scope`` names the engine's lane and the priority band; without it every target-locale task is eligible. A
-        task whose candidate has lost its German title is failed, not served.
+        Without ``band`` every target-locale task is eligible. A task whose candidate has lost its German title is
+        failed, not served.
 
         Tasks are claimed in order: phase, priority, candidate (grouping), created_at, id.
         This ensures breadth-first coverage (phase 1) followed by depth-first (phase 2).
         """
         now = self._clock()
         targets = (TranslationTask.locale.in_(settings.translation_target_locale_codes),)
-        clauses = (*targets, *scope_clauses(scope or ClaimScope()))
+        clauses = (*targets, *_band_clauses(band or PriorityRange()))
         tasks = self._leased.claim(
             api_key_id,
             now,

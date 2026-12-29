@@ -8,7 +8,7 @@ from litestar.status_codes import HTTP_200_OK
 from app.features.auth.domain.principal import MachinePrincipal
 from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
-from app.features.translation.domain.lanes import claim_scope
+from app.features.translation.domain.priority import PriorityRange
 from app.features.translation.services.queue import TranslationQueue
 from app.features.translation.services.translation import TranslationCompletion
 from app.schema.translation.machine import (
@@ -36,8 +36,9 @@ class TranslationMachineController(Controller):
     def claim(
         self, translation_queue: TranslationQueue, machine_principal: MachinePrincipal, data: TranslationClaimRequest
     ) -> TranslationClaimResponse:
-        """Lease pending translation tasks of the body's engine lane and priority band to the calling key."""
-        return translation_queue.claim(machine_principal.api_key.id, data.limit, claim_scope(data))
+        """Lease pending translation tasks of the body's priority band to the calling key."""
+        band = PriorityRange(data.priority_min, data.priority_max)
+        return translation_queue.claim(machine_principal.api_key.id, data.limit, band)
 
     @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
     def complete(

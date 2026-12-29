@@ -12,7 +12,6 @@ from app.config import settings
 from app.db import engine as db_engine
 from app.features.discovery.domain.task_retry import BACKOFF, MAX_ATTEMPTS
 from app.features.search.domain.errors import TaskNotOwnedError
-from app.features.translation.domain.lanes import ClaimScope
 from app.features.translation.domain.priority import PriorityRange, first_priority, retranslation_priority
 from app.features.translation.repositories.task import TaskRepository
 from app.features.translation.services.queue import TranslationQueue
@@ -267,7 +266,7 @@ def test_a_claim_committed_by_one_session_is_not_claimable_again() -> None:
         assert again == []
 
 
-def _tail_task(session: Session, locale: str, confidence: float) -> TranslationTask:
+def _ranked_task(session: Session, locale: str, confidence: float) -> TranslationTask:
     """Queue ``locale`` for a new candidate of ``confidence``; its priority is ``1000 - 1000 x confidence``."""
     candidate = unit_candidate(session, f"Antrag {confidence}", score=confidence)
     enqueuer(session, (locale,)).enqueue_many([candidate.id])
@@ -276,55 +275,22 @@ def _tail_task(session: Session, locale: str, confidence: float) -> TranslationT
 
 
 def test_a_claim_within_a_priority_range_returns_only_tasks_inside_it(db_session: Session) -> None:
-    inside = _tail_task(db_session, "en", 0.3)
-    _tail_task(db_session, "en", 0.9)
-    scope = ClaimScope(priority=PriorityRange(minimum=600, maximum=1000))
+    inside = _ranked_task(db_session, "en", 0.3)
+    _ranked_task(db_session, "en", 0.9)
+    band = PriorityRange(minimum=600, maximum=1000)
 
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=scope).items
+    items = _queue(db_session).claim(make_key(db_session).id, limit=5, band=band).items
 
     assert (inside.priority, [item.task_id for item in items]) == (700, [inside.id])
 
 
 def test_a_task_outside_the_priority_range_stays_pending_and_is_not_leased(db_session: Session) -> None:
-    outside = _tail_task(db_session, "en", 0.9)
-    scope = ClaimScope(priority=PriorityRange(minimum=600, maximum=1000))
+    outside = _ranked_task(db_session, "en", 0.9)
+    band = PriorityRange(minimum=600, maximum=1000)
 
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=scope).items
+    items = _queue(db_session).claim(make_key(db_session).id, limit=5, band=band).items
 
     assert (items, outside.status, outside.attempt_count) == ([], WorkTaskStatus.PENDING, 0)
-
-
-def test_an_llm_drain_claims_only_tail_locale_rows(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "translation_tail_locales", "tr")
-    english = _tail_task(db_session, "en", 0.3)
-    turkish = _tail_task(db_session, "tr", 0.3)
-
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=ClaimScope(engine="llm")).items
-
-    assert [item.task_id for item in items] == [turkish.id]
-    assert english.status is WorkTaskStatus.PENDING
-
-
-def test_with_an_empty_tail_list_no_row_is_routed_to_llm(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "translation_tail_locales", "")
-    turkish = _tail_task(db_session, "tr", 0.3)
-
-    items = _queue(db_session).claim(make_key(db_session).id, limit=5, scope=ClaimScope(engine="llm")).items
-
-    assert (items, turkish.status) == ([], WorkTaskStatus.PENDING)
-
-
-def test_tier_boundaries_599_is_azure_600_is_the_tail(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "translation_tail_locales", "tr")
-    below = _tail_task(db_session, "tr", 0.401)
-    edge = _tail_task(db_session, "tr", 0.4)
-    queue = _queue(db_session)
-
-    azure = queue.claim(make_key(db_session, "azure").id, limit=5, scope=ClaimScope(engine="azure-translator"))
-    tail = queue.claim(make_key(db_session, "llm").id, limit=5, scope=ClaimScope(engine="llm"))
-
-    assert (below.priority, edge.priority) == (599, 600)
-    assert ([item.task_id for item in azure.items], [item.task_id for item in tail.items]) == ([below.id], [edge.id])
 
 
 def test_an_inverted_priority_range_is_refused() -> None:
