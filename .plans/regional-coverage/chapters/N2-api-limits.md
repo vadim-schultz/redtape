@@ -3,7 +3,7 @@ name: Chapter N2 - API limits
 overview: "Remove the budget ledger and every spend cap and size cap from apps/api, and drop the ledger table."
 id: N2
 depends_on: [N1]
-touches: ["apps/api/", "apps/web/src/test/contract/openapi.schemas.json", "apps/web/src/test/contract/contract.test.ts", "docs/operations/", "render.yaml", ".plans/features-layering/inventory.md"]
+touches: ["apps/api/", "apps/web/src/test/contract/openapi.schemas.json", "apps/web/src/test/contract/contract.test.ts", "docs/operations/", "render.yaml", ".plans/features-layering/inventory.md", "apps/discovery-ingest/tests/test_api_contract.py"]
 execution: chapter-implementer
 isProject: false
 ---
@@ -30,8 +30,8 @@ Decisions of this chapter:
   out, so search does not wait. That is not a spend cap. Remove the neuron reservation behind it. The cache stays.
 - **Keep the stage state `budget_stopped`.** A provider quota (`browser_quota`, `llm_quota`) still stops a drain. So
   `apps/web/src/features/discovery-admin/types/values.ts` needs no change here.
-- **Keep the `bytes_cap` fields, with value 0 ("no cap").** I8 does not allow their removal, and the ingest package
-  reads the field. The web shows no "nearly full" badge for 0.
+- **Remove the `bytes_cap` fields** of the artifact status and the flow artifacts (N-28). N1 removed the only ingest
+  reader. N3 removes the web reader, and Release 1 ships all three together.
 - **Keep** every `StopReason` value, `SpendResource`, `RunFinishRequest.spend` and the column `discovery_run.spend`.
   The ingest contract test requires equal `StopReason` sets, and stored runs hold the values.
 - **Keep** `search_rate_limit_per_minute`, the per-request limits (`ARTIFACT_LIMITS`), retries and politeness (I6).
@@ -104,6 +104,7 @@ Paths without a root are under `apps/api/app/`. `D` is `features/discovery`.
 - `apps/api/.env.example`, `render.yaml` (the "Free-allocation caps" comment and `OBJECT_STORE_MAX_BYTES`)
 - `tests/fixtures/discovery_machine_contract.json` and the web `openapi.schemas.json` (exported, never by hand)
 - `apps/web/src/test/contract/contract.test.ts`
+- `apps/discovery-ingest/tests/test_api_contract.py`: set `reads_subset` of the artifact status pair back to False
 - `docs/operations/*.md`, only where N1 left API text: `deployment-checklist`, `scheduled-jobs`, `discovery-online`,
   `discovery-layer`, `crawlers-operator-checklist`, `crawlers-post-deploy-human-steps`,
   `extraction-operator-checklist`, `translation-engines`, `search-hybrid`, `local-development`, `candidate-view`,
@@ -112,7 +113,7 @@ Paths without a root are under `apps/api/app/`. `D` is `features/discovery`.
 
 **Do not edit:**
 
-- `apps/discovery-ingest/`, `.github/workflows/` and `scripts/`: N1, then C2.
+- `apps/discovery-ingest/` except the one contract test line, `.github/workflows/` and `scripts/`: N1, then C2.
 - All other files of `apps/web/` and `apps/api/scripts/seed_data/`: N3.
 - Old Alembic revisions and every lock file.
 
@@ -144,12 +145,13 @@ and after the field is removed. `monkeypatch.setattr` fails on a removed field.
 
 - Red, happy (`test_discovery_artifacts_api.py`): `test_an_upload_succeeds_whatever_the_stored_bytes`. With
   `object_store_max_bytes` 1, the upload answers 201. Fails: 507.
-- Red, negative: `test_the_status_reports_no_cap_and_is_disabled_without_a_store`: `bytes_cap` is 0 and
-  `storage_enabled` is false. Fails: the cap is 9500000000.
+- Red, negative: `test_the_status_holds_no_cap_field_and_is_disabled_without_a_store`: the response has no
+  `bytes_cap` and `storage_enabled` is false. Fails: the field is there.
 - Green: remove `StorageCapExceededError`, its 507 mapping, `_ensure_headroom`, `UploadPolicy.max_bytes`, the
   `max_bytes` argument of `ArtifactReadService` and the setting. `status()` reports `storage_enabled` when a store
-  exists. Report `bytes_cap` 0 there and in `flow/domain/summary.py`, from one constant. Describe 0 in the schemas.
-  Replace the old cap tests.
+  exists. Remove `bytes_cap` from the two schemas, from `flow/domain/summary.py` and from the flow line of
+  `docs/operations/discovery-layer.md`. `contract.test.ts` maps no artifact field, so it needs no change for this. Set
+  the contract pair flag. Replace the old cap tests.
 - Refactor: check `ArtifactUploadService.upload` and `ArtifactReadService.status`.
 
 ### C. No neuron reservation for query embedding
@@ -245,7 +247,7 @@ and after the field is removed. `monkeypatch.setattr` fails on a removed field.
 | Check | Happy path | Negative path |
 | --- | --- | --- |
 | Database limit | `test_a_machine_write_succeeds_above_the_former_database_limit` | `test_an_invalid_write_above_the_former_limit_answers_422_not_507` |
-| Storage cap | `test_an_upload_succeeds_whatever_the_stored_bytes` | `test_the_status_reports_no_cap_and_is_disabled_without_a_store` |
+| Storage cap | `test_an_upload_succeeds_whatever_the_stored_bytes` | `test_the_status_holds_no_cap_field_and_is_disabled_without_a_store` |
 | Embedder | `test_the_shared_embedder_calls_the_provider_with_a_zero_neuron_setting` | `test_a_failing_provider_opens_the_breaker_without_a_reservation_step` |
 | Flow | `test_the_flow_response_has_no_allotment_and_no_headroom_field` | `test_a_zero_cap_setting_marks_no_stage_budget_stopped` |
 | Ledger | `test_an_upload_succeeds_with_a_zero_r2_operation_setting` | `test_every_budget_route_answers_404` |
@@ -256,7 +258,7 @@ and after the field is removed. `monkeypatch.setattr` fails on a removed field.
 ## Review gate
 
 - `git diff --name-only feat/regional-coverage...HEAD` lists only paths in `touches`. Under `apps/web/` it lists the
-  snapshot and `contract.test.ts` only.
+  snapshot and `contract.test.ts` only. Under `apps/discovery-ingest/` it lists `test_api_contract.py` only.
 - One Alembic head exists. No lock file changed (I7).
 - The breaker, the search rate limit and the per-request limits are unchanged.
 - The `StopReason` values and the `spend` field are unchanged.
@@ -266,7 +268,7 @@ and after the field is removed. `monkeypatch.setattr` fails on a removed field.
 
 - Ingest meters, budget options, stop paths, the ingest README and `scripts/neuron_reconcile.py`: N1.
 - Flow meters, the storage cap display, web types and all strings: N3.
-- Removing the `bytes_cap` fields: X1.
+- The web types and the storage cap display: N3.
 - Production variables, provider plans and data. L1 upgrades the plans. R1 deploys the migration.
 
 ## Verification

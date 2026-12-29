@@ -52,8 +52,8 @@ The chief of staff runs every step, from the repository root. No implementer run
    that `systemctl --user is-active redtape-s12-backfill` does not print `active`. The merge redeploys the API.
 6. Count the open harvest tasks in production, read-only, with the `ro_sql` helper of L1:
    `SELECT count(*) FROM discovery_task WHERE kind = 'harvest_payload' AND status IN ('pending', 'claimed')`.
-   The new harvest code writes entries and creates no candidate from a required entry. Merge only at 0, or with
-   the owner's go-ahead for the open tasks.
+   The new code has no handler for these tasks, and the crawl carries the entries. Merge only at 0. Drain open
+   tasks with the old code first, or get the owner's go-ahead to leave them unclaimed.
 7. Tell the user that the merge deploys the API, adds tables, and stops new candidates from required entries. Ask
    for a go-ahead. Stop without it.
 8. Push the loop branch with `git push -u origin feat/regional-coverage`.
@@ -88,6 +88,7 @@ If remote CI fails:
 - The pull request base is `main`, and its head is `feat/regional-coverage`.
 - The count of remote runs is recorded. A third remote run has the user's answer.
 - `DOCUMENTS_SOURCE` is not set on Render, or is `resolved`. L3 sets it.
+- `APPROVED_LINKER_VERSION` is not set on Render. L3 sets it.
 - No state crawl and no linking run happened in production.
 
 ### End-to-end check
@@ -99,13 +100,13 @@ Never use production `OBJECT_STORE_*` or `DATABASE_URL` values.
    `seed_jurisdictions` and `seed_taxonomy` in the same form, and `python -m scripts.import_openplz_locations
    --states 09`.
 2. Issue a key with `python -m scripts.issue_api_key --name e2e`. Start the store, the API and the web app.
-3. From `apps/discovery-ingest`, crawl Bavaria with a small page bound and drain `harvest_payload`, with the
-   commands that C2 documents.
+3. From `apps/discovery-ingest`, crawl Bavaria with a small page bound, with the command that C2 documents. The
+   crawl stores the entries.
 4. Run `items name` and `items describe` as D1 and D3a document them. They call Cloudflare models and need the two
    Cloudflare values. Ask the owner first, and read only those two values from the probe environment.
-5. Do not run `items link`: it needs a passed gate report, and the gate key is first made in L3. Write one link by
-   hand with `PUT /api/v1/discovery/machine/items/requirements/{id}/links` on the local API, with the
-   `linker_version` value `e2e-manual`.
+5. Do not run `items link`: no version has passed the gate, and the gate key is first made in L3. Set
+   `APPROVED_LINKER_VERSION=e2e-manual` on the local API. Store one decision by hand with
+   `PUT /api/v1/discovery/machine/items/entries/{text_sha256}/decision`.
 6. Set `DOCUMENTS_SOURCE=registry` for the local API. Open the page of the item that has the linked entry.
 - Loading and linking in production. L2 and L3 own them.
 

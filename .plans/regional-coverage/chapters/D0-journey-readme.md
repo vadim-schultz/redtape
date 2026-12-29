@@ -55,7 +55,7 @@ own this folder. Then write this table. Check each "today" cell against the bran
 | 1 Crawl | none | federal scope only (`apps/discovery-ingest/discovery_ingest/pvog/client.py`) | states: C2 |
 | 2 Store | none | `catalogue_service`, `external_id` `pvog:leika:{key}` or `pvog:lb:{id}` | state ids: C2 |
 | 3 Name items | `@cf/openai/gpt-oss-120b` | not built (a probe only) | D1 |
-| 4 Store entries | none | not built. The harvester (`apps/discovery-ingest/discovery_ingest/harvest/`) writes candidates | D1 |
+| 4 Store entries | none | not built. A later task runs the harvester (`apps/discovery-ingest/discovery_ingest/harvest/`), which writes candidates | D1 |
 | 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | not built | D2 |
 | Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | not built | D2 |
 | 6 Describe | `@cf/openai/gpt-oss-120b` | not built | D3a |
@@ -75,14 +75,14 @@ flowchart TD
     store --> name["3 Name items from service keys (model)"]
     name -- "general word" --> reject(["No item, no page"])
     name -- "specific name" --> items[("Items: document, document_service_key")]
-    store --> entries["4 Store entries: service_requirement (rules)"]
+    store --> entries["4 Store entries with the crawl: service_requirement (rules)"]
     entries --> split["5 Split at 'oder' (rule)"]
     split --> retrieve["5 Ten nearest document items (embedding)"]
     items --> retrieve
     retrieve --> find["5 Find (model)"]
     find -- "link named" --> confirm["5 Confirm (second model)"]
     find -- "nothing" --> plain["Plain line: German text stays"]
-    confirm -- "both agree" --> link["requirement_link"]
+    confirm -- "both agree" --> link["entry_link"]
     confirm -- "not confirmed" --> plain
     plain -. "model proposes, owner approves" .-> second["Second list: item with no keys"]
     second -.-> items
@@ -99,7 +99,8 @@ Below the diagram, state these facts:
 - The finder reads the whole entry. A link is the intersection of the two answers. Only `item_kind = 'document'` items
   are candidates, so a required task stays plain.
 - No link is written unless the gate passed for this linker version: 400 entries, 100 of them checked by the owner, at
-  most 3 percent wrong links, at least 80 percent of links found (I4).
+  most 3 percent wrong links, at least 80 percent of links found. The API accepts only the approved version (I4).
+- One decision exists for each distinct entry text. A new item makes the affected decisions due again.
 - A description comes from the service texts of the item. A second-list item has none, so it uses the entries that
   link to it.
 
@@ -113,8 +114,9 @@ Write two short sections.
 **A line that does not match** stays in `service_requirement`. The page shows it as plain German text with its
 translation, level and source link. It creates no item and no page. State the three cases:
 
-1. No link found: the entry gets `linked_at` and no `requirement_link` row. The second list proposal reads these.
-2. Not decided (invalid model reply, or no passed gate): `linked_at` stays empty, and a later run asks again.
+1. No link found: the decision of the text holds no link. The second list proposal reads these.
+2. Not decided (no approved version, or an invalid model reply): no decision, or an `invalid` one. A later run asks
+   again, at most 3 times for an invalid reply.
 3. Dropped before storage: today the harvester drops a line that is longer than 200 characters, ends with `.` or `:`,
    or is a stock phrase (`harvest/noise.py`). It also drops the headings of nested lists and, when a list exists, the
    paragraphs between the lists. Such a line reaches no page. D1 decides what to keep and states it here.
@@ -134,14 +136,15 @@ such names, and the second list proposal drops them. A text snippet never become
 ```mermaid
 erDiagram
     catalogue_service ||--o{ service_requirement : "has entries"
-    service_requirement ||--o{ requirement_link : "has links"
-    document ||--o{ requirement_link : "is linked from"
-    document ||--o{ document_service_key : "holds keys"
+    entry_decision |o..o{ service_requirement : "text_sha256"
+    entry_decision ||--o{ entry_link : "has links"
+    document ||--o{ entry_link : "is linked from"
+    document |o--o{ document_service_key : "holds keys"
     document_service_key |o..o{ catalogue_service : "leika_key = steckbrief_key"
 ```
 
-Add one attribute block for each of the five tables, with every column of the architecture and `catalogue_service.id` and
-`steckbrief_key`. Mark the `origin` value, `item_kind` and `summary_model` as new.
+Add one attribute block for each of the six tables, with every column of the architecture and `catalogue_service.id`
+and `steckbrief_key`. Mark the `origin` value, `item_kind`, `summary_model` and `pvog_paths` as new.
 
 Add three sentences: a registry item is filed under `DE`; the existing `document_requirement` table is a different,
 older link between two documents; `steckbrief_key` holds only the **first** key of a service, so a service with
@@ -271,8 +274,9 @@ for w in Formular Erlaubnis Anerkennung Bescheinigung Genehmigung Zulassung Nach
 grep -nE 'Page[^":]*: (Formular|Erlaubnis|Anerkennung|Bescheinigung|Genehmigung|Zulassung|Nachweis|Bescheid|Auskunft|Anzeige|Urkunde|Zeugnis|Antrag|Unterlagen)"' "$R"
 
 er=$(sed -n '/^erDiagram/,/^```/p' "$R")
-for c in steckbrief_key origin item_kind summary_model leika_key document_id catalogue_service_id position entry_kind \
-         text condition url linker_version linked_at requirement_id finder_model confirmer_model; do
+for c in steckbrief_key pvog_paths origin item_kind summary_model leika_key document_id catalogue_service_id position \
+         entry_kind text text_sha256 condition url linker_version candidates_sha256 outcome attempts decided_at \
+         finder_model confirmer_model; do
   grep -qw "$c" <<<"$er" || echo "no column: $c"; done
 grep -oE '^ *[a-z_]+ \{' <<<"$er" | awk '{print $1}' | sort
 
@@ -287,8 +291,8 @@ git diff --stat feat/regional-coverage
 
 Expected, in order: `4`; `bad exit=1`; no `no row` line; only `missing apps/api/app/features/items`; exactly five model
 ids (`bge-m3`, `deepseek-v4.1-flash-1214`, `glm-5.3`, `gpt-oss-120b`, `qwen3-embedding-0.6b`); no word output; no
-column output and the five tables `catalogue_service`, `document`, `document_service_key`, `requirement_link`,
-`service_requirement`; an empty `diff`; no `broken` line; only the README changed; `./ci.sh` exits 0.
+column output and the six tables `catalogue_service`, `document`, `document_service_key`, `entry_decision`,
+`entry_link`, `service_requirement`; an empty `diff`; no `broken` line; only the README changed; `./ci.sh` exits 0.
 
 ## Refactor report
 

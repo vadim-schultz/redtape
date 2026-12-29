@@ -51,7 +51,6 @@ The code, the workflows and the database hold one way to build a document: servi
 3. **Migration.** Red: after `alembic upgrade head` the old tables are gone and the registry tables hold their rows.
    Green: the drop migration. A downgrade creates empty tables and states that the data is not restored.
 4. **Cutover setting.** Remove `DOCUMENTS_SOURCE` when `resolved` has no user.
-5. **Left-over fields.** Remove the `bytes_cap` fields that N2 keeps at 0, in the API and in ingest.
 
 ## Tests or document checks
 

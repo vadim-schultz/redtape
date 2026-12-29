@@ -164,15 +164,14 @@ Loop A, targets and ids (I5):
 - Refactor: move the mapper and `PvogStash` to `mapping.py`, so `client.py` holds the walk only. Fix the old path in
   the `harvest/pvog.py` docstring.
 
-Loop B, every path of a record (D4 reads the list):
+Loop B, every path of a record (D1 sends the list on the batch item):
 
-- Red happy, `test_pvog_walk_keeps_every_path_of_a_record_under_two_codes`: the walk yields the record once. Its
-  payload holds `_pvog_source_paths` with both paths, and `_pvog_source_path` with the first one, as today.
-- Red negative, `test_map_pvog_record_lists_one_path_for_one_code_and_no_key_without_a_path`: one code gives a list of
-  one. A record with no path gets neither key.
+- Red happy, `test_pvog_walk_keeps_every_path_of_a_record_under_two_codes`: the walk yields the record once.
+  `record.source_paths` holds both paths, and `_pvog_source_path` of the payload holds the first one, as today.
+- Red negative, `test_a_record_has_one_path_for_one_code_and_none_without_a_bootstrap_path`.
 - Green: the walk collects the paths per record id over all leaf codes, and only then yields each record once, with
   its first code. When `--max-pages` stops the walk, it yields what it collected. `PvogRecord.attach_source_path` adds
-  a path once, `source_paths` returns all of them, and `source_path` returns the first. The mapper writes both keys.
+  a path once, `source_paths` returns all of them, and `source_path` returns the first. The payload gets no new key.
 - Refactor: the collecting step is one helper of the walk.
 
 ### 5. State rows in the source
@@ -265,7 +264,7 @@ one row without `arsFederalstate`.
 Text only; the link tests in Verification cover it.
 
 - Ingest README and `discovery-layer.md`: `--land`, `--state-ids`, the state id format, the retry, the request interval, the
-  report line, the portal URL rules, `_pvog_source_paths` and the command for one failed state. `--land BY` does not check
+  report line, the portal URL rules and the command for one failed state. `--land BY` does not check
   that the given id is Bavaria's.
 - `discovery-online.md`: the variables `CATALOGUE_STATES` and `STATE_JURISDICTION_IDS`, how to set the second from
   `print_jurisdiction_id all`, and `truncated=false` as the check.
@@ -282,7 +281,7 @@ Text only; the link tests in Verification cover it.
 | Placeholder link | `..._skips_a_placeholder_host_and_takes_the_next_link` | `..._is_none_when_every_link_is_a_placeholder` |
 | Portal URL | `..._takes_the_next_link_when_the_first_exceeds_500_characters` | `..._omits_a_portal_url_when_every_link_is_too_long` |
 | External id | `..._gives_state_rows_distinct_ids_when_they_share_a_leika_key` | `..._rejects_a_state_row_without_a_record_id` |
-| All paths | `..._keeps_every_path_of_a_record_under_two_codes` | `..._lists_one_path_for_one_code_and_no_key_without_a_path` |
+| All paths | `..._keeps_every_path_of_a_record_under_two_codes` | `..._has_one_path_for_one_code_and_none_without_a_bootstrap_path` |
 | State source | `test_pvog_state_source_posts_only_that_states_rows` | `..._posts_nothing_when_no_row_is_that_states` |
 | Report | `test_pvog_cli_run_reports_a_complete_crawl` | `..._reports_truncated_when_max_pages_stops_the_walk` |
 | One state | `..._land_by_crawls_munich_and_posts_state_ids` | `..._unknown_land_exits_2_and_sends_no_request` |
@@ -296,7 +295,8 @@ Text only; the link tests in Verification cover it.
 
 - I5: a state run builds only `pvog:{state}:lb:` ids. A federal run builds the same ids as before.
 - A state run posts no row whose `arsFederalstate` differs from `[state code]`.
-- A record under several leaf codes is posted once, with every path. `_pvog_source_path` is unchanged.
+- A record under several leaf codes is posted once, and `source_paths` holds every path. `_pvog_source_path` is
+  unchanged.
 - The 16 ARS values match item 1.
 - No default page cap exists. Each crawl prints `truncated=`.
 - No test reaches the network or waits for a real retry delay or spacing pause.
@@ -308,7 +308,7 @@ Text only; the link tests in Verification cover it.
 
 - Production crawls, the two repository variables and enabling the workflow. L2 owns them.
 - Municipalities (E1 and L4).
-- Items, entries and the harvester version (D1). State labels on pages (D3). Browsing by life situation (D4).
+- Items, entries and the harvest task (D1). State labels on pages (D3). Browsing by life situation (D4).
 - LLM extraction of state pages (O-2: `DISCOVERY_LLM_SCHEDULE` stays paused).
 
 ## Verification

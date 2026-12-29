@@ -41,7 +41,8 @@ services behind it. Each line shows its German source text, its level and its so
 **Edit:**
 
 - `apps/web/src/features/documents/`: `types/index.ts`, `documentDetailViewModel.ts`, `DocumentDetailSections.tsx`,
-  `DocumentDetailContent.tsx`
+  `DocumentDetailContent.tsx`, `services/documentsApi.ts`
+- `apps/web/src/app/queryKeys.ts`
 - `apps/web/src/i18n/fallback/`: the seven JSON files and `fallback.test.ts`
 - `apps/api/scripts/seed_data/translations/{de,en,pl,ro,ru,tr,uk}.json`
 - `apps/web/src/test/contract/contract.test.ts`
@@ -63,12 +64,14 @@ those of D3a.
 - **Red, happy:**
   - `shows needs, uses and services with a level and a source link on each line`
   - `levelName gives the official state name` (`"09"` gives `Bayern`)
+  - `loads used-for lines page by page up to a total above 150`
   - `resolves every item page key for %s` (in `fallback.test.ts`)
   - the field maps of `ItemPage`, `ItemLine`, `ItemEvidence` and `ItemService` in `contract.test.ts`
 - **Red, negative:**
   - `shows no item sections for a document without an item`. Also assert the sections of an item, so that the test
     fails before the change.
   - `shows no link for a line without a source_url`
+  - `shows no "show all" button when the page holds every used-for line`
   - `levelName shows an unknown code as it is`
 - **Green:**
   - Add the four types and `item?: ItemPage | null` on `DocumentDetail`.
@@ -76,9 +79,11 @@ those of D3a.
     no data does not show. Open `needs` and `used_for` by default.
   - A line links to `/documents/{item_id}` when it has one. It shows level badges and `service_count`. For each
     evidence it shows the German text with `lang="de"`, the condition, the level, the source link and the form link.
+  - When `used_for_total` is larger than the number of lines, a button loads the next page from the used-for route
+    (at most 100 lines). It stays until every line shows (N-27).
   - `levelName` holds the 16 official German state names. They are not translated. `"DE"` uses a string.
   - Add `documents.needs`, `documents.used_for`, `documents.services`, `documents.level_federal`, `documents.form`,
-    `documents.source_link` and `documents.service_count` to all seven seed files. Copy each seed file to the
+    `documents.source_link`, `documents.service_count` and `documents.show_all` to all seven seed files. Copy each seed file to the
     fallback file of the same locale.
   - The existing header shows the name and the description.
 - **Refactor:** `ItemLineCards` serves both line lists, with no mode flag between `needs` and `used_for`.
@@ -98,6 +103,7 @@ those of D3a.
 | --- | --- | --- |
 | Item page | `shows needs, uses and services with a level and a source link on each line` | `shows no item sections for a document without an item` |
 | Source link | `shows needs, uses and services with a level and a source link on each line` | `shows no link for a line without a source_url` |
+| Long list | `loads used-for lines page by page up to a total above 150` | `shows no "show all" button when the page holds every used-for line` |
 | Level name | `levelName gives the official state name` | `levelName shows an unknown code as it is` |
 | Strings | `resolves every item page key for %s` | `parity.test.ts`: a key that one locale lacks fails |
 | Contract | the four field maps match the API schemas | the existing matcher tests in `schemaMatch.test.ts` |

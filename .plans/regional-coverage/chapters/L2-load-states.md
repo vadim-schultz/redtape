@@ -113,12 +113,11 @@ To stop: cancel the active run with `gh run cancel <RUN ID>`, keep the schedules
    ```bash
    git show origin/main:.github/workflows/discovery-catalogue.yml |
      grep -nE 'CATALOGUE_STATES|STATE_JURISDICTION_IDS|land all|timeout-minutes|MAX_PAGES'
-   git show origin/main:apps/api/app/features/discovery/services/fanout.py | grep -n 'PVOG_HARVESTER_VERSION ='
+   git show origin/main:apps/api/app/schema/discovery/machine.py | grep -nE '^ +(entries|source_paths):'
    ```
 
-   The workflow must read `CATALOGUE_STATES` and `STATE_JURISDICTION_IDS`. The harvester version must be higher than
-   `1`. An upsert queues a new harvest task only under a new version key. With version `1`, the existing federal rows
-   get no required entries.
+   The workflow must read `CATALOGUE_STATES` and `STATE_JURISDICTION_IDS`. The batch item must hold `entries` and
+   `source_paths` (N-21). Without them, the crawl stores no required entry and no path.
 
 **Stop** when a check fails. **Recovery:** none needed, because nothing changed.
 
@@ -155,9 +154,9 @@ Make no production write and no variable change before a clear yes. Name each wr
 - Import missing state rows, with their district, municipality and locality rows (only if step 5 finds a gap).
 - Set the repository variables `STATE_JURISDICTION_IDS` and `CATALOGUE_STATES=all`, and enable the weekly catalogue
   workflow. It then crawls all 17 scopes each Sunday.
-- Crawl: update federal rows, insert state rows, write R2 objects and queue tasks.
-- Drain `fetch_url`, `harvest_payload`, `render_page` and embeddings. The drains request government portal pages,
-  write fetch logs, snapshots and required entries, and spend browser time. The federal backlog of step 2 runs too.
+- Crawl: update federal rows, insert state rows, write entries and R2 objects and queue tasks.
+- Drain `fetch_url`, `render_page` and embeddings. The drains request government portal pages,
+  write fetch logs and snapshots, and spend browser time. The federal backlog of step 2 runs too.
 - Requeue transient fetch failures.
 - Queue, and do not run, `llm_extract`, translation and resolution tasks.
 
@@ -248,30 +247,24 @@ percent with no known reason. **Recovery:** the crawl upserts by source and exte
 Start the workflow once more after a `status=failed` line or a job timeout. After a second failure, stop and report
 which scopes are loaded.
 
-### 7. Drain harvest, fetch and render
+### 7. Drain fetch and render
 
 Drain in this order. Repeat each command until `snapshot` shows no `pending` and no `claimed` task of that kind, or
 only delayed retries. Check the Watch and stop rules after each run.
 
-1. Harvest, which needs no external site:
-
-   ```bash
-   drain_once discovery-drain.yml -f kinds=harvest_payload -f max_tasks=50 -f max_batches=200 -f time_budget_seconds=1500
-   ```
-
-2. Fetch, which keeps the request spacing and `robots.txt` of the worker:
+1. Fetch, which keeps the request spacing and `robots.txt` of the worker:
 
    ```bash
    drain_once discovery-drain.yml -f kinds=fetch_url -f max_tasks=50 -f max_batches=200 -f time_budget_seconds=1500
    ```
 
-3. Render. Read the inputs on `main` first, because N1 removes the budget inputs.
+2. Render. Read the inputs on `main` first, because N1 removes the budget inputs.
 
    ```bash
    drain_once discovery-render.yml -f kinds=render_page -f max_batches=200
    ```
 
-4. Enrich, only with a yes to question 3 of step 3: command 1 with `kinds=enrich_metadata`.
+3. Enrich, only with a yes to question 3 of step 3: command 1 with `kinds=enrich_metadata`.
 
 Do not add `enrich_metadata`, `llm_extract` or `capture_screenshot` to any other command. A render can queue
 `llm_extract` and page translation tasks. They stay queued.
@@ -291,7 +284,7 @@ drain is safe. No command removes the data that a drain wrote. Keep it and repor
 
 ### 8. Check the required entries
 
-After the harvest drain, run:
+After the crawl, run:
 
 ```bash
 # pick, ro_sql
@@ -299,20 +292,18 @@ ro_sql "SELECT CASE WHEN c.external_id ~ '^pvog:[0-9]{2}:lb:' THEN split_part(c.
   count(DISTINCT c.id), count(DISTINCT r.catalogue_service_id), count(r.id)
   FROM catalogue_service c LEFT JOIN service_requirement r ON r.catalogue_service_id = c.id
   WHERE c.external_id LIKE 'pvog:%' GROUP BY 1 ORDER BY 1"
-ro_sql "SELECT input_key, status, count(*) FROM discovery_task WHERE kind = 'harvest_payload' GROUP BY 1, 2 ORDER BY 1, 2"
 ro_sql "SELECT count(*) FROM discovery_document_candidate"
 ```
 
-Expected: each of the 17 levels has entries. No harvest task of the new version key is pending or failed. The
-candidate count did not rise from required entries. D1 states whether a form entry still creates a candidate. Every
-other increase is a failure.
+Expected: each of the 17 levels has entries. The candidate count is the step 2 count, because no required entry
+creates a candidate.
 
-**Stop** when a level has no entries, a harvest task failed, or old code created candidates. **Recovery:** a fix needs
-a code chapter and a higher harvester version. The next crawl then queues the rows again.
+**Stop** when a level has no entries, or old code created candidates. **Recovery:** a fix needs a code chapter. The
+next crawl then replaces the entries, and link decisions stay (I10).
 
 ### 9. Embeddings
 
-D1 creates no candidate from a required entry, so the harvest adds little or nothing to the embedding queue. Item
+D1 creates no candidate from a required entry, so the crawl adds nothing from entries to the embedding queue. Item
 names, links and pages do not exist yet. Read the queue, and drain only when tasks are pending:
 
 ```bash
@@ -346,12 +337,12 @@ safe.
 
 | Check | Happy path | Negative path |
 | --- | --- | --- |
-| Preconditions | R2 deployed, offload S12, S14, R2 and S15 done, harvester version above 1 | One fails: stop. Nothing is written. |
+| Preconditions | R2 deployed, offload S12, S14, R2 and S15 done, the batch item holds entries and paths | One fails: stop. Nothing is written. |
 | Go-ahead | The ledger holds the answers and the date | No clear yes: no write and no variable change. |
 | State rows | 16 region rows | A code is still missing after the import: no crawl. |
 | Crawl | 17 scopes with `status=ok` and `truncated=false` | A failed, truncated or empty scope: no drain starts. |
 | State identity | No state row has another jurisdiction (I5) | A count above 0: stop and report. |
-| Drains | No open harvest, fetch or render task, apart from delayed retries | A stop signal: cancel the run and keep the schedules paused. |
+| Drains | No open fetch or render task, apart from delayed retries | A stop signal: cancel the run and keep the schedules paused. |
 | Entries | Each of the 17 levels has entries | A level without entries: stop. L3 does not start. |
 | Spend | Size and spend stay below the two limits | A limit or alert is reached: stop all work. |
 
