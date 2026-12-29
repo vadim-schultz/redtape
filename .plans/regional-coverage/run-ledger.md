@@ -8,7 +8,7 @@ No chapter has run.
 | --- | --- | --- | --- | --- | --- |
 | N1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | N5 | integrated (merge d9d50327; chapter head 46d2428b) | 46d2428b | `./ci.sh` @ 46d2428b, exit 0 (API 2887 passed, 29 skipped, 8 xfailed; web 1109 passed; discovery-ingest 2833 passed). The merged tree equals the chapter head | not run (policy) | none (integrated locally) |
-| D0 | pending | none | not run | not run (policy) | none (integrated locally) |
+| D0 | integrated (merge 9bc65fb4; chapter head 0a88d0c7) | 9bc65fb4 | `./ci.sh` @ 9bc65fb4, exit 0 (API, web, ingest and actions suites passed; 2833 ingest tests). The gate covers N5 and D0 together | not run (policy) | none (integrated locally) |
 | L1 | done | none | not run (no code) | not run (policy) | none |
 | N2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | N3 | pending | none | not run | not run (policy) | none (integrated locally) |
