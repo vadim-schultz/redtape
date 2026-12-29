@@ -83,17 +83,17 @@ All five required values must be set. If one is missing, the API still boots, th
 a browser drain refuses to start. An upload that would pass `OBJECT_STORE_MAX_BYTES` answers **507** and writes
 nothing. The cap sums the `discovery_artifact` rows, not the objects in the bucket.
 
-The budget ledger caps every free allocation at 95 percent of its allowance. The defaults are already safe, so set a
-variable only to tighten it.
+The API budget ledger has these caps. The ingest drains hold no spend cap and reserve nothing from it: provider quotas
+and billing alerts are the only spend stop. Set a variable only to tighten an API cap.
 
 | Variable | Default | Guards |
 | --- | --- | --- |
 | `BUDGET_R2_CLASS_A_MONTHLY` | 950000 | R2 writes a month (free tier 1 million) |
 | `BUDGET_R2_CLASS_B_MONTHLY` | 9500000 | R2 reads a month (free tier 10 million); each presigned link reserves one |
 | `BUDGET_BROWSER_SECONDS_DAILY` | 570 | Cloudflare browser seconds a day, all runs together (free plan 600) |
-| `BUDGET_NEURONS_DAILY` | unset | Workers AI neurons a day, an API variable. Unset means no daily neuron cap: the owner monitors spend in the Cloudflare dashboard (D-16). `llm_extract` and `llm eval` still reserve from the ledger (free plan 10,000 a day). Cloudflare's own allocation also counts uses the ledger never sees, such as `llm probe`; set a number only to cap spend explicitly |
-| `BUDGET_ACTIONS_MINUTES_MONTHLY` | 2000 | Not binding (D17): this repository is public, so its standard runners are not metered. The stage prechecks still read it |
-| `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | 1900000 | Azure AI Translator characters a month (free tier F0 2 million). The card, snapshot and interface-string drains reserve from it before each Azure call; documents keep to `AZURE_DOCUMENT_BUDGET_SHARE` (0.6) of it. See [translation-engines.md](translation-engines.md) |
+| `BUDGET_NEURONS_DAILY` | unset | Workers AI neurons a day, an API variable. Unset means no daily neuron cap: the owner monitors spend in the Cloudflare dashboard (D-16). No ingest run reserves from it. Cloudflare's own allocation (free plan 10,000 a day) limits `llm_extract`, embedding and `llm eval` |
+| `BUDGET_ACTIONS_MINUTES_MONTHLY` | 2000 | Not binding (D17): this repository is public, so its standard runners are not metered. No workflow reads it |
+| `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | 1900000 | Azure AI Translator characters a month (free tier F0 2 million). No ingest drain reserves from it. See [translation-engines.md](translation-engines.md) |
 | `ACTIONS_CI_RESERVE_MINUTES` | 1000 | Not binding (D17). The ledger still reads it |
 | `DB_SOFT_LIMIT_BYTES` | 475000000 | Database size above which machine writes that create rows answer 507. The 500 MB read-only figure in earlier notes is open for the owner. See [static-content-runbook.md](static-content-runbook.md) (Limits) |
 
@@ -105,7 +105,7 @@ in the operator's local environment, and has only the "Browser Run - Edit" permi
 
 The Workers AI token (`CLOUDFLARE_AI_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID`) is likewise deliberately **not a Render
 variable**. The API never calls Workers AI and never sees the token: the worker calls the model, and the API only keeps
-the neuron ledger and the staged results. It lives in GitHub Actions secrets (used by `discovery-llm.yml` and
+the staged results. It lives in GitHub Actions secrets (used by `discovery-llm.yml` and
 `discovery-llm-probe.yml` only) and in the operator's local environment, with only the Workers AI permission. The account
 stays on the Workers **Free** plan (no Workers Paid, which would bill neurons).
 

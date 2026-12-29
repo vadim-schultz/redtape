@@ -118,9 +118,8 @@ API talks to must offer `vector` (and the contrib extension `unaccent`):
   later is needed for the iterative HNSW scan used with category filters; `halfvec` needs 0.7 or later.
 - **Embedding model probe**: `python -m discovery_ingest embed probe` (needs `CLOUDFLARE_ACCOUNT_ID` and
   `CLOUDFLARE_AI_API_TOKEN`) prints one JSON report with the model's output dimension, the reduced dimensions its
-  `dimensions` parameter honours, the largest accepted batch, latency, tokens and neurons. It calls Workers AI
-  outside the neuron ledger, so it counts against the account's free allocation but not the budget table; a full run
-  costs a few neurons. The report fixes `EMBEDDING_DIM` (API setting) and the column type for the search schema.
+  `dimensions` parameter honours, the largest accepted batch, latency, tokens and neurons. Its calls count against the
+  account's free allocation; a full run costs a few neurons. The report fixes `EMBEDDING_DIM` (API setting) and the column type for the search schema.
   The recorded run: dimension 1024, the model ignores `dimensions` (no reduced size is available), batches up to 256
   accepted; so `EMBEDDING_DIM=1024` with a `halfvec(1024)` column.
 
@@ -130,8 +129,8 @@ API talks to must offer `vector` (and the contrib extension `unaccent`):
   (German title and card description) with the chosen engine, validates every result and prints one JSON report: pass
   rate per check, usage per unit in the engine's own unit, latency, and the projected usage and days for the whole
   corpus. It writes nothing to a database; the spot-check sheet for native speakers lands in
-  `translation-probe/<engine>-<locale>.csv` (override with `--sheet`; the folder is git-ignored). Like the embedding
-  probe it calls Workers AI outside the neuron ledger; `--max-usage` (default 3000 neurons) caps what one run may spend.
+  `translation-probe/<engine>-<locale>.csv` (override with `--sheet`; the folder is git-ignored). The probe has no usage
+  cap, so `--sample` sets the spend.
 
 - **Claude Code translation engine** (`TRANSLATION_ENGINE=claude-code`, search-first chapter 19): `translate drain` and
   `translate probe` translate with the `claude` CLI on the Claude Code allowance instead of Workers AI neurons. It needs
@@ -141,9 +140,8 @@ API talks to must offer `vector` (and the contrib extension `unaccent`):
   `claude-sonnet-5-5`). A call carries one locale's units, at most 20; `translate drain --concurrency` runs up to four
   calls at once (default 2). The drain report shows `llm_calls`, `tokens_used` (input, output and prompt-cache tokens as
   the CLI reports them; in the 2026-11-11 smoke a two-unit call reported about 12,000 tokens, most of them cache
-  creation) and `auth_mode` (`claude-login`). The neuron ledger is not written. A usage or rate limit stops the drain as
-  `llm_quota` and releases the batch without using an attempt; "not logged in" stops it as an error. For this engine
-  `--max-usage` in the probe counts tokens.
+  creation) and `auth_mode` (`claude-login`). A usage or rate limit stops the drain as `llm_quota` and releases the batch
+  without using an attempt; "not logged in" stops it as an error.
 
 The new API settings (`EMBEDDING_MODEL`, `EMBEDDING_DIM`, `SEARCH_HYBRID_ENABLED`, `RRF_K`, `SEARCH_TOP_N`,
 `SEARCH_FUSED_TOP_K`, `SEARCH_MIN_SIMILARITY`, `SEARCH_CONFIDENCE_WEIGHT`, `QUERY_EMBED_TIMEOUT_S`, `QUERY_EMBED_CACHE_SIZE`,

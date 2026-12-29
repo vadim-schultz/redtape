@@ -50,8 +50,8 @@ against production Render.
 | --- | --- |
 | Discovery online runbook (dispatch, secrets, triage, idempotency) | [discovery-online.md](discovery-online.md) |
 | Monthly OpenPLZ / discovery schedule and secrets | [scheduled-jobs.md](scheduled-jobs.md) |
-| Drains (HTTP kinds, browser kinds), kind filter, retry, browser budgets | [discovery-online.md](discovery-online.md) § Bounded drain |
-| Drain workflows, ledger caps, schedule variables | [scheduled-jobs.md](scheduled-jobs.md) |
+| Drains (HTTP kinds, browser kinds), kind filter, retry, provider limits | [discovery-online.md](discovery-online.md) § Bounded drain |
+| Drain workflows, schedule variables, spend | [scheduled-jobs.md](scheduled-jobs.md) |
 | Workflow | [platform-maintenance.yml](../../.github/workflows/platform-maintenance.yml) |
 
 Scheduled runs update **staging only** — no automatic emit to suggestions. Emit stays manual (§
@@ -215,7 +215,7 @@ Without one the API serves only the two legacy kinds, `fetch_url` and `enrich_me
 | `harvest_payload` | PVOG `raw_payload` (no network) | document mentions |
 | `render_page` | page URL, Cloudflare Browser Run | `html_snapshot` artifact |
 | `capture_screenshot` | page URL, Cloudflare Browser Run | `screenshot` artifact |
-| `llm_extract` | stored HTML snapshot, Cloudflare Workers AI (budgeted: neurons, never in the default kinds) | document mentions with conditions and tag codes, staged edges |
+| `llm_extract` | stored HTML snapshot, Cloudflare Workers AI (spends neurons, never in the default kinds) | document mentions with conditions and tag codes, staged edges |
 
 ```text
 catalogue row -> harvest_payload ----------------------------------> mentions -> candidates
@@ -233,7 +233,7 @@ a repeated run reports `already_queued` and never duplicates. Then drain `captur
 were removed. The enum keeps the value for historical rows, and no drain claims it.
 
 The default drain handles `fetch_url`, `enrich_metadata` and `harvest_payload`. The browser kinds are
-drained only by `discovery-render.yml` or an explicit `--kinds`, with a browser budget. Flags, retry rules, stop
+drained only by `discovery-render.yml` or an explicit `--kinds`. Flags, retry rules, stop
 reasons and limits: [discovery-online.md](discovery-online.md) § Bounded drain and § Browser kinds.
 
 ## Document candidates and mentions
@@ -264,10 +264,9 @@ snapshot and stages the result; it emits nothing. Architecture, decisions and th
 [`apps/discovery-ingest/README.md`](../../apps/discovery-ingest/README.md) and
 [discovery-online.md](discovery-online.md) § LLM kind. Operator steps: [extraction-operator-checklist.md](extraction-operator-checklist.md).
 
-- **Budgeted kind.** `llm_extract` spends Cloudflare Workers AI neurons (10,000 a day on the Workers Free plan, 9,500
-  under the ledger cap). It is never in the default kinds, is drained only with an explicit `--kinds llm_extract` and a
-  `--neuron-budget`, and every call reserves neurons from the budget ledger first. A limit releases tasks; it never
-  fails a page.
+- **Neuron kind.** `llm_extract` spends Cloudflare Workers AI neurons (10,000 a day on the Workers Free plan). It is never
+  in the default kinds and is drained only with an explicit `--kinds llm_extract`. The worker holds no neuron budget:
+  provider quotas and billing alerts are the only spend stop. A limit releases tasks; it never fails a page.
 - **Grounding rule.** The page is cleaned first (`CLEAN_VERSION`, at most 30,000 characters). The model answers in JSON
   mode with a name, a role and a verbatim quote for each document. An item whose quote, after the shared
   normalisation (case, whitespace, list bullets, quote marks, dashes, markdown markers and link targets folded on both

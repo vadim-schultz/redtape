@@ -92,12 +92,11 @@ The command:
    asks once more for the strings that failed, and leaves the ones that still fail out of the files;
 5. writes each finished batch whole, then `review.json` with `status: machine`.
 
-The spend goes through the ledger of the engine. On `azure-translator` (the default) it is characters on the monthly
-Azure ledger, and the run's report shows `characters_used`. On `llm` it is neurons on the shared ledger, which never goes
-below `QUERY_EMBED_RESERVE` (request-time query embedding lives on it), and `--neuron-budget` bounds one `llm` run.
+The command holds no spend cap. The run's report shows `characters_used` for `azure-translator` (the default) and
+`neurons` for `llm`. Provider quotas and billing alerts are the only spend stop.
 
 Exit codes: `0` done, `1` some strings were rejected (the JSON report lists each key with its problems), `2`
-usage or setup error, `3` stopped early (quota or budget). Run the command again to continue: strings already in
+usage or setup error, `3` stopped early (provider quota). Run the command again to continue: strings already in
 the files are skipped, so a rerun, or a later copy change, translates only what is missing.
 
 To translate a string again (for example after a glossary change), delete its key from the locale file and

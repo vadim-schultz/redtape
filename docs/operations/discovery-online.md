@@ -50,11 +50,12 @@ python -m discovery_ingest worker drain --max-tasks 50 --max-batches 5 --time-bu
 | `--max-tasks` | 50 | Tasks per claim request (1–50). Browser drains use 5: a limit releases the whole batch |
 | `--max-batches` | 1 | Maximum claim and process batches (positive) |
 | `--time-budget-seconds` | none | Optional positive wall-clock budget for the whole drain |
-| `--browser-budget-seconds` | 570 | Browser seconds this run may spend; read only when a browser kind is drained (positive) |
-| `--neuron-budget` | none | Workers AI neurons this run may spend; required when `llm_extract` is drained (see § LLM kind) |
 | `--kinds` | `fetch_url,enrich_metadata,harvest_payload` | Comma separated task kinds to claim; an unknown kind exits 2 before any claim |
 
 Invalid bounds exit with code 2. An API failure exits with code 1. A drain that ends on a limit exits 0.
+
+The drains hold no spend cap. They count what they use and report it. Provider quotas and billing alerts are the only
+spend stop.
 
 `discovery-drain.yml` passes its inputs to the same flags. `max_tasks` defaults to 50, `max_batches` to 20 and `kinds`
 to `fetch_url,enrich_metadata,harvest_payload` — the same as the CLI default above; the extract stage was removed in discovery stabilisation C1
@@ -77,7 +78,7 @@ cannot handle.
 | `harvest_payload` | no | Reads the stored PVOG payload and posts document mentions (roles `required` and `form`) | yes |
 | `render_page` | Cloudflare | Renders the page and stores the DOM as an `html_snapshot` artifact | no |
 | `capture_screenshot` | Cloudflare | Stores a full-page JPEG as a `screenshot` artifact | no |
-| `llm_extract` | Cloudflare Workers AI | Cleans a stored snapshot, asks the model for documents, dependencies and tags, grounds the answer and posts mentions, then edges. Budgeted in neurons | no |
+| `llm_extract` | Cloudflare Workers AI | Cleans a stored snapshot, asks the model for documents, dependencies and tags, grounds the answer and posts mentions, then edges. Reports the neurons it uses | no |
 
 The extract stage (`extract_page`) was removed in discovery stabilisation C1, because no host extractor was ever
 registered. Document candidates come from `harvest_payload` and `llm_extract`.
@@ -117,10 +118,9 @@ Each drain prints one JSON report and records the run through the machine API (`
 | `succeeded` | `false` only for `error` |
 | `released` | Tasks handed back without consuming an attempt |
 | `browser_seconds_used` | Browser seconds this run spent |
-| `neurons_used`, `llm_calls` | Workers AI neurons this run settled and the model calls it made |
+| `neurons_used`, `llm_calls` | Workers AI neurons this run used and the model calls it made |
 | `llm_enqueue_failed` | `llm_extract` tasks a render drain with `LLM_ENQUEUE=true` could not enqueue; the page itself still completed |
 | `render_enqueue_failed`, `capture_enqueue_failed` | Follow-up tasks a fetch or an extraction could not enqueue; the page itself still completed |
-| `ledger_unavailable` | The budget ledger could not be read; the run used its own budget |
 | `run_id`, `error` | The recorded run, and the failure text if any |
 
 The summary route accepts repeated `?kinds=` and returns `pending_ready`, `pending_delayed`, `claimed`,
@@ -133,14 +133,14 @@ The summary route accepts repeated `?kinds=` and returns `pending_ready`, `pendi
 | `queue_empty` | A claim returned no task | yes |
 | `batch_limit` | `--max-batches` reached | yes |
 | `time_budget` | `--time-budget-seconds` reached after a batch | yes |
-| `browser_budget` | Fewer than 30 browser seconds are left in the run budget or in today's ledger | yes |
-| `browser_quota` | Cloudflare answered 429 other than its rate limit; the day is marked exhausted | yes |
+| `browser_quota` | Cloudflare answered 429 other than its rate limit | yes |
 | `storage_unavailable` | The artifact routes answered 503 or 507 (store unset, quota denied or byte cap reached) | yes |
-| `db_limit` | A machine write answered 507 `database_soft_limit` | yes |
-| `llm_budget` | `llm_extract`: the run's neuron budget or today's neuron ledger cannot cover the next call | yes |
-| `llm_quota` | `llm_extract`: Workers AI answered that the daily allocation is used up; the day is marked exhausted | yes |
+| `llm_quota` | The provider's quota is used up: the Workers AI daily allocation, or the Azure free quota (`403001`) | yes |
 | `rate_limited` | `translate drain`, `--unit snapshot`: Azure answered 429 again after two waits; the batch's tasks are released without an attempt | yes |
 | `error` | A rejected Cloudflare token (401 or 403, browser or Workers AI) or an API failure | no, exit 1 |
+
+The values `db_limit`, `llm_budget` and `browser_budget` are no longer reported: no code produces them. The API keeps
+them because older runs have them.
 
 On every stop except `queue_empty`, `batch_limit`, `time_budget` and `error`, the worker releases the in-flight task
 and the tasks it did not start, then ends the run.
@@ -163,10 +163,10 @@ rules the worker follows.
 
 | Free-plan limit | Worker behaviour |
 | --- | --- |
-| 10 browser minutes a day | Run budget is the smaller of `--browser-budget-seconds` (default 570) and what the ledger still has today. Each call reserves 30 seconds, then settles to `X-Browser-Ms-Used`. Under 30 seconds left, the run stops `browser_budget` before it claims |
+| 10 browser minutes a day | The worker holds no browser-time budget. It adds up `X-Browser-Ms-Used` in `browser_seconds_used`. When the day is used up, Cloudflare answers 429 and the run stops `browser_quota` |
 | One request every 10 seconds | At least 11 seconds between the end of one call and the start of the next, so about 4 pages a minute |
 | Three concurrent browsers, 60 s timeout | One call at a time, 60 s request timeout (`BROWSER_REQUEST_TIMEOUT_SECONDS`) |
-| `429` | A rate-limit 429 (code 2001) is retried once. Any other 429 marks `browser_seconds` exhausted, releases the batch and stops `browser_quota` |
+| `429` | A rate-limit 429 (code 2001) is retried once. Any other 429 releases the batch and stops `browser_quota` |
 
 A 15-minute run (900 s) renders about 55–65 pages, and the 1,423 known pages take about 22 runs. The same run on a
 laptop costs no Actions minutes. Older plan text that quotes a higher figure per run predates the
@@ -180,7 +180,7 @@ Handler rules, from the live probe (decisions D26 and D27 in [gaps-and-decisions
 - A login wall completes the task with the note `login_wall` and no upload. A login-looking task URL or final URL, or a
   password field in the DOM, counts.
 - A snapshot above 4 MB or a screenshot above 8 MB completes with `oversize` and stores nothing. Its browser time is
-  still settled.
+  still counted.
 - A rejected token (401 or 403) releases the batch, stops with `error` and exits 1.
 
 A drain of a browser kind exits **2** before claiming when `CLOUDFLARE_ACCOUNT_ID` or `CLOUDFLARE_BROWSER_API_TOKEN` is
@@ -197,21 +197,15 @@ holds: [discovery-layer.md](discovery-layer.md) § Extracted documents, edges an
 
 | Free-plan fact | Worker behaviour |
 | --- | --- |
-| 10,000 neurons a day on Workers Free | The ledger resource `neurons` caps the day at 9,500. A run budget (`--neuron-budget`) caps the run, the smaller of the two wins |
-| Every call must be paid before it is made | The worker reserves the page's input tokens at the input price plus an answer sized to the page (500 tokens and a quarter of the page, never above `LLM_MAX_TOKENS`, 4000), about 890 neurons for a 30,000-character page on the 70b model. A denial stops the run `llm_budget` before the call |
-| The API reports the real cost | After the call the worker settles to `usage.neurons` from the response, falling back to the priced token usage. A real answer above its reserve corrects upward. A call is allowed while the run and the day are below their limits, so the last call may pass the budget by its own cost: the overshoot is at most one call per run, and the ledger can end the day slightly above 9,500 |
-| `429` with code 4006 ("daily free allocation") | The provider says the day is used up. The worker marks `neurons` exhausted, releases the batch and stops `llm_quota` |
+| 10,000 neurons a day on Workers Free | The worker holds no neuron budget. It counts the neurons that the API reports (`usage.neurons`, else the priced token usage) in `neurons_used` |
+| `429` with code 4006 ("daily free allocation") | The provider says the day is used up. The worker releases the batch and stops `llm_quota` |
 
-**The ledger is not the whole meter.** The ledger counts what drains and `llm eval` reserve. Cloudflare's own daily
-allocation counts all Workers AI use on the account, including `llm probe` calls and any run that bypasses the ledger.
-A `429` code 4006 can therefore arrive while the ledger still shows neurons left. The run then stops `llm_quota`, the
-tasks are released, and the next UTC day starts clean. Do not retry the same day.
+Cloudflare's daily allocation counts all Workers AI use on the account, including `llm probe` calls. When it is used up,
+the run stops `llm_quota`, the tasks are released, and the next UTC day starts clean. Do not retry the same day.
 
-**Limits release, pages fail.** `llm_budget`, `llm_quota`, `db_limit` and `storage_unavailable` release the in-flight
-and unstarted tasks and end the run successfully. A rejected token (401 or 403) stops with `error` and exit 1. An
-answer that is not usable JSON is retried once under a second reservation; then the task fails permanently, because the
-page, not a limit, was the problem. A ledger that stops answering mid-run falls back to the run budget and the report
-says `ledger_unavailable`.
+**Limits release, pages fail.** `llm_quota` and `storage_unavailable` release the in-flight and unstarted tasks and end
+the run successfully. A rejected token (401 or 403) stops with `error` and exit 1. An answer that is not usable JSON is
+retried once; then the task fails permanently, because the page, not a limit, was the problem.
 
 **Result notes** (the task's `note`; the flow page shows the note of each recent failure):
 
@@ -220,10 +214,10 @@ says `ledger_unavailable`.
 | `docs=7 edges=5 dropped=2` | Mentions and edges were posted; `dropped` items failed grounding |
 | `no_documents` | The model found no document, or grounding dropped them all |
 | `login_wall` | The model judged the page a login or error page; nothing is posted |
-| `no_content` | The cleaned text is under 200 characters (usually a client-side shell that needs `render_page` first); no call and no reservation |
+| `no_content` | The cleaned text is under 200 characters (usually a client-side shell that needs `render_page` first); no call |
 
 The flow page counts completed `llm_extract` tasks by outcome (`extracted`, `no_documents`, `login_wall`,
-`no_content`) and shows the neuron meter next to them.
+`no_content`).
 
 **Optional category codes.** `category_codes` may come back as an empty list; the extraction is still staged and
 counted as `extracted`, not dropped, when every other field is usable. The model output has no domain or situation
@@ -251,11 +245,11 @@ queues a second task.
 - **Byte cap:** an upload answers **507** when the stored bytes plus the new file would pass `OBJECT_STORE_MAX_BYTES`
   (default 9.5 GB, 95 percent of the R2 free 10 GB). The cap sums `discovery_artifact` rows, not objects in the bucket.
 - **Database soft limit:** machine writes that create rows answer **507** `database_soft_limit` above
-  `DB_SOFT_LIMIT_BYTES` (475 MB). Workers stop `db_limit`.
+  `DB_SOFT_LIMIT_BYTES` (475 MB). Workers treat it as an ordinary refusal: a browser or `llm_extract` drain stops
+  `storage_unavailable`, and another drain handles it as any refused machine call.
 
-The budget ledger (`GET /api/v1/discovery/machine/budgets`, admin `GET …/admin/budgets`) keeps R2 operations, browser
-seconds, neurons and Actions minutes, so GitHub runs and laptop runs share one count. Caps and settings:
-[deployment-checklist.md](deployment-checklist.md) and [scheduled-jobs.md](scheduled-jobs.md).
+The ingest workers charge no budget ledger. The API keeps its own R2 operation counts; its caps and settings are in
+[deployment-checklist.md](deployment-checklist.md).
 
 ### Run a browser drain on a laptop
 
@@ -264,7 +258,7 @@ This costs no Actions minutes. Export `DISCOVERY_API_URL`, `DISCOVERY_API_KEY` a
 ```bash
 cd apps/discovery-ingest && pip install -e .
 python -m discovery_ingest worker drain --kinds render_page --max-tasks 5 --max-batches 40 \
-  --time-budget-seconds 900 --browser-budget-seconds 570
+  --time-budget-seconds 900
 ```
 
 To capture the pages that were categorised before any screenshot was queued, run `capture requeue`, then drain
@@ -275,7 +269,7 @@ variables). Use `--dry-run` first to count the pages:
 python -m discovery_ingest capture requeue --limit 50 --dry-run
 python -m discovery_ingest capture requeue --limit 50
 python -m discovery_ingest worker drain --kinds capture_screenshot --max-tasks 5 --max-batches 40 \
-  --time-budget-seconds 900 --browser-budget-seconds 570
+  --time-budget-seconds 900
 ```
 
 Run it at most once a day. The check of the Cloudflare credentials needs only the two Cloudflare variables:
@@ -291,17 +285,16 @@ Run it at most once a day. The check of the Cloudflare credentials needs only th
 | `fetch_url` | Many `failed` with 4xx | Permanent by design. Open the failed task in the recent failures on `/admin/discovery/flow` and check the URL |
 | `fetch_url` | Tasks pending with a future retry time | Backoff in progress (5 minutes, 30 minutes, 3 hours). `remaining` does not count them |
 | `harvest_payload` | Few candidates | Check the `candidates` counts on `/admin/discovery/flow`; only PVOG modules `08` (required) and `14` (form) are read |
-| `render_page` | Run ends `browser_budget` or `browser_quota` | Expected. Tasks were released. Try again tomorrow |
+| `render_page` | Run ends `browser_quota` | Expected. Tasks were released. Try again tomorrow |
 | `render_page` | Notes `login_wall` or `oversize` | The page is skipped on purpose; nothing is stored |
 | `render_page`, `capture_screenshot` | Run ends `storage_unavailable` | Check `GET …/artifacts/status` and the Render `OBJECT_STORE_*` variables |
-| any | Run ends `db_limit` | Check the database size against 475 MB (checklist S8) |
-| `llm_extract` | Run ends `llm_budget` | The run budget or today's neurons cannot cover the next reservation. Expected. A budget under about 900 neurons cannot run a 30,000-character page; use at least 2,500 |
-| `llm_extract` | Run ends `llm_quota` | Cloudflare's own allocation is used up (code 4006), possibly by probes the ledger never saw. Tasks were released. Wait for 00:00 UTC |
+| any | A machine write answers 507 `database_soft_limit` | Check the database size against 475 MB (checklist S8) |
+| `llm_extract` | Run ends `llm_quota` | Cloudflare's daily allocation is used up (code 4006), possibly by `llm probe` calls. Tasks were released. Wait for 00:00 UTC |
 | `llm_extract` | Many `no_content` notes | Client-side shells. Run `render_page` for the host first (all of `verwaltung.bund.de` is like this) |
 | `llm_extract` | Many `no_documents` | Check the `llm_outcomes.no_documents` count on `/admin/discovery/flow` and a sample of the source pages by hand; pages that are lists or navigation pages are correct. A host with real documents and a `no_documents` note is a prompt or cleaner finding for the ledger, not a retry |
 | `llm_extract` | Task `failed` with an invalid-answer error | The model returned unusable JSON twice. Permanent for this model and prompt version; try another model through `llm requeue` |
-| `llm_extract` | Run exits 1 before claiming | The ledger, artifact storage or `GET /machine/taxonomy` cannot be read. Check the API deploy |
-| `llm_extract` | Run exits 2 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_API_TOKEN`, `LLM_MODEL` (empty, or without a price row) or `--neuron-budget` is missing |
+| `llm_extract` | Run exits 1 before claiming | Artifact storage or `GET /machine/taxonomy` cannot be read. Check the API deploy |
+| `llm_extract` | Run exits 2 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_API_TOKEN` or `LLM_MODEL` (empty) is missing |
 | any | `failures_by_source` growing | Inspect the recent failures on `/admin/discovery/flow` for that source |
 
 ### Manual dispatch (debugging)
@@ -338,7 +331,7 @@ allowlist (`DISCOVERY_ADMIN_EMAILS`) is for the web UI — not used by the GHA d
 | `discovery` job skipped | Expected when dispatched with `job=openplz`; scheduled runs always run it; see [scheduled-jobs.md](scheduled-jobs.md) |
 | Health wait timeout | Render service up; `DISCOVERY_API_URL` is host root without `/api` suffix |
 | Machine 401 / 403 | `DISCOVERY_API_KEY` matches a valid crawler key on production API |
-| GovData / PVOG step failed | GHA logs; API logs on Render; page caps in workflow may need tuning |
+| GovData / PVOG step failed | GHA logs; API logs on Render |
 | PVOG step: `400` / HTTPStatusError, API code **1901** | **PVOG v7 search triage** (below) — bare list URL without `personalMatters`, `q`, or LeiKa |
 | GovData step: `discovery machine API 500` on batch POST | **Catalogue batch 500 triage** (below); health may still be 200 |
 | GovData `no mappable GovData rows` or mass `skip row: … no title` | OZG schema drift (`leika_name` vs legacy `leistungsname`) or unscoped national feed; confirm federal path `open-pvog/000000000000` and [OpenAPI](https://api.ozg-umsetzung.de/api/v3/api-docs/dashboard-digitale-verwaltung) |
@@ -410,10 +403,9 @@ succeeded in the same workflow run.
 2. **Deployed ingest** — Ensure production runs a build that includes the v7 client from
    [`.plans/pvog-v7-ingest/`](../../.plans/pvog-v7-ingest/00-architecture.md) (merged via release PR), not an older
    chapter-13 list client.
-3. **Partial catalogue under page cap** — Workflow passes `--max-pages 50` (global GET budget including bootstrap).
-   Step may exit **0** while only a subset of Lebenslagen codes were crawled; raise the cap in
-   [platform-maintenance.yml](../../.github/workflows/platform-maintenance.yml) when operators need fuller
-   `source=pvog` coverage (open seam in [gaps-and-decisions](../../.plans/pvog-v7-ingest/gaps-and-decisions.md)).
+3. **Partial catalogue** — The weekly [discovery-catalogue.yml](../../.github/workflows/discovery-catalogue.yml)
+   workflow sets no page bound, so the walk covers every Lebenslagen code. A run with `--max-pages` stops early and can
+   exit **0** with only a subset of the codes; remove the option for a full walk.
 4. **Manual repro (corporate proxy)** — Export proxy vars from
    [corporate-build-env.md](../../.cursor/skills/chief-of-staff/corporate-build-env.md), then:
 
@@ -457,7 +449,7 @@ from a laptop is documented there.
 - Maintenance schedule, drain workflows and secrets: [scheduled-jobs.md](scheduled-jobs.md)
 - Operator steps for `llm_extract`: [extraction-operator-checklist.md](extraction-operator-checklist.md); suite and known gaps: [loops/extraction.md](loops/extraction.md)
 - Manual steps that unlock live gates: [crawlers-operator-checklist.md](crawlers-operator-checklist.md)
-- Actions minutes: [gha-budget.md](gha-budget.md)
+- Spend and Actions minutes: [gha-budget.md](gha-budget.md)
 - Suite orchestration and known gaps: [loops/crawlers.md](loops/crawlers.md)
 - OpenPLZ import (database path): [openplz-import.md](openplz-import.md)
 - Architecture and decisions: [`.plans/discovery-online/`](../../.plans/discovery-online/00-architecture.md)

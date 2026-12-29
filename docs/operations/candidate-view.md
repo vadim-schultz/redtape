@@ -209,15 +209,15 @@ sources route answers 200 with the machine key.
 ## Screenshot cadence
 
 Production had no screenshot on 2026-10-30. `llm_extract` queues a `capture_screenshot` task after
-it posts mentions. `discovery-screenshot.yml` drains that kind on its own daily schedule (see scheduled-jobs.md). A laptop drain, within one UTC
-day's 570 browser seconds. Cloudflare allows one request every 10 seconds and the worker waits 11,
+it posts mentions. `discovery-screenshot.yml` drains that kind on its own daily schedule (see scheduled-jobs.md). A laptop drain
+spends browser time from Cloudflare's daily free allocation. Cloudflare allows one request every 10 seconds and the worker waits 11,
 so about 55 to 65 pages fit in 900 seconds.
 
 ```bash
 python -m discovery_ingest capture requeue --limit 60 --dry-run
 python -m discovery_ingest capture requeue --limit 60
 python -m discovery_ingest worker drain --kinds capture_screenshot \
-  --max-tasks 5 --max-batches 20 --time-budget-seconds 900 --browser-budget-seconds 570
+  --max-tasks 5 --max-batches 20 --time-budget-seconds 900
 ```
 
 Repeat on the next UTC day until `GET /machine/candidates/sources?missing=screenshot&limit=1`
