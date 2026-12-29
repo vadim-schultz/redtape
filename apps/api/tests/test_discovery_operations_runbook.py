@@ -23,7 +23,7 @@ RENDER_YAML = REPO_ROOT / "render.yaml"
 API_ENV_EXAMPLE = REPO_ROOT / "apps/api/.env.example"
 TRANSLATE_WORKFLOW = REPO_ROOT / ".github/workflows/discovery-translate.yml"
 INGEST_PACKAGE = REPO_ROOT / "apps/discovery-ingest/discovery_ingest"
-TRANSLATION_NAME = re.compile(r"^(AZURE_|TRANSLATION_|CLAUDE_TRANSLATE_|BUDGET_AZURE_|QUERY_EMBED_RESERVE$)")
+TRANSLATION_NAME = re.compile(r"^(AZURE_|TRANSLATION_|CLAUDE_TRANSLATE_|BUDGET_AZURE_)")
 REMOVED_ADMIN_PATHS = (
     "/admin/discovery/catalogue",
     "/admin/discovery/coverage",
@@ -220,26 +220,20 @@ def test_the_operator_checklist_and_the_deployment_checklist_print_the_six_new_c
             assert _prints_default(text, variable, value), f"{doc.name} must print {variable} = {value}"
 
 
-def test_the_budget_docs_name_the_azure_character_ledger_and_its_cap() -> None:
-    """The deployment checklist lists six budget resources, and the scheduled-jobs ledger has the Azure row."""
+def test_the_deployment_checklist_names_the_azure_character_ledger_of_the_api() -> None:
+    """The deployment checklist lists the six budget resources that the API route returns."""
     checklist = DEPLOYMENT_CHECKLIST.read_text(encoding="utf-8")
-    scheduled = SCHEDULED_JOBS.read_text(encoding="utf-8")
 
     assert "returns six resources" in checklist
     assert "`azure_translator_chars`" in checklist
-    assert "| `azure_translator_chars` | month | 1,900,000 |" in scheduled
 
 
-def test_the_runbooks_print_the_new_browser_neuron_and_database_numbers() -> None:
-    """The scheduled-jobs ledger table, discovery-online, post-deploy steps and ingest README agree."""
-    scheduled = SCHEDULED_JOBS.read_text(encoding="utf-8")
+def test_the_runbooks_print_the_storage_and_database_numbers() -> None:
+    """Discovery-online and the post-deploy steps agree on the object-store and database limits of the API."""
     online = DISCOVERY_ONLINE_RUNBOOK.read_text(encoding="utf-8")
 
-    assert "| 570 |" in scheduled and "950,000 and 9,500,000" in scheduled and "| unlimited (unset) |" in scheduled
-    assert "`--browser-budget-seconds` | 570 |" in online and "(default 570)" in online
     assert "9.5 GB" in online and "(475 MB)" in online
     assert "soft limit 475 MB" in POST_DEPLOY_STEPS.read_text(encoding="utf-8")
-    assert "`--browser-budget-seconds` | 570 |" in INGEST_README.read_text(encoding="utf-8")
 
 
 def test_no_runbook_still_prints_the_old_caps_as_defaults() -> None:
@@ -337,17 +331,9 @@ def test_the_deployment_checklist_names_the_six_budget_resources_the_route_retur
     assert [name for name in resources if f"`{name}`" not in text] == []
 
 
-def test_the_budget_docs_no_longer_say_the_azure_ledger_is_unused() -> None:
-    """docs · the scheduled-jobs ledger and the checklist describe the Azure ledger as spent by the translate drain."""
-    for doc in (SCHEDULED_JOBS, DEPLOYMENT_CHECKLIST):
-        text = doc.read_text(encoding="utf-8")
-
-        assert "No drain reserves it yet" not in text and "Nothing reserves from it until" not in text, doc.name
-
-
 def test_the_translation_runbook_covers_engines_probe_backfills_rollback_and_the_snapshot_switch() -> None:
-    """docs · the runbook covers each chapter 16 topic, and the cost figures that the cost model needs."""
-    text = TRANSLATION_RUNBOOK.read_text(encoding="utf-8")
+    """docs · the runbook covers each chapter 16 topic, the provider quota answer and the only spend stop."""
+    text = " ".join(TRANSLATION_RUNBOOK.read_text(encoding="utf-8").split())
     needles = (
         "TRANSLATION_ENGINE=llm",
         "translate probe --engine azure-translator",
@@ -357,9 +343,8 @@ def test_the_translation_runbook_covers_engines_probe_backfills_rollback_and_the
         "SNAPSHOT_TRANSLATE_SCHEDULE",
         "enable_locale.py",
         "O5",
-        "1,900,000",
-        "1,140,000",
-        "760,000",
+        "403001",
+        "Provider quotas and billing alerts are the only spend stop",
     )
 
     assert [needle for needle in needles if needle not in text] == []

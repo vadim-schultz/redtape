@@ -13,7 +13,10 @@ from tests.extraction_docs_support import (
     DISCOVERY_LAYER,
     DISCOVERY_ONLINE,
     EXTRACTION_DOCS,
+    INGEST,
+    INGEST_README,
     LOOP_DOC,
+    OPS,
     REPO_ROOT,
     SCHEDULED_JOBS,
     WORKFLOWS,
@@ -31,35 +34,53 @@ _OUT_OF_SCOPE_TOPICS = (
     "automatic emit",
     "emits automatically",
 )
+_SPEND_STOP = "Provider quotas and billing alerts are the only spend stop"
+_REMOVED_TERMS = (
+    "--neuron-budget",
+    "--browser-budget-seconds",
+    "--max-neurons",
+    "--max-browser-seconds",
+    "--max-usage",
+    "--govdata-max-pages",
+    "--pvog-max-pages",
+    "budget show",
+    "report-minutes",
+    "neuron_budget",
+    "GOVDATA_MAX_PAGES",
+    "PVOG_MAX_PAGES",
+    "QUERY_EMBED_RESERVE",
+    "AZURE_DOCUMENT_BUDGET_SHARE",
+    "AZURE_DAILY_CHAR_PACE",
+    "AZURE_WINDOW_ANCHOR",
+    "AZURE_TRANSLATOR_MIN_REMAINING_CHARS",
+)
 
 
-def test_extraction_docs_mention_the_llm_extract_kind_the_neuron_budget_the_ledger_and_release_on_limit() -> None:
-    """The drain runbook explains the budgeted kind, both meters, the stop reasons and the release rule."""
-    assert not missing(
-        DISCOVERY_ONLINE,
-        ("`llm_extract`", "--neuron-budget", "neuron", "ledger", "`llm_budget`", "`llm_quota`", "`db_limit`", "4006"),
-    )
+def test_extraction_docs_mention_the_llm_extract_kind_the_provider_quota_and_release_on_limit() -> None:
+    """The drain runbook explains the kind, the neuron count, the stop reasons and the release rule."""
+    assert not missing(DISCOVERY_ONLINE, ("`llm_extract`", "neuron", "`llm_quota`", "4006"))
+    assert not missing(DISCOVERY_ONLINE, ("`db_limit`, `llm_budget` and `browser_budget` are no longer reported",))
     assert not missing(DISCOVERY_ONLINE, ("Limits release, pages fail", "release the in-flight", "`no_content`"))
     assert not missing(DISCOVERY_ONLINE, ("`no_documents`", "`login_wall`", "usage.neurons"))
     assert not missing(SCHEDULED_JOBS, ("discovery-llm.yml", "discovery-llm-probe.yml", "DISCOVERY_LLM_SCHEDULE"))
 
 
-def test_the_drain_runbook_states_that_the_ledger_is_not_the_whole_meter_and_the_dedupe_identity() -> None:
-    """Live facts: Cloudflare's own 10,000-neuron allocation counts probes; a re-render queues no second task."""
-    assert not missing(DISCOVERY_ONLINE, ("The ledger is not the whole meter", "10,000"))
-    assert not missing(DISCOVERY_ONLINE, ("catalogue row, the kind, the target URL", "never queues a second task"))
+def test_the_drain_runbook_states_the_only_spend_stop_and_the_dedupe_identity() -> None:
+    """Provider quotas stop a run; a re-render queues no second task."""
+    for doc in (DISCOVERY_ONLINE, SCHEDULED_JOBS, CHECKLIST, INGEST_README):
+        assert not missing(doc, (_SPEND_STOP,)), doc.name
+    assert not missing(DISCOVERY_ONLINE, ("10,000", "catalogue row, the kind, the target URL"))
+    assert not missing(DISCOVERY_ONLINE, ("never queues a second task",))
 
 
-def test_architecture_section_9_and_the_drain_runbook_state_that_overshoot_is_at_most_one_call() -> None:
-    """E19: a call is allowed while the run and the day are below their limits, so the last call may pass them by its own cost."""
-    architecture = REPO_ROOT / ".plans/extraction/00-architecture.md"
-    sentence = ("may pass the budget by its own cost", "at most one call")
-    assert not missing(architecture, sentence)
-    assert not missing(DISCOVERY_ONLINE, sentence)
+def test_the_worker_docs_name_no_removed_flag_or_budget_command() -> None:
+    """No worker document tells the operator to pass a removed flag, set a removed variable or run a budget command."""
+    documents = [INGEST_README, INGEST / ".env.example", *sorted(OPS.glob("*.md"))]
+    assert [(path.name, term) for path in documents for term in _REMOVED_TERMS if term in read(path)] == []
 
 
 def test_the_workflow_docs_match_the_llm_workflow_inputs_and_the_render_default() -> None:
-    """The model input has the code default, the budget default is documented, and the render workflow's default-on LLM_ENQUEUE is documented."""
+    """The model input has the code default, and the render workflow's default-on LLM_ENQUEUE is documented."""
     workflow = read(WORKFLOWS / "discovery-llm.yml")
     model = re.search(
         r'^DEFAULT_LLM_MODEL = "(@cf/[^"]+)"',
@@ -68,10 +89,8 @@ def test_the_workflow_docs_match_the_llm_workflow_inputs_and_the_render_default(
     )
     assert model and f'default: "{model.group(1)}"' in workflow and "required: true" not in workflow
     assert "DISCOVERY_LLM_SCHEDULE == 'enabled'" in workflow
-    assert "vars.DISCOVERY_LLM_MODEL" in workflow and 'default: "2500"' in workflow
-    assert not missing(
-        SCHEDULED_JOBS, ("`llm_model`", "`DISCOVERY_LLM_MODEL`", "`neuron_budget` (2500)", model.group(1))
-    )
+    assert "vars.DISCOVERY_LLM_MODEL" in workflow
+    assert not missing(SCHEDULED_JOBS, ("`llm_model`", "`DISCOVERY_LLM_MODEL`", model.group(1)))
     assert "LLM_ENQUEUE" in read(WORKFLOWS / "discovery-render.yml")
     assert not missing(CHECKLIST, ("LLM_ENQUEUE", "discovery-render.yml", "`env`"))
     assert not missing(SCHEDULED_JOBS, ("`LLM_ENQUEUE:", "discovery-render.yml"))
