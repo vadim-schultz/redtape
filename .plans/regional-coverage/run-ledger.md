@@ -6,7 +6,7 @@ No chapter has run.
 
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
-| N1 | pending | none | not run | not run (policy) | none (integrated locally) |
+| N1 | integrated (merge 51e903e2; chapter head ed2c339e) | 51e903e2 | `./ci.sh` @ 51e903e2, exit 0 (API, web, ingest and actions suites passed; 2649 ingest tests). The gate covers N1, N5 and D0 together | not run (policy) | none (integrated locally) |
 | N5 | integrated (merge d9d50327; chapter head 46d2428b) | 46d2428b | `./ci.sh` @ 46d2428b, exit 0 (API 2887 passed, 29 skipped, 8 xfailed; web 1109 passed; discovery-ingest 2833 passed). The merged tree equals the chapter head | not run (policy) | none (integrated locally) |
 | D0 | integrated (merge 9bc65fb4; chapter head 0a88d0c7) | 9bc65fb4 | `./ci.sh` @ 9bc65fb4, exit 0 (API, web, ingest and actions suites passed; 2833 ingest tests). The gate covers N5 and D0 together | not run (policy) | none (integrated locally) |
 | L1 | done | none | not run (no code) | not run (policy) | none |
@@ -71,3 +71,12 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   message at 14:55. N5 finished. N1 and D0 were still running at the time of writing.
 - 2026-12-29: S12a, the excerpt key widening, was done in `feat/static-content-offload-s12a`. Its gate was queued behind
   D0's gate when this note was written. The static loop's own ledger records it.
+
+- 2026-12-29 (N1 integrated): the chapter's changes stay inside its touches. Behaviour changes to watch: ingest drains
+  have no spend bound on paid plans (billing alerts are the only stop, N-31); snapshot translation on Azure has no
+  pacing; `CATALOGUE_REFRESH_MAX_ROWS` above 500 gets HTTP 422 (`STALE_FETCH_CEILING`); a 507 is an ordinary refusal
+  for the translate drain. N2 must not remove the `/budgets` routes before the N1 ingest code is on `main`.
+- 2026-12-29 (S12a deployed): pull request #487 merged into `main` as `a334fde`. Production reads
+  `20261229_excerpt_key_width` and the column is 512 characters. `/health` returns 200.
+- 2026-12-29 (S12 restarted): the excerpt and documents steps run from the `s12-backfill` runner, with its log in
+  `~/redtape-probes/s12-run/run2.log`. The failed run's log is kept as `run-failed-2026-12-28.log`.
