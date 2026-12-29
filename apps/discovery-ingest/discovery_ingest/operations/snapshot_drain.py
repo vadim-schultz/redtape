@@ -55,7 +55,7 @@ def run_snapshot_drain(deps: SnapshotDeps, policy: DrainPolicy) -> DrainReport:
     run, tally = EngineRun(deps.engine), Tally()
     ctx = SnapshotContext(deps.client, deps.engine.name, run, policy, tally)
     finish = drain_until_stop(lambda: run_snapshot_batch(ctx), policy, deps.clock)
-    tally.neurons_used, tally.tokens_used, tally.characters_used = run.neurons, run.tokens, run.characters
+    run.record_into(tally)
     return build_report(tally, finish, remaining_of(lambda: deps.client.snapshots.summary().pending_ready))
 
 

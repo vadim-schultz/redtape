@@ -72,5 +72,5 @@ def run_translate_drain(deps: TranslateDeps, policy: DrainPolicy, *, band: Prior
     """
     tally, run = Tally(), EngineRun(deps.engine)
     finish = _drain(deps, policy, tally, run, PriorityBand() if band is None else band)
-    tally.neurons_used, tally.tokens_used, tally.characters_used = run.neurons, run.tokens, run.characters
+    run.record_into(tally)
     return _report(deps, tally, finish)

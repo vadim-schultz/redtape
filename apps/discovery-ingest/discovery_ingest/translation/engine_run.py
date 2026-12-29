@@ -8,6 +8,7 @@ from discovery_ingest.translation.engine import TranslationEngine
 from discovery_ingest.translation.errors import QuotaExceeded, Unauthorised
 from discovery_ingest.translation.units import TranslationBatch, TranslationOutcome, UsageUnit
 from discovery_ingest.worker.stop import StopDrain
+from discovery_ingest.worker.tally import Tally
 
 
 class EngineRun:
@@ -42,6 +43,10 @@ class EngineRun:
     def tokens(self) -> int:
         """Subscription tokens used, or zero for an engine billed in another unit."""
         return round(self._used("subscription"))
+
+    def record_into(self, tally: Tally) -> None:
+        """Set the usage counts of a drain's ``tally`` to what this run used."""
+        tally.neurons_used, tally.tokens_used, tally.characters_used = self.neurons, self.tokens, self.characters
 
     def translate(self, batch: TranslationBatch) -> TranslationOutcome:
         """Return the outcome and count its usage; raise :class:`StopDrain` when the provider stops the run."""
