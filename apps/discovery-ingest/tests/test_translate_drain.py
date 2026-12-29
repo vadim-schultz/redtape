@@ -237,25 +237,15 @@ def test_a_rejected_token_stops_as_infrastructure_and_releases_the_batch() -> No
     assert report.error is not None and "credentials" in report.error and not api.bodies["fail"]
 
 
-def test_the_database_soft_limit_on_complete_stops_with_db_limit_and_releases_the_batch() -> None:
-    """translate drain · the 507 soft limit on complete stops with db_limit and releases the batch."""
+def test_a_507_on_complete_stops_as_error_releases_the_batch_and_never_reports_db_limit() -> None:
+    """translate drain · a 507 on complete is an ordinary refusal: stop as error and release the batch."""
     api = TranslateApi([task(number) for number in range(2)])
     api.forced["complete"] = (507, "database_soft_limit")
 
     report = _drain(api, ScriptedEngine())
 
-    assert (report.stop_reason, report.succeeded, report.released, report.completed) == ("db_limit", True, 2, 0)
-    assert not api.bodies["fail"]
-
-
-def test_the_database_soft_limit_on_claim_stops_with_db_limit() -> None:
-    """translate drain · the 507 soft limit on claim stops with db_limit having claimed nothing."""
-    api = TranslateApi([task(0)])
-    api.forced["claim"] = (507, "database_soft_limit")
-
-    report = _drain(api, ScriptedEngine())
-
-    assert (report.stop_reason, report.claimed, report.succeeded) == ("db_limit", 0, True)
+    assert (report.stop_reason, report.succeeded, report.released, report.completed) == ("error", False, 2, 0)
+    assert report.error is not None and "507" in report.error and not api.bodies["fail"]
 
 
 @pytest.mark.parametrize("route", ["claim", "complete", "fail"])

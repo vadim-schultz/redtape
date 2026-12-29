@@ -241,6 +241,17 @@ def test_after_snapshot_receives_the_artifact_once_and_not_when_nothing_was_stor
     assert skipped == []
 
 
+def test_a_507_on_an_artifact_upload_stops_with_storage_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """render_page · a 507 on the upload is a storage refusal whatever its detail says: release and stop."""
+    api = FakeApi([_tasks(2)])
+    api.upload_status, api.upload_detail = 507, '{"detail": "database_soft_limit"}'
+
+    report = _drain(monkeypatch, api, FakeBrowser(page()))
+
+    assert (report.stop_reason, report.released, report.succeeded) == ("storage_unavailable", 2, True)
+    assert api.named("fail") == [] and api.named("complete") == []
+
+
 def test_a_rejected_token_releases_the_batch_and_fails_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """render_page · BrowserAuthError is infrastructure: tasks released, stop error, run not succeeded."""
     api = FakeApi([_tasks(2)])
