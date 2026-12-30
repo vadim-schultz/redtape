@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.features.discovery.domain.errors import DiscoveryNotFoundError
 from app.schema.candidate.document_translation import DocumentTranslationCode, DocumentTranslationError
-from app.shared.object_store.errors import ObjectNotFoundError
+from app.shared.object_store.errors import ObjectContentInvalidError, ObjectNotFoundError
 
 
 class TranslationNotFoundError(DiscoveryNotFoundError):
@@ -28,5 +28,9 @@ class TranslationObjectMissingError(ObjectNotFoundError):
     """The index row names an object that the store does not have; the HTTP layer answers 503 (D-43)."""
 
 
-class TranslationObjectInvalidError(Exception):
-    """The object exists but is not a translation payload this code understands (corrupt or a newer schema)."""
+class TranslationObjectInvalidError(ObjectContentInvalidError):
+    """The object exists but is not a translation payload this code understands (corrupt or a newer schema); D-54 maps it to 503."""
+
+    def __init__(self, key: str) -> None:
+        """Build the error naming the invalid ``key``."""
+        super().__init__(f"Translation object is not a valid payload: {key}")

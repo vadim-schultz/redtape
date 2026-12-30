@@ -10,7 +10,9 @@ import uuid
 from collections.abc import Hashable, Mapping
 from typing import Final, TypeVar
 
-from app.features.translation.domain.errors import TranslationObjectMissingError
+from pydantic import ValidationError
+
+from app.features.translation.domain.errors import TranslationObjectInvalidError, TranslationObjectMissingError
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.shared.object_store import ObjectNotFoundError, ObjectStore
 from app.shared.object_store.provider import require_store
@@ -44,7 +46,10 @@ class TranslationStore:
             body = self._store.get(key)
         except ObjectNotFoundError as err:
             raise TranslationObjectMissingError(key) from err
-        return TranslationPayload.from_json(body)
+        try:
+            return TranslationPayload.from_json(body)
+        except ValidationError as err:
+            raise TranslationObjectInvalidError(key) from err
 
     def delete(self, key: str) -> None:
         """Remove the object at ``key``; a missing key is a no-op."""
