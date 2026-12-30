@@ -19,16 +19,12 @@ jobs:
   catalogue:
     name: Ingest the catalogue (GovData and PVOG)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 360
     env:
       DISCOVERY_API_URL: ${{ secrets.DISCOVERY_API_URL }}
       DISCOVERY_API_KEY: ${{ secrets.DISCOVERY_API_KEY }}
       FEDERAL_JURISDICTION_ID: ${{ secrets.FEDERAL_JURISDICTION_ID }}
-      # Page caps per source. The defaults are the values the production runbook names; set the variables to change them.
-      GOVDATA_MAX_PAGES: ${{ vars.CATALOGUE_GOVDATA_MAX_PAGES || '150' }}
-      PVOG_MAX_PAGES: ${{ vars.CATALOGUE_PVOG_MAX_PAGES || '50' }}
-      # Stale portal pages re-fetched this run, through the same enqueue as a new page. The bound never exceeds the smaller
-      # page cap above. 0, the default, turns the refresh off.
+      # Stale portal pages re-fetched this run, through the same enqueue as a new page. 0, the default, turns the refresh off.
       REFRESH_MAX_ROWS: ${{ vars.CATALOGUE_REFRESH_MAX_ROWS || '0' }}
     steps:
       - name: Check out repository
@@ -54,20 +50,26 @@ jobs:
           set -euo pipefail
           python -m discovery_ingest govdata fetch \
             --jurisdiction-id "${FEDERAL_JURISDICTION_ID}" \
-            --max-pages "${GOVDATA_MAX_PAGES}" \
             --page-size 100
 
       - name: PVOG Suchdienst catalogue run
         run: |
           set -euo pipefail
           python -m discovery_ingest pvog run \
-            --jurisdiction-id "${FEDERAL_JURISDICTION_ID}" \
-            --max-pages "${PVOG_MAX_PAGES}"
+            --jurisdiction-id "${FEDERAL_JURISDICTION_ID}"
+
+      # The sixteen states, one crawl each. Runs only when the CATALOGUE_STATES variable is all; the state ids come from
+      # STATE_JURISDICTION_IDS (a JSON object from state code to jurisdiction id). No page cap.
+      - name: PVOG Suchdienst catalogue run (all states)
+        if: vars.CATALOGUE_STATES == 'all'
+        env:
+          STATE_JURISDICTION_IDS: ${{ vars.STATE_JURISDICTION_IDS }}
+        run: |
+          set -euo pipefail
+          python -m discovery_ingest pvog run --land all
 
       - name: Re-fetch stale catalogue pages (bounded)
         run: |
           set -euo pipefail
           python -m discovery_ingest catalogue refresh \
-            --max-rows "${REFRESH_MAX_ROWS}" \
-            --govdata-max-pages "${GOVDATA_MAX_PAGES}" \
-            --pvog-max-pages "${PVOG_MAX_PAGES}"
+            --max-rows "${REFRESH_MAX_ROWS}"

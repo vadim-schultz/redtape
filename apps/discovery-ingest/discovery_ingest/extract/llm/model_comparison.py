@@ -17,7 +17,6 @@ from discovery_ingest.extract.llm.evaluation.gold import GoldPage
 from discovery_ingest.extract.llm.evaluation.runner import EvalRunner
 from discovery_ingest.extract.llm.evaluation.setup import EvalSetup
 from discovery_ingest.extract.llm.evaluation.summary import Summary, summarise
-from discovery_ingest.extract.llm.meter import NeuronMeter
 from discovery_ingest.extract.llm.model_choice import GoldResult
 from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
@@ -35,13 +34,12 @@ class ComparisonStopped(Exception):
 
 @dataclass(frozen=True, slots=True)
 class ComparisonSetup:
-    """What one comparison run measures: the model, the vocabulary, the call limits, the cache and the run budget."""
+    """What one comparison run measures: the model, the vocabulary, the call limits and the cache."""
 
     model: str
     taxonomy: Taxonomy
     settings: LlmSettings
     cache_dir: Path
-    neuron_budget: float
 
 
 def family_of(model: str) -> Family:
@@ -57,12 +55,12 @@ def client_for(model: str, settings: LlmSettings, *, http: httpx.Client | None =
 
 
 def compare_on_gold(client: LlmClient, pages: Sequence[GoldPage], comparison: ComparisonSetup) -> Summary:
-    """Run ``pages`` through ``client`` under the run budget and return the pooled summary.
+    """Run ``pages`` through ``client`` and return the pooled summary.
 
-    The run has no ledger: the run budget alone bounds the spend. A run the budget stops raises
-    :class:`ComparisonStopped`, so a partial summary is never reported as a result.
+    A run that a provider refusal stops raises :class:`ComparisonStopped`, so a partial summary is never reported as a
+    result.
     """
-    run = EvalRunner(client, _meter(comparison), _setup(comparison), ResultCache(comparison.cache_dir)).run(pages)
+    run = EvalRunner(client, _setup(comparison), ResultCache(comparison.cache_dir)).run(pages)
     if run.stopped is not None:
         raise ComparisonStopped(
             f"the run stopped after {len(run.pages)} of {run.total_pages} pages: {run.stopped.message}"
@@ -78,12 +76,7 @@ def _setup(comparison: ComparisonSetup) -> EvalSetup:
         comparison.taxonomy,
         settings.llm_max_tokens,
         settings.llm_input_chars,
-        comparison.neuron_budget,
     )
-
-
-def _meter(comparison: ComparisonSetup) -> NeuronMeter:
-    return NeuronMeter(None, comparison.neuron_budget, use_ledger=False)
 
 
 def gold_result(model: str, summary: Summary) -> GoldResult:

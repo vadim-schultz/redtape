@@ -49,9 +49,6 @@ jobs:
       TIME_BUDGET_SECONDS: ${{ inputs.time_budget_seconds || vars.DISCOVERY_DRAIN_BUDGET_SECONDS || '900' }}
       TASK_KINDS: ${{ inputs.kinds || 'fetch_url,enrich_metadata,harvest_payload' }}
     steps:
-      - name: Record the job start time
-        run: echo "DRAIN_STARTED_AT=$(date +%s)" >> "${GITHUB_ENV}"
-
       - name: Check out repository
         uses: actions/checkout@v4
 
@@ -102,13 +99,3 @@ jobs:
       - name: Fail the job when the drain did not succeed
         run: |
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
-
-      - name: Report Actions minutes to the budget ledger
-        if: always()
-        continue-on-error: true
-        run: |
-          # Whole minutes since the first step, rounded up, plus one for runner setup and rounding.
-          started="${DRAIN_STARTED_AT:-$(date +%s)}"
-          elapsed=$(( $(date +%s) - started ))
-          minutes=$(( (elapsed + 59) / 60 + 1 ))
-          python -m discovery_ingest budget report-minutes --minutes "${minutes}"

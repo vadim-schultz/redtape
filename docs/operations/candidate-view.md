@@ -56,7 +56,7 @@ None of these routes has a guard. The screenshot route answers:
 - 200 with `Cache-Control: public, max-age=31536000, immutable` and an `ETag`.
 - 304 when `If-None-Match` carries the current `ETag`.
 - 404 when the candidate has no screenshot or does not exist.
-- 503 when the R2 read budget is spent.
+- 503 when the object store is not configured or refuses the read.
 
 The machine route `GET /api/v1/discovery/machine/candidates/sources` feeds `capture requeue`. It
 needs the machine key. All machine and admin routes are in the single table in
@@ -177,13 +177,12 @@ may prefer an exact scan, which is just as fast) cut off below `SEARCH_MIN_SIMIL
 | --- | --- |
 | `browse` | No `q` (or a blank one). Unchanged. |
 | `hybrid` | `SEARCH_HYBRID_ENABLED=true` and the query was embedded. |
-| `keyword` | Flag off (legacy title match), or flag on but the embedder returned nothing: a timeout, an error, no Workers AI credentials or an exhausted neuron budget. Never a 5xx for an embedder problem. |
+| `keyword` | Flag off (legacy title match), or flag on but the embedder returned nothing: a timeout, an error or no Workers AI credentials. Never a 5xx for an embedder problem. |
 
 - **Query embedding** runs at request time (decision D1): the instruction-prefixed query goes to Workers AI with a
   `QUERY_EMBED_TIMEOUT_S` timeout, results are cached in process by model and normalised query
-  (`QUERY_EMBED_CACHE_SIZE`), and each uncached call reserves `QUERY_EMBED_NEURONS` on the shared neuron ledger in a
-  short transaction of its own. A circuit breaker skips the provider for `QUERY_EMBED_BREAKER_COOLDOWN_S` after
-  `QUERY_EMBED_BREAKER_FAILURES` misses in a row (an outage costs each search no timeout and no reservation). It needs `CLOUDFLARE_ACCOUNT_ID` and a
+  (`QUERY_EMBED_CACHE_SIZE`), and each uncached call goes to the provider at once. A circuit breaker skips the provider for `QUERY_EMBED_BREAKER_COOLDOWN_S` after
+  `QUERY_EMBED_BREAKER_FAILURES` misses in a row (an outage costs each search no timeout). It needs `CLOUDFLARE_ACCOUNT_ID` and a
   Workers-AI-scoped `CLOUDFLARE_AI_API_TOKEN` on the API host; without them search stays keyword-only.
 - **Rate limit**: a list request with `q` counts against `SEARCH_RATE_LIMIT_PER_MINUTE` per client address and answers
   429 beyond it. The client is the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right (default 1: the
@@ -209,15 +208,15 @@ sources route answers 200 with the machine key.
 ## Screenshot cadence
 
 Production had no screenshot on 2026-10-30. `llm_extract` queues a `capture_screenshot` task after
-it posts mentions. `discovery-screenshot.yml` drains that kind on its own daily schedule (see scheduled-jobs.md). A laptop drain, within one UTC
-day's 570 browser seconds. Cloudflare allows one request every 10 seconds and the worker waits 11,
+it posts mentions. `discovery-screenshot.yml` drains that kind on its own daily schedule (see scheduled-jobs.md). A laptop drain
+spends browser time from Cloudflare's daily free allocation. Cloudflare allows one request every 10 seconds and the worker waits 11,
 so about 55 to 65 pages fit in 900 seconds.
 
 ```bash
 python -m discovery_ingest capture requeue --limit 60 --dry-run
 python -m discovery_ingest capture requeue --limit 60
 python -m discovery_ingest worker drain --kinds capture_screenshot \
-  --max-tasks 5 --max-batches 20 --time-budget-seconds 900 --browser-budget-seconds 570
+  --max-tasks 5 --max-batches 20 --time-budget-seconds 900
 ```
 
 Repeat on the next UTC day until `GET /machine/candidates/sources?missing=screenshot&limit=1`

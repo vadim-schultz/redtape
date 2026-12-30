@@ -1,32 +1,24 @@
-"""The query embedder stack: Workers AI client, cache, neuron budget and the unavailable stand-in (chapter 8)."""
+"""The query embedder stack: Workers AI client, cache, breaker and the unavailable stand-in (chapter 8)."""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from contextlib import nullcontext
-from datetime import UTC, datetime
-from decimal import Decimal
 
 import httpx
 import pytest
-from app.config import Settings
-from app.features.discovery.domain.budget_resources import BudgetResource
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
+from app.config import Settings, settings
 from app.features.search.adapters.cloudflare_embedder import CloudflareQueryEmbedder
 from app.features.search.adapters.embedder_breaker import CircuitBreakerQueryEmbedder
 from app.features.search.adapters.embedder_cache import CachedQueryEmbedder
 from app.features.search.adapters.embedder_factory import build_query_embedder
+from app.features.search.dependencies import get_query_embedder
 from app.features.search.domain.query import NormalisedQuery
 from app.features.search.domain.query_embedder import QUERY_TASK, UnavailableQueryEmbedder
-from app.features.search.services.embedder_budget import BudgetedQueryEmbedder, LedgerReservation
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from query_embedder_support import ACCOUNT, TOKEN, FakeQueryEmbedder, ScriptedWorkersAi, answer
 
-NOW = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 QUERY = NormalisedQuery("kindergeld", "de")
 MODEL = "@cf/qwen/qwen3-embedding-0.6b"
 
@@ -115,71 +107,13 @@ def test_cache_evicts_the_least_recently_used_entry_and_size_zero_disables_it() 
     assert inner.calls[-2:] == ["kindergeld", "kindergeld"]
 
 
-def test_a_granted_reservation_lets_the_embedding_through() -> None:
-    inner = FakeQueryEmbedder({"kindergeld": (1.0,)})
-
-    assert BudgetedQueryEmbedder(inner, lambda: True).embed(QUERY) == (1.0,)
-
-
-def test_a_denied_reservation_skips_the_provider_and_returns_none() -> None:
-    inner = FakeQueryEmbedder({"kindergeld": (1.0,)})
-
-    assert BudgetedQueryEmbedder(inner, lambda: False).embed(QUERY) is None
-    assert inner.calls == []
-
-
-def test_a_cache_hit_reserves_nothing() -> None:
-    reservations: list[bool] = []
-    inner = FakeQueryEmbedder({"kindergeld": (1.0,)})
-    budgeted = BudgetedQueryEmbedder(inner, lambda: reservations.append(True) or True)
-    cached = CachedQueryEmbedder(budgeted, MODEL, size=4)
-
-    cached.embed(QUERY)
-    cached.embed(QUERY)
-
-    assert len(reservations) == 1
-
-
-def ledger_reservation(session: Session) -> LedgerReservation:
-    return LedgerReservation(lambda: nullcontext(session), Decimal("0.10"), clock=lambda: NOW)
-
-
-def used_neurons(session: Session) -> Decimal:
-    return BudgetService(DiscoveryRepository(session)).status(BudgetResource.NEURONS, NOW).used
-
-
-def test_the_ledger_reservation_is_granted_and_recorded_against_the_neuron_ledger(db_session: Session) -> None:
-    before = used_neurons(db_session)
-
-    assert ledger_reservation(db_session)() is True
-    assert used_neurons(db_session) == before + Decimal("0.10")
-
-
-def test_the_ledger_reservation_is_denied_once_the_day_is_exhausted(db_session: Session) -> None:
-    BudgetService(DiscoveryRepository(db_session)).exhaust(BudgetResource.NEURONS, NOW)
-    before = used_neurons(db_session)
-
-    assert ledger_reservation(db_session)() is False
-    assert used_neurons(db_session) == before
-
-
-def test_a_ledger_failure_degrades_to_none_instead_of_raising() -> None:
-    def broken() -> bool:
-        raise SQLAlchemyError("ledger down")
-
-    inner = FakeQueryEmbedder({"kindergeld": (1.0,)})
-
-    assert BudgetedQueryEmbedder(inner, broken).embed(QUERY) is None
-    assert inner.calls == []
-
-
 def settings_with(token: str, account: str) -> Settings:
     return Settings(cloudflare_ai_api_token=token, cloudflare_account_id=account)
 
 
 def test_the_factory_builds_the_real_stack_when_credentials_are_set() -> None:
     embedder = build_query_embedder(
-        settings_with(TOKEN, ACCOUNT), lambda: True, http=ScriptedWorkersAi(lambda _r: answer([0.0])).client()
+        settings_with(TOKEN, ACCOUNT), http=ScriptedWorkersAi(lambda _r: answer([0.0])).client()
     )
 
     assert isinstance(embedder, CachedQueryEmbedder)
@@ -187,10 +121,38 @@ def test_the_factory_builds_the_real_stack_when_credentials_are_set() -> None:
 
 @pytest.mark.parametrize(("token", "account"), [("", ACCOUNT), (TOKEN, ""), ("", "")])
 def test_the_factory_returns_the_unavailable_embedder_without_credentials(token: str, account: str) -> None:
-    embedder = build_query_embedder(settings_with(token, account), lambda: True)
+    embedder = build_query_embedder(settings_with(token, account))
 
     assert isinstance(embedder, UnavailableQueryEmbedder)
     assert embedder.embed(QUERY) is None
+
+
+def test_the_shared_embedder_returns_the_provider_vector_without_a_neuron_setting(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Happy path (N2 loop C): the shared embedder returns the provider's vector with no neuron setting."""
+    monkeypatch.setitem(settings.__dict__, "cloudflare_account_id", ACCOUNT)
+    monkeypatch.setitem(settings.__dict__, "cloudflare_ai_api_token", TOKEN)
+    monkeypatch.setattr(CloudflareQueryEmbedder, "embed", lambda _self, _query: (0.1, 0.2, 0.3))
+    get_query_embedder.cache_clear()
+    try:
+        vector = get_query_embedder().embed(QUERY)
+    finally:
+        get_query_embedder.cache_clear()
+
+    assert vector == (0.1, 0.2, 0.3)
+
+
+def test_a_failing_provider_opens_the_breaker_without_a_reservation_step() -> None:
+    """Negative path (N2 loop C): the factory needs no reserve step, and a failing provider opens the breaker at its threshold."""
+    script = ScriptedWorkersAi(lambda _request: httpx.Response(500))
+    config = Settings(cloudflare_ai_api_token=TOKEN, cloudflare_account_id=ACCOUNT, query_embed_breaker_failures=2)
+    embedder = build_query_embedder(config, http=script.client())
+
+    results = [embedder.embed(QUERY) for _ in range(5)]
+
+    assert results == [None] * 5
+    assert len(script.requests) == 2
 
 
 class Clock:
@@ -257,16 +219,3 @@ def test_a_success_resets_the_failure_count() -> None:
     guarded.embed(QUERY)
 
     assert len(inner.calls) == 5
-
-
-def test_an_open_breaker_reserves_no_neurons() -> None:
-    reservations: list[bool] = []
-    clock = Clock()
-    inner = FakeQueryEmbedder()
-    budgeted = BudgetedQueryEmbedder(inner, lambda: reservations.append(True) or True)
-    guarded = CircuitBreakerQueryEmbedder(budgeted, failures=2, cooldown_s=30.0, clock=clock)
-
-    for _ in range(5):
-        guarded.embed(QUERY)
-
-    assert len(reservations) == 2

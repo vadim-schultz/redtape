@@ -41,8 +41,6 @@ function stubFetch(probeStatus = 200) {
               JSON.stringify({
                 stages: [],
                 edges: [],
-                allotments: [],
-                unused_headroom: [],
               }),
             )
           : new Response("", { status: probeStatus });

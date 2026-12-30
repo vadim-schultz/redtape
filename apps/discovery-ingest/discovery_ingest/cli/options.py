@@ -10,9 +10,7 @@ from typing import Annotated
 import typer
 
 from discovery_ingest.browser.probe_plan import VARIANTS
-from discovery_ingest.budget_models import BUDGET_RESOURCES, BudgetResource, is_budget_resource
 from discovery_ingest.fim.keys import STECKBRIEF_KEY_PATTERN
-from discovery_ingest.operations.budget import Requirement
 from discovery_ingest.operations.requeue import DEFAULT_LIMIT, MAX_LIMIT
 from discovery_ingest.schemas import RETIRED_TASK_KINDS, TASK_KINDS, DiscoveryTaskKind, is_task_kind
 
@@ -23,13 +21,6 @@ def positive_int(raw: str | int) -> int:
     if not text.isdigit() or int(text) < 1:
         raise typer.BadParameter(f"expected a positive whole number; got {text!r}")
     return int(text)
-
-
-def positive_minutes(raw: str) -> int:
-    """Parse a whole number of minutes of at least 1."""
-    if not raw.isdigit() or int(raw) < 1:
-        raise typer.BadParameter(f"expected a positive whole number of minutes; got {raw!r}")
-    return int(raw)
 
 
 def requeue_limit(raw: str | int) -> int:
@@ -56,25 +47,6 @@ def task_kinds(raw: str) -> tuple[DiscoveryTaskKind, ...]:
         claimable = ", ".join(kind for kind in TASK_KINDS if kind not in RETIRED_TASK_KINDS)
         raise typer.BadParameter(f"expected a comma separated subset of {claimable}; got {raw!r}")
     return kinds
-
-
-def budget_resource(raw: str) -> BudgetResource:
-    """Parse a ledger resource name."""
-    if not is_budget_resource(raw):
-        raise typer.BadParameter(f"expected one of {', '.join(BUDGET_RESOURCES)}; got {raw!r}")
-    return raw
-
-
-def budget_requirement(raw: str) -> Requirement:
-    """Parse ``RESOURCE=N`` into a resource and a non-negative amount."""
-    name, _, amount = raw.partition("=")
-    try:
-        needed = float(amount)
-    except ValueError:
-        needed = -1.0
-    if needed < 0:
-        raise typer.BadParameter(f"expected RESOURCE=N with N >= 0; got {raw!r}")
-    return budget_resource(name), needed
 
 
 def probe_variant(raw: str) -> str:

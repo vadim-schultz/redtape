@@ -10,7 +10,6 @@ from litestar.di import Provide
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.auth.domain.principal import MachinePrincipal
-from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.discovery.dependencies import (
     provide_machine_candidate_query,
@@ -46,7 +45,7 @@ class DiscoveryCandidateMachineController(Controller):
     path = "/candidates"
     guards = [require_discovery_machine]
 
-    @post("/mentions", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/mentions", sync_to_thread=True, status_code=HTTP_200_OK)
     def record_mentions(
         self,
         discovery_candidate_service: CandidateService,
@@ -58,7 +57,7 @@ class DiscoveryCandidateMachineController(Controller):
         attach = partial(discovery_excerpt_bundle_writer.attach, pending)
         return discovery_candidate_service.record_mentions(data, attach)
 
-    @post("/procedure-categories", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/procedure-categories", sync_to_thread=True, status_code=HTTP_200_OK)
     def record_procedure_categories(
         self,
         discovery_procedure_category_service: ProcedureCategoryService,
@@ -67,7 +66,7 @@ class DiscoveryCandidateMachineController(Controller):
         """Store the category codes each procedure page states; the batch is written all or nothing."""
         return discovery_procedure_category_service.record(data)
 
-    @post("/edges", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/edges", sync_to_thread=True, status_code=HTTP_200_OK)
     def record_edges(
         self,
         discovery_edge_service: EdgeService,

@@ -10,6 +10,8 @@ secret, a token or an access key into this file, a commit or a chat. The suite a
 LLM kind. Workflows and variables: [scheduled-jobs.md](scheduled-jobs.md). Commands and settings:
 [`apps/discovery-ingest/README.md`](../../apps/discovery-ingest/README.md).
 
+Provider quotas and billing alerts are the only spend stop. The drains, the probes and the workflows hold no spend cap.
+
 The crawlers steps S15 to S21 (Cloudflare token, plan, billing notifications, ledger caps) in
 [crawlers-operator-checklist.md](crawlers-operator-checklist.md) come first. The chapter plan numbered these steps X1 to
 X10; they are renamed **OP1** to **OP16** here because `X` numbers are decisions in
@@ -25,8 +27,8 @@ as the equivalent local command; nothing else is blocked by it.
 | --- | --- | --- | --- | --- |
 | OP1 | [ ] | | Create the Workers AI token | OP2, OP5 |
 | OP2 | [ ] | | Store the secrets in GitHub | `discovery-llm.yml`, `discovery-llm-probe.yml` |
-| OP3 | [ ] | | Confirm the Workers Free plan | the first model run |
-| OP4 | [ ] | | Optional: tighten `BUDGET_NEURONS_DAILY` | the first model run |
+| OP3 | [ ] | | Confirm the Workers Paid plan | the first model run |
+| OP4 | [ ] | | No action: the drains read no neuron ledger | nothing |
 | OP5 | [ ] | | Run the probe | the eval |
 | OP6 | [ ] | | Review the gold labels | OP7 |
 | OP7 | [ ] | 2026-10-30, `ext-5` eval run by the chief (ledger, "L2 and L3"); X16 decided: Qwen3-30B | Run the eval and decide X16 | OP9, every drain |
@@ -52,7 +54,7 @@ after your own check.
 - **OP1 and OP5.** A Workers AI token (account-owned, verified active) exists locally. The probe ran on 2026-10-28 on
   three models (about 286 neurons, reported by the API; the probe bypasses the ledger). Results are in the ledger's E4
   row.
-- **OP4.** `GET /machine/budgets` on 2026-10-28 returned `neurons` 9500 (no Render override), with `r2_class_a` 950000,
+- **OP4.** The former budget route on 2026-10-28 returned `neurons` 9500 (no Render override), with `r2_class_a` 950000,
   `r2_class_b` 9500000, `browser_seconds` 570 and `actions_minutes` 400.
 - **Evals.** Three evals and one model probe ran on 2026-10-28 and 2026-10-29 (see OP7). The decision is still open.
 
@@ -76,23 +78,19 @@ the Browser Run token, and never committed.
 crawlers S16: `gh secret list`). Only `discovery-llm.yml` and `discovery-llm-probe.yml` use them. Export both for local
 runs. Local runs also need `DISCOVERY_API_URL` and `DISCOVERY_API_KEY`.
 
-**OP3: Confirm the Workers Free plan.** Dashboard, Workers AI usage and Workers plans: the account is on **Workers
-Free**, and the daily neuron meter is visible (10,000 neurons). Do not upgrade to Workers Paid: Workers AI would then bill
-past the free allowance. Record the date and the plan name (crawlers S19 holds the billing notifications).
+**OP3: Confirm the Workers Paid plan.** Dashboard, Workers AI usage and Workers plans: the account is on the **Workers Paid** plan, and the daily neuron meter is visible. Record the date and the plan name (crawlers S19 holds the billing notifications).
 
-**OP4: Optional, set `BUDGET_NEURONS_DAILY` in Render** (default 9,500, 95 percent of the allowance). Only 500 neurons a
-day stay unreserved, and Cloudflare's allocation counts every use on the account, including the probe, which bypasses the
-ledger. Tighten the variable if other workloads use Workers AI. Check with `GET /api/v1/discovery/machine/budgets`.
+**OP4: No action.** No API cap exists for neurons. Set a billing alert in the Cloudflare dashboard instead (crawlers S19).
 
 **OP5: Run the probe.** Locally, with the two Cloudflare variables exported; note the dashboard's neuron counter before
-and after, because the probe bypasses the ledger:
+and after:
 
 ```bash
 cd apps/discovery-ingest
-python -m discovery_ingest llm probe --model <model id> --fixture tests/fixtures/pages/table_page.html --max-neurons 900
+python -m discovery_ingest llm probe --model <model id> --fixture tests/fixtures/pages/table_page.html
 ```
 
-The workflow form (after OP2): `gh workflow run discovery-llm-probe.yml -f models=<id>[,<id>] -f max_neurons=900`. Record
+The workflow form (after OP2): `gh workflow run discovery-llm-probe.yml -f models=<id>[,<id>]`. Record
 the table and the observed neurons. Re-run it for any model you consider that has no probe record.
 
 **OP6: Review the gold labels (about an hour).** The 20 `*.gold.json` files in
@@ -101,10 +99,10 @@ against its page, correct names, roles and codes, and add documents the labels m
 model found real ones). Re-scoring after an edit is free, because the eval cache is keyed on page text, not on labels:
 
 ```bash
-python -m discovery_ingest llm eval --model <model id> --neuron-budget 5000 --out /tmp/eval.json   # cached pages cost nothing
+python -m discovery_ingest llm eval --model <model id> --out /tmp/eval.json   # cached pages cost nothing
 ```
 
-**OP7: Run the eval and decide X16.** Done on 2026-10-30 (the day allows 9,500 neurons; the three evals cost 5,324).
+**OP7: Run the eval and decide X16.** Done on 2026-10-30 (the three evals cost 5,324 neurons).
 Figures from the live `ext-5` eval on the 20 gold pages (the `ext-4` figures are in the ledger). The quote-grounded
 rate is the share of raw model items whose quote is on the page (target 0.95); the kept rate is the share the pipeline
 kept (no target); the old "Grounded" column of earlier tables is the kept rate:
@@ -120,7 +118,7 @@ Thresholds: precision 0.80, recall 0.60, quote-grounded rate 0.95, tag agreement
 (the live run needs the quota to be unspent for the day; Cloudflare answers 429 code 4006 when it is spent):
 
 ```bash
-python -m discovery_ingest llm eval --model @cf/qwen/qwen3-30b-a3b-fp8 --neuron-budget 4000 --out /tmp/eval-qwen-ext5.json
+python -m discovery_ingest llm eval --model @cf/qwen/qwen3-30b-a3b-fp8 --out /tmp/eval-qwen-ext5.json
 ```
 
 Write decision X16 in `gaps-and-decisions.md` (model, endpoint mode, `PROMPT_VERSION` `ext-5`, `CLEAN_VERSION`
@@ -156,7 +154,7 @@ chosen, revert the E18 code guard with the one-line change in `ground._codes`.
    python -m discovery_ingest worker drain --kinds fetch_url --max-tasks 50 --max-batches 10 --time-budget-seconds 600
    ```
 
-   Render kinds wait for their daily browser budget. Record the count before, the count after, and how many hosts
+   Render kinds spend Cloudflare browser time, which the free plan limits to 10 minutes a day. Record the count before, the count after, and how many hosts
    flipped to allowed.
 3. *E2 fixture capture follow-ups.* Capture rendered pages of the hosts the cleaner found weak (the BLE menu and the
    `Fachschüler/innen` whitespace case) as fixtures: `gh workflow run discovery-fixture-capture.yml -f host=<host> -f limit=5`
@@ -172,19 +170,19 @@ then the gate:
 # LLM_MODEL defaults to the X16 choice (@cf/qwen/qwen3-30b-a3b-fp8); export it only for another model
 export LLM_MODEL=<chosen model id>
 python -m discovery_ingest llm requeue --limit 20 --dry-run
-python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 1 --max-batches 1 --neuron-budget 1000
+python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 1 --max-batches 1
 python -m discovery_ingest llm requeue --limit 20
-python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 4 --neuron-budget 2500
+python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 4
 ```
 
-A budget under about 900 neurons cannot run a 30,000-character page. After the drain, read the `llm_outcomes` counts on
+After the drain, read the `llm_outcomes` counts on
 `GET /api/v1/discovery/admin/flow`. Open a candidate at `/candidates/<candidate-id>` for its roles, suggested tags and edges.
 The flow does not carry mention rows, so query `discovery_candidate_mention` for ten rows with `extractor = 'llm'`,
 including roles such as `issued` and conditions. Read the ten mentions against their source pages and record the precision
-(for example "8 of 10 real"), the neurons per page, the ledger's `neurons` figure (`budget show --resource neurons`),
+(for example "8 of 10 real"), the neurons per page,
 the report's `stop_reason` and `neurons_used`, and confirm a `capture_screenshot` task exists for a page with mentions
 and none for a page without. Pages extracted before the capture hook have no screenshot task: `python -m discovery_ingest capture requeue --limit 60` queues them, and the drain cadence is in [candidate-view.md](candidate-view.md#screenshot-cadence). The gate with the workflow (`gh workflow run discovery-llm.yml -f llm_model=<id> (optional, the same default) -f
-max_batches=4 -f neuron_budget=2500`) needs OP2, OP10 and Actions minutes.
+max_batches=4`) needs OP2, OP10 and Actions minutes.
 
 **OP10: Open and merge the final release PR.** `feat/extraction` into `main`, after the ledger rows E7 to E9 and E12 to
 E18 are complete. `main` has only the mid-suite release
@@ -197,18 +195,17 @@ remote CI ran; if Actions minutes are back, wait for it (`gh pr checks --watch`)
 `llm_outcomes` from the coverage route, so deploy API and web in the same window (Render for the API, the Workers build
 for the web). The API seeds translations on every boot (`scripts/seed_i18n`); check that the `discovery_admin.coverage.llm`
 keys exist. Then, as an allowlisted admin, open a staged candidate produced by OP9 and check: conditions, the optional
-chip and the `issued` chip, tag chips with "n of total procedures", edges both ways, Coverage `llm_extract` chips and the
-neuron meter, light and dark, `de` and `en`, and 360 px. Record the candidate id. Also confirm that `GET /machine/taxonomy`
+chip and the `issued` chip, tag chips with "n of total procedures", edges both ways, Coverage `llm_extract` chips, light
+and dark, `de` and `en`, and 360 px. Record the candidate id. Also confirm that `GET /machine/taxonomy`
 answers 200 with the active canonical category vocabulary, and open a candidate with no suggested codes to confirm it renders.
 
-**OP12: Backfill and drain, once a day.** Requeue in slices and drain with the local command; watch `neurons_used` and
-the stop reason (the ledger caps stop overspend, the dashboard confirms it; a `llm_quota` stop means Cloudflare's own
-allocation was used up, so wait for 00:00 UTC):
+**OP12: Backfill and drain, once a day.** Requeue in slices and drain with the local command. Watch `neurons_used`, the
+stop reason and the Cloudflare dashboard. A `llm_quota` stop means that Cloudflare's daily allocation is used up, so wait
+for 00:00 UTC:
 
 ```bash
 python -m discovery_ingest llm requeue --limit 50
-python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 20 --time-budget-seconds 600 --neuron-budget 2500
-python -m discovery_ingest budget show --resource neurons
+python -m discovery_ingest worker drain --kinds llm_extract --max-tasks 5 --max-batches 20 --time-budget-seconds 600
 ```
 
 Snapshots that are client-side shells (most of `verwaltung.bund.de`) complete as `no_content`; render them first.
@@ -231,10 +228,9 @@ empty `LLM_MODEL` the render drain exits 2. A failed enqueue never fails a rende
 
 **OP14: Enable the schedule (optional).** Only after the OP9 live gate and only after activation step 1 of
 [pipeline-activation.md](pipeline-activation.md) has passed. Set the repository variables `DISCOVERY_LLM_MODEL` (the OP7 model) and `DISCOVERY_LLM_SCHEDULE=enabled`
-(Settings, Secrets and variables, Actions, Variables). The run is daily at 04:30 UTC with 2,500 neurons and skips itself
-when the model, the Actions minutes (under 20) or the neurons (under 300) are missing. To pause, delete
-`DISCOVERY_LLM_SCHEDULE`; manual dispatch keeps working:
-`gh workflow run discovery-llm.yml -f neuron_budget=2500` (add `-f llm_model=<id>` for another model than the default).
+(Settings, Secrets and variables, Actions, Variables). The run is daily at 04:30 UTC and skips itself when the model is
+missing. To pause, delete `DISCOVERY_LLM_SCHEDULE`; manual dispatch keeps working:
+`gh workflow run discovery-llm.yml` (add `-f llm_model=<id>` for another model than the default).
 Only a scheduled run needs the variable `DISCOVERY_LLM_MODEL`.
 
 **OP15: Review before emitting tags.** Read ten candidates' suggested tags against their procedures in the admin and compare

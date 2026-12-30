@@ -11,7 +11,7 @@ export interface FlowArtifactsProps {
   lastRun: DiscoveryRun | null;
 }
 
-/** The stored artifacts against the storage cap, beside the last successful run. */
+/** The stored artifacts and their total size, beside the last successful run. */
 export default function FlowArtifacts({
   artifacts,
   lastRun,

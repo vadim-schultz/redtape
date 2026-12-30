@@ -13,11 +13,6 @@ on:
         required: false
         default: "tests/fixtures/pages/table_page.html"
         type: string
-      max_neurons:
-        description: "Stop before the next model once this many neurons are computed spent (the free plan allows 10,000 a day)"
-        required: false
-        default: "900"
-        type: string
 
 permissions:
   contents: read
@@ -36,7 +31,6 @@ jobs:
       CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
       PROBE_MODELS: ${{ inputs.models || '@cf/meta/llama-3.3-70b-instruct-fp8-fast,@cf/meta/llama-3.1-8b-instruct,@cf/openai/gpt-oss-20b' }}
       PROBE_FIXTURE: ${{ inputs.fixture || 'tests/fixtures/pages/table_page.html' }}
-      PROBE_MAX_NEURONS: ${{ inputs.max_neurons || '900' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -59,7 +53,7 @@ jobs:
         run: |
           # The probe never prints the credentials. It needs no Discovery API address or key.
           set +e
-          args=(--fixture "${PROBE_FIXTURE}" --max-neurons "${PROBE_MAX_NEURONS}")
+          args=(--fixture "${PROBE_FIXTURE}")
           IFS=',' read -ra models <<< "${PROBE_MODELS}"
           for model in "${models[@]}"; do [ -n "${model// /}" ] && args+=(--model "${model// /}"); done
           python -m discovery_ingest llm probe "${args[@]}" | tee ../../llm-probe.txt

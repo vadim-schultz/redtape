@@ -16,13 +16,6 @@ from sqlalchemy.orm import Session
 from discovery_support import _catalogue
 
 
-class OpenHeadroom:
-    """Room for every write."""
-
-    def ensure_room(self) -> None:
-        """Never raise."""
-
-
 def _rows(session: Session, count: int) -> list[CatalogueService]:
     """Add ``count`` catalogue rows with a source record and no pointer, sorted by id."""
     rows = [_catalogue(session, external_id=f"svc-{uuid.uuid4().hex[:8]}") for _ in range(count)]
@@ -39,10 +32,9 @@ def _pointed(session: Session, rows: list[CatalogueService]) -> list[bool]:
 
 
 def _run_limited(monkeypatch: pytest.MonkeyPatch, session: Session, argv: list[str], store: InMemoryObjectStore) -> int:
-    """Run the raw-column backfill entry point over ``session`` and ``store``, with room for every write."""
+    """Run the raw-column backfill entry point over ``session`` and ``store``."""
     monkeypatch.setattr("scripts.backfill_common.SessionLocal", lambda: nullcontext(session))
-    monkeypatch.setattr("scripts.backfill_common.ledger_object_store", lambda _session: store)
-    monkeypatch.setattr("scripts.backfill_common.db_headroom", OpenHeadroom())
+    monkeypatch.setattr("scripts.backfill_common.get_object_store", lambda: store)
     return run_cli(argv, "test backfill", (RAW_SOURCE,))
 
 

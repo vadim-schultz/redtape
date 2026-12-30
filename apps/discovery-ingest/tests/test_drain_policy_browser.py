@@ -1,4 +1,4 @@
-"""DrainPolicy knows which kinds spend browser time and requires a budget for them (chapter 15, Loop C)."""
+"""DrainPolicy knows which kinds need browser time and asks no budget for them (chapter 15, Loop C)."""
 
 from __future__ import annotations
 
@@ -14,13 +14,10 @@ def test_default_kinds_exclude_render_page_and_capture_screenshot() -> None:
     assert DrainPolicy().drains_browser_kinds is False
 
 
-def test_a_browser_kind_needs_a_positive_browser_budget() -> None:
-    """policy · render_page or capture_screenshot without a budget, or a budget of zero, is rejected."""
+def test_a_browser_kind_needs_no_browser_budget() -> None:
+    """policy · render_page or capture_screenshot drain with no browser-time bound; the other bounds still apply."""
     for kinds in (("render_page",), ("fetch_url", "capture_screenshot")):
-        with pytest.raises(ValueError, match="browser_budget_seconds is required"):
-            DrainPolicy(kinds=kinds)
-    with pytest.raises(ValueError, match="positive"):
-        DrainPolicy(kinds=("render_page",), browser_budget_seconds=0)
+        assert DrainPolicy(kinds=kinds).drains_browser_kinds is True
 
-    assert DrainPolicy(kinds=("render_page",), browser_budget_seconds=480).drains_browser_kinds is True
-    assert DrainPolicy(browser_budget_seconds=480).drains_browser_kinds is False
+    with pytest.raises(ValueError, match="max_batches"):
+        DrainPolicy(kinds=("render_page",), max_batches=0)

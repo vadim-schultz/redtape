@@ -19,7 +19,7 @@ from app.shared.object_store.http import InjectedObjectStore
 
 
 def provide_translation_queue(session: Session, object_store: InjectedObjectStore) -> TranslationQueue:
-    """Build the translation queue on the request session and the metered store its unit descriptions are read from."""
+    """Build the translation queue on the request session and the object store its unit descriptions are read from."""
     return TranslationQueue(session, object_store=object_store)
 
 
@@ -31,14 +31,14 @@ def provide_snapshot_queue(session: Session, discovery_artifact_read_service: Ar
 def provide_snapshot_completion(
     session: Session, object_store: InjectedObjectStore, discovery_artifact_read_service: ArtifactReadService
 ) -> SnapshotCompletion:
-    """Build the snapshot completion on the request session, the ledger-metered object store and the artifact reads."""
+    """Build the snapshot completion on the request session, the object store and the artifact reads."""
     return SnapshotCompletion(session, object_store, discovery_artifact_read_service)
 
 
 def provide_translation_completion(
     session: Session, object_store: InjectedObjectStore, procedure_page_reads: SnapshotPageReads
 ) -> TranslationCompletion:
-    """Build the completion step on the request session, the metered object store and the page reads."""
+    """Build the completion step on the request session, the object store and the page reads."""
     return TranslationCompletion(
         session,
         object_store,

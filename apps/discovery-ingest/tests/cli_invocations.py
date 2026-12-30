@@ -13,21 +13,6 @@ ARTIFACT_ID = "00000000-0000-0000-0000-000000000003"
 INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
     # .github/workflows
     (
-        "discovery-llm.yml:99",
-        [
-            "budget",
-            "show",
-            "--resource",
-            "actions_minutes",
-            "--resource",
-            "neurons",
-            "--require-remaining",
-            "actions_minutes=20",
-            "--require-remaining",
-            "neurons=300",
-        ],
-    ),
-    (
         "discovery-llm.yml:116",
         [
             "worker",
@@ -38,8 +23,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "4",
             "--time-budget-seconds",
             "600",
-            "--neuron-budget",
-            "2500",
             "--kinds",
             "llm_extract",
         ],
@@ -51,29 +34,12 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "probe",
             "--fixture",
             "tests/fixtures/pages/table_page.html",
-            "--max-neurons",
-            "900",
             "--model",
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         ],
     ),
     ("discovery-fixture-capture.yml:63", ["artifacts", "list", "--host", "verwaltung.bund.de", "--limit", "20"]),
     ("discovery-fixture-capture.yml:66", ["artifacts", "download", "--id", ARTIFACT_ID, "--out", "fixtures/page.html"]),
-    (
-        "discovery-screenshot.yml:87",
-        [
-            "budget",
-            "show",
-            "--resource",
-            "actions_minutes",
-            "--resource",
-            "browser_seconds",
-            "--require-remaining",
-            "actions_minutes=20",
-            "--require-remaining",
-            "browser_seconds=30",
-        ],
-    ),
     (
         "discovery-screenshot.yml:109-111",
         [
@@ -85,13 +51,10 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "40",
             "--time-budget-seconds",
             "900",
-            "--browser-budget-seconds",
-            "570.0",
             "--kinds",
             "capture_screenshot",
         ],
     ),
-    ("discovery-screenshot.yml:144", ["budget", "report-minutes", "--minutes", "4"]),
     (
         "discovery-render.yml:108-115",
         [
@@ -103,8 +66,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "40",
             "--time-budget-seconds",
             "900",
-            "--browser-budget-seconds",
-            "570.0",
             "--kinds",
             "render_page",
         ],
@@ -114,8 +75,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
         [
             "browser",
             "probe",
-            "--max-browser-seconds",
-            "240",
             "--url",
             "https://example.com",
             "--error-url",
@@ -182,12 +141,11 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
         "docs/operations/candidate-curation/showcase.json (curate)",
         ["candidates", "curate", "--file", "docs/operations/candidate-curation/showcase.json"],
     ),
-    ("docs/operations (budget show)", ["budget", "show", "--resource", "neurons"]),
     ("docs/operations (llm requeue dry run)", ["llm", "requeue", "--limit", "20", "--dry-run"]),
     ("docs/operations (llm requeue host)", ["llm", "requeue", "--host", "verwaltung.bund.de", "--limit", "50"]),
     (
         "docs/operations (llm eval)",
-        ["llm", "eval", "--model", "@cf/meta/llama-3.1-8b-instruct", "--neuron-budget", "4000", "--out", "eval-1.json"],
+        ["llm", "eval", "--model", "@cf/meta/llama-3.1-8b-instruct", "--out", "eval-1.json"],
     ),
     (
         "docs/operations (capture requeue)",
@@ -214,8 +172,6 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
             "1",
             "--max-batches",
             "1",
-            "--neuron-budget",
-            "1000",
         ],
     ),
     ("docs/operations (browser probe)", ["browser", "probe", "--url", "https://example.com", "--variant", "content"]),

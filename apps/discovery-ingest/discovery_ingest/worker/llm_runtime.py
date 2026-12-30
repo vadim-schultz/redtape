@@ -1,4 +1,4 @@
-"""What an llm_extract drain needs besides the machine client and the neuron meter: the model, its limits, the vocabulary."""
+"""What an llm_extract drain needs besides the machine client: the model, its limits, the vocabulary."""
 
 from __future__ import annotations
 

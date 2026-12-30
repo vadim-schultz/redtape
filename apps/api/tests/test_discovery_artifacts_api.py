@@ -6,14 +6,12 @@ import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.config import settings
-from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind, DiscoveryTask, DiscoveryTaskKind
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import InMemoryObjectStore, ObjectStore
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import func, select
@@ -61,13 +59,13 @@ class ExplodingStore:
 
 @pytest.fixture
 def slot(monkeypatch: pytest.MonkeyPatch) -> StoreSlot:
-    """Put the slot's store under the ledger meter the discovery routes pass to ``get_object_store``."""
+    """Put the slot's store for the discovery routes."""
     holder = StoreSlot()
 
-    def metered_slot_store(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-        return None if holder.store is None else MeteredObjectStore(holder.store, meter)
+    def served_slot_store() -> ObjectStore | None:
+        return None if holder.store is None else holder.store
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered_slot_store)
+    monkeypatch.setattr(object_store_provider, "get_object_store", served_slot_store)
     return holder
 
 
@@ -75,11 +73,6 @@ def slot(monkeypatch: pytest.MonkeyPatch) -> StoreSlot:
 def client(slot: StoreSlot, client: TestClient[Litestar]) -> TestClient[Litestar]:  # noqa: F811
     """The shared admin and machine test client, built after the store override is in place."""
     return client
-
-
-def _used(db_session: Session, resource: BudgetResource) -> float:
-    """How much of ``resource`` the ledger has counted in the current period."""
-    return float(BudgetService(DiscoveryRepository(db_session)).status(resource, datetime.now(UTC)).used)
 
 
 def _upload_url(task_id: uuid.UUID) -> str:
@@ -285,25 +278,46 @@ def test_the_only_screenshot_of_a_page_is_never_deleted(client: TestClient[Lites
     assert deleted == [] and _screenshot_keys(db_session, task.catalogue_service_id) == [kept]
 
 
-def test_upload_over_the_byte_cap_returns_507_and_writes_nothing(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", len(HTML) + 5)
-    assert _upload(client, key, task.id).status_code == 201
-
-    over = _upload(client, key, task.id, content=b"<html>second</html>")
-
-    assert over.status_code == 507
-    assert len(_artifacts(db_session, task.catalogue_service_id)) == 1
-    assert len(slot.memory.stored_keys()) == 1
-
-
-def test_an_identical_reupload_under_a_full_cap_still_returns_200(
+def test_an_upload_succeeds_whatever_the_stored_bytes(
     client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Happy path (N2 loop B): with the former byte cap at one byte, an upload still answers 201."""
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", len(HTML))
+    monkeypatch.setitem(settings.__dict__, "object_store_max_bytes", 1)
+
+    response = _upload(client, key, task.id)
+
+    assert response.status_code == 201
+
+
+def test_the_status_holds_no_cap_field_and_is_disabled_without_a_store(
+    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
+) -> None:
+    """Negative path (N2 loop B): the status has no cap field, and without a store storage is disabled."""
+    key = _issue_key(db_session)
+    slot.store = None
+
+    body = client.get(STATUS_URL, headers={"X-API-Key": key}).json()
+
+    assert "bytes_cap" not in body
+    assert body["storage_enabled"] is False
+
+
+def test_a_second_distinct_upload_is_stored_beside_the_first(
+    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
+) -> None:
+    key, task = _issue_key(db_session), _task(db_session)
+    assert _upload(client, key, task.id).status_code == 201
+
+    second = _upload(client, key, task.id, content=b"<html>second</html>")
+
+    assert second.status_code == 201
+    assert len(_artifacts(db_session, task.catalogue_service_id)) == 2
+    assert len(slot.memory.stored_keys()) == 2
+
+
+def test_an_identical_reupload_still_returns_200(client: TestClient[Litestar], db_session: Session) -> None:
+    key, task = _issue_key(db_session), _task(db_session)
     assert _upload(client, key, task.id).status_code == 201
 
     assert _upload(client, key, task.id).status_code == 200
@@ -494,60 +508,32 @@ def test_claim_shows_nulls_for_a_task_enqueued_without_an_artifact_or_input_key(
 STATUS_URL = f"{MACHINE}/artifacts/status"
 
 
-def test_artifacts_status_reports_a_store_and_the_bytes_against_the_cap(
-    client: TestClient[Litestar], db_session: Session, monkeypatch: pytest.MonkeyPatch
+def test_artifacts_status_reports_a_store_and_the_bytes_stored(
+    client: TestClient[Litestar], db_session: Session
 ) -> None:
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", 1000)
     _stored(client, key, task)
 
     response = client.get(STATUS_URL, headers={"X-API-Key": key})
 
     assert response.status_code == 200
-    assert response.json() == {"storage_enabled": True, "bytes_used": len(HTML), "bytes_cap": 1000}
+    assert response.json() == {"storage_enabled": True, "bytes_used": len(HTML)}
 
 
-def test_artifacts_status_is_disabled_without_a_store_or_when_the_cap_is_reached(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
+def test_artifacts_status_is_disabled_without_a_store(
+    client: TestClient[Litestar], slot: StoreSlot, db_session: Session
 ) -> None:
     key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "object_store_max_bytes", len(HTML))
     _stored(client, key, task)
 
-    full = client.get(STATUS_URL, headers={"X-API-Key": key}).json()
     slot.store = None
     unset = client.get(STATUS_URL, headers={"X-API-Key": key}).json()
 
-    assert (full["storage_enabled"], full["bytes_used"], full["bytes_cap"]) == (False, len(HTML), len(HTML))
-    assert unset["storage_enabled"] is False
+    assert unset == {"storage_enabled": False, "bytes_used": len(HTML)}
 
 
 def test_artifacts_status_requires_the_machine_key(client: TestClient[Litestar]) -> None:
     assert client.get(STATUS_URL).status_code == 401
-
-
-def test_a_denied_class_a_reservation_answers_503_and_writes_no_row_or_object(
-    client: TestClient[Litestar], slot: StoreSlot, db_session: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-    monkeypatch.setattr(settings, "budget_r2_class_a_monthly", 0)
-
-    response = _upload(client, key, task.id)
-
-    assert response.status_code == 503
-    assert _artifacts(db_session, task.catalogue_service_id) == []
-    assert slot.memory.stored_keys() == []
-    assert _used(db_session, BudgetResource.R2_CLASS_A) == 0
-
-
-def test_an_upload_within_the_budget_counts_one_class_a_operation(
-    client: TestClient[Litestar], db_session: Session
-) -> None:
-    key, task = _issue_key(db_session), _task(db_session)
-
-    assert _upload(client, key, task.id).status_code == 201
-
-    assert _used(db_session, BudgetResource.R2_CLASS_A) == 1
 
 
 MISSING_SCREENSHOT = f"{MACHINE}/artifacts/missing-screenshot"

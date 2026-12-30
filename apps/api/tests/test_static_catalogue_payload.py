@@ -4,17 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.models.discovery import CatalogueService
 from app.models.jurisdiction import Jurisdiction
 from app.shared.object_store import (
     InMemoryObjectStore,
-    MeteredObjectStore,
-    ObjectStoreMeter,
     ObjectStoreUnavailableError,
-    noop_meter,
 )
+from app.shared.object_store import provider as object_store_provider
 from app.shared.static_content import canonical_json, content_sha256
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -48,13 +45,13 @@ class RecordingStore(InMemoryObjectStore):
 
 @pytest.fixture
 def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[RecordingStore]:
-    """Serve one recording store under the ledger meter, as the discovery routes resolve ``object_store``."""
+    """Serve one recording store under as the discovery routes resolve ``object_store``."""
     recording = RecordingStore()
 
-    def metered(meter: ObjectStoreMeter = noop_meter) -> MeteredObjectStore:
-        return MeteredObjectStore(recording, meter)
+    def served_store() -> RecordingStore:
+        return recording
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered)
+    monkeypatch.setattr(object_store_provider, "get_object_store", served_store)
     yield recording
 
 

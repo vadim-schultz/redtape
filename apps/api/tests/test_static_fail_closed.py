@@ -6,7 +6,6 @@ from collections.abc import Sequence
 from typing import NoReturn
 from uuid import UUID
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.search.domain.results import RefreshStatus
@@ -22,12 +21,11 @@ from app.models.translation import CandidateTranslation, TranslationSource, Tran
 from app.schema.translation.machine import TranslationCompleteItem, TranslationItemResult, TranslationOutcome
 from app.shared.object_store import (
     InMemoryObjectStore,
-    MeteredObjectStore,
     ObjectStore,
     ObjectStoreError,
     ObjectStoreUnavailableError,
-    noop_meter,
 )
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import func, select
@@ -84,10 +82,8 @@ def _refuse_requeue(self: TranslationEnqueuer, candidate_ids: Sequence[UUID], pa
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, served: ObjectStore) -> None:
-    """Serve ``served`` to the discovery routes under the no-op meter, as the metered provider does."""
-    monkeypatch.setattr(
-        discovery_dependencies, "get_object_store", lambda meter=noop_meter: MeteredObjectStore(served, meter)
-    )
+    """Serve ``served`` to the discovery routes, as the provider does."""
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: served)
 
 
 def _post_mentions(client: TestClient[Litestar], key: str, *items: dict[str, object]):  # noqa: F811

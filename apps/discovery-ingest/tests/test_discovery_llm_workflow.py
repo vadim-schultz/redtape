@@ -1,4 +1,4 @@
-"""The discovery-llm workflow: bounded, budget-guarded, gated schedule, four secrets (chapter E7, Loop C)."""
+"""The discovery-llm workflow: bounded, gated schedule, four secrets (chapter E7, Loop C)."""
 
 from __future__ import annotations
 
@@ -14,14 +14,11 @@ from cli_adapters import drain_options
 
 NAME = "discovery-llm.yml"
 PATH = Path(__file__).resolve().parents[3] / ".github" / "workflows" / NAME
-BUDGET_CHECK = "python -m discovery_ingest budget show"
-REPORT = "python -m discovery_ingest budget report-minutes"
 DRAIN = "python -m discovery_ingest worker drain"
 ENV_NAMES = {
     "max_tasks": "MAX_TASKS",
     "max_batches": "MAX_BATCHES",
     "time_budget_seconds": "TIME_BUDGET_SECONDS",
-    "neuron_budget": "NEURON_BUDGET",
     "kinds": "TASK_KINDS",
     "concurrency": "CONCURRENCY",
 }
@@ -30,7 +27,6 @@ DEFAULTS = {
     "max_tasks": "5",
     "max_batches": "20",
     "time_budget_seconds": "600",
-    "neuron_budget": "2500",
     "kinds": "llm_extract",
     "concurrency": "3",
 }
@@ -56,28 +52,25 @@ def _index(steps: list[dict[str, Any]], needle: str) -> int:
     return matches[0]
 
 
-def test_the_job_has_a_timeout_a_budget_skip_an_always_minutes_step_and_the_shared_concurrency_group(
-    document: dict[Any, Any], job: dict[str, Any]
-) -> None:
-    """discovery-llm.yml · timeout-minutes 20, skip step before the drain, always-run minutes step last, group discovery-pipeline."""
+def _model_check(steps: list[dict[str, Any]]) -> int:
+    (position,) = [i for i, step in enumerate(steps) if step.get("id") == "model"]
+    return position
+
+
+def test_the_job_has_a_timeout_and_the_shared_concurrency_group(document: dict[Any, Any], job: dict[str, Any]) -> None:
+    """discovery-llm.yml · timeout-minutes 20, group discovery-pipeline, the model check before the drain."""
     steps = job["steps"]
-    check = steps[_index(steps, BUDGET_CHECK)]
-    drain = _index(steps, DRAIN)
 
     assert job["timeout-minutes"] == 20
     assert document["concurrency"] == {"group": "discovery-pipeline", "cancel-in-progress": False}
-    assert "actions_minutes" not in check["run"] and "--require-remaining neurons=300" in check["run"]
-    assert check["id"] == "budget" and "skip=true" in check["run"] and _index(steps, BUDGET_CHECK) < drain
-    assert steps[_index(steps, REPORT)] is steps[-1] and steps[-1]["if"] == "always()"
-    assert "DRAIN_STARTED_AT" in steps[0]["run"]
+    assert "skip=true" in steps[_model_check(steps)]["run"] and _model_check(steps) < _index(steps, DRAIN)
 
 
-def test_every_step_after_the_skip_check_waits_for_it_except_the_minutes_report(job: dict[str, Any]) -> None:
-    """discovery-llm.yml · a skipped run neither waits for the API nor drains; only the minutes are still reported."""
+def test_every_step_after_the_model_check_waits_for_it(job: dict[str, Any]) -> None:
+    """discovery-llm.yml · a skipped run neither waits for the API nor drains."""
     steps = job["steps"]
-    for step in steps[_index(steps, BUDGET_CHECK) + 1 :]:
-        if REPORT not in step.get("run", ""):
-            assert "steps.budget.outputs.skip" in step["if"], step["name"]
+    for step in steps[_model_check(steps) + 1 :]:
+        assert "steps.model.outputs.skip" in step["if"], step["name"]
 
 
 def test_the_schedule_is_daily_at_4_30_utc_and_gated_by_the_repository_variable(
@@ -103,7 +96,7 @@ def test_the_job_passes_only_the_four_named_secrets_and_installs_no_extra(job: d
 def test_the_inputs_have_the_bounded_defaults_and_the_model_defaults_to_the_code_default(
     document: dict[Any, Any],
 ) -> None:
-    """discovery-llm.yml · neuron_budget 2500 (not 4000); llm_model is optional and defaults to DEFAULT_LLM_MODEL, the only model id."""
+    """discovery-llm.yml · bounded defaults; llm_model is optional and defaults to DEFAULT_LLM_MODEL, the only model id."""
     inputs = document[True]["workflow_dispatch"]["inputs"]
 
     assert {name: spec["default"] for name, spec in inputs.items() if name != "llm_model"} == DEFAULTS
@@ -123,7 +116,7 @@ def test_the_workflow_inputs_match_the_drain_flags_of_the_command_line(job: dict
     assert all(env_name in env and f"${{{env_name}}}" in command for env_name in ENV_NAMES.values())
     values = [value for name in DEFAULTS for value in (f"--{name.replace('_', '-')}", DEFAULTS[name])]
     policy = drain_options(["worker", "drain", *values]).policy()
-    assert (policy.max_tasks, policy.max_batches, policy.neuron_budget) == (5, 20, 2500)
+    assert (policy.max_tasks, policy.max_batches) == (5, 20)
 
 
 def test_the_model_comes_from_the_input_or_the_variable_and_an_unset_model_skips_with_a_message(
@@ -131,17 +124,15 @@ def test_the_model_comes_from_the_input_or_the_variable_and_an_unset_model_skips
 ) -> None:
     """discovery-llm.yml · LLM_MODEL is the input or DISCOVERY_LLM_MODEL; empty means skip=true and a summary line."""
     steps = job["steps"]
-    check = steps[_index(steps, BUDGET_CHECK)]["run"]
+    check = steps[_model_check(steps)]["run"]
 
     assert job["env"]["LLM_MODEL"] == "${{ inputs.llm_model || vars.DISCOVERY_LLM_MODEL }}"
     assert 'if [ -z "${LLM_MODEL}" ]' in check and "DISCOVERY_LLM_MODEL" in check
-    assert check.index("LLM_MODEL") < check.index(BUDGET_CHECK) and "GITHUB_STEP_SUMMARY" in check
+    assert "GITHUB_STEP_SUMMARY" in check
 
 
 def test_the_job_fails_only_when_the_report_says_the_drain_did_not_succeed(job: dict[str, Any]) -> None:
-    """discovery-llm.yml · limits (llm_budget, llm_quota, db_limit, ...) succeed; succeeded=false fails the job."""
-    steps = job["steps"]
-    gate = steps[-2]["run"]
+    """discovery-llm.yml · limits (llm_quota, time_budget, ...) succeed; succeeded=false fails the job."""
+    gate = job["steps"][-1]["run"]
 
     assert "get('succeeded')" in gate and "drain-report.json" in gate
-    assert "steps.budget.outputs.skip" in steps[-2]["if"]

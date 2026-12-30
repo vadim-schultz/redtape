@@ -30,7 +30,7 @@ class SearchTextService:
     def __init__(
         self, repository: SearchTextRepository, enqueuer: EmbeddingEnqueuer, object_store: ObjectStore
     ) -> None:
-        """Bind the service to the text ``repository``, the task ``enqueuer`` and the metered ``object_store``."""
+        """Bind the service to the text ``repository``, the task ``enqueuer`` and the ``object_store``."""
         self._repo = repository
         self._enqueuer = enqueuer
         self._object_store = object_store
@@ -39,14 +39,14 @@ class SearchTextService:
 
     @property
     def object_store(self) -> ObjectStore:
-        """Return the metered object store the service writes search text through."""
+        """Return the object store the service writes search text through."""
         return self._object_store
 
     @classmethod
     def for_session(cls, session: Session, object_store: ObjectStore | None) -> SearchTextService:
         """Build the service over ``session`` and ``object_store`` for the configured embedding model.
 
-        Raises :class:`ObjectStoreUnavailableError` for a ``None`` store: a default store would bypass the meter.
+        Raises :class:`ObjectStoreUnavailableError` for a ``None`` store, so the search never reads a store the app does not serve.
         """
         return cls(
             SearchTextRepository(session),

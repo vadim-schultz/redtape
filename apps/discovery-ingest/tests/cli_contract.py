@@ -1,4 +1,4 @@
-"""The command line contract of ``python -m discovery_ingest``: the 30 commands as data.
+"""The command line contract of ``python -m discovery_ingest``: the 28 commands as data.
 
 Every row is a fact the workflows in ``.github/workflows`` and the operator docs rely on: command names,
 flags, value kinds, defaults, choices and repeatability. The adapters in ``cli_adapters.py`` read the real
@@ -26,7 +26,6 @@ GROUPS = (
     "leika",
     "worker",
     "candidates",
-    "budget",
     "browser",
     "llm",
     "artifacts",
@@ -83,22 +82,23 @@ COMMANDS: tuple[CommandSpec, ...] = (
         "fetch",
         (
             UUID_REQUIRED,
-            _opt("--max-pages", "int", default=150),
+            _opt("--max-pages", "int"),
             _opt("--page-size", "int", default=100),
             _opt("--max-records", "int"),
         ),
     ),
-    CommandSpec("pvog", "run", (UUID_REQUIRED, _opt("--max-pages", "int"))),
-    CommandSpec("pvog", "vocabulary"),
     CommandSpec(
-        "catalogue",
-        "refresh",
+        "pvog",
+        "run",
         (
-            _opt("--max-rows", "int", default=0),
-            _opt("--govdata-max-pages", "int", default=150),
-            _opt("--pvog-max-pages", "int", default=50),
+            _opt("--jurisdiction-id", "uuid"),
+            _opt("--land", "str"),
+            _opt("--state-ids", "str"),
+            _opt("--max-pages", "int"),
         ),
     ),
+    CommandSpec("pvog", "vocabulary"),
+    CommandSpec("catalogue", "refresh", (_opt("--max-rows", "int", default=0),)),
     CommandSpec(
         "fim",
         "enrich",
@@ -129,8 +129,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--max-tasks", "int"),
             _opt("--max-batches", "int", default=1),
             _opt("--time-budget-seconds", "float"),
-            _opt("--browser-budget-seconds", "float", default=570.0),
-            _opt("--neuron-budget", "float"),
             _opt("--kinds", "str", default=",".join(WORKER_DEFAULT_TASK_KINDS)),
             _opt("--concurrency", "custom", default=1),
         ),
@@ -161,23 +159,12 @@ COMMANDS: tuple[CommandSpec, ...] = (
         ),
     ),
     CommandSpec(
-        "budget",
-        "show",
-        (
-            _opt("--resource", "str", repeatable=True),
-            _opt("--require-remaining", "str", repeatable=True),
-            _opt("--strict", FLAG),
-        ),
-    ),
-    CommandSpec("budget", "report-minutes", (_opt("--minutes", "custom", required=True),)),
-    CommandSpec(
         "browser",
         "probe",
         (
             _opt("--url", "str", repeatable=True),
             _opt("--error-url", "str", repeatable=True),
             _opt("--variant", "custom", repeatable=True),
-            _opt("--max-browser-seconds", "float", default=240.0),
             _opt("--canary", "custom"),
         ),
     ),
@@ -189,7 +176,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--prompt-version", "str", default=PROMPT_VERSION),
             _opt("--limit", "int"),
             _opt("--out", "str"),
-            _opt("--neuron-budget", "float", default=4000.0),
             _opt("--gold-dir", "str", default=str(DEFAULT_GOLD_DIR)),
             _opt("--cache-dir", "str", default=".llm-eval-cache"),
         ),
@@ -210,7 +196,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
         (
             _opt("--model", "str", repeatable=True),
             _opt("--fixture", "str", required=True),
-            _opt("--max-neurons", "float", default=900.0),
         ),
     ),
     CommandSpec(
@@ -241,7 +226,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--max-tasks", "int", default=20),
             _opt("--max-batches", "int", default=1),
             _opt("--time-budget-seconds", "float"),
-            _opt("--neuron-budget", "float", default=3000.0),
         ),
     ),
     CommandSpec("embed", "summary", (_opt("--require-pending", FLAG),)),
@@ -254,10 +238,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--engine", "str"),
             _opt("--model", "str"),
             _opt("--sheet", "path"),
-            _opt("--max-usage", "float"),
             _opt("--daily-budget", "float", default=9500.0),
-            _opt("--units", "path"),
-            _opt("--report", "path"),
         ),
     ),
     CommandSpec(
@@ -268,7 +249,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--max-tasks", "int", default=10),
             _opt("--max-batches", "int", default=1),
             _opt("--time-budget-seconds", "float"),
-            _opt("--neuron-budget", "float", default=2500.0),
             _opt("--concurrency", "int", default=2),
             _opt("--engine", "str"),
             _opt("--priority-min", "int"),
@@ -287,12 +267,11 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--locale", "str", required=True),
             _opt("--repo-root", "path"),
             _opt("--batch-size", "int", default=40),
-            _opt("--neuron-budget", "float", default=3000.0),
         ),
     ),
     CommandSpec("pipeline", "plan"),
     CommandSpec("pipeline", "run"),
 )
 
-assert len(COMMANDS) == 30, "the contract documents exactly thirty commands"
+assert len(COMMANDS) == 28, "the contract documents exactly twenty-eight commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)

@@ -19,7 +19,6 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal, get_args
 
-from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.taxonomy.domain.crosswalk import contract_vocabulary
 from app.main import create_app
 from app.models.discovery import (
@@ -38,7 +37,6 @@ from app.models.discovery import (
 from app.models.search import WorkTaskStatus
 from app.schema.discovery import (
     artifacts,
-    budgets,
     candidate_edges,
     candidate_emit,
     candidate_sources,
@@ -84,8 +82,6 @@ MODELS: dict[str, tuple[type[BaseModel], Mode]] = {
     "candidate_edges.CandidateEdgeItem": (candidate_edges.CandidateEdgeItem, "validation"),
     "candidate_edges.CandidateEdgesRequest": (candidate_edges.CandidateEdgesRequest, "validation"),
     "candidate_emit.CandidateEmitRequest": (candidate_emit.CandidateEmitRequest, "validation"),
-    "budgets.BudgetReserveRequest": (budgets.BudgetReserveRequest, "validation"),
-    "budgets.BudgetAdjustRequest": (budgets.BudgetAdjustRequest, "validation"),
     "search_machine.EmbeddingClaimRequest": (search_machine.EmbeddingClaimRequest, "validation"),
     "search_machine.EmbeddingCompleteItem": (search_machine.EmbeddingCompleteItem, "validation"),
     "search_machine.EmbeddingCompleteRequest": (search_machine.EmbeddingCompleteRequest, "validation"),
@@ -122,9 +118,6 @@ MODELS: dict[str, tuple[type[BaseModel], Mode]] = {
     "candidate_emit.CandidateEmitPreview": (candidate_emit.CandidateEmitPreview, "serialization"),
     "read.CandidateListResponse": (read.CandidateListResponse, "serialization"),
     "read.CandidateListItemRead": (read.CandidateListItemRead, "serialization"),
-    "budgets.BudgetRead": (budgets.BudgetRead, "serialization"),
-    "budgets.BudgetListResponse": (budgets.BudgetListResponse, "serialization"),
-    "budgets.BudgetReserveResponse": (budgets.BudgetReserveResponse, "serialization"),
     "candidate_sources.CandidateSourceRead": (candidate_sources.CandidateSourceRead, "serialization"),
     "candidate_sources.CandidateSourceListResponse": (candidate_sources.CandidateSourceListResponse, "serialization"),
     "taxonomy_read.VocabularyTerm": (taxonomy_read.VocabularyTerm, "serialization"),
@@ -178,7 +171,6 @@ ENUMS: dict[str, list[str]] = {
     "DiscoveryRunKind": _values(DiscoveryRunKind),
     "DiscoveryRunStage": _values(DiscoveryRunStage),
     "DiscoveryFailureClass": _values(DiscoveryFailureClass),
-    "BudgetResource": _values(BudgetResource),
     "LEGACY_TASK_KINDS": [str(kind.value) for kind in LEGACY_TASK_KINDS],
     "EmbeddingOutcome": _values(search_machine.EmbeddingOutcome),
     "TranslationOutcome": _values(translation_machine.TranslationOutcome),

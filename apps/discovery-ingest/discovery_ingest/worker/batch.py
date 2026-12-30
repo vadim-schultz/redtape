@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Protocol
 
-from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
+from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.schemas import ClaimedTask, DiscoveryTaskKind
 from discovery_ingest.worker.fetcher import PoliteUrlFetcher
 from discovery_ingest.worker.policy import DrainPolicy
@@ -104,9 +104,4 @@ def _dispatch(ctx: DrainContext, task: ClaimedTask) -> str:
     handler = ctx.handlers.get(task.kind)
     if handler is None:
         return fail_permanently(ctx.client, task.id, f"unsupported task kind: {task.kind}")
-    try:
-        return handler(task, client=ctx.client, fetcher=ctx.fetcher)
-    except DiscoveryMachineApiError as err:
-        if err.is_database_limit:
-            raise StopDrain("db_limit", err.detail) from err
-        raise
+    return handler(task, client=ctx.client, fetcher=ctx.fetcher)

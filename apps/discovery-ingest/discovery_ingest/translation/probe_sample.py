@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from itertools import count as count_from
 from typing import Final
 
 import httpx
@@ -14,7 +15,6 @@ from discovery_ingest.translation.units import TranslationUnit
 SAMPLE_SEED: Final = 13
 """The probe always draws with this seed, so two runs (and two engines) see the same candidates."""
 PAGE_LIMIT: Final = 100
-MAX_PAGES: Final = 200
 CANDIDATES_PATH: Final = "/api/v1/candidates/"
 
 
@@ -61,8 +61,8 @@ class PublicCandidateReader:
         """Return every card as a unit and the reported total; raise :class:`ProbeSourceError` on any failure."""
         units: list[TranslationUnit] = []
         total = 0
-        for page_number in range(MAX_PAGES):
-            page = self._page(page_number * PAGE_LIMIT)
+        for offset in count_from(0, PAGE_LIMIT):
+            page = self._page(offset)
             total = page.total
             units.extend(card.to_unit() for card in page.items)
             if len(page.items) < PAGE_LIMIT or len(units) >= total:

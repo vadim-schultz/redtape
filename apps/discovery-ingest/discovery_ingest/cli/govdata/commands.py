@@ -51,8 +51,8 @@ def govdata_fetch(
     ctx: typer.Context,
     jurisdiction_id: Annotated[UUID, typer.Option("--jurisdiction-id", help=JURISDICTION_HELP)],
     max_pages: Annotated[
-        int, typer.Option("--max-pages", help="Maximum Leistungen feed pages per run (default 150)")
-    ] = 150,
+        int | None, typer.Option("--max-pages", help="Optional bound on Leistungen feed pages per run")
+    ] = None,
     page_size: Annotated[int, typer.Option("--page-size", help="Rows per Leistungen feed page (default 100)")] = 100,
     max_records: Annotated[
         int | None, typer.Option("--max-records", help="Optional safety cap on total rows fetched")

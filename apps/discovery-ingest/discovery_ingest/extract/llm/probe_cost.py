@@ -8,7 +8,7 @@ from discovery_ingest.extract.llm.prices import NEURON_PRICES, cost
 from discovery_ingest.extract.llm.probe_calls import RawCall
 from discovery_ingest.extract.llm.probe_report import ProbeRow
 
-NO_PRICE = "n/a (no price row: the meter would refuse this model)"
+NO_PRICE = "n/a (no price row)"
 
 
 def usage_of(call: RawCall) -> ReportedUsage | None:

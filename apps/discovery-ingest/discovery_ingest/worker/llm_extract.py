@@ -9,9 +9,9 @@ from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.extract.clean import CleanPage
 from discovery_ingest.extract.llm.ground import ground
 from discovery_ingest.extract.llm.mapping import MappingContext, to_items
-from discovery_ingest.extract.llm.meter import NeuronMeter
 from discovery_ingest.extract.llm.prompt import extractor_version
 from discovery_ingest.schemas import ClaimedTask
+from discovery_ingest.usage import UsageCounter
 from discovery_ingest.worker.browser_steps import Job, Settled, complete
 from discovery_ingest.worker.fetcher import PoliteUrlFetcher
 from discovery_ingest.worker.llm_call import ModelCaller
@@ -40,20 +40,15 @@ def no_after_extract(client: DiscoveryIngestClient, task: ClaimedTask) -> bool:
 
 
 class LlmExtractHandler:
-    """Steps in order: read, decode, clean, reserve, call, settle, ground, post, complete, follow up."""
+    """Steps in order: read, decode, clean, call, ground, post, complete, follow up."""
 
     def __init__(
-        self, resources: LlmResources, meter: NeuronMeter, after_extract: AfterExtract = no_after_extract
+        self, resources: LlmResources, usage: UsageCounter, after_extract: AfterExtract = no_after_extract
     ) -> None:
-        """Wire the model resources, the neuron meter and the follow-up that runs after mentions were staged."""
+        """Wire the model resources, the usage counter and the follow-up that runs after mentions were staged."""
         self._resources = resources
-        self._caller = ModelCaller(resources, meter)
+        self._caller = ModelCaller(resources, usage)
         self._after_extract = after_extract
-
-    @property
-    def llm_calls(self) -> int:
-        """How many model calls this handler has made, repair attempts included."""
-        return self._caller.calls
 
     def __call__(self, task: ClaimedTask, *, client: DiscoveryIngestClient, fetcher: PoliteUrlFetcher) -> str:
         """Settle ``task`` as ``completed`` or ``failed``; raise :class:`StopDrain` when a limit ends the drain."""

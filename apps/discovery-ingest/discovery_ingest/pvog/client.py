@@ -1,4 +1,4 @@
-"""PVOG Suchdienst HTTP client and catalogue row mapping."""
+"""PVOG Suchdienst client: the Lebenslagen tree walk, the paginated search and the row mapping."""
 
 from __future__ import annotations
 
@@ -6,27 +6,18 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TypeVar
 from urllib.parse import urlencode
-from uuid import UUID
 
 import httpx
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel
 
 from discovery_ingest.catalogue_scope import FEDERAL_ARS
-from discovery_ingest.page_budget import PageBudget
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
-from discovery_ingest.schemas import CatalogueBatchItem
+from discovery_ingest.pvog.transport import Pacing, PvogTransport
 
 BOOTSTRAP_PERSONAL_MATTER = "Geburt"
 V7_PAGE_SIZE = 100
 M = TypeVar("M", bound=BaseModel)
-
-
-class PvogMappingError(ValueError):
-    """Row cannot be mapped to a catalogue batch item."""
-
-
-class PvogClientError(RuntimeError):
-    """PVOG Suchdienst request failed."""
 
 
 class PvogClient:
@@ -37,170 +28,104 @@ class PvogClient:
         base_url: str,
         *,
         http_client: httpx.Client | None = None,
+        pacing: Pacing | None = None,
     ) -> None:
-        """Keep the base URL and the optional HTTP client; without one each request opens its own."""
+        """Keep the base URL and the transport; without a pacing the client pauses one second between requests."""
         self._base_url = base_url.rstrip("/")
-        self._http_client = http_client
+        self._transport = PvogTransport(http_client=http_client, pacing=Pacing() if pacing is None else pacing)
 
     def iter_records(
         self,
         *,
         ars: str = FEDERAL_ARS,
-        max_pages: int | None = None,
+        meter: CrawlMeter | None = None,
     ) -> Iterator[tuple[str, PvogRecord]]:
         """Yield ``(personal_matter_code, record)`` from the v7 Lebenslagen tree walk and paginated search.
 
-        ``max_pages`` caps every GET, the bootstrap page included.
+        ``meter`` counts every GET, the bootstrap page included, and stops the walk at its page cap.
         """
-        budget = PageBudget(max_pages=max_pages)
-        seen_lb_ids: set[str] = set()
-
-        bootstrap_url = _build_v7_url(
-            self._base_url,
-            ars,
-            personal_matter=BOOTSTRAP_PERSONAL_MATTER,
-            facades=True,
-        )
-        if budget.exhausted:
+        crawl = CrawlMeter() if meter is None else meter
+        bootstrap = self._fetch_bootstrap(ars, crawl)
+        if bootstrap is None:
             return
-        bootstrap = self._fetch_page(bootstrap_url, PvogBootstrap)
-        budget.spend_page()
-        paths = bootstrap.leaf_paths()
+        yield from self._collect_rows(ars, bootstrap, crawl).values()
 
+    def _collect_rows(self, ars: str, bootstrap: PvogBootstrap, meter: CrawlMeter) -> dict[str, tuple[str, PvogRecord]]:
+        """Walk every leaf code and keep each row once, under its first code, with the path of every code it was under."""
+        paths = bootstrap.leaf_paths()
+        rows: dict[str, tuple[str, PvogRecord]] = {}
         for code in bootstrap.leaf_codes():
-            page_index = 0
-            while True:
-                if budget.exhausted:
-                    return
-                search_url = _build_v7_url(
-                    self._base_url,
-                    ars,
-                    personal_matter=code,
-                    facades=False,
-                    page=page_index,
-                )
-                page = self._fetch_page(search_url, PvogPage)
-                budget.spend_page()
-                records, is_last = page.records_and_last
-                for record in records:
-                    lb_id = record.dedupe_id
-                    if lb_id is None or lb_id in seen_lb_ids:
-                        continue
-                    seen_lb_ids.add(lb_id)
-                    path = paths.get(code)
-                    if path is not None:
-                        record.attach_source_path(path)
-                    yield code, record
-                if is_last or not records:
-                    break
-                page_index += 1
+            for record in self._leaf_records(ars, code, meter):
+                _keep_row(rows, code, record, paths)
+        return rows
 
     def fetch_personal_matter_vocabulary(self, *, ars: str = FEDERAL_ARS) -> list[str]:
         """Fetch the v7 facades bootstrap page and return its full leaf personalMatters vocabulary.
 
         Sorted ascending string order, deduplicated.
         """
-        bootstrap_url = _build_v7_url(
-            self._base_url,
-            ars,
-            personal_matter=BOOTSTRAP_PERSONAL_MATTER,
-            facades=True,
-        )
-        return self._fetch_page(bootstrap_url, PvogBootstrap).leaf_codes()
+        return self._fetch_page(_bootstrap_url(self._base_url, ars), PvogBootstrap).leaf_codes()
+
+    def _fetch_bootstrap(self, ars: str, meter: CrawlMeter) -> PvogBootstrap | None:
+        """Fetch the facades bootstrap page, or return ``None`` when the page cap refuses it."""
+        if not meter.may_fetch():
+            return None
+        bootstrap = self._fetch_page(_bootstrap_url(self._base_url, ars), PvogBootstrap)
+        meter.record_page()
+        return bootstrap
+
+    def _leaf_records(self, ars: str, code: str, meter: CrawlMeter) -> Iterator[PvogRecord]:
+        """Yield the rows of every search page of one Lebenslage code, until the last page or the page cap."""
+        page_index = 0
+        while meter.may_fetch():
+            url = _build_v7_url(self._base_url, ars, V7Query(code, facades=False, page=page_index))
+            page = self._fetch_page(url, PvogPage)
+            meter.record_page()
+            records, is_last = page.records_and_last
+            yield from records
+            if is_last or not records:
+                return
+            page_index += 1
 
     def _fetch_page(self, url: str, model: type[M]) -> M:
-        """GET ``url`` and parse its JSON object as ``model``, wrapping transport, status and JSON failures in one error type."""
-        try:
-            response = self._get(url)
-            response.raise_for_status()
-            payload: JsonValue = response.json()
-        except httpx.HTTPStatusError as err:
-            raise PvogClientError(f"PVOG Suchdienst HTTP {err.response.status_code}") from err
-        except httpx.HTTPError as err:
-            raise PvogClientError(f"PVOG Suchdienst request failed: {type(err).__name__}: {err}") from err
-        except ValueError as err:
-            raise PvogClientError("PVOG Suchdienst returned invalid JSON") from err
-        if not isinstance(payload, dict):
-            raise PvogClientError("expected JSON object from PVOG Suchdienst")
-        return model.model_validate(payload)
-
-    def _get(self, url: str) -> httpx.Response:
-        if self._http_client is not None:
-            return self._http_client.get(url)
-        with httpx.Client(trust_env=True, timeout=60.0) as client:
-            return client.get(url)
+        """GET ``url`` and validate its JSON object as ``model``."""
+        return model.model_validate(self._transport.get_json(url))
 
 
-def _build_v7_url(
-    base_url: str,
-    ars: str,
-    *,
-    personal_matter: str,
-    facades: bool,
-    page: int | None = None,
-) -> str:
-    """Build a v7 servicedescriptions search URL with stable query parameter order."""
-    params: list[tuple[str, str]] = [
-        ("personalMatters", personal_matter),
-        ("facades", "true" if facades else "false"),
-        ("size", str(V7_PAGE_SIZE)),
-    ]
-    if page is not None:
-        params.append(("page", str(page)))
-    query = urlencode(params)
-    return f"{base_url.rstrip('/')}/v7/servicedescriptions/{ars}?{query}"
+def _keep_row(
+    rows: dict[str, tuple[str, PvogRecord]], code: str, record: PvogRecord, paths: dict[str, PvogSourcePath]
+) -> None:
+    """Keep the first record of each id in ``rows`` and attach the path of ``code`` to the kept record."""
+    lb_id = record.dedupe_id
+    if lb_id is None:
+        return
+    _, kept = rows.setdefault(lb_id, (code, record))
+    path = paths.get(code)
+    if path is not None:
+        kept.attach_source_path(path)
 
 
 @dataclass(frozen=True, slots=True)
-class PvogStash:
-    """The PVOG facts a catalogue row keeps beside its payload, and the served mapping version that stamps the path."""
+class V7Query:
+    """The query of one v7 search: its personal matter, whether facades are asked, and its page when paging."""
 
-    mapping_version: str
-    personal_matter_code: str | None = None
-    personal_matter_path: PvogSourcePath | None = None
-
-
-def map_pvog_record(record: PvogRecord, *, jurisdiction_id: UUID, stash: PvogStash) -> CatalogueBatchItem:
-    """Map one PVOG Suchdienst row to a machine batch item, keeping the PVOG facts of ``stash`` in its raw payload.
-
-    Later harvest maps only complete PVOG evidence through the served crosswalk, so the path is stored beside the
-    Lebenslage code it was captured with, and stamped with the mapping version the crosswalk was served under.
-    """
-    external_id = _external_id_for_record(record)
-    title = record.title
-    if title is None:
-        raise PvogMappingError("row has no title (title, name, or leistungsname)")
-    raw_payload: dict[str, object] = dict(record.raw)
-    raw_payload.update(_stashed(record, stash))
-    return CatalogueBatchItem(
-        source="pvog",
-        external_id=external_id,
-        jurisdiction_id=jurisdiction_id,
-        title_i18n={"de": title},
-        description_i18n={"de": record.description} if record.description else None,
-        portal_url=record.portal_url,
-        raw_payload=raw_payload,
-    )
+    personal_matter: str
+    facades: bool
+    page: int | None = None
 
 
-def _stashed(record: PvogRecord, stash: PvogStash) -> dict[str, object]:
-    """Return the reserved keys of a row's stored payload: the Lebenslage code and, when complete, its path and version."""
-    stashed: dict[str, object] = {}
-    if stash.personal_matter_code is not None:
-        stashed["_personal_matter_code"] = stash.personal_matter_code
-    source_path = stash.personal_matter_path or record.source_path
-    if source_path is None:
-        return stashed
-    if stash.personal_matter_code is not None and source_path.leaf_code not in {None, stash.personal_matter_code}:
-        raise PvogMappingError("personal matter code does not match its PVOG source path")
-    stashed["_pvog_source_path"] = source_path.as_raw()
-    stashed["_pvog_category_mapping_version"] = stash.mapping_version
-    return stashed
+def _bootstrap_url(base_url: str, ars: str) -> str:
+    """Return the facades bootstrap URL of the Lebenslagen tree for ``ars``."""
+    return _build_v7_url(base_url, ars, V7Query(BOOTSTRAP_PERSONAL_MATTER, facades=True))
 
 
-def _external_id_for_record(record: PvogRecord) -> str:
-    if record.leika_key is not None:
-        return f"pvog:leika:{record.leika_key}"
-    if record.lb_id:
-        return f"pvog:lb:{record.lb_id}"
-    raise PvogMappingError("row has no external id (leikakeys or id)")
+def _build_v7_url(base_url: str, ars: str, query: V7Query) -> str:
+    """Build a v7 servicedescriptions search URL with stable query parameter order."""
+    params: list[tuple[str, str]] = [
+        ("personalMatters", query.personal_matter),
+        ("facades", "true" if query.facades else "false"),
+        ("size", str(V7_PAGE_SIZE)),
+    ]
+    if query.page is not None:
+        params.append(("page", str(query.page)))
+    return f"{base_url.rstrip('/')}/v7/servicedescriptions/{ars}?{urlencode(params)}"

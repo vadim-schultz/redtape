@@ -8,18 +8,16 @@ from pathlib import Path
 
 import httpx
 import pytest
-from discovery_ingest.pvog.client import (
-    PvogClient,
-    PvogClientError,
-    PvogMappingError,
-    PvogStash,
-    _build_v7_url,
-    map_pvog_record,
-)
+from discovery_ingest.pvog.client import PvogClient, V7Query, _build_v7_url
+from discovery_ingest.pvog.errors import PvogClientError, PvogMappingError
+from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
+from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import CatalogueBatchItem
 
 from crosswalk_fakes import CROSSWALK
+from pvog_pacing import NO_PAUSE
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "pvog"
 FEDERAL_ARS = "000000000000"
@@ -36,7 +34,7 @@ def _map(
 ) -> CatalogueBatchItem:
     """Map ``record`` stamped with the served mapping version, as the catalogue run does."""
     stash = PvogStash(CROSSWALK.artifact_version, personal_matter_code, personal_matter_path)
-    return map_pvog_record(record, jurisdiction_id=jurisdiction_id, stash=stash)
+    return map_pvog_record(record, target=FederalTarget(jurisdiction_id), stash=stash)
 
 
 def _load_fixture(name: str) -> dict[str, object]:
@@ -54,22 +52,11 @@ def _fixture_transport(pages: dict[str, Path]) -> httpx.MockTransport:
 
 
 def _bootstrap_url() -> str:
-    return _build_v7_url(
-        BASE,
-        FEDERAL_ARS,
-        personal_matter="Geburt",
-        facades=True,
-    )
+    return _build_v7_url(BASE, FEDERAL_ARS, V7Query("Geburt", facades=True))
 
 
 def _search_url(code: str, page: int = 0) -> str:
-    return _build_v7_url(
-        BASE,
-        FEDERAL_ARS,
-        personal_matter=code,
-        facades=False,
-        page=page,
-    )
+    return _build_v7_url(BASE, FEDERAL_ARS, V7Query(code, facades=False, page=page))
 
 
 def test_personal_matter_codes_from_facades_leaf_only_sorted() -> None:
@@ -114,7 +101,7 @@ def test_pvog_client_iterates_personal_matter_codes_with_dedupe() -> None:
         _search_url("LEAF_B"): FIXTURE_DIR / "v7_page_leaf_b.json",
         _search_url("LEAF_C"): FIXTURE_DIR / "v7_page_leaf_a.json",
     }
-    client = PvogClient(BASE, http_client=httpx.Client(transport=_fixture_transport(pages)))
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=_fixture_transport(pages)))
 
     records = list(client.iter_records(ars=FEDERAL_ARS))
 
@@ -129,9 +116,9 @@ def test_pvog_client_stops_at_max_pages_budget() -> None:
         _search_url("LEAF_A", 0): FIXTURE_DIR / "v7_page_paged_code.json",
         _search_url("LEAF_A", 1): FIXTURE_DIR / "v7_page_paged_code_page2.json",
     }
-    client = PvogClient(BASE, http_client=httpx.Client(transport=_fixture_transport(pages)))
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=_fixture_transport(pages)))
 
-    records = list(client.iter_records(ars=FEDERAL_ARS, max_pages=2))
+    records = list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=2)))
 
     assert len(records) == 1
     assert records[0][1].raw["id"] == "PAGE-ROW-001"
@@ -159,7 +146,7 @@ def test_pvog_client_paginates_until_service_descriptions_last() -> None:
             return httpx.Response(404, text="not found")
         return httpx.Response(200, json=json.loads(path.read_text(encoding="utf-8")))
 
-    client = PvogClient(BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
     records = list(client.iter_records(ars=FEDERAL_ARS))
 
@@ -188,7 +175,7 @@ def test_map_pvog_record_rejects_row_without_id_and_leika() -> None:
 def test_pvog_client_fetches_full_personal_matter_vocabulary() -> None:
     """PvogClient · fetches the bootstrap page and returns its full leaf vocabulary."""
     pages = {_bootstrap_url(): FIXTURE_DIR / "facades_personal_matters.json"}
-    client = PvogClient(BASE, http_client=httpx.Client(transport=_fixture_transport(pages)))
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=_fixture_transport(pages)))
 
     codes = client.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
 
@@ -259,7 +246,7 @@ def test_pvog_bootstrap_path_preserves_root_parent_leaf_and_source_version() -> 
         response = pages.get(str(request.url))
         return httpx.Response(200, json=response) if response is not None else httpx.Response(404)
 
-    client = PvogClient(BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
     records = list(client.iter_records(ars=FEDERAL_ARS))
     item = _map(records[0][1], jurisdiction_id=FEDERAL_JURISDICTION, personal_matter_code=records[0][0])
 
@@ -296,7 +283,7 @@ def test_map_pvog_record_stamps_the_mapping_version_it_is_given_on_a_stored_path
     )
 
     stash = PvogStash("category-contract-v2", "1180100", path)
-    item = map_pvog_record(PvogRecord.model_validate(row), jurisdiction_id=FEDERAL_JURISDICTION, stash=stash)
+    item = map_pvog_record(PvogRecord.model_validate(row), target=FederalTarget(FEDERAL_JURISDICTION), stash=stash)
 
     assert item.raw_payload["_pvog_category_mapping_version"] == "category-contract-v2"
 
@@ -321,7 +308,7 @@ def test_pvog_client_raises_its_own_error_on_a_connection_failure() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection refused", request=request)
 
-    client = PvogClient(BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
     with pytest.raises(PvogClientError) as caught:
         client.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
@@ -332,7 +319,9 @@ def test_pvog_client_raises_its_own_error_on_a_connection_failure() -> None:
 def test_pvog_client_raises_its_own_error_on_invalid_json() -> None:
     """PvogClient · a body that is not JSON raises PvogClientError, not a bare ValueError."""
     client = PvogClient(
-        BASE, http_client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="not json")))
+        BASE,
+        pacing=NO_PAUSE,
+        http_client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="not json"))),
     )
 
     with pytest.raises(PvogClientError, match="invalid JSON"):
@@ -342,7 +331,9 @@ def test_pvog_client_raises_its_own_error_on_invalid_json() -> None:
 def test_pvog_client_raises_its_own_error_on_a_non_object_payload() -> None:
     """PvogClient · a JSON array body raises PvogClientError, not a bare ValueError."""
     client = PvogClient(
-        BASE, http_client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=[])))
+        BASE,
+        pacing=NO_PAUSE,
+        http_client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=[]))),
     )
 
     with pytest.raises(PvogClientError, match="expected JSON object"):
@@ -351,7 +342,24 @@ def test_pvog_client_raises_its_own_error_on_a_non_object_payload() -> None:
 
 def test_pvog_client_keeps_the_http_status_message() -> None:
     """PvogClient · a 404 still raises PvogClientError with the same message as before."""
-    client = PvogClient(BASE, http_client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404))))
+    client = PvogClient(
+        BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404)))
+    )
 
     with pytest.raises(PvogClientError, match="PVOG Suchdienst HTTP 404"):
         client.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
+
+
+def test_pvog_client_sends_an_http_500_once() -> None:
+    """PvogClient · guard: an HTTP 500 is a status error, so it is sent once and never retried."""
+    sends: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sends.append(str(request.url))
+        return httpx.Response(500)
+
+    client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+
+    with pytest.raises(PvogClientError, match="PVOG Suchdienst HTTP 500"):
+        client.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
+    assert len(sends) == 1

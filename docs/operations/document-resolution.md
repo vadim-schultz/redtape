@@ -67,8 +67,8 @@ discovery is off, each route answers 503. Discovery is on when
 
 | Route | Purpose | Guard |
 | --- | --- | --- |
-| `POST /api/v1/discovery/machine/resolution/claim` | Leases up to `limit` candidates, from 1 to 50. Ambiguous candidates return as packets. The rest settle at once. | Machine key, and database headroom. Answers 507 above `DB_SOFT_LIMIT_BYTES`. |
-| `POST /api/v1/discovery/machine/resolution/complete` | Posts verdicts. Each item answers `applied` or `rejected`, with a reason. | Machine key, and database headroom. |
+| `POST /api/v1/discovery/machine/resolution/claim` | Leases up to `limit` candidates, from 1 to 50. Ambiguous candidates return as packets. The rest settle at once. | Machine key. |
+| `POST /api/v1/discovery/machine/resolution/complete` | Posts verdicts. Each item answers `applied` or `rejected`, with a reason. | Machine key. |
 | `GET /api/v1/discovery/machine/resolution/summary` | Counts the tasks by status. `ready` counts the pending tasks that a claim can lease now. | Machine key only. |
 
 ## Worker workflow: `discovery-resolve.yml`
@@ -87,7 +87,6 @@ The workflow runs the resolve worker with
 | `max_tasks` | 20 | Packets per claim request, from 1 to 50 |
 | `max_batches` | 10 | Maximum claim batches |
 | `time_budget_seconds` | 600 | Wall-clock budget for the drain |
-| `neuron_budget` | 1000 | Workers AI neurons that the run may spend |
 
 - **Schedule.** The cron runs at 06:40 and 18:40 UTC. The job starts only when
   the repository variable `DISCOVERY_RESOLVE_SCHEDULE` equals `enabled`. The
@@ -104,18 +103,16 @@ no options, and it uses one claim batch and no time budget. Pass
 
 The job runs these steps in order:
 
-1. Check the neuron budget. The job skips the drain when fewer than 100 neurons
-   remain today.
-2. Wait until the API answers its health check.
-3. Run `summary --require-pending`. The job skips the drain when no packet is
+1. Wait until the API answers its health check.
+2. Run `summary --require-pending`. The job skips the drain when no packet is
    ready.
-4. Run `drain` and save its JSON report.
-5. Write the report to the job summary.
-6. Fail the job when the report says `succeeded` is false. Only an
+3. Run `drain` and save its JSON report.
+4. Write the report to the job summary.
+5. Fail the job when the report says `succeeded` is false. Only an
    infrastructure error sets it to false.
-7. Record the Actions minutes in the budget ledger.
 
-Steps 1 and 3 skip the drain on exit code 3. Any other failure fails the job.
+Step 2 skips the drain on exit code 3. Any other failure fails the job. The job
+holds no spend cap: provider quotas and billing alerts are the only spend stop.
 
 ### Models and abstain
 
@@ -124,9 +121,8 @@ Steps 1 and 3 skip the drain on exit code 3. Any other failure fails the job.
   each abstained candidate its own singleton document.
 - A run with no model still writes one `document` row for each ambiguous
   candidate that it settles.
-- With a model set, `drain` checks the model before it claims any packet. It
-  stops when the model has no price row, when a Cloudflare variable is missing,
-  or when the neuron ledger cannot be read.
+- With a model set, `drain` checks the Cloudflare variables before it claims any
+  packet, and stops when one is missing. A model without a price row is accepted.
 - Summary synthesis (rung 2, see Summary ladder) uses the same model. With no
   model set, no summary task is claimed.
 
@@ -165,8 +161,6 @@ working directory.
 | `RESOLUTION_WEIGHT_URL` | 0.10 | Weight of the URL overlap. |
 | `EMBEDDING_MODEL` | `@cf/qwen/qwen3-embedding-0.6b` | Model of the vectors that resolution retrieval reads. It must match the stored vectors. |
 | `SEARCH_HYBRID_ENABLED` | false | Serves hybrid search in the document and candidate lists. Off keeps keyword search. |
-| `DB_SOFT_LIMIT_BYTES` | 475000000 | Database size above which the claim and complete routes answer 507. |
-| `BUDGET_NEURONS_DAILY` | unset | No daily neuron cap, by decision D-16 (owner, 2026-12-14). The code reads it as unset, with no cap. |
 | `DISCOVERY_ADMIN_EMAILS` | empty | Comma-separated admin emails. A value turns discovery on. |
 | `DISCOVERY_MACHINE_OPT_IN` | false | Turns discovery on for machine routes when no admin email is set. For development. |
 | `DATABASE_URL` | local DSN on `127.0.0.1` | Database connection. Every API route uses it. Use the production form from `.env.example`. |
@@ -418,7 +412,7 @@ Measure again before you use them for a decision.
 | Soft limit | 475,000,000 bytes | Same file |
 | Headroom | 210,313,261 bytes (about 210 MB) | Same file |
 | Neurons used on 2026-12-07 | 5,952.51 | Same file, budget ledger |
-| Default daily neuron cap | Unset (no cap), per D-16 | `BUDGET_NEURONS_DAILY` default. The code reads it as unset, with no cap. |
+| Default daily neuron cap | Unset (no cap), per D-16 | Former API setting, removed in N2. No cap applies. |
 | Live neuron cap | Unset by decision (D-16). The live value was not read, so the cap in force is not verified. Earlier days used more than 9,500 neurons. | Run ledger |
 | Recall at 10 on gold pairs | 0.235 against a target of 0.90 | [recall_probe.py](../../.plans/document-resolution/probes/recall_probe.py) writes [recall-2026-12-07.json](../../.plans/document-resolution/probes/out/recall-2026-12-07.json) |
 | Recall at 30 on gold pairs | 0.479 | Same file |

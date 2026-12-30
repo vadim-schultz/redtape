@@ -53,14 +53,14 @@ def test_drain_options_policy_uses_the_default_claim_size_for_plain_kinds() -> N
 
 def test_drain_options_policy_uses_llm_batch_size_when_llm_extract_is_drained() -> None:
     """DrainOptions · draining llm_extract defaults the claim size to the llm batch size."""
-    options = DrainOptions(kinds=("llm_extract",), neuron_budget=1.0, browser_budget_seconds=None)
+    options = DrainOptions(kinds=("llm_extract",))
 
     assert options.policy().max_tasks == LLM_BATCH_SIZE == 5
 
 
 def test_drain_options_explicit_max_tasks_wins_over_the_llm_default() -> None:
     """DrainOptions · an explicit claim size is kept as given."""
-    options = DrainOptions(kinds=("llm_extract",), max_tasks=3, neuron_budget=1.0, browser_budget_seconds=None)
+    options = DrainOptions(kinds=("llm_extract",), max_tasks=3)
 
     assert options.policy().max_tasks == 3
 
@@ -71,11 +71,10 @@ def test_drain_options_explicit_max_tasks_wins_over_the_llm_default() -> None:
         DrainOptions(max_tasks=0),
         DrainOptions(max_tasks=51),
         DrainOptions(max_batches=0),
-        DrainOptions(kinds=("llm_extract",), browser_budget_seconds=None),
     ],
 )
 def test_drain_options_invalid_bounds_raise_value_error(options: DrainOptions) -> None:
-    """DrainOptions · an out-of-range bound, or a drained llm kind without its neuron budget, raises ValueError."""
+    """DrainOptions · an out-of-range bound raises ValueError."""
     with pytest.raises(ValueError):
         options.policy()
 
@@ -88,14 +87,14 @@ def test_run_drain_returns_the_report_and_prints_nothing(
     settings = load_ingest_settings()
 
     with DiscoveryIngestClient.from_settings(settings) as client:
-        report = run_drain(DrainOptions(browser_budget_seconds=570.0), settings, client)
+        report = run_drain(DrainOptions(), settings, client)
 
     assert report.stop_reason == "queue_empty"
     assert report.succeeded is True
     assert capsys.readouterr() == ("", "")
 
 
-@pytest.mark.parametrize("module", ["drain", "models", "catalogue", "enrich", "results"])
+@pytest.mark.parametrize("module", ["drain", "models", "catalogue", "enrich", "results", "pvog_source"])
 def test_operations_modules_import_no_cli_or_output_library(module: str) -> None:
     """operations · no operation module imports argparse, typer, rich or sys."""
     import ast

@@ -7,16 +7,12 @@
         },
         "type": "object"
       },
-      "bytes_cap": {
-        "type": "integer"
-      },
       "total_bytes": {
         "type": "integer"
       }
     },
     "required": [
       "by_kind",
-      "bytes_cap",
       "total_bytes"
     ],
     "title": "ArtifactCoverageRead",
@@ -124,9 +120,6 @@
   },
   "ArtifactStatusResponse": {
     "properties": {
-      "bytes_cap": {
-        "type": "integer"
-      },
       "bytes_used": {
         "type": "integer"
       },
@@ -135,7 +128,6 @@
       }
     },
     "required": [
-      "bytes_cap",
       "bytes_used",
       "storage_enabled"
     ],
@@ -211,115 +203,6 @@
     ],
     "title": "AssignmentMethod",
     "type": "string"
-  },
-  "BudgetAdjustRequest": {
-    "properties": {
-      "delta": {
-        "maximum": 1000000000.0,
-        "minimum": -1000000000.0,
-        "type": "number"
-      }
-    },
-    "required": [
-      "delta"
-    ],
-    "title": "BudgetAdjustRequest",
-    "type": "object"
-  },
-  "BudgetListResponse": {
-    "properties": {
-      "items": {
-        "items": {
-          "$ref": "#/components/schemas/BudgetRead"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "items"
-    ],
-    "title": "BudgetListResponse",
-    "type": "object"
-  },
-  "BudgetRead": {
-    "properties": {
-      "cap": {
-        "oneOf": [
-          {
-            "type": "integer"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "exhausted": {
-        "type": "boolean"
-      },
-      "period": {
-        "type": "string"
-      },
-      "remaining": {
-        "oneOf": [
-          {
-            "type": "number"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "resource": {
-        "type": "string"
-      },
-      "used": {
-        "type": "number"
-      }
-    },
-    "required": [
-      "exhausted",
-      "period",
-      "resource",
-      "used"
-    ],
-    "title": "BudgetRead",
-    "type": "object"
-  },
-  "BudgetReserveRequest": {
-    "properties": {
-      "amount": {
-        "exclusiveMinimum": 0.0,
-        "maximum": 1000000000.0,
-        "type": "number"
-      }
-    },
-    "required": [
-      "amount"
-    ],
-    "title": "BudgetReserveRequest",
-    "type": "object"
-  },
-  "BudgetReserveResponse": {
-    "properties": {
-      "granted": {
-        "type": "boolean"
-      },
-      "remaining": {
-        "oneOf": [
-          {
-            "type": "number"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      }
-    },
-    "required": [
-      "granted"
-    ],
-    "title": "BudgetReserveResponse",
-    "type": "object"
   },
   "CandidateCard": {
     "properties": {
@@ -3314,55 +3197,6 @@
     "title": "FetchLogAppendResponse",
     "type": "object"
   },
-  "FlowAllotmentRead": {
-    "properties": {
-      "cap": {
-        "oneOf": [
-          {
-            "type": "integer"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "exhausted": {
-        "type": "boolean"
-      },
-      "period": {
-        "type": "string"
-      },
-      "resource": {
-        "enum": [
-          "r2_class_a",
-          "r2_class_b",
-          "browser_seconds",
-          "neurons",
-          "actions_minutes",
-          "azure_translator_chars"
-        ],
-        "type": "string"
-      },
-      "spent_by_stage": {
-        "additionalProperties": {
-          "type": "number"
-        },
-        "type": "object"
-      },
-      "used": {
-        "type": "number"
-      }
-    },
-    "required": [
-      "exhausted",
-      "period",
-      "resource",
-      "spent_by_stage",
-      "used"
-    ],
-    "title": "FlowAllotmentRead",
-    "type": "object"
-  },
   "FlowCandidatesRead": {
     "properties": {
       "emit_ready": {
@@ -3459,30 +3293,6 @@
     "title": "FlowFailureRead",
     "type": "object"
   },
-  "FlowHeadroomRead": {
-    "properties": {
-      "resource": {
-        "enum": [
-          "r2_class_a",
-          "r2_class_b",
-          "browser_seconds",
-          "neurons",
-          "actions_minutes",
-          "azure_translator_chars"
-        ],
-        "type": "string"
-      },
-      "stage": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "resource",
-      "stage"
-    ],
-    "title": "FlowHeadroomRead",
-    "type": "object"
-  },
   "FlowLastRunRead": {
     "properties": {
       "finished_at": {
@@ -3528,12 +3338,6 @@
   },
   "FlowResponse": {
     "properties": {
-      "allotments": {
-        "items": {
-          "$ref": "#/components/schemas/FlowAllotmentRead"
-        },
-        "type": "array"
-      },
       "artifacts": {
         "$ref": "#/components/schemas/ArtifactCoverageRead"
       },
@@ -3594,16 +3398,9 @@
       },
       "translation": {
         "$ref": "#/components/schemas/FlowTranslationRead"
-      },
-      "unused_headroom": {
-        "items": {
-          "$ref": "#/components/schemas/FlowHeadroomRead"
-        },
-        "type": "array"
       }
     },
     "required": [
-      "allotments",
       "artifacts",
       "candidates",
       "catalogue",
@@ -3616,8 +3413,7 @@
       "stale_claims",
       "stale_runs",
       "tasks",
-      "translation",
-      "unused_headroom"
+      "translation"
     ],
     "title": "FlowResponse",
     "type": "object"

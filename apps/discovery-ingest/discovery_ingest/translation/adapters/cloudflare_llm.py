@@ -5,8 +5,6 @@ The only translation module that imports a provider client. It registers itself 
 
 from __future__ import annotations
 
-import math
-
 from discovery_ingest.browser.throttle import Throttle
 from discovery_ingest.extract.llm.client import LlmClient, LlmResult
 from discovery_ingest.extract.llm.cloudflare import CloudflareAiClient
@@ -17,7 +15,7 @@ from discovery_ingest.extract.llm.errors import (
     LlmQuotaExceeded,
     LlmRequestError,
 )
-from discovery_ingest.extract.llm.prices import CHARS_PER_TOKEN, actual_neurons, estimate
+from discovery_ingest.extract.llm.prices import actual_neurons
 from discovery_ingest.llm_settings import LlmSettings, load_llm_settings
 from discovery_ingest.translation.adapters.cloudflare_answer import parse_answer
 from discovery_ingest.translation.adapters.cloudflare_prompt import LANGUAGE_NAMES, UNITS_SCHEMA, build_messages
@@ -34,8 +32,6 @@ from discovery_ingest.translation.registry import EngineConfig, register_engine
 from discovery_ingest.translation.units import CallLimits, TranslationBatch, TranslationOutcome, Usage, UsageUnit
 
 NAME = "llm"
-OUTPUT_TOKENS_PER_INPUT_TOKEN = 2.0
-"""Translated text is longer in tokens than the German (Cyrillic and Turkish tokenise heavily); a reservation ceiling."""
 DEFAULT_MIN_INTERVAL_SECONDS = 1.0
 DEFAULT_MAX_TOKENS = 4000
 DEFAULT_TRANSLATION_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
@@ -70,10 +66,9 @@ class LlmTranslator:
     usage_unit: UsageUnit = "neurons"
     repairs = True
 
-    def __init__(self, client: LlmClient, *, model: str, max_tokens: int) -> None:
-        """Keep the client, the model id (for estimates) and the output limit of one call."""
+    def __init__(self, client: LlmClient, *, max_tokens: int) -> None:
+        """Keep the client and the output limit of one call."""
         self._client = client
-        self._model = model
         self._max_tokens = max_tokens
 
     @property
@@ -95,29 +90,13 @@ class LlmTranslator:
         language = LANGUAGE_NAMES.get(provider_code(NAME, batch.target_locale), batch.target_locale)
         result = self._call(batch, language)
         results = parse_answer(result.parsed_json, batch.units)
-        return TranslationOutcome(results, self._usage(result, batch), result.model)
-
-    def estimate(self, batch: TranslationBatch) -> Usage:
-        """Return the neurons to reserve: the units in, about twice their tokens out, capped at the output limit."""
-        input_chars = _input_chars(batch)
-        output = min(self._max_tokens, math.ceil(input_chars / CHARS_PER_TOKEN * OUTPUT_TOKENS_PER_INPUT_TOKEN))
-        return Usage("neurons", float(estimate(self._model, input_chars, output)))
+        return TranslationOutcome(results, Usage("neurons", actual_neurons(result) or 0.0), result.model)
 
     def _call(self, batch: TranslationBatch, language: str) -> LlmResult:
         try:
             return self._client.extract(build_messages(batch, language), UNITS_SCHEMA, max_tokens=self._max_tokens)
         except LlmError as err:
             raise _map_error(err) from err
-
-    def _usage(self, result: LlmResult, batch: TranslationBatch) -> Usage:
-        actual = actual_neurons(result)
-        return self.estimate(batch) if actual is None else Usage("neurons", actual)
-
-
-def _input_chars(batch: TranslationBatch) -> int:
-    units = sum(len(u.title) + len(u.description) + len(u.context) for u in batch.units)
-    glossary = sum(len(e.source) + len(e.rendering) for e in batch.glossary.terms)
-    return units + glossary
 
 
 def _fallback_model(settings: LlmSettings) -> str:
@@ -130,7 +109,7 @@ def _build(config: EngineConfig) -> LlmTranslator:
     interval = DEFAULT_MIN_INTERVAL_SECONDS if config.min_interval_seconds is None else config.min_interval_seconds
     model = config.model or _fallback_model(settings)
     client = CloudflareAiClient(settings, model=model, http=config.http, throttle=Throttle(interval))
-    return LlmTranslator(client, model=model, max_tokens=min(settings.llm_max_tokens, DEFAULT_MAX_TOKENS))
+    return LlmTranslator(client, max_tokens=min(settings.llm_max_tokens, DEFAULT_MAX_TOKENS))
 
 
 register_locale_map(NAME, {code: code for code in DEFAULT_TARGET_LOCALES})

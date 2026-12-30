@@ -16,7 +16,7 @@ from cli_contract import GROUPS
 CLI_PACKAGE = Path(__file__).resolve().parents[1] / "discovery_ingest" / "cli"
 
 
-def test_root_app_registers_the_sixteen_groups_in_order() -> None:
+def test_root_app_registers_the_fifteen_groups_in_order() -> None:
     assert groups() == list(GROUPS)
 
 
@@ -43,7 +43,7 @@ def test_ctx_obj_is_lazy_and_probes_need_no_api_settings(
     monkeypatch.delenv("DISCOVERY_API_KEY", raising=False)
 
     assert main(["--help"]) == 0
-    assert main(["budget", "--help"]) == 0
+    assert main(["catalogue", "--help"]) == 0
     assert main(["fim", "probe", "--keys", "99154021000000"]) == 0
     capsys.readouterr()
 
@@ -74,7 +74,7 @@ def test_api_refusal_without_a_label_prints_only_the_refusal(capsys: pytest.Capt
 def test_main_returns_the_code_and_never_raises_systemexit(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--help"]) == 0
     assert main([]) == 2
-    assert main(["budget", "nope"]) == 2
+    assert main(["catalogue", "nope"]) == 2
     capsys.readouterr()
 
 

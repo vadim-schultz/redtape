@@ -14,7 +14,7 @@ QUERY_TASK: Final = "Given a search query for a German administrative document, 
 
 
 class QueryEmbedder(Protocol):
-    """Embed one query. Every failure (timeout, error, no credentials, no budget) is ``None``, never an exception."""
+    """Embed one query. Every failure (timeout, error, no credentials) is ``None``, never an exception."""
 
     def embed(self, query: NormalisedQuery) -> QueryVector | None:
         """Return the vector of ``query``, or ``None`` when it cannot be embedded right now."""

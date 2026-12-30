@@ -12,11 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
-from app.features.discovery.dependencies import (
-    provide_discovery_budget_service,
-    provide_discovery_repository,
-    provide_metered_object_store,
-)
+from app.features.discovery.dependencies import provide_discovery_repository
 from app.features.resolution.controllers.machine import ResolutionMachineController
 from app.features.resolution.dependencies import provide_vector_scan, resolution_dependencies
 from app.features.resolution.domain.calibration import Calibration, CalibrationPoint
@@ -79,8 +75,6 @@ resolution_machine_router = Router(
         "machine_principal": Provide(provide_machine_principal, sync_to_thread=False),
         "candidate_resolver": Provide(provide_candidate_resolver, sync_to_thread=False),
         "discovery_repository": Provide(provide_discovery_repository, sync_to_thread=False),
-        "discovery_budget_service": Provide(provide_discovery_budget_service, sync_to_thread=False),
-        "object_store": Provide(provide_metered_object_store, sync_to_thread=False),
         "resolution_queue": Provide(provide_resolution_queue, sync_to_thread=False),
     },
     tags=["resolution-machine"],

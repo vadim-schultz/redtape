@@ -56,8 +56,7 @@ class ArtifactListResponse(BaseModel):
 
 
 class ArtifactStatusResponse(BaseModel):
-    """Whether an upload would be accepted right now, with the byte accounting behind the answer."""
+    """Whether an upload would be accepted right now, with the bytes stored so far."""
 
     storage_enabled: bool
     bytes_used: int
-    bytes_cap: int

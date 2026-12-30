@@ -131,3 +131,25 @@ def test_ckan_client_keeps_the_http_status_message() -> None:
 
     with pytest.raises(GovDataCkanError, match="GovData HTTP 500 for"):
         client._fetch_package_show()
+
+
+def test_ckan_walk_stops_with_an_error_on_a_repeated_full_page() -> None:
+    """GovDataCkanClient · negative: without a page cap, a feed that answers the same full page again raises."""
+    package_show = json.loads((FIXTURE_DIR / "package_show.json").read_text(encoding="utf-8"))
+    ozg_page = json.loads((FIXTURE_DIR / "ozg_page.json").read_text(encoding="utf-8"))
+    feed_calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith(f"/package_show?id={PACKAGE_ID}"):
+            return httpx.Response(200, json=package_show)
+        feed_calls.append(url)
+        content = ozg_page["content"] if len(feed_calls) <= 3 else []
+        return httpx.Response(200, json={**ozg_page, "content": content})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
+        pages = _client(http_client).iter_record_pages(max_pages=None, page_size=len(ozg_page["content"]))
+        with pytest.raises(GovDataCkanError, match="repeated"):
+            list(pages)
+
+    assert len(feed_calls) == 2

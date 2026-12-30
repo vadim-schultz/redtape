@@ -90,7 +90,8 @@ def test_govdata_fetch_posts_each_page_as_it_arrives(monkeypatch: pytest.MonkeyP
         if "/open-pvog/" in url:
             page = int(request.url.params["page"])
             events.append(f"fetch:{page}")
-            return httpx.Response(200, json={"content": page_rows if page < 2 else []})
+            rows = [{**row, "beschreibung": f"page {page}"} for row in page_rows]
+            return httpx.Response(200, json={"content": rows if page < 2 else []})
         if url.endswith("/catalogue/batch"):
             events.append("post")
             return httpx.Response(201, json={"created": 1, "updated": 0})

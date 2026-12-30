@@ -1,4 +1,4 @@
-"""Engine registry, locale maps, meters by unit, settings and the conformance suite over every registered engine."""
+"""Engine registry, locale maps, settings and the conformance suite over every registered engine."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ from discovery_ingest.translation.locale_codes import (
     register_locale_map,
     unregister_locale_map,
 )
-from discovery_ingest.translation.meter import NeuronUsageMeter, NoMeterForUnitError, meter_for_unit
 from discovery_ingest.translation.registry import (
     EngineConfig,
     UnknownEngineError,
@@ -36,7 +35,6 @@ from discovery_ingest.translation.units import TranslationBatch, TranslationOutc
 from pydantic import ValidationError
 
 import translation_engine_contract as contract
-from ledger_fakes import FakeLedger, guard_for
 from translation_fakes import batch, unit
 from translation_harnesses import HARNESSES, AdapterHarness, Behaviour
 
@@ -52,11 +50,8 @@ class CharacterEngine:
     def translate(self, request: TranslationBatch) -> TranslationOutcome:
         """Echo every unit and bill its characters."""
         done = tuple(TranslationUnit(u.key, f"{request.target_locale}:{u.title}", u.description) for u in request.units)
-        return TranslationOutcome(done, self.estimate(request), None)
-
-    def estimate(self, request: TranslationBatch) -> Usage:
-        """Count the characters of every title and description."""
-        return Usage("characters", float(sum(len(u.title) + len(u.description) for u in request.units)))
+        billed = sum(len(u.title) + len(u.description) for u in request.units)
+        return TranslationOutcome(done, Usage("characters", float(billed)), None)
 
 
 @pytest.fixture
@@ -92,11 +87,11 @@ def test_an_unknown_translation_engine_setting_fails_at_load_and_lists_the_regis
         TranslationSettings.model_validate({"TRANSLATION_ENGINE": "deepl"})
 
 
-def test_the_engine_setting_defaults_to_azure_translator_and_the_model_is_optional() -> None:
-    """settings · TRANSLATION_ENGINE defaults to azure-translator; the model is optional."""
+def test_the_default_engine_is_llm() -> None:
+    """settings · TRANSLATION_ENGINE defaults to llm, the Workers AI engine; the model is optional."""
     settings = TranslationSettings.model_validate({})
 
-    assert (settings.translation_engine, settings.translation_model) == ("azure-translator", None)
+    assert (settings.translation_engine, settings.translation_model) == ("llm", None)
 
 
 def test_a_second_adapter_with_its_own_unit_and_locale_map_is_selected_without_changes_elsewhere(
@@ -123,21 +118,6 @@ def test_an_engine_whose_locale_map_misses_a_target_locale_cannot_be_built() -> 
     finally:
         unregister_engine(FAKE)
         unregister_locale_map(FAKE)
-
-
-def test_the_meter_is_chosen_by_the_engine_unit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """meter · neurons get the neuron meter over the existing NeuronMeter."""
-    meter = meter_for_unit("neurons", NeuronUsageMeter(guard_for(monkeypatch, FakeLedger(remaining=100)), run_limit=50))
-
-    assert isinstance(meter, NeuronUsageMeter)
-
-
-def test_asking_for_a_characters_meter_raises_a_clear_no_meter_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """meter · asking for a characters meter raises a clear no-meter error until a character-billed adapter ships."""
-    neurons = NeuronUsageMeter(guard_for(monkeypatch, FakeLedger(remaining=100)), run_limit=50)
-
-    with pytest.raises(NoMeterForUnitError, match="no meter for unit characters"):
-        meter_for_unit("characters", neurons)
 
 
 @pytest.mark.parametrize("check", contract.CONTRACT, ids=lambda check: check.__name__)
@@ -182,9 +162,6 @@ class _BrokenEngine:
 
     def __init__(self, flaw: str, behaviour: Behaviour, secret: str) -> None:
         self._flaw, self._behaviour, self._secret = flaw, behaviour, secret
-
-    def estimate(self, request: TranslationBatch) -> Usage:
-        return Usage("neurons", 1.0)
 
     def translate(self, request: TranslationBatch) -> TranslationOutcome:
         if self._behaviour in _FAILURE_TYPES:

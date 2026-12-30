@@ -49,8 +49,8 @@ def test_post_edges_sends_the_batch_and_reads_the_counts(monkeypatch: pytest.Mon
     assert (response.edges_created, response.edges_updated, response.edges_skipped, response.skipped) == (1, 0, 0, [])
 
 
-def test_post_edges_raises_the_api_error_and_recognises_the_database_limit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """post_edges · a 507 database_soft_limit raises an error that says so; a 422 does not claim it."""
+def test_post_edges_raises_the_api_error_with_its_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    """post_edges · a refusal raises an error that carries its status."""
     api = LlmApi([])
     client = api.client(monkeypatch)
     api.edge_status, api.edge_detail = 507, '{"detail":"database_soft_limit"}'
@@ -60,7 +60,7 @@ def test_post_edges_raises_the_api_error_and_recognises_the_database_limit(monke
     with pytest.raises(DiscoveryMachineApiError) as invalid:
         client.candidates.post_edges([_edge()])
 
-    assert limit.value.is_database_limit and not invalid.value.is_database_limit
+    assert (limit.value.status_code, invalid.value.status_code) == (507, 422)
 
 
 def test_post_mentions_reads_the_unknown_code_count_and_defaults_it_to_zero(monkeypatch: pytest.MonkeyPatch) -> None:

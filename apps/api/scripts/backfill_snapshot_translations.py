@@ -6,7 +6,7 @@ without candidates, only the locales it is already translated into or has queued
 translation costs nothing. Each batch
 prints its missing, stale and current counts before it writes, and then commits. ``--after`` resumes after the last id a
 previous run printed, ``--locale`` limits the run to one target locale, and ``--dry-run`` counts the pages and writes
-nothing. It stops cleanly when the database is at its soft limit.
+nothing.
 """
 
 from __future__ import annotations
@@ -18,13 +18,12 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.services.database_headroom import db_headroom
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.domain.plan import EnqueueTotals
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, exit_status, room_stop
+from scripts.backfill_common import DEFAULT_BATCH_SIZE, StopReason, exit_status
 
 __all__ = ["StopReason"]
 
@@ -61,16 +60,13 @@ def _quiet(_line: str) -> None:
 
 
 def run_backfill(
-    session: Session, options: BackfillOptions, headroom: Headroom, announce: Callable[[str], object] = _quiet
+    session: Session, options: BackfillOptions, announce: Callable[[str], object] = _quiet
 ) -> BackfillReport:
     """Queue the snapshot translations of every page after ``options.after``, one committed batch at a time."""
     locales = None if options.locale is None else (options.locale,)
     enqueuer = SnapshotEnqueuer(session, locales, pages=ProcedurePageReads.for_session(session))
     report = BackfillReport(last_id=options.after)
     while shas := enqueuer.pages_after(report.last_id, options.batch_size):
-        if (stop := room_stop(headroom)) is not None:
-            report.stopped = stop
-            break
         _backfill_batch(session, enqueuer, shas, options.mode, report, announce)
     return report
 
@@ -128,7 +124,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the backfill against the configured database and print its report."""
     options = _parse_options(argv)
     with SessionLocal() as session:
-        report = run_backfill(session, options, db_headroom, announce=print)
+        report = run_backfill(session, options, announce=print)
     print(format_report(report))
     return exit_status([report.stopped])
 

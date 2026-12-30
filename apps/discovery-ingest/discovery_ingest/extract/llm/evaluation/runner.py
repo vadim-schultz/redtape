@@ -1,4 +1,4 @@
-"""Run gold pages through the cleaner, the model and grounding, one page at a time under the neuron meter."""
+"""Run gold pages through the cleaner, the model and grounding, one page at a time, counting neurons."""
 
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from discovery_ingest.extract.llm.evaluation.page import (
     PageContext,
     Reply,
     StopRun,
-    refusal_stop,
 )
 from discovery_ingest.extract.llm.evaluation.results import EvalRun, PageResult, PageStatus, Scores, Usage
 from discovery_ingest.extract.llm.evaluation.scoring import (
@@ -29,10 +28,10 @@ from discovery_ingest.extract.llm.evaluation.scoring import (
 from discovery_ingest.extract.llm.evaluation.setup import EvalSetup
 from discovery_ingest.extract.llm.ground import ground
 from discovery_ingest.extract.llm.ground_state import Grounded
-from discovery_ingest.extract.llm.meter import NeuronMeter, Reservation
-from discovery_ingest.extract.llm.prices import actual_neurons, reserved_output_tokens
+from discovery_ingest.extract.llm.prices import actual_neurons
 from discovery_ingest.extract.llm.prompt import build_messages
 from discovery_ingest.extract.llm.schema import PageExtraction, build_json_schema
+from discovery_ingest.usage import UsageCounter
 
 _STOP_REASONS: dict[type[LlmError], str] = {LlmQuotaExceeded: "llm_quota", LlmAuthError: "llm_auth"}
 """Errors that end the run, not the page: the day is spent or the token is refused."""
@@ -46,18 +45,18 @@ def _parse(result: LlmResult) -> PageExtraction | Failure:
 
 
 class EvalRunner:
-    """Send each gold page to the model once, reserve neurons first and score what grounding keeps."""
+    """Send each gold page to the model once, count its neurons and score what grounding keeps."""
 
-    def __init__(self, client: LlmClient, meter: NeuronMeter, setup: EvalSetup, cache: ResultCache) -> None:
-        """Wire the model client, the neuron meter, the run setup and the cache of earlier answers."""
+    def __init__(self, client: LlmClient, setup: EvalSetup, cache: ResultCache) -> None:
+        """Wire the model client, the run setup and the cache of earlier answers."""
         self._client = client
-        self._meter = meter
+        self._usage = UsageCounter()
         self._setup = setup
         self._cache = cache
         self._schema = build_json_schema(setup.taxonomy)
 
     def run(self, pages: Sequence[GoldPage]) -> EvalRun:
-        """Run ``pages`` in order; a spent budget or a quota error ends the run with the pages done so far."""
+        """Run ``pages`` in order; a quota or token error ends the run with the pages done so far."""
         return self._run_all(len(pages), (self._page(page) for page in pages))
 
     def run_documents(self, cases: Sequence[DocumentCase]) -> EvalRun:
@@ -71,7 +70,7 @@ class EvalRunner:
             done.extend(results)  # extend appends one by one, so a stop keeps the results finished so far
         except StopRun as stop:
             stopped = stop.stopped
-        return EvalRun(tuple(done), total, self._meter.used_neurons, stopped)
+        return EvalRun(tuple(done), total, self._usage.neurons, stopped)
 
     def _page(self, gold: GoldPage) -> PageResult:
         page = PageContext(gold, clean_page(gold.html, gold.source_url, max_chars=self._setup.max_chars))
@@ -131,34 +130,22 @@ class EvalRunner:
         return CacheKey(setup.model, setup.prompt_version, cleaned.version, setup.taxonomy.digest(), cache_name, digest)
 
     def _ask(self, cleaned: CleanPage) -> Reply | Failure:
-        reservation = self._reserve(len(cleaned.text))
         try:
             result = self._client.extract(
                 build_messages(cleaned, self._setup.taxonomy), self._schema, max_tokens=self._setup.max_tokens
             )
         except LlmError as err:
             return self._on_error(err)
-        self._meter.settle(reservation, result)
-        return Reply(result, self._usage(result, reservation))
+        return Reply(result, self._count(result))
 
     def _on_error(self, err: LlmError) -> Failure:
-        """Stop the run for a quota or token error (telling the ledger about a spent day); fail the page otherwise."""
-        if isinstance(err, LlmQuotaExceeded):
-            self._meter.exhaust()
+        """Stop the run for a quota or token error; fail the page otherwise."""
         reason = _STOP_REASONS.get(type(err))
         if reason:
             raise StopRun(reason, str(err)) from err
         return Failure("invalid_output" if isinstance(err, LlmInvalidOutput) else "request_error", str(err))
 
-    def _reserve(self, input_chars: int) -> Reservation:
-        output = reserved_output_tokens(input_chars, self._setup.max_tokens)
-        answer = self._meter.reserve(self._setup.model, input_chars, output)
-        if isinstance(answer, Reservation):
-            return answer
-        raise refusal_stop(answer, self._setup.neuron_budget, self._meter.used_neurons)
-
-    def _usage(self, result: LlmResult, reservation: Reservation) -> Usage:
+    def _count(self, result: LlmResult) -> Usage:
         neurons = actual_neurons(result)
-        return Usage(
-            result.input_tokens, result.output_tokens, float(reservation.neurons) if neurons is None else neurons
-        )
+        self._usage.count_neurons(neurons)
+        return Usage(result.input_tokens, result.output_tokens, neurons or 0.0)

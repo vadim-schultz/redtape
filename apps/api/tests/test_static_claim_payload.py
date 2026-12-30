@@ -8,7 +8,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 import app.features.auth.controllers.guard_session as guard_session_module
-import app.features.discovery.dependencies as discovery_dependencies
 import httpx
 import pytest
 from app.config import settings
@@ -18,7 +17,7 @@ from app.main import create_app
 from app.models.discovery import DiscoveryClaim
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.shared.object_store import InMemoryObjectStore
-from app.shared.object_store.port import noop_meter
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import func, select
@@ -75,7 +74,7 @@ def country(db_session: Session) -> Jurisdiction:
 def store(monkeypatch: pytest.MonkeyPatch) -> RecordingStore:
     """Serve one recording store as the object store of every discovery route."""
     recorder = RecordingStore()
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: recorder)
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: recorder)
     return recorder
 
 
@@ -155,9 +154,9 @@ def test_metadata_claim_answers_503_when_store_unavailable(
 ) -> None:
     """With no object store configured for the claim, a metadata claim answers 503 and writes no row."""
     key = _issue_key(db_session)
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: InMemoryObjectStore())
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: InMemoryObjectStore())
     entity_id = _entity_id(client, key, country)
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: None)
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: None)
 
     response = _post_metadata(client, key, entity_id, PAYLOAD)
 

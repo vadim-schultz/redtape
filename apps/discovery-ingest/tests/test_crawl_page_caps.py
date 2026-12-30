@@ -9,7 +9,10 @@ from typing import Any
 import httpx
 import pytest
 from discovery_ingest.govdata.ckan import GovDataCkanClient
-from discovery_ingest.pvog.client import PvogClient, _build_v7_url
+from discovery_ingest.pvog.client import PvogClient, V7Query, _build_v7_url
+from discovery_ingest.pvog.meter import CrawlMeter
+
+from pvog_pacing import NO_PAUSE
 
 GOVDATA_FIXTURES = Path(__file__).parent / "fixtures" / "govdata"
 PVOG_FIXTURES = Path(__file__).parent / "fixtures" / "pvog"
@@ -32,7 +35,8 @@ def _ckan_client(monkeypatch: pytest.MonkeyPatch, fetched: list[str], rows_per_p
             return httpx.Response(200, json=package_show)
         if "/open-pvog/000000000000" in url:
             fetched.append(url)
-            return httpx.Response(200, json=ozg_page)
+            rows = [{**row, "beschreibung": f"page {len(fetched)}"} for row in ozg_page["content"]]
+            return httpx.Response(200, json={**ozg_page, "content": rows})
         return httpx.Response(404, text=f"unexpected url {url}")
 
     def client_factory(**kwargs: Any) -> httpx.Client:
@@ -93,15 +97,15 @@ def test_pvog_client_zero_max_pages_fetches_nothing() -> None:
         requested.append(str(request.url))
         return httpx.Response(404)
 
-    client = PvogClient(PVOG_BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(PVOG_BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
-    assert list(client.iter_records(ars=FEDERAL_ARS, max_pages=0)) == []
+    assert list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=0))) == []
     assert requested == []
 
 
 def test_pvog_client_one_max_page_is_spent_by_the_bootstrap_page() -> None:
     """PvogClient · a page cap of one is used up by the bootstrap page, so no search page is fetched."""
-    bootstrap_url = _build_v7_url(PVOG_BASE, FEDERAL_ARS, personal_matter="Geburt", facades=True)
+    bootstrap_url = _build_v7_url(PVOG_BASE, FEDERAL_ARS, V7Query("Geburt", facades=True))
     bootstrap_body = json.loads((PVOG_FIXTURES / "facades_personal_matters.json").read_text(encoding="utf-8"))
     requested: list[str] = []
 
@@ -111,7 +115,7 @@ def test_pvog_client_one_max_page_is_spent_by_the_bootstrap_page() -> None:
             return httpx.Response(200, json=bootstrap_body)
         return httpx.Response(404)
 
-    client = PvogClient(PVOG_BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(PVOG_BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
-    assert list(client.iter_records(ars=FEDERAL_ARS, max_pages=1)) == []
+    assert list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=1))) == []
     assert requested == [bootstrap_url]

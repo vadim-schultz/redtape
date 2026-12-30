@@ -91,12 +91,12 @@ def test_a_refusal_raises_the_machine_error_with_the_key_scrubbed() -> None:
     assert caught.value.status_code == 409 and API_KEY not in str(caught.value) and "<redacted>" in str(caught.value)
 
 
-def test_a_507_on_claim_is_recognised_as_the_database_limit() -> None:
-    """embedding api · the soft-limit refusal is flagged so the drain can stop with db_limit instead of failing."""
+def test_a_507_on_claim_raises_with_its_status() -> None:
+    """embedding api · a 507 is an ordinary refusal that carries its status."""
     api = _api(0)
     api.forced["claim"] = (507, json.dumps({"detail": "database_soft_limit"}))
 
     with pytest.raises(DiscoveryMachineApiError) as caught:
         api.client().embeddings.claim(MODEL, limit=1)
 
-    assert caught.value.is_database_limit
+    assert caught.value.status_code == 507

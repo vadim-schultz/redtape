@@ -7,9 +7,8 @@ from app.features.discovery.domain.artifact_upload import SnapshotStoredListener
 
 
 def artifact_upload_policy(listener: SnapshotStoredListener) -> UploadPolicy:
-    """Return the upload policy: the configured byte cap, the snapshot listener and the captures kept per page."""
+    """Return the upload policy: the snapshot listener and the captures kept per page."""
     return UploadPolicy(
-        max_bytes=settings.object_store_max_bytes,
         listener=listener,
         keep_screenshots=settings.screenshot_keep_per_page,
     )

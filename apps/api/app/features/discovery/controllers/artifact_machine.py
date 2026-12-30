@@ -12,7 +12,6 @@ from litestar.enums import RequestEncodingType
 from litestar.params import Body, Parameter
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
-from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.discovery.dependencies import provide_machine_artifact_query
 from app.features.discovery.domain.artifact_policy import media_type, read_capped
@@ -49,7 +48,7 @@ class DiscoveryArtifactMachineController(Controller):
     path = "/"
     guards = [require_discovery_machine]
 
-    @post("/tasks/{task_id:uuid}/artifacts", sync_to_thread=True, status_code=HTTP_201_CREATED, guards=DB_WRITE_GUARDS)
+    @post("/tasks/{task_id:uuid}/artifacts", sync_to_thread=True, status_code=HTTP_201_CREATED)
     def upload_artifact(
         self,
         discovery_artifact_upload_service: ArtifactUploadService,

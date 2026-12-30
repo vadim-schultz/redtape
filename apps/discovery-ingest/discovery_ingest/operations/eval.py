@@ -7,7 +7,6 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.config import IngestSettings
 from discovery_ingest.extract.llm.client import LlmClient
@@ -18,17 +17,13 @@ from discovery_ingest.extract.llm.evaluation.report_json import json_report
 from discovery_ingest.extract.llm.evaluation.runner import EvalRunner
 from discovery_ingest.extract.llm.evaluation.setup import EvalSetup
 from discovery_ingest.extract.llm.evaluation.summary import summarise
-from discovery_ingest.extract.llm.meter import NeuronMeter, open_neuron_meter
-from discovery_ingest.extract.llm.prices import known_models
 from discovery_ingest.extract.llm.prompt import PROMPT_VERSION
 from discovery_ingest.extract.llm.redaction import scrub, secrets_of
 from discovery_ingest.extract.llm.taxonomy import Taxonomy
 from discovery_ingest.operations.models import build_model_client
 
-DEFAULT_NEURON_BUDGET = 4000.0
 DEFAULT_GOLD_DIR = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "gold"
 DEFAULT_CACHE_DIR = Path(".llm-eval-cache")
-EXIT_STOPPED = 1
 EXIT_USAGE = 2
 
 
@@ -40,7 +35,6 @@ class EvalOptions:
     prompt_version: str
     limit: int | None
     out: str | None
-    neuron_budget: float
     gold_dir: str
     cache_dir: str
 
@@ -54,7 +48,7 @@ class EvalResult:
 
 
 class EvalRefused(Exception):
-    """The run could not start, or stopped before any page; ``code`` is the exit code the command returns."""
+    """The run could not start; ``code`` is the exit code the command returns."""
 
     def __init__(self, message: str, code: int) -> None:
         """Keep the message for the operator and the exit code."""
@@ -65,19 +59,16 @@ class EvalRefused(Exception):
 
 @dataclass(frozen=True, slots=True)
 class EvalRuntime:
-    """The live pieces of a run: the model client, the budget ledger and the tag vocabulary."""
+    """The live pieces of a run: the model client and the tag vocabulary."""
 
     client: LlmClient
-    guard: BudgetGuard
     taxonomy: Taxonomy
 
 
 def startup_problem(options: EvalOptions, settings: IngestSettings) -> str | None:
-    """Return why the command cannot start (credentials, price row, prompt version), or ``None``."""
+    """Return why the command cannot start (credentials, prompt version), or ``None``."""
     if settings.missing_ai_credentials():
         return f"missing environment: {', '.join(settings.missing_ai_credentials())}"
-    if options.model not in known_models():
-        return f"no neuron price for model {options.model}; add a row to the price table first"
     if options.prompt_version != PROMPT_VERSION:
         return (
             f"this checkout builds prompt {PROMPT_VERSION}, not {options.prompt_version}; "
@@ -93,7 +84,7 @@ def _runtime(settings: IngestSettings, model: str, stack: ExitStack) -> EvalRunt
     """
     api = stack.enter_context(DiscoveryIngestClient.from_settings(settings))
     client = build_model_client(settings, model, stack)
-    return EvalRuntime(client, BudgetGuard(api.budget), api.candidates.taxonomy())
+    return EvalRuntime(client, api.candidates.taxonomy())
 
 
 def _pages(options: EvalOptions, runtime: EvalRuntime) -> list[GoldPage] | str:
@@ -106,15 +97,6 @@ def _pages(options: EvalOptions, runtime: EvalRuntime) -> list[GoldPage] | str:
     return f"gold labels use codes outside the taxonomy: {wrong}" if wrong else pages
 
 
-def _meter(options: EvalOptions, guard: BudgetGuard) -> NeuronMeter | str:
-    meter = open_neuron_meter(options.neuron_budget, guard)
-    if meter is None:
-        return "no neurons are left today according to the ledger; nothing was sent"
-    if meter.ledger_unavailable:
-        return "the budget ledger is unreachable; eval will not spend neurons without it"
-    return meter
-
-
 def _setup(settings: IngestSettings, options: EvalOptions, taxonomy: Taxonomy) -> EvalSetup:
     return EvalSetup(
         options.model,
@@ -122,20 +104,15 @@ def _setup(settings: IngestSettings, options: EvalOptions, taxonomy: Taxonomy) -
         taxonomy,
         settings.llm_max_tokens,
         settings.llm_input_chars,
-        options.neuron_budget,
     )
 
 
 def _evaluate(
-    settings: IngestSettings,
-    options: EvalOptions,
-    runtime: EvalRuntime,
-    pages: list[GoldPage],
-    meter: NeuronMeter,
+    settings: IngestSettings, options: EvalOptions, runtime: EvalRuntime, pages: list[GoldPage]
 ) -> EvalResult:
     setup = _setup(settings, options, runtime.taxonomy)
     cache = ResultCache(Path(options.cache_dir))
-    run = EvalRunner(runtime.client, meter, setup, cache).run(pages)
+    run = EvalRunner(runtime.client, setup, cache).run(pages)
     summary = summarise(run.pages)
     secrets = secrets_of(settings)
     if options.out:
@@ -145,16 +122,13 @@ def _evaluate(
 
 
 def run_eval(settings: IngestSettings, options: EvalOptions) -> EvalResult:
-    """Run the gold set; raise :class:`EvalRefused` when the run cannot start or stops before any page."""
+    """Run the gold set; raise :class:`EvalRefused` when the run cannot start."""
     with ExitStack() as stack:
         try:
             runtime = _runtime(settings, options.model, stack)
         except DiscoveryMachineApiError as err:
             raise EvalRefused(f"the Discovery API refused the taxonomy request: {err}", EXIT_USAGE) from err
         pages = _pages(options, runtime)
-        meter = _meter(options, runtime.guard)
         if isinstance(pages, str):
             raise EvalRefused(pages, EXIT_USAGE)
-        if isinstance(meter, str):
-            raise EvalRefused(meter, EXIT_STOPPED)
-        return _evaluate(settings, options, runtime, pages, meter)
+        return _evaluate(settings, options, runtime, pages)

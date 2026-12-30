@@ -91,18 +91,8 @@
   },
   "discovery_admin": {
     "artifacts": {
-      "budget_actions_minutes": "Хвилини Actions",
-      "budget_azure_translator_chars": "Символи Azure Translator",
-      "budget_browser_seconds": "Секунди браузера",
-      "budget_exhausted": "Вичерпано",
-      "budget_neurons": "Нейрони ШІ",
-      "budget_r2_class_a": "Записи R2 (клас A)",
-      "budget_r2_class_b": "Читання R2 (клас B)",
-      "budget_usage": "Використано {used} із {cap}, залишилося {remaining}",
       "kind_html_snapshot": "HTML-знімки",
       "kind_screenshot": "Знімки екрана",
-      "stored_nearly_full": "Майже заповнено",
-      "stored_of_cap": "{size} із {cap}",
       "stored_total": "Усього збережено"
     },
     "auth_unconfigured_body": "Налаштуйте Supabase, перш ніж спробувати ще раз.",
@@ -190,7 +180,7 @@
       "list_label": "Етапи конвеєра за порядком",
       "empty": "Етапів конвеєра ще немає.",
       "layout_error": "Не вдалося розташувати потік.",
-      "detail_empty": "Виберіть етап, щоб побачити його останній запуск, помилки та витрати.",
+      "detail_empty": "Виберіть етап, щоб побачити його останній запуск і помилки.",
       "ready": "Готово: {count}",
       "failed_24h": "Помилок за 24 год: {count}",
       "last_run": "Останній запуск: {age}",
@@ -201,11 +191,6 @@
         "succeeded": "Успішно",
         "failed": "Помилка"
       },
-      "spend_title": "Витрати за 24 год",
-      "spend_none": "Цей етап не витрачає безкоштовний ліміт.",
-      "spend_row": "{stage}: {spent}",
-      "headroom": "{resource} має невикористаний запас, поки в {stage} є готова робота.",
-      "strip_label": "Ліміти",
       "stage": {
         "seed": "Посів",
         "render": "Рендеринг",
@@ -214,12 +199,6 @@
         "embed": "Ембедінги",
         "card_translation": "Переклад карток",
         "page_translation": "Переклад сторінок"
-      },
-      "run_stage": {
-        "worker_drain": "Запуск воркера",
-        "embed": "Ембедінги",
-        "translate": "Переклад карток",
-        "snapshot_translate": "Переклад сторінок"
       },
       "stop_reasons": {
         "queue_empty": "черга порожня",
@@ -236,12 +215,12 @@
           "description": "Для цього етапу жодного завдання ще не ставили в чергу."
         },
         "budget_stopped": {
-          "label": "Бюджет вичерпано",
-          "description": "Етап зупинився на ліміті, а готова робота чекає наступного періоду."
+          "label": "Квоту вичерпано",
+          "description": "Етап зупинився на квоті провайдера, а готова робота чекає."
         },
         "throttled": {
           "label": "Сповільнено",
-          "description": "Є готова робота і запас, але останній запуск зупинився через годинник або обмеження частоти."
+          "description": "Є готова робота, але останній запуск зупинився через годинник або обмеження частоти."
         },
         "blocked": {
           "label": "Заблоковано",
@@ -279,7 +258,6 @@
       "tasks": "Завдання: {count}",
       "recent_failures": "Останні збої",
       "failure_attempts": "Спроб: {count}",
-      "period": "Період: {period}",
       "tasks_created": "Завдань створено за 24 год: {count}",
       "edge_path": "Від {from} до {to}",
       "edge_manual": "Лише вручну",

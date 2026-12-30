@@ -19,6 +19,7 @@ from discovery_ingest.lenient import (
     optional_str,
     text_or_none,
 )
+from discovery_ingest.pvog.links import first_usable_link
 
 
 class PvogSourcePath(WireModel):
@@ -167,6 +168,9 @@ class PvogRecord(WireModel):
     source_portals: Annotated[list[PvogLink], BeforeValidator(dicts_only)] = Field(
         default_factory=list, alias="sourcePortals"
     )
+    ars_federal_states: Annotated[list[LenientText], BeforeValidator(list_or_empty)] = Field(
+        default_factory=list, alias="arsFederalstate"
+    )
     title_raw: LenientText = Field(default=None, alias="title")
     name_raw: LenientText = Field(default=None, alias="name")
     leistungsname: LenientText = None
@@ -174,7 +178,7 @@ class PvogRecord(WireModel):
     beschreibung: LenientText = None
     teaser: LenientText = None
     _raw: JsonObject = PrivateAttr(default_factory=dict)
-    _source_path: PvogSourcePath | None = PrivateAttr(default=None)
+    _source_paths: list[PvogSourcePath] = PrivateAttr(default_factory=list)
 
     @model_validator(mode="wrap")
     @classmethod
@@ -191,13 +195,19 @@ class PvogRecord(WireModel):
         return dict(self._raw)
 
     @property
+    def source_paths(self) -> list[PvogSourcePath]:
+        """Return every bootstrap path that led the walk to this row, in the order the walk found them."""
+        return list(self._source_paths)
+
+    @property
     def source_path(self) -> PvogSourcePath | None:
-        """Return the optional bootstrap path associated with this service row."""
-        return self._source_path
+        """Return the first bootstrap path of this row, or ``None`` when no walk found it."""
+        return self._source_paths[0] if self._source_paths else None
 
     def attach_source_path(self, path: PvogSourcePath) -> None:
-        """Associate the bootstrap path used to discover this row."""
-        self._source_path = path
+        """Add a bootstrap path that led the walk to this row; a path is added once."""
+        if path not in self._source_paths:
+            self._source_paths.append(path)
 
     @property
     def dedupe_id(self) -> str | None:
@@ -215,10 +225,15 @@ class PvogRecord(WireModel):
         return first_present(*self.leika_keys, *self.leika_ids)
 
     @property
+    def federal_states(self) -> list[str]:
+        """Return the non-blank ``arsFederalstate`` codes of the row, in order; ``["00"]`` is federal."""
+        return [code for code in self.ars_federal_states if code is not None]
+
+    @property
     def portal_url(self) -> str | None:
-        """Return the first non-blank link URI of the online service links, then of the source portals."""
-        return first_present(
-            *(link.uri for link in self.online_service_links), *(link.uri for link in self.source_portals)
+        """Return the first usable link URI, online service links first, then source portals."""
+        return first_usable_link(
+            [*(link.uri for link in self.online_service_links), *(link.uri for link in self.source_portals)]
         )
 
     @property

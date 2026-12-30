@@ -11,13 +11,11 @@ from litestar.status_codes import (
     HTTP_413_REQUEST_ENTITY_TOO_LARGE,
     HTTP_415_UNSUPPORTED_MEDIA_TYPE,
     HTTP_422_UNPROCESSABLE_ENTITY,
-    HTTP_507_INSUFFICIENT_STORAGE,
 )
 from litestar.types import ExceptionHandler, ExceptionHandlersMap
 
 from app.features.discovery.controllers.admin import DiscoveryAdminController
 from app.features.discovery.controllers.artifact_machine import DiscoveryArtifactMachineController
-from app.features.discovery.controllers.budget import DiscoveryBudgetMachineController
 from app.features.discovery.controllers.candidate_machine import DiscoveryCandidateMachineController
 from app.features.discovery.controllers.machine_ingest import DiscoveryMachineIngestController
 from app.features.discovery.controllers.machine_reads import DiscoveryMachineReadController
@@ -29,7 +27,6 @@ from app.features.discovery.domain.errors import (
     DiscoveryError,
     DiscoveryNotFoundError,
     InvalidDiscoveryInputError,
-    StorageCapExceededError,
     TaskNotClaimedError,
     UnsupportedArtifactTypeError,
 )
@@ -65,7 +62,6 @@ def _answers_with(status_code: int) -> ExceptionHandler[DiscoveryError]:
 DISCOVERY_ERROR_HANDLERS: ExceptionHandlersMap = {
     ArtifactTooLargeError: _answers_with(HTTP_413_REQUEST_ENTITY_TOO_LARGE),
     UnsupportedArtifactTypeError: _answers_with(HTTP_415_UNSUPPORTED_MEDIA_TYPE),
-    StorageCapExceededError: _answers_with(HTTP_507_INSUFFICIENT_STORAGE),
     TaskNotClaimedError: _answers_with(HTTP_409_CONFLICT),
     TaskNotOwnedError: _answers_with(HTTP_409_CONFLICT),
     DiscoveryNotFoundError: _not_found_is_404,
@@ -89,7 +85,6 @@ discovery_machine_router = Router(
         DiscoveryMachineReadController,
         DiscoveryCandidateMachineController,
         DiscoveryArtifactMachineController,
-        DiscoveryBudgetMachineController,
         DiscoveryTaxonomyMachineController,
         embedding_machine_router,
         translation_machine_router,

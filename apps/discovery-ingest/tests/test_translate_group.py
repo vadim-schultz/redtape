@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import httpx
 from discovery_ingest.translation.adapters.cloudflare_llm import LlmTranslator
-from discovery_ingest.translation.metered import MeteredTranslator
+from discovery_ingest.translation.engine_run import EngineRun
 from discovery_ingest.translation.units import TranslationBatch, TranslationOutcome, TranslationUnit, Usage
 from discovery_ingest.worker.translate_group import translate_call
 
-from azure_transport import engine as azure_engine
-from translation_fakes import RecordingMeter, batch, unit
+from translation_fakes import batch, unit
 from translation_harnesses import HARNESSES, Behaviour
 
 BATCH = batch(
@@ -70,13 +68,15 @@ def test_the_llm_adapter_and_the_claude_code_engine_declare_that_they_can_repair
     assert claude.repairs is True
 
 
-def _never_called(request: httpx.Request) -> httpx.Response:
-    raise AssertionError("no request is expected: only the declaration is read")
+class _DeclaresNoRepair:
+    """An engine that declares it does not repair; :class:`EngineRun` only reads the declaration."""
+
+    name = "no-repair"
+    usage_unit = "neurons"
+    repairs = False
 
 
-def test_the_metering_wrapper_passes_the_engines_repair_declaration_through() -> None:
-    """Repair · MeteredTranslator reports its engine's repairs, so the drain sees the engine's choice."""
-    meter = RecordingMeter()
-
-    assert MeteredTranslator(azure_engine(_never_called), meter).repairs is False
-    assert MeteredTranslator(HARNESSES["llm"].build(Behaviour.FAITHFUL), meter).repairs is True
+def test_the_engine_run_passes_the_engines_repair_declaration_through() -> None:
+    """Repair · EngineRun reports its engine's repairs, so the drain sees the engine's choice."""
+    assert EngineRun(_DeclaresNoRepair()).repairs is False
+    assert EngineRun(HARNESSES["llm"].build(Behaviour.FAITHFUL)).repairs is True

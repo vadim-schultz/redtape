@@ -232,16 +232,6 @@ const ARTIFACT_KEYS = [
   "kind_html_snapshot",
   "kind_screenshot",
   "stored_total",
-  "stored_of_cap",
-  "stored_nearly_full",
-  "budget_usage",
-  "budget_exhausted",
-  "budget_r2_class_a",
-  "budget_r2_class_b",
-  "budget_browser_seconds",
-  "budget_neurons",
-  "budget_actions_minutes",
-  "budget_azure_translator_chars",
 ].map((key) => `discovery_admin.artifacts.${key}`);
 
 const TRANSLATION_COVERAGE_KEYS = [
@@ -280,6 +270,78 @@ describe("discovery admin artifact strings", () => {
       en["discovery_admin.artifacts.stored_total"],
     );
   });
+});
+
+/** Meter strings the admin pages no longer read. A seed that still holds one is stale. */
+const REMOVED_METER_KEYS = [
+  "artifacts.budget_usage",
+  "artifacts.budget_exhausted",
+  "artifacts.budget_r2_class_a",
+  "artifacts.budget_r2_class_b",
+  "artifacts.budget_browser_seconds",
+  "artifacts.budget_neurons",
+  "artifacts.budget_actions_minutes",
+  "artifacts.budget_azure_translator_chars",
+  "artifacts.stored_of_cap",
+  "artifacts.stored_nearly_full",
+  "flow.spend_title",
+  "flow.spend_none",
+  "flow.spend_row",
+  "flow.headroom",
+  "flow.strip_label",
+  "flow.period",
+  "flow.run_stage.worker_drain",
+  "flow.run_stage.embed",
+  "flow.run_stage.translate",
+  "flow.run_stage.snapshot_translate",
+].map((key) => `discovery_admin.${key}`);
+
+/** The quota wording of the flow page, which names a provider quota and not an allotment. */
+const PROVIDER_QUOTA_STRINGS: Record<"en" | "de", Record<string, string>> = {
+  en: {
+    "discovery_admin.flow.detail_empty":
+      "Select a stage to see its last run and its failures.",
+    "discovery_admin.flow.state.budget_stopped.label": "Quota stopped",
+    "discovery_admin.flow.state.budget_stopped.description":
+      "The stage stopped on a provider quota, and ready work waits.",
+    "discovery_admin.flow.state.throttled.description":
+      "Ready work is left, but the last run stopped on its clock or a rate limit.",
+  },
+  de: {
+    "discovery_admin.flow.detail_empty":
+      "Wählen Sie eine Stufe, um ihren letzten Lauf und ihre Fehler zu sehen.",
+    "discovery_admin.flow.state.budget_stopped.label": "Kontingent erschöpft",
+    "discovery_admin.flow.state.budget_stopped.description":
+      "Die Stufe wurde durch ein Anbieter-Kontingent gestoppt, und bereite Arbeit wartet.",
+    "discovery_admin.flow.state.throttled.description":
+      "Bereite Arbeit ist vorhanden, der letzte Lauf endete aber an seiner Uhr oder einem Ratenlimit.",
+  },
+};
+
+describe("provider quota and removed meter strings", () => {
+  it.each(["en", "de"] as const)(
+    "names a provider quota, not an allotment, in %s",
+    (locale) => {
+      const bundle = fallbackBundle(locale);
+
+      for (const [key, value] of Object.entries(
+        PROVIDER_QUOTA_STRINGS[locale],
+      )) {
+        expect(bundle[key], key).toBe(value);
+      }
+    },
+  );
+
+  it.each(SEED_LOCALES)(
+    "holds no removed meter key in the seed of %s",
+    (locale) => {
+      const keys = Object.keys(readSeed(locale));
+
+      expect(keys.filter((key) => REMOVED_METER_KEYS.includes(key))).toEqual(
+        [],
+      );
+    },
+  );
 });
 
 const DOCUMENT_KEYS = [

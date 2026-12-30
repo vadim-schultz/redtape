@@ -1,21 +1,16 @@
-"""``i18n translate-ui``: the real engine over a mock Workers AI, the neuron ledger and the files of a scratch repository (search-first C11)."""
+"""``i18n translate-ui``: the real engine over a mock Workers AI and the files of a scratch repository (search-first C11)."""
 
 from __future__ import annotations
 
 import json
-import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from discovery_ingest.cli import main
-from discovery_ingest.i18n.files import read_flat
 
-from azure_transport import failure as azure_failure
-from azure_transport import faithful_answer, inputs_in
-from ledger_fakes import CHARACTERS_CAP, FakeLedger
 from llm_transport import ACCOUNT_ID, TOKEN, failure, success
 from translate_fakes import TranslateApi
 
@@ -90,17 +85,6 @@ def test_the_command_translates_writes_the_files_and_records_a_machine_manifest_
     assert TOKEN not in out and ACCOUNT_ID not in out and "test-machine-key" not in out
 
 
-def test_the_spend_goes_through_the_shared_ledger(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
-    """translate-ui · every Workers AI call reserves from and settles with the neuron ledger."""
-    api = UiApi([])
-
-    _run(monkeypatch, api)
-
-    actions = [action for action, _body in api.ledger.calls]
-    assert "reserve" in actions and "adjust" in actions
-    assert api.ledger.remaining < 9000.0
-
-
 @pytest.mark.parametrize("locale", ["de", "en", "fr"])
 def test_a_locale_that_is_not_a_ui_target_exits_2_before_any_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path, locale: str
@@ -110,7 +94,7 @@ def test_a_locale_that_is_not_a_ui_target_exits_2_before_any_request(
     api.install(monkeypatch)
 
     assert main(["i18n", "translate-ui", "--locale", locale, "--repo-root", "."]) == 2
-    assert "tr, ru, uk, pl, ro" in capsys.readouterr().err and not api.ledger.calls
+    assert "tr, ru, uk, pl, ro" in capsys.readouterr().err and not api.bodies
     assert not (repo / SEED / "review.json").exists() and not (repo / SEED / "fr.json").exists()
 
 
@@ -133,7 +117,6 @@ def test_a_quota_stop_exits_3_with_the_partial_files_and_a_rerun_continues(
     report = json.loads(capsys.readouterr().out)
     assert code == 3 and report["stopped"] == "llm_quota" and report["remaining"] == 4
     assert len(json.loads((repo / SEED / "tr.json").read_text(encoding="utf-8"))) >= 1
-    api.ledger.exhausted = False
     assert _run(monkeypatch, api, _answer, "--batch-size", "2") == 0
 
 
@@ -155,23 +138,15 @@ def test_a_string_the_model_cannot_get_right_exits_1_and_is_reported(
     assert "n_one" not in json.loads((repo / SEED / "tr.json").read_text(encoding="utf-8"))
 
 
-def test_a_floor_that_leaves_nothing_to_spend_stops_before_the_first_call(
+def test_the_removed_neuron_budget_flag_is_a_usage_error_before_any_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
 ) -> None:
-    """translate-ui · the neurons kept for query embedding are never spent: below the floor, exit 3, no model call."""
-    monkeypatch.setenv("QUERY_EMBED_RESERVE", "8999")
+    """translate-ui · no flag caps the run; --neuron-budget exits 2 and nothing is requested."""
     api = UiApi([])
-    api.ledger.remaining = 9000.0
-    seen: list[httpx.Request] = []
 
-    def spy(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return _answer(request)
+    code = _run(monkeypatch, api, _answer, "--neuron-budget", "500")
 
-    code = _run(monkeypatch, api, spy, "--neuron-budget", "500")
-
-    assert code == 3 and api.ledger.remaining >= 8999.0
-    assert json.loads(capsys.readouterr().out)["stopped"] in {"llm_budget"}
+    assert code == 2 and "--neuron-budget" in capsys.readouterr().err and not api.bodies
 
 
 def test_an_unreadable_taxonomy_refuses_to_start_before_any_model_call(
@@ -180,115 +155,12 @@ def test_an_unreadable_taxonomy_refuses_to_start_before_any_model_call(
     """translate-ui · the categories come from the machine API; without them the run exits 1 and spends nothing."""
     api = UiApi([])
     api.taxonomy_down = True
+    seen: list[httpx.Request] = []
 
-    code = _run(monkeypatch, api)
+    code = _run(monkeypatch, api, seen.append)
 
     assert code == 1 and "taxonomy" in capsys.readouterr().err
-    assert not any(action == "reserve" for action, _body in api.ledger.calls)
-
-
-def test_an_azure_translator_run_is_accepted_with_a_character_meter_and_reports_what_it_billed(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Translate-ui · an azure-translator run is accepted with a character meter (no exit 2)."""
-    monkeypatch.setenv("TRANSLATION_ENGINE", "azure-translator")
-    monkeypatch.setenv("AZURE_TRANSLATOR_KEY", "azure-key-SECRET-0123456789")
-    monkeypatch.setenv("AZURE_TRANSLATOR_REGION", "westeurope")
-    api = UiApi([], ledger=FakeLedger(9000.0, characters=float(CHARACTERS_CAP)))
-    api.install(monkeypatch, azure=faithful_answer)
-
-    code = main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", "."])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 0 and report["translated"] == 6
-    assert report["neurons"] == 0.0 and report["characters_used"] > 0
-    assert (
-        api.ledger.characters is not None
-        and api.ledger.characters.remaining == CHARACTERS_CAP - report["characters_used"]
-    )
-    assert api.ledger.writes_to("neurons") == []
-
-
-def _set_azure_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TRANSLATION_ENGINE", "azure-translator")
-    monkeypatch.setenv("AZURE_TRANSLATOR_KEY", "azure-key-SECRET-0123456789")
-    monkeypatch.setenv("AZURE_TRANSLATOR_REGION", "westeurope")
-
-
-def _azure_api(monkeypatch: pytest.MonkeyPatch, azure: Callable[[httpx.Request], httpx.Response]) -> UiApi:
-    _set_azure_env(monkeypatch)
-    api = UiApi([], ledger=FakeLedger(9000.0, characters=float(CHARACTERS_CAP)))
-    api.install(monkeypatch, azure=azure)
-    return api
-
-
-def test_an_azure_run_sends_each_russian_plural_form_with_its_number_and_writes_seed_and_mirror(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Run · translate-ui on azure-translator writes the seed and mirror files and reports per-locale counts."""
-    sent: list[str] = []
-
-    def record(request: httpx.Request) -> httpx.Response:
-        sent.extend(str(item["text"]) for item in inputs_in(request))
-        return faithful_answer(request)
-
-    _azure_api(monkeypatch, record)
-
-    code = main(["i18n", "translate-ui", "--locale", "ru", "--repo-root", "."])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 0 and (report["locale"], report["translated"], report["remaining"]) == ("ru", 8, 0)
-    assert report["rejected"] == [] and report["gaps"] == [] and report["characters_used"] > 0
-    assert {"1 Eintrag", "2 Einträge", "5 Einträge", "1,5 Einträge"} <= set(sent)
-    stored = read_flat(repo / SEED / "ru.json")
-    assert (stored["n_one"], stored["n_few"]) == ("[en] {count} Eintrag", "[en] {count} Einträge")
-    assert (repo / SEED / "ru.json").read_bytes() == (repo / WEB / "ru.json").read_bytes()
-
-
-def test_an_azure_quota_stop_writes_no_partial_batch_and_a_rerun_finishes(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Run · a quota stop writes no partial file: the refused batch is not on disk, and a rerun completes the locale."""
-    calls: list[int] = []
-
-    def quota_second_time(request: httpx.Request) -> httpx.Response:
-        calls.append(1)
-        if len(calls) == 2:
-            return azure_failure(403, "403001", "The monthly character quota is used up.")
-        return faithful_answer(request)
-
-    api = _azure_api(monkeypatch, quota_second_time)
-
-    code = main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", ".", "--batch-size", "2"])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 3 and report["stopped"] == "llm_quota" and report["remaining"] == 4
-    assert set(read_flat(repo / SEED / "tr.json")) == {"common.cancel", "common.save"}
-    api.ledger.characters.exhausted = False
-    api.install(monkeypatch, azure=faithful_answer)
-    assert main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", ".", "--batch-size", "2"]) == 0
-    assert set(read_flat(repo / SEED / "tr.json")) == {"common.cancel", "common.save", "n_one", "n_other"}
-
-
-def test_an_azure_answer_that_loses_the_count_is_reported_once_and_each_string_is_sent_once(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Run · a string that fails validation is reported once; the engine is called exactly once for it."""
-    sent: list[str] = []
-
-    def drop_digits(request: httpx.Request) -> httpx.Response:
-        sent.extend(str(item["text"]) for item in inputs_in(request))
-        response = faithful_answer(request)
-        return httpx.Response(200, content=re.sub(rb"\d", b"", response.content))
-
-    _azure_api(monkeypatch, drop_digits)
-
-    code = main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", "."])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 1 and [r["key"] for r in report["rejected"]] == ["n_one", "n_other"]
-    assert sent.count("1 Eintrag") == 1 and sent.count("2 Einträge") == 1
-    assert "n_one" not in read_flat(repo / SEED / "tr.json")
+    assert seen == []
 
 
 def test_the_workers_ai_run_keeps_the_count_in_every_plural_form(

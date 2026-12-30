@@ -91,18 +91,8 @@
   },
   "discovery_admin": {
     "artifacts": {
-      "budget_actions_minutes": "Minuty Actions",
-      "budget_azure_translator_chars": "Znaki Azure Translator",
-      "budget_browser_seconds": "Sekundy przeglądarki",
-      "budget_exhausted": "Wyczerpano",
-      "budget_neurons": "Neurony AI",
-      "budget_r2_class_a": "Zapisy R2 (klasa A)",
-      "budget_r2_class_b": "Odczyty R2 (klasa B)",
-      "budget_usage": "Wykorzystano {used} z {cap}, pozostało {remaining}",
       "kind_html_snapshot": "Migawki HTML",
       "kind_screenshot": "Zrzuty ekranu",
-      "stored_nearly_full": "Prawie pełne",
-      "stored_of_cap": "{size} z {cap}",
       "stored_total": "Łącznie przechowywane"
     },
     "auth_unconfigured_body": "Skonfiguruj Supabase, zanim spróbujesz ponownie.",
@@ -190,7 +180,7 @@
       "list_label": "Etapy potoku w kolejności",
       "empty": "Brak etapów potoku.",
       "layout_error": "Nie udało się rozmieścić przebiegu.",
-      "detail_empty": "Wybierz etap, aby zobaczyć jego ostatni przebieg, błędy i zużycie.",
+      "detail_empty": "Wybierz etap, aby zobaczyć jego ostatni przebieg i błędy.",
       "ready": "Gotowe: {count}",
       "failed_24h": "Błędy w ciągu 24 h: {count}",
       "last_run": "Ostatni przebieg: {age}",
@@ -201,11 +191,6 @@
         "succeeded": "Zakończony",
         "failed": "Nieudany"
       },
-      "spend_title": "Zużycie w ciągu 24 h",
-      "spend_none": "Ten etap nie korzysta z darmowego limitu.",
-      "spend_row": "{stage}: {spent}",
-      "headroom": "{resource} ma niewykorzystany zapas, podczas gdy {stage} ma gotową pracę.",
-      "strip_label": "Limity",
       "stage": {
         "seed": "Zasiewanie",
         "render": "Renderowanie",
@@ -214,12 +199,6 @@
         "embed": "Osadzanie",
         "card_translation": "Tłumaczenie kart",
         "page_translation": "Tłumaczenie stron"
-      },
-      "run_stage": {
-        "worker_drain": "Przebieg workera",
-        "embed": "Osadzanie",
-        "translate": "Tłumaczenie kart",
-        "snapshot_translate": "Tłumaczenie stron"
       },
       "stop_reasons": {
         "queue_empty": "pusta kolejka",
@@ -236,12 +215,12 @@
           "description": "Dla tego etapu nigdy nie dodano zadania do kolejki."
         },
         "budget_stopped": {
-          "label": "Wyczerpany budżet",
-          "description": "Etap zatrzymał się na limicie, a gotowa praca czeka na kolejny okres."
+          "label": "Wyczerpany limit",
+          "description": "Etap zatrzymał się na limicie dostawcy, a gotowa praca czeka."
         },
         "throttled": {
           "label": "Ograniczony",
-          "description": "Gotowa praca i zapas są, ale ostatni przebieg zakończył się przez zegar lub limit częstotliwości."
+          "description": "Gotowa praca czeka, ale ostatni przebieg zakończył się przez zegar lub limit częstotliwości."
         },
         "blocked": {
           "label": "Zablokowany",
@@ -279,7 +258,6 @@
       "tasks": "Zadania: {count}",
       "recent_failures": "Ostatnie niepowodzenia",
       "failure_attempts": "Próby: {count}",
-      "period": "Okres: {period}",
       "tasks_created": "Zadania utworzone w ciągu 24 h: {count}",
       "edge_path": "Od {from} do {to}",
       "edge_manual": "Tylko ręcznie",

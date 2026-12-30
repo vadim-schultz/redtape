@@ -89,10 +89,6 @@ class ArtifactTooLargeError(DiscoveryError):
     """The artifact is larger than its kind allows."""
 
 
-class StorageCapExceededError(DiscoveryError):
-    """Storing the artifact would take the stored bytes past ``object_store_max_bytes``."""
-
-
 class TaskNotClaimedError(DiscoveryError):
     """Only a claimed task can be released."""
 

@@ -5,15 +5,9 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
-from app.config import settings
-from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.domain.tags import MIN_SUGGESTED_SCORE
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.main import create_app
 from app.models.discovery import (
     DiscoveryArtifact,
@@ -22,7 +16,8 @@ from app.models.discovery import (
     DiscoveryDocumentCandidate,
     DiscoveryMentionRole,
 )
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import InMemoryObjectStore, ObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
@@ -77,13 +72,13 @@ class StoreSlot:
 
 @pytest.fixture
 def slot(monkeypatch: pytest.MonkeyPatch) -> StoreSlot:
-    """Put the slot's store under the ledger meter the discovery dependencies pass to ``get_object_store``."""
+    """Put the slot's store from the shared object store provider."""
     holder = StoreSlot()
 
-    def metered_slot_store(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-        return None if holder.store is None else MeteredObjectStore(holder.store, meter)
+    def served_slot_store() -> ObjectStore | None:
+        return None if holder.store is None else holder.store
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered_slot_store)
+    monkeypatch.setattr(object_store_provider, "get_object_store", served_slot_store)
     return holder
 
 
@@ -429,12 +424,6 @@ def _etag(data: bytes) -> str:
     return f'"{hashlib.sha256(data).hexdigest()}"'
 
 
-def _class_b_reads(db_session: Session) -> float:
-    """How many R2 Class B reads the budget ledger has counted in the current period."""
-    status = BudgetService(DiscoveryRepository(db_session)).status(BudgetResource.R2_CLASS_B, datetime.now(UTC))
-    return float(status.used)
-
-
 def _history(scene: Scene, slot: StoreSlot) -> tuple[DiscoveryDocumentCandidate, DiscoveryArtifact, DiscoveryArtifact]:
     """A candidate on two procedures with an older and a newer screenshot; return it with both captures."""
     owner, old, new = scene.candidate("subject"), scene.procedure(), scene.procedure()
@@ -468,7 +457,6 @@ def test_screenshot_streams_the_newest_image_with_immutable_headers(
     assert response.headers["content-type"].startswith("image/jpeg")
     assert response.headers["cache-control"] == IMMUTABLE
     assert response.headers["etag"] == _etag(b"new-image")
-    assert _class_b_reads(db_session) == 1
 
 
 def test_screenshot_answers_304_for_a_matching_etag_without_reading_the_store(
@@ -482,7 +470,6 @@ def test_screenshot_answers_304_for_a_matching_etag_without_reading_the_store(
     assert response.content == b""
     assert (response.headers["etag"], response.headers["cache-control"]) == (_etag(b"new-image"), IMMUTABLE)
     assert slot.memory.reads == 0
-    assert _class_b_reads(db_session) == 0
 
 
 @pytest.mark.parametrize(
@@ -544,22 +531,25 @@ def test_screenshot_is_404_when_the_stored_object_is_gone(
     assert "no screenshot" in response.json()["detail"].lower()
 
 
-def test_screenshot_is_503_over_the_read_budget(
+class RefusingStore(InMemoryObjectStore):
+    """A store whose reads are refused, as an unavailable object store refuses them."""
+
+    def get(self, key: str) -> bytes:
+        raise ObjectStoreUnavailableError("object store unavailable")
+
+
+def test_screenshot_is_503_when_the_store_refuses_reads(
     client: TestClient[Litestar],
     scene: Scene,
     slot: StoreSlot,
-    db_session: Session,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     candidate_id = _with_shots(scene, slot)
-    monkeypatch.setattr(settings, "budget_r2_class_b_monthly", 0)
+    slot.store = RefusingStore()
 
     response = client.get(f"{URL}/{candidate_id}{SHOT}")
 
     assert response.status_code == 503
     assert b"new-image" not in response.content
-    assert slot.memory.reads == 0
-    assert _class_b_reads(db_session) == 0
 
 
 def test_screenshot_is_503_when_storage_is_not_configured(
@@ -596,7 +586,6 @@ def test_candidate_screenshot_capture_route_answers_304_for_the_current_etag(
     assert (response.status_code, response.content) == (304, b"")
     assert response.headers["etag"] == _etag(b"old-image")
     assert slot.memory.reads == 0
-    assert _class_b_reads(db_session) == 0
 
 
 def test_candidate_screenshot_capture_of_another_candidates_procedure_is_a_404(

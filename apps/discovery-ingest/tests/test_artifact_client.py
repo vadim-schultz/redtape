@@ -12,7 +12,7 @@ import httpx
 import pytest
 from discovery_ingest.artifacts import ArtifactUpload
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 API_BASE = "https://redtape.test"
 TASK_ID = uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
@@ -134,23 +134,31 @@ def test_upload_sends_a_multipart_form_and_reports_created_or_existing(monkeypat
 def test_upload_raises_the_api_error_for_a_storage_problem(
     monkeypatch: pytest.MonkeyPatch, status: int, detail: str
 ) -> None:
-    """client · 503 and 507 raise with the status; only database_soft_limit counts as a database limit."""
+    """client · 503 and 507 raise with the status."""
     client = _client(monkeypatch, lambda request: httpx.Response(status, text=detail))
 
     with pytest.raises(DiscoveryMachineApiError) as caught:
         client.artifacts.upload(TASK_ID, _upload())
 
-    assert (caught.value.status_code, caught.value.is_database_limit) == (status, False)
+    assert caught.value.status_code == status
 
 
-def test_artifact_status_reads_the_storage_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    """client · get_artifact_status returns storage_enabled and the byte accounting."""
-    body = {"storage_enabled": True, "bytes_used": 10, "bytes_cap": 100}
+def test_artifact_status_reads_a_response_without_bytes_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """client · the status needs only storage_enabled and the bytes used; no cap is read."""
+    body = {"storage_enabled": True, "bytes_used": 10}
     client = _client(monkeypatch, lambda request: httpx.Response(200, json=body))
 
     status = client.artifacts.status()
 
-    assert (status.storage_enabled, status.bytes_used, status.bytes_cap) == (True, 10, 100)
+    assert (status.storage_enabled, status.bytes_used) == (True, 10)
+
+
+def test_artifact_status_rejects_a_response_without_storage_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """client · negative: a status without the storage flag is not a status."""
+    client = _client(monkeypatch, lambda request: httpx.Response(200, json={"bytes_used": 10}))
+
+    with pytest.raises(ValidationError, match="storage_enabled"):
+        client.artifacts.status()
 
 
 def test_get_artifact_content_returns_the_bytes_and_the_content_type(monkeypatch: pytest.MonkeyPatch) -> None:

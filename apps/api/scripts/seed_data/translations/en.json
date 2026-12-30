@@ -244,17 +244,7 @@
     "artifacts": {
       "kind_html_snapshot": "HTML snapshots",
       "kind_screenshot": "Screenshots",
-      "budget_usage": "{used} of {cap} used, {remaining} left",
-      "budget_exhausted": "Exhausted",
-      "budget_r2_class_a": "R2 writes (class A)",
-      "budget_r2_class_b": "R2 reads (class B)",
-      "budget_browser_seconds": "Browser seconds",
-      "budget_neurons": "AI neurons",
-      "budget_actions_minutes": "Actions minutes",
-      "budget_azure_translator_chars": "Azure translator characters",
-      "stored_total": "Total stored",
-      "stored_of_cap": "{size} of {cap}",
-      "stored_nearly_full": "Nearly full"
+      "stored_total": "Total stored"
     },
     "flow": {
       "title": "Pipeline flow",
@@ -262,7 +252,7 @@
       "list_label": "Pipeline stages in order",
       "empty": "No pipeline stages yet.",
       "layout_error": "The flow could not be laid out.",
-      "detail_empty": "Select a stage to see its last run, its failures and its spend.",
+      "detail_empty": "Select a stage to see its last run and its failures.",
       "ready": "Ready: {count}",
       "failed_24h": "Failed in 24 h: {count}",
       "last_run": "Last run: {age}",
@@ -273,11 +263,6 @@
         "succeeded": "Succeeded",
         "failed": "Failed"
       },
-      "spend_title": "Spend in the last 24 h",
-      "spend_none": "This stage draws on no free allotment.",
-      "spend_row": "{stage}: {spent}",
-      "headroom": "{resource} has unused headroom while {stage} has ready work.",
-      "strip_label": "Allotments",
       "stage": {
         "seed": "Seed",
         "render": "Render",
@@ -286,12 +271,6 @@
         "embed": "Embed",
         "card_translation": "Card translation",
         "page_translation": "Page translation"
-      },
-      "run_stage": {
-        "worker_drain": "Worker drain",
-        "embed": "Embed",
-        "translate": "Card translation",
-        "snapshot_translate": "Page translation"
       },
       "stop_reasons": {
         "queue_empty": "queue empty",
@@ -308,12 +287,12 @@
           "description": "No task of this stage has ever been queued."
         },
         "budget_stopped": {
-          "label": "Budget stopped",
-          "description": "The stage stopped on its allotment, and ready work waits for the next period."
+          "label": "Quota stopped",
+          "description": "The stage stopped on a provider quota, and ready work waits."
         },
         "throttled": {
           "label": "Throttled",
-          "description": "Ready work and headroom are left, but the last run stopped on its clock or a rate limit."
+          "description": "Ready work is left, but the last run stopped on its clock or a rate limit."
         },
         "blocked": {
           "label": "Blocked",
@@ -351,7 +330,6 @@
       "tasks": "Tasks: {count}",
       "recent_failures": "Recent failures",
       "failure_attempts": "Attempts: {count}",
-      "period": "Period: {period}",
       "tasks_created": "Tasks created in 24 h: {count}",
       "edge_path": "{from} → {to}",
       "edge_manual": "Manual only",

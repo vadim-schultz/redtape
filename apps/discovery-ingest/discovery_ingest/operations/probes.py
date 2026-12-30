@@ -48,37 +48,27 @@ def browser_probe(
     urls: Sequence[str],
     error_urls: Sequence[str],
     variants: Sequence[str] | None,
-    max_browser_seconds: float,
 ) -> ProbeOutcome:
     """Call each quick action of the plan for every URL and report the table."""
     chosen = None if variants is None else list(variants)
     plan = probe_plan(list(urls), list(error_urls), user_agent=load_bot_settings().user_agent, variants=chosen)
     throttle = Throttle(settings.browser_min_interval_seconds)
     with httpx.Client() as http:
-        report = run_browser_probe_plan(
-            settings,
-            plan,
-            http=http,
-            throttle=throttle,
-            max_ms=round(max_browser_seconds * 1000),
-            plain_size=plain_size,
-        )
+        report = run_browser_probe_plan(settings, plan, http=http, throttle=throttle, plain_size=plain_size)
     return ProbeOutcome(browser_report_lines(report, settings), report.refused)
 
 
-def canary_probe(
-    settings: BrowserSettings, *, urls: Sequence[str], required: int, max_browser_seconds: float
-) -> ProbeOutcome:
+def canary_probe(settings: BrowserSettings, *, urls: Sequence[str], required: int) -> ProbeOutcome:
     """Compare /content with the fused /snapshot on ``required`` stable pages from ``urls``; fails when the canary does."""
     with httpx.Client(trust_env=True) as http:
         client = CloudflareBrowserClient(settings, user_agent=load_bot_settings().user_agent, http=http)
-        return canary_outcome(client, urls, required=required, max_ms=round(max_browser_seconds * 1000))
+        return canary_outcome(client, urls, required=required)
 
 
-def canary_outcome(browser: MeasuringBrowser, urls: Sequence[str], *, required: int, max_ms: int) -> ProbeOutcome:
+def canary_outcome(browser: MeasuringBrowser, urls: Sequence[str], *, required: int) -> ProbeOutcome:
     """Run the fused-render canary, then measure the visible consent widgets of each measured URL on the extra call."""
     recorder = FusedRecorder(browser)
-    run = run_canary(recorder, urls, required=required, max_ms=max_ms)
+    run = run_canary(recorder, urls, required=required)
     pages = [measure_page(browser, url) for url in recorder.measured]
     return ProbeOutcome([*canary_lines(run), *_visible_lines(pages)], not run.verdict.passed)
 
@@ -99,12 +89,12 @@ def _display(value: int | bool | None) -> str:
     return "unmeasured" if value is None else str(int(value))
 
 
-def llm_probe(settings: LlmSettings, *, models: Sequence[str], fixture: Path, max_neurons: float) -> ProbeOutcome:
+def llm_probe(settings: LlmSettings, *, models: Sequence[str], fixture: Path) -> ProbeOutcome:
     """Clean the fixture, send it to each model and report the table."""
     throttle = Throttle(LLM_MIN_INTERVAL_SECONDS)
     html = decode_html(fixture.read_bytes(), None)
     with httpx.Client(trust_env=True) as http:
-        report = run_llm_probe_plan(settings, list(models), html, http=http, throttle=throttle, max_neurons=max_neurons)
+        report = run_llm_probe_plan(settings, list(models), html, http=http, throttle=throttle)
     return ProbeOutcome(llm_report_lines(report, settings), report.refused)
 
 

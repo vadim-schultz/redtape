@@ -8,14 +8,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from discovery_ingest.translation.glossary import DEFAULT_GLOSSARY_MODE, GlossaryMode
 from discovery_ingest.translation.registry import UnknownEngineError, require_registered
 
-DEFAULT_ENGINE = "azure-translator"
-"""The engine when ``TRANSLATION_ENGINE`` is unset. ``llm`` stays selectable: it is the Cloudflare rollback."""
-DEFAULT_QUERY_EMBED_RESERVE = 1000.0
-"""Neurons of the day's ledger the translate drain leaves for request-time query embedding (about 0.1 a query)."""
+DEFAULT_ENGINE = "llm"
+"""The engine when ``TRANSLATION_ENGINE`` is unset: the Workers AI engine, the only paid translation engine."""
 
 
 class TranslationSettings(BaseSettings):
-    """``TRANSLATION_ENGINE``, ``TRANSLATION_MODEL``, ``TRANSLATION_GLOSSARY_MODE`` and ``QUERY_EMBED_RESERVE``, read from the environment only."""
+    """``TRANSLATION_ENGINE``, ``TRANSLATION_MODEL`` and ``TRANSLATION_GLOSSARY_MODE``, read from the environment only."""
 
     model_config = SettingsConfigDict(extra="ignore")
 
@@ -23,9 +21,6 @@ class TranslationSettings(BaseSettings):
     translation_model: str | None = Field(default=None, min_length=1, validation_alias="TRANSLATION_MODEL")
     translation_glossary_mode: GlossaryMode = Field(
         default=DEFAULT_GLOSSARY_MODE, validation_alias="TRANSLATION_GLOSSARY_MODE"
-    )
-    query_embed_reserve: float = Field(
-        default=DEFAULT_QUERY_EMBED_RESERVE, ge=0, validation_alias="QUERY_EMBED_RESERVE"
     )
 
     @field_validator("translation_engine")

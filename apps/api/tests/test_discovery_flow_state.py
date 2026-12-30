@@ -19,8 +19,6 @@ def _facts(
     last_stop_reason: str | None = None,
     last_run_age_hours: float | None = None,
     upstream_overdue: bool = False,
-    has_headroom: bool = False,
-    allotment_full: bool = False,
 ) -> StageFacts:
     return StageFacts(
         has_producer=has_producer,
@@ -30,8 +28,6 @@ def _facts(
         last_stop_reason=last_stop_reason,
         last_run_age_hours=last_run_age_hours,
         upstream_overdue=upstream_overdue,
-        has_headroom=has_headroom,
-        allotment_full=allotment_full,
     )
 
 
@@ -61,16 +57,20 @@ def test_a_budget_stop_without_ready_work_is_not_budget_stopped() -> None:
     assert _classify(_facts(ready=0, last_stop_reason="browser_budget")) == StageState.IDLE
 
 
-def test_ready_work_with_headroom_and_a_clock_stop_is_throttled() -> None:
-    facts = _facts(ready=5, has_headroom=True, last_stop_reason="time_budget")
+def test_ready_work_with_a_clock_stop_is_throttled() -> None:
+    facts = _facts(ready=5, last_stop_reason="time_budget")
 
     assert _classify(facts) == StageState.THROTTLED
 
 
-def test_ready_work_with_the_allotment_full_is_not_throttled() -> None:
-    facts = _facts(ready=5, has_headroom=False, allotment_full=True, last_stop_reason="time_budget")
+def test_ready_work_with_a_clock_stop_is_not_budget_stopped() -> None:
+    facts = _facts(ready=5, last_stop_reason="time_budget")
 
-    assert _classify(facts) == StageState.BUDGET_STOPPED
+    assert _classify(facts) != StageState.BUDGET_STOPPED
+
+
+def test_a_quota_stop_with_ready_work_is_budget_stopped() -> None:
+    assert _classify(_facts(ready=5, last_stop_reason="llm_quota")) == StageState.BUDGET_STOPPED
 
 
 def test_nothing_ready_and_the_upstream_overdue_is_blocked() -> None:

@@ -1,18 +1,20 @@
 # Regional coverage - run ledger
 
-No chapter has run.
+Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated into the loop branch. R1 is next.
 
 ## Chapter status
 
 | Chapter | Status | Commit | Local gate | Remote CI | Pull request |
 | --- | --- | --- | --- | --- | --- |
-| N1 | pending | none | not run | not run (policy) | none (integrated locally) |
-| D0 | pending | none | not run | not run (policy) | none (integrated locally) |
-| L1 | pending (live) | none | not run | not run (policy) | none |
-| N2 | pending | none | not run | not run (policy) | none (integrated locally) |
-| N3 | pending | none | not run | not run (policy) | none (integrated locally) |
-| C2 | pending | none | not run | not run (policy) | none (integrated locally) |
-| R1 | pending | none | not run | not run | none |
+| N1 | integrated (merge 51e903e2; chapter head ed2c339e) | 51e903e2 | `./ci.sh` @ 51e903e2, exit 0 (API, web, ingest and actions suites passed; 2649 ingest tests). The gate covers N1, N5 and D0 together | not run (policy) | none (integrated locally) |
+| N5 | integrated (merge d9d50327; chapter head 46d2428b) | 46d2428b | `./ci.sh` @ 46d2428b, exit 0 (API 2887 passed, 29 skipped, 8 xfailed; web 1109 passed; discovery-ingest 2833 passed). The merged tree equals the chapter head | not run (policy) | none (integrated locally) |
+| D0 | integrated (merge 9bc65fb4; chapter head 0a88d0c7) | 9bc65fb4 | `./ci.sh` @ 9bc65fb4, exit 0 (API, web, ingest and actions suites passed; 2833 ingest tests). The gate covers N5 and D0 together | not run (policy) | none (integrated locally) |
+| L1 | done | none | not run (no code) | not run (policy) | none |
+| N2 | integrated (merge b61c6a32; chapter head ab144e5e) | b61c6a32 | `./ci.sh` @ b61c6a32 exit 0 (log `loop/gate-n2-merge.log`); chapter gate @ ab144e5e exit 0 | not run (policy) | none (integrated locally) |
+| N3 | integrated (merge bd5f0f44; chapter head b6594c35) | bd5f0f44 | `./ci.sh` @ b6594c35 exit 0 (log `n3/gate-fix.log`); loop `./ci.sh` @ bd5f0f44 exit 0 (log `loop/gate-n3-merge.log`) | not run (policy) | none (integrated locally) |
+| C2 | integrated (merge 7f415bfe; chapter head a201bd3f) | 7f415bfe | `./ci.sh` @ a201bd3f exit 0 (API 2808 passed, ingest 2679 passed); loop `./ci.sh` @ 7f415bfe exit 0 (log `loop/gate-c2-merge.log`) | not run (policy) | none (integrated locally) |
+| N4 | integrated (merge c3cf2ce8; chapter head f38c8c68) | c3cf2ce8 | `./ci.sh` @ f38c8c68 exit 0 (API 2810 passed, ingest 2590 passed); loop `./ci.sh` @ c3cf2ce8 exit 0 (log `loop/gate-n4-merge.log`) | not run (policy) | none (integrated locally) |
+| R1 | in progress: the release PR into `main` is the next step | none | pending the gate on the ledger head | not run | none |
 | D1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D3a | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -29,3 +31,95 @@ No chapter has run.
 | R3 | pending | none | not run | not run | none |
 | L4 | pending (provisional) | none | not run | not run (policy) | none |
 | Final gate | pending | none | not run | not verified | none |
+
+## L1 record
+
+Owner, 2026-12-29:
+
+- Supabase is upgraded. The spend cap is on and stays on (N-31).
+- Cloudflare is already on Workers Paid.
+- Billing alerts are set. The amounts are not stated.
+- Azure Translator is retired (N-29), so step 7 of L1 no longer applies.
+
+Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/baseline.txt`):
+
+- Database 450,022,547 bytes. The soft limit of the code is 475,000,000 bytes.
+- `catalogue_service`: govdata 920, pvog 1295. Candidates: 5,017.
+- `discovery_task` completed / failed: fetch_url 2150 / 1101, enrich_metadata 2211 / 0, harvest_payload 1303 / 0,
+  capture_screenshot 1152 / 129, render_page 1446 / 566, llm_extract 1984 / 754.
+- `translation_task`: 52 candidate tasks pending and ready, all re-translations (priority 10000 to 11000). No upgrade
+  task is pending. Snapshot tasks: 3108 completed, 36 failed.
+- `https://redtape-api.onrender.com/health`: `{"status":"ok"}`, HTTP 200. Repository variables: `TRANSLATION_ENGINE`
+  is `llm`; every schedule variable is `enabled`.
+
+## Notes
+
+- 2026-12-29: preflight passed. Batch 1 is N1 and D0, in worktrees under `/mnt/projects/redtape-wt/`.
+- 2026-12-29: added chapter N4 (N-29, N-30). `TRANSLATION_ENGINE` is `llm`, but the `llm` claim takes only the tail
+  lane. The scheduled run 52421834915 found ready card tasks, claimed none and reported 52 remaining.
+- R1 also waits for S12 of `static-content-offload` (O-4), which failed on 2026-12-28.
+- 2026-12-29: added chapter N5, the translation claim fix (owner request). N4 keeps the Azure removal.
+
+- 2026-12-29 (N5 integrated): outside `touches`, one docstring in `apps/api/app/schema/translation/machine.py` (the
+  claim request). The chief of staff accepts it: it describes the new claim. Stale text that other chapters own:
+  `docs/operations/translation-engines.md` (N4), `docs/operations/pipeline-activation.md` line 65 (N1 owns
+  `docs/operations/`), the lane docstrings in `apps/discovery-ingest/discovery_ingest/translation_models.py` and
+  `client/translation_api.py` (N1 or N4), and the `card_tail` stage in `cli/pipeline/ports.py` (N1).
+- 2026-12-29: `apps/web/package-lock.json` was changed by the baseline gate's `npm install` in the loop worktree. The
+  chief of staff reverted it before any commit (CLAUDE.md, point 4).
+- 2026-12-29: the three implementers stopped on the account usage limit (resets 14:50 Berlin). They were resumed by
+  message at 14:55. N5 finished. N1 and D0 were still running at the time of writing.
+- 2026-12-29: S12a, the excerpt key widening, was done in `feat/static-content-offload-s12a`. Its gate was queued behind
+  D0's gate when this note was written. The static loop's own ledger records it.
+
+- 2026-12-29 (N1 integrated): the chapter's changes stay inside its touches. Behaviour changes to watch: ingest drains
+  have no spend bound on paid plans (billing alerts are the only stop, N-31); snapshot translation on Azure has no
+  pacing; `CATALOGUE_REFRESH_MAX_ROWS` above 500 gets HTTP 422 (`STALE_FETCH_CEILING`); a 507 is an ordinary refusal
+  for the translate drain. N2 must not remove the `/budgets` routes before the N1 ingest code is on `main`.
+- 2026-12-29 (S12a deployed): pull request #487 merged into `main` as `a334fde`. Production reads
+  `20261229_excerpt_key_width` and the column is 512 characters. `/health` returns 200.
+- 2026-12-29 (S12 restarted): the excerpt and documents steps run from the `s12-backfill` runner, with its log in
+  `~/redtape-probes/s12-run/run2.log`. The failed run's log is kept as `run-failed-2026-12-28.log`.
+- 2026-12-29 (S12 excerpts done): `processed=5014`, `stopped=finished`, exit 0. Search step: `processed=0`, exit 0.
+  The documents step started at 18:19:38Z.
+- 2026-12-29 (N2 implemented, not integrated): `feat/regional-coverage-n2` at `6ab96a4d`, cut from `04016a4c`.
+  The local gate `./ci.sh` passed on `6ab96a4d` (exit 0, 2649 discovery-ingest tests). Its files stay inside
+  `touches`. Three items wait for the owner: (1) the `## Refactor report` in `N2-api-limits.md` is uncommitted, because
+  the auto-mode classifier blocked the commit; (2) its accepted-risk rows say the owner accepts 500s during a deploy
+  overlap, and no owner has accepted that; (3) the migration `20261229_drop_budget_ledger` drops
+  `discovery_budget_ledger` on every boot (`apps/api/scripts/start.sh`), so the drop needs an expand-and-contract plan.
+  N2 is not merged. N3, C2, N4 and R1 wait on it.
+- 2026-12-29 (N2 audit): the remote Postgres connections came from the S12 documents backfill, not from N2. The N2
+  implementer pushed nothing, opened no pull request, read no `probe.env` and connected to no production host.
+- 2026-12-30 (owner decisions on N2, N-32 to N-34): N2 and N3 ship together in R1. The budget ledger table is dropped
+  in its own release after R1 (chapter N6), so R1 keeps the table. The removed budget routes are accepted, because
+  nothing calls them. The N2 chapter on this branch still describes the old drop until N2 integrates; the N2 branch
+  carries the new text. N3 and C2 wait for N2.
+- 2026-12-29 to 2026-12-30 (S12 gate passed): excerpts, documents, dry runs and verify all exited 0. Verify reports no
+  missing blob, hash mismatch or unpointed row on any column. A read-only sample of 25 rows per column matched the
+  inline text. R1 still waits on N2, N3, N4, C2 and the rest of its dependencies; the S12 condition is met. Details are
+  in `.plans/static-content-offload/run-ledger.md` on `main` (commit `a10bf401`).
+- 2026-12-30 (N2 integrated): the chapter branch at `ab144e5e` was merged into the loop with `--no-ff` as `b61c6a32`.
+  Local gate: `./ci.sh @ b61c6a32` exit 0 (log `loop/gate-n2-merge.log`).
+- 2026-12-30 (main merged): `origin/main` at `a334fde2` (the S12a widening) was merged as `0facb17a`, so the release
+  pull request will not revert the migration that production runs. Local gate: `./ci.sh @ 0facb17a` exit 0 (API 2798
+  passed, 29 skipped, 8 xfailed; ingest 2649 passed; log `loop/gate-main-merge.log`).
+- 2026-12-30: N3 (`feat/regional-coverage-n3`) and C2 (`feat/regional-coverage-c2`) started from `0facb17a`, in
+  `/mnt/projects/redtape-wt/regional-coverage-n3` and `-c2`. N4 waits for both.
+- 2026-12-30 (N3 integrated): `feat/regional-coverage-n3` at `b6594c35` was merged as `bd5f0f44`. Chapter gate
+  `./ci.sh @ b6594c35` exit 0 (log `n3/gate-fix.log`). Loop gate `./ci.sh @ bd5f0f44` exit 0 (`loop/gate-n3-merge.log`).
+  Integration fix, outside the N3 touches: the extraction link check exempts the deleted `nearsStorageCap.ts`
+  (`apps/api/tests/test_extraction_docs_structure.py`, `_REMOVED_SOURCES`). The chief of staff chose this under the
+  standing instruction to use defaults. Deviation: the first N3 red commit `455ae7e3` does not type-check (TypeScript),
+  against the TDD rule. It was not rewritten.
+- 2026-12-30 (C2 integrated): `feat/regional-coverage-c2` at `a201bd3f` was merged as `7f415bfe`. Chapter gate
+  `./ci.sh @ a201bd3f` exit 0 (API 2808 passed; ingest 2679 passed; log `c2/gate.log`). Loop gate `./ci.sh @ 7f415bfe`
+  exit 0 (`loop/gate-c2-merge.log`). Behaviour change: one PVOG client serves every state of a run, so the 1 s spacing
+  also applies between states.
+- 2026-12-30 (C2 open risks, implementer's findings, not owner decisions): (1) a failed chunk leaves earlier chunks
+  posted; a keyed upsert makes a rerun idempotent (trigger: a rerun leaves rows missing). (2) Federal and state rows for
+  one service are separate by design, invariant I5 (trigger: a catalogue view shows one service twice). (3) The PVOG
+  external id format is read by the API fanout and written by discovery-ingest, with no shared contract (trigger: any
+  change to `StateTarget.external_id`). (4) No command removes state rows by prefix (trigger: a rollback after production
+  state rows exist). (5) No reconcile of state-row counts (observed).
+- 2026-12-30 (N4 started): `feat/regional-coverage-n4` at `7f415bfe`, in `/mnt/projects/redtape-wt/regional-coverage-n4`.

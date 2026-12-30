@@ -63,10 +63,8 @@ def artifact_json() -> dict[str, object]:
 class FakeApi:
     """A machine API that serves batches of tasks and records every call as ``(name, task_id, body)``."""
 
-    def __init__(self, batches: list[list[dict[str, object]]], *, ledger_remaining: float | None = 480.0) -> None:
+    def __init__(self, batches: list[list[dict[str, object]]]) -> None:
         self.batches = batches
-        self.ledger_remaining = ledger_remaining
-        self.ledger_exhausted = False
         self.upload_status = 201
         self.upload_detail = ""
         self.upload_script: list[int] = []
@@ -103,12 +101,10 @@ class FakeApi:
         path = request.url.path
         if (match := re.search(r"/tasks/([0-9a-f-]{36})/(\w+)$", path)) is not None:
             return self._task_route(request, match.group(1), match.group(2))
-        if "/budgets" in path:
-            return self._budget_route(request)
         if path.endswith("/tasks/claim"):
             return httpx.Response(200, json={"items": self.batches.pop(0) if self.batches else []})
         if path.endswith("/artifacts/status"):
-            status = {"storage_enabled": self.storage_enabled, "bytes_used": 0, "bytes_cap": 100}
+            status = {"storage_enabled": self.storage_enabled, "bytes_used": 0}
             return httpx.Response(self.status_http, json=status)
         if path.endswith("/machine/tasks") and request.method == "POST":
             return self._enqueue(request)
@@ -160,40 +156,6 @@ class FakeApi:
             answer = {"id": task_id, "discovery_task_id": task_id, "task_status": "claimed"}
             return httpx.Response(201, json={**answer, **(self.fetch_answer or {})})
         return httpx.Response(200, json={"id": task_id, "status": "x", "last_error": "x"})
-
-    def _budget_route(self, request: httpx.Request) -> httpx.Response:
-        if self.ledger_remaining is None:
-            return httpx.Response(503, text="ledger down")
-        path = request.url.path
-        body = json.loads(request.content) if request.content else {}
-        self.calls.append((path.rsplit("/", 1)[-1] if "/budgets/" in path else "budgets", "", body))
-        if path.endswith("/budgets"):
-            return httpx.Response(200, json={"items": [self._row()]})
-        if path.endswith("/reserve"):
-            return self._reserve(float(body["amount"]))
-        if path.endswith("/adjust"):
-            self.ledger_remaining -= float(body["delta"])
-        if path.endswith("/exhaust"):
-            self.ledger_exhausted = True
-        return httpx.Response(200, json=self._row())
-
-    def _reserve(self, amount: float) -> httpx.Response:
-        assert self.ledger_remaining is not None
-        if self.ledger_exhausted or self.ledger_remaining < amount:
-            return httpx.Response(409, json={"granted": False, "remaining": self.ledger_remaining})
-        self.ledger_remaining -= amount
-        return httpx.Response(200, json={"granted": True, "remaining": self.ledger_remaining})
-
-    def _row(self) -> dict[str, object]:
-        remaining = self.ledger_remaining or 0.0
-        return {
-            "resource": "browser_seconds",
-            "period": "2026-10-27",
-            "cap": 480,
-            "used": 480 - remaining,
-            "remaining": remaining,
-            "exhausted": self.ledger_exhausted,
-        }
 
     def client(self, monkeypatch: pytest.MonkeyPatch) -> DiscoveryIngestClient:
         """Return a machine client whose every HTTP call lands in :meth:`handler`."""

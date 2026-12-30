@@ -48,8 +48,8 @@ class Published:
 
 
 def facts(ready: dict[str, int]) -> PlanFacts:
-    """Return facts with ``ready`` work per stage and ample headroom of browser seconds and neurons."""
-    return PlanFacts(ready=ready, headroom={"browser_seconds": 570.0, "neurons": 8500.0})
+    """Return facts with ``ready`` work per stage."""
+    return PlanFacts(ready=ready)
 
 
 def reads_in_order(
@@ -203,7 +203,8 @@ def test_no_summary_is_written_without_a_step_summary_path(tmp_path: Path) -> No
     assert list(tmp_path.iterdir()) == []
 
 
-def test_a_run_whose_ledger_cannot_be_read_starts_no_stage() -> None:
+def test_a_failed_summary_read_sets_plan_error_and_starts_no_stage() -> None:
+    """pipeline run · negative: a summary read the API refuses is the plan error, and nothing is started."""
     spawner = FakeSpawner()
 
     def unreadable() -> PlanFacts:
@@ -212,7 +213,7 @@ def test_a_run_whose_ledger_cannot_be_read_starts_no_stage() -> None:
     report = run_pipeline(make_ports(spawner, unreadable))
 
     assert spawner.started() == []
-    assert report.ledger_error is not None
+    assert report.plan_error is not None
     assert report.succeeded is False
 
 
@@ -225,7 +226,7 @@ def test_an_unreachable_api_closes_the_run_as_failed_and_publishes_it_once() -> 
     report = run_pipeline(make_ports(FakeSpawner(), unreachable, publish=published))
 
     assert published.reports == [report]
-    assert report.ledger_error is not None
+    assert report.plan_error is not None
     assert report.succeeded is False
 
 

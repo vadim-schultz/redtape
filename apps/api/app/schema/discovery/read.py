@@ -58,11 +58,10 @@ class ArtifactTotalsRead(BaseModel):
 
 
 class ArtifactCoverageRead(BaseModel):
-    """Stored artifacts per kind against the storage cap."""
+    """Stored artifacts per kind and their total bytes."""
 
     by_kind: dict[str, ArtifactTotalsRead]
     total_bytes: int
-    bytes_cap: int
 
 
 class DiscoveryRunRead(BaseModel):

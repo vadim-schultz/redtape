@@ -61,11 +61,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/domain/artifact_policy.py` | domain | `discovery/domain/artifact_policy.py` | F14 | 62 | no |
 | `discovery/services/artifact_read.py` | service | `discovery/services/artifact_read.py`, `discovery/domain/latest_snapshot.py` | F13 | 73 | no |
 | `discovery/services/artifact_upload.py` | service | `discovery/services/artifact_upload.py`, `discovery/domain/artifact_upload.py` | F13 | 85 | no |
-| `discovery/services/budget_access.py` | service | `discovery/services/budget_access.py` | F13 | 74 | no |
-| `discovery/controllers/budget.py` | controller | `discovery/controllers/budget.py` | F12 | 48 | no |
-| `discovery/adapters/budget_meter.py` | adapter | `discovery/adapters/budget_meter.py` | F14 | 51 | no |
-| `discovery/domain/budget_resources.py` | domain | `discovery/domain/budget_resources.py` | F14 | 53 | no |
-| `discovery/services/budgets.py` | service | `discovery/services/budgets.py` | F13 | 81 | no |
 | `discovery/services/candidate_admin.py` | service | `discovery/services/candidate_admin.py` | F13 | 52 | no |
 | `discovery/services/candidate_codes.py` | service | `discovery/services/candidate_codes.py` | F14 | 41 | no |
 | `discovery/services/candidate_emit.py` | service | `discovery/services/candidate_emit.py` | F13 | 102 | yes |
@@ -86,7 +81,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/services/claim_drafts.py` | service | `discovery/services/claim_drafts.py` | F13 | 81 | no |
 | `discovery/domain/consensus_ceiling.py` | domain | `discovery/domain/consensus_ceiling.py` | F14 | 71 | no |
 | `discovery/repositories/db_errors.py` | repository | `discovery/repositories/db_errors.py` | F11 | 24 | no |
-| `discovery/controllers/database_headroom.py` | controller | `discovery/controllers/database_headroom.py`, `discovery/services/database_headroom.py`, `discovery/domain/database_limit.py`, `discovery/repositories/database_size.py` | F12 | 26 | no |
 | `discovery/dependencies.py` | dependencies | `discovery/dependencies.py`, `discovery/services/dependency_helpers.py` | F12 | 255 | yes |
 | `discovery/domain/edge_rows.py` | domain | `discovery/domain/edge_rows.py` | F14 | 29 | no |
 | `discovery/services/edge.py` | service | `discovery/services/edge.py` | F13 | 87 | no |
@@ -107,7 +101,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/flow/repositories/queues.py` | repository | `discovery/flow/repositories/queues.py` | F14 | 29 | no |
 | `discovery/flow/repositories/reads.py` | repository | `discovery/flow/repositories/reads.py` | F14 | 99 | no |
 | `discovery/flow/service.py` | service | `discovery/flow/service.py` | F14 | 95 | no |
-| `discovery/flow/domain/spend.py` | domain | `discovery/flow/domain/spend.py` | F14 | 18 | no |
 | `discovery/flow/domain/stage.py` | domain | `discovery/flow/domain/stage.py` | F14 | 39 | no |
 | `discovery/flow/domain/state.py` | domain | `discovery/flow/domain/state.py` | F14 | 124 | yes |
 | `discovery/flow/domain/summary.py` | domain | `discovery/flow/domain/summary.py` | F14 | 62 | no |
@@ -129,7 +122,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/repositories/artifact_listing.py` | repository | `discovery/repositories/artifact_listing.py`, `discovery/domain/artifact_filter.py` | F11 | 118 | yes |
 | `discovery/repositories/artifacts.py` | repository | `discovery/repositories/artifacts.py`, `discovery/domain/artifact_values.py` | F11 | 113 | yes |
 | `discovery/repositories/base.py` | repository | `discovery/repositories/base.py` | F11 | 26 | no |
-| `discovery/repositories/budgets.py` | repository | `discovery/repositories/budgets.py` | F11 | 83 | no |
 | `discovery/repositories/candidate_category_support.py` | repository | `discovery/repositories/candidate_category_support.py` | F11 | 62 | no |
 | `discovery/repositories/candidate_completeness.py` | repository | `discovery/repositories/candidate_completeness.py` | F11 | 70 | no |
 | `discovery/repositories/candidate_completeness_flags.py` | repository | `discovery/repositories/candidate_completeness_flags.py` | F11 | 53 | no |
@@ -283,7 +275,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `search/services/complete.py` | service | `search/services/complete.py` | F09 | 95 | no |
 | `search/dependencies.py` | dependencies | `search/dependencies.py` | F09 | 28 | no |
 | `search/adapters/embedder_breaker.py` | adapter | `search/adapters/embedder_breaker.py` | F09 | 74 | no |
-| `search/services/embedder_budget.py` | service | `search/services/embedder_budget.py` | F09 | 68 | no |
 | `search/adapters/embedder_cache.py` | adapter | `search/adapters/embedder_cache.py` | F09 | 47 | no |
 | `search/adapters/embedder_factory.py` | adapter | `search/adapters/embedder_factory.py` | F09 | 32 | no |
 | `search/repositories/alias.py` | repository | `search/repositories/alias.py` | D10 | 39 | no |
@@ -347,7 +338,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `translation/services/enqueue.py` | service | `translation/services/enqueue.py` | F10 | 81 | no |
 | `translation/domain/errors.py` | domain | `translation/domain/errors.py` | F10 | 35 | no |
 | `translation/domain/events.py` | domain | `translation/domain/events.py`, `translation/services/events.py` | F10 | 11 | no |
-| `translation/domain/lanes.py` | domain | `translation/domain/lanes.py` | F10 | 65 | no |
 | `translation/controllers/machine.py` | controller | `translation/controllers/machine.py` | F10 | 70 | no |
 | `translation/domain/plan.py` | domain | `translation/domain/plan.py` | F10 | 105 | yes |
 | `translation/domain/priority.py` | domain | `translation/domain/priority.py` | F10 | 98 | no |
@@ -439,9 +429,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `suggestions/services/__init__.py` | init | `suggestions/services/__init__.py` | F07 | 1 | no |
 | `voting/domain/__init__.py` | init | `voting/domain/__init__.py` | F07 | 1 | no |
 | `voting/services/__init__.py` | init | `voting/services/__init__.py` | F07 | 1 | no |
-| `discovery/services/database_headroom.py` | service | `discovery/services/database_headroom.py` | F12 | 41 | no |
-| `discovery/domain/database_limit.py` | domain | `discovery/domain/database_limit.py` | F12 | 64 | no |
-| `discovery/repositories/database_size.py` | repository | `discovery/repositories/database_size.py` | F12 | 13 | no |
 | `discovery/controllers/machine_tasks.py` | controller | `discovery/controllers/machine_tasks.py` | F12 | 119 | yes |
 | `discovery/controllers/machine_reads.py` | controller | `discovery/controllers/machine_reads.py` | F12 | 75 | no |
 | `discovery/controllers/__init__.py` | init | `discovery/controllers/__init__.py` | F12 | 1 | no |
@@ -454,8 +441,6 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `discovery/services/machine_claims.py` | service | `discovery/services/machine_claims.py` | F13 | 59 | no |
 | `discovery/domain/machine_views.py` | domain | `discovery/domain/machine_views.py` | F13 | 82 | no |
 | `discovery/domain/superseded_result.py` | domain | `discovery/domain/superseded_result.py` | F13 | 13 | no |
-| `discovery/adapters/__init__.py` | init | `discovery/adapters/__init__.py` | F14 | 1 | no |
-| `discovery/domain/budget_status.py` | domain | `discovery/domain/budget_status.py` | F14 | 24 | no |
 | `discovery/flow/domain/__init__.py` | init | `discovery/flow/domain/__init__.py` | F14 | 1 | no |
 | `discovery/flow/domain/queue_figures.py` | domain | `discovery/flow/domain/queue_figures.py` | F14 | 49 | no |
 | `discovery/flow/repositories/__init__.py` | init | `discovery/flow/repositories/__init__.py` | F14 | 1 | no |

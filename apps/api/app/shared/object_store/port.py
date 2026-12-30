@@ -3,17 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
-from typing import Literal, Protocol
+from typing import Protocol
 
 PRESIGN_TTL_SECONDS = 300
 """Lifetime of a presigned GET URL; a constant, not a setting."""
-
-OperationClass = Literal["class_a", "class_b"]
-"""R2 billing classes: A is write, B is read or head. Presigning is local and free."""
-
-ObjectStoreMeter = Callable[[OperationClass, int], None]
-"""Counts ``n`` operations of one class and raises :class:`ObjectStoreQuotaError` over a cap."""
 
 _UNSAFE_FILENAME = re.compile(r'[\x00-\x1f\x7f"\\/]')
 
@@ -21,10 +14,6 @@ _UNSAFE_FILENAME = re.compile(r'[\x00-\x1f\x7f"\\/]')
 def content_disposition(download_name: str) -> str:
     """Return an ``attachment`` header value for ``download_name`` with quotes and separators removed."""
     return f'attachment; filename="{_UNSAFE_FILENAME.sub("", download_name)}"'
-
-
-def noop_meter(kind: OperationClass, n: int) -> None:
-    """Accept and ignore every operation; the default until the ledger-backed meter exists."""
 
 
 class ObjectStore(Protocol):

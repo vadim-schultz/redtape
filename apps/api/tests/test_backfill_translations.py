@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.translation import TranslationTask
 from scripts.backfill_translations import (
     BackfillOptions,
     BackfillReport,
-    StopReason,
     _parse_options,
     format_report,
     run_backfill,
@@ -20,26 +18,6 @@ from sqlalchemy.orm import Session
 
 from search_support import make_candidate, search_store
 from translation_support import human_row, stored_row, task_rows, unit_candidate, unit_hash
-
-
-class OpenHeadroom:
-    """Room for every write."""
-
-    def ensure_room(self) -> None:
-        """Never raise."""
-
-
-class FullAfter:
-    """Has room for ``batches`` checks, then reports the database at its limit."""
-
-    def __init__(self, batches: int) -> None:
-        self.left = batches
-
-    def ensure_room(self) -> None:
-        """Raise once the allowed batches are used up."""
-        if self.left <= 0:
-            raise DatabaseSoftLimitError("database_soft_limit")
-        self.left -= 1
 
 
 def _corpus(session: Session) -> list[DiscoveryDocumentCandidate]:
@@ -54,14 +32,13 @@ def _corpus(session: Session) -> list[DiscoveryDocumentCandidate]:
 
 def _run(
     session: Session,
-    headroom: OpenHeadroom | FullAfter | None = None,
     *,
     batch_size: int = 200,
     after: UUID | None = None,
     locale: str | None = "en",
 ) -> BackfillReport:
     options = BackfillOptions(after=after, batch_size=batch_size, locale=locale)
-    return run_backfill(session, options, headroom or OpenHeadroom(), search_store())
+    return run_backfill(session, options, search_store())
 
 
 def _count(session: Session) -> int:
@@ -106,17 +83,6 @@ def test_backfill_resumes_after_the_given_id_and_commits_by_batch(db_session: Se
 
     assert (resumed.processed, resumed.last_id) == (2, ordered[-1].id)
     assert {task.candidate_id for task in task_rows(db_session)} == {ordered[2].id, ordered[3].id}
-
-
-def test_backfill_stops_cleanly_at_the_database_soft_limit_and_reports_where_to_resume(db_session: Session) -> None:
-    for n in range(3):
-        unit_candidate(db_session, f"Antrag {n}")
-
-    report = _run(db_session, FullAfter(1), batch_size=1)
-
-    assert (report.processed, report.stopped) == (1, StopReason.DB_LIMIT)
-    assert f"--after {report.last_id}" in format_report(report)
-    assert _count(db_session) == 1
 
 
 def test_the_report_names_the_counts_and_the_options_parse() -> None:

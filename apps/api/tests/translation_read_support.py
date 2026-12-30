@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.main import create_app
 from app.models.discovery import DiscoveryDocumentCandidate
-from app.shared.object_store import MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import ObjectStore
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
@@ -46,13 +46,13 @@ class StoreSlot:
 
 @pytest.fixture
 def store_slot(monkeypatch: pytest.MonkeyPatch) -> StoreSlot:
-    """Put the store_slot's store under the ledger meter the candidate routes pass to ``get_object_store``."""
+    """Put the store_slot's store for the candidate routes."""
     holder = StoreSlot()
 
-    def metered_slot_store(meter: ObjectStoreMeter = noop_meter) -> ObjectStore | None:
-        return None if holder.store is None else MeteredObjectStore(holder.store, meter)
+    def served_slot_store() -> ObjectStore | None:
+        return None if holder.store is None else holder.store
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered_slot_store)
+    monkeypatch.setattr(object_store_provider, "get_object_store", served_slot_store)
     return holder
 
 

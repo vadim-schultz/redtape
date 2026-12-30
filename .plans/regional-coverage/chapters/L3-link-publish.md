@@ -341,7 +341,7 @@ ro_sql "SELECT CASE WHEN c.external_id ~ '^pvog:[0-9]{2}:' THEN split_part(c.ext
 
 Record: the go-aheads, the name score, the key check, the gate figures and linker version, the link score, the
 coverage (share of entries with a link, by level and in total), the items by kind and list, open entries, the
-database size, the schedule state, and the spend at Cloudflare, Supabase and Azure against the estimate.
+database size, the schedule state, and the spend at Cloudflare and Supabase against the estimate.
 
 ## Tests or document checks
 

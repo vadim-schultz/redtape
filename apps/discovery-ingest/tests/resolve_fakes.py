@@ -1,4 +1,4 @@
-"""Fakes for the resolution worker tests: a resolution machine API with a budget ledger, and a scripted verdict model."""
+"""Fakes for the resolution worker tests: a resolution machine API, and a scripted verdict model."""
 
 from __future__ import annotations
 
@@ -10,16 +10,13 @@ from typing import Any
 
 import httpx
 import pytest
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.extract.llm.client import LlmResult
-from discovery_ingest.extract.llm.meter import open_neuron_meter
 from discovery_ingest.resolution.adjudicate import ModelAdjudicator
 from discovery_ingest.resolution.machine import ResolutionMachine
 from discovery_ingest.resolution.prompt import ResolveRequest
+from discovery_ingest.usage import UsageCounter
 from discovery_ingest.worker.resolve_batch import ResolveContext
 from pydantic import SecretStr
-
-from ledger_fakes import FakeLedger
 
 MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
 API_BASE = "https://redtape.test"
@@ -69,18 +66,15 @@ def reply(number: int) -> str:
 
 
 class ResolveApi:
-    """The resolution machine routes and the neuron ledger behind one mock transport; each request body is kept per route."""
+    """The resolution machine routes behind one mock transport; each request body is kept per route."""
 
-    def __init__(self, packets: Sequence[dict[str, Any]], *, ledger: FakeLedger | None = None) -> None:
+    def __init__(self, packets: Sequence[dict[str, Any]]) -> None:
         self.queue = list(packets)
-        self.ledger = ledger or FakeLedger(9000.0)
         self.rejections: dict[str, str] = {}
         self.bodies: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
-        """Serve the resolution routes; the budget routes go to the :class:`FakeLedger`; an unknown route is a 404."""
-        if "/budgets" in request.url.path:
-            return self.ledger(request)
+        """Serve the resolution routes; an unknown route is a 404."""
         route = request.url.path.rsplit("/", 1)[-1]
         body = json.loads(request.content) if request.content else {}
         self.bodies[route].append(body)
@@ -142,14 +136,11 @@ class ScriptedModel:
 
 
 def batch_context(
-    api: ResolveApi, llm: ScriptedModel, *, max_tasks: int = 20, neuron_budget: float = 1000.0
+    api: ResolveApi, llm: ScriptedModel, *, max_tasks: int = 20, usage: UsageCounter | None = None
 ) -> ResolveContext:
-    """A batch context whose verdicts come from ``llm`` under a neuron run budget of ``neuron_budget``."""
-    machine = api.machine()
-    meter = open_neuron_meter(neuron_budget, BudgetGuard(machine.budget))
-    assert meter is not None
+    """A batch context whose verdicts come from ``llm`` and count into ``usage``."""
     return ResolveContext(
-        api=machine.resolution,
-        adjudicator=ModelAdjudicator(llm=llm, meter=meter, model=MODEL),
+        api=api.machine().resolution,
+        adjudicator=ModelAdjudicator(llm=llm, usage=usage or UsageCounter()),
         max_tasks=max_tasks,
     )

@@ -6,7 +6,6 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.db import engine as db_engine
 from app.models.discovery import (
@@ -15,7 +14,8 @@ from app.models.discovery import (
     DiscoveryCandidateMention,
     DiscoveryDocumentCandidate,
 )
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStoreUnavailableError, noop_meter
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import provider as object_store_provider
 from app.shared.static_content import StaticContentPointer, StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
@@ -46,13 +46,11 @@ class _RefusingStore(InMemoryObjectStore):
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, served: InMemoryObjectStore | None) -> None:
-    """Serve ``served`` to the discovery routes under the no-op meter; ``None`` leaves object storage unconfigured."""
+    """Serve ``served`` to the discovery routes for the discovery routes; ``None`` leaves object storage unconfigured."""
     if served is None:
-        monkeypatch.setattr(discovery_dependencies, "get_object_store", lambda meter=noop_meter: None)
+        monkeypatch.setattr(object_store_provider, "get_object_store", lambda: None)
         return
-    monkeypatch.setattr(
-        discovery_dependencies, "get_object_store", lambda meter=noop_meter: MeteredObjectStore(served, meter)
-    )
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: served)
 
 
 @pytest.fixture

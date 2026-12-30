@@ -1,8 +1,12 @@
-usage: discovery_ingest pvog run [-h] --jurisdiction-id JURISDICTION_ID [--max-pages MAX_PAGES]
+usage: discovery_ingest pvog run [-h] [--jurisdiction-id JURISDICTION_ID] [--land LAND] [--state-ids STATE_IDS]
+                                 [--max-pages MAX_PAGES]
 
 options:
   -h, --help            show this help message and exit
   --jurisdiction-id JURISDICTION_ID
                         Jurisdiction UUID for federal scope (ars 000000000000)
+  --land LAND           One state by its abbreviation, for example BY (ars of that state)
+  --state-ids STATE_IDS
+                        JSON object from state code to jurisdiction id
   --max-pages MAX_PAGES
                         Optional cap on PVOG pagination pages per run

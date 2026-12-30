@@ -7,17 +7,8 @@ import enum
 import uuid
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
 
 from app.db import SessionLocal
-from app.features.discovery.adapters.budget_meter import ledger_meter
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
-from app.features.discovery.services.database_headroom import (
-    SOFT_LIMIT_DETAIL,
-    DatabaseSoftLimitError,
-    db_headroom,
-)
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from app.shared.static_content import StaticContentStore
@@ -29,14 +20,7 @@ DEFAULT_BATCH_SIZE = 200
 EXIT_FINISHED = 0
 """Exit status of a run whose walks all finished."""
 EXIT_STOPPED = 2
-"""Exit status of a run in which a walk stopped early: soft limit, R2 cap or store unavailable."""
-
-
-class Headroom(Protocol):
-    """Whatever can say the database has room for more writes."""
-
-    def ensure_room(self) -> None:
-        """Raise :class:`DatabaseSoftLimitError` when the database is at its soft limit."""
+"""Exit status of a run in which a walk stopped early: the row limit or the store unavailable."""
 
 
 class StopReason(enum.StrEnum):
@@ -44,17 +28,7 @@ class StopReason(enum.StrEnum):
 
     FINISHED = "finished"
     LIMIT = "limit"
-    DB_LIMIT = SOFT_LIMIT_DETAIL
     STORE_UNAVAILABLE = "object_store_unavailable"
-
-
-def room_stop(headroom: Headroom) -> StopReason | None:
-    """Return :attr:`StopReason.DB_LIMIT` when the database is at its soft limit, ``None`` when there is room."""
-    try:
-        headroom.ensure_room()
-    except DatabaseSoftLimitError:
-        return StopReason.DB_LIMIT
-    return None
 
 
 RowWriter = Callable[[Session, StaticContentStore, uuid.UUID], None]
@@ -134,15 +108,14 @@ def walk_source(
     source: ColumnSource,
     store: ObjectStore | None,
     options: WalkOptions,
-    headroom: Headroom,
 ) -> WalkReport:
     """Write the blob and pointer of each pending row of ``source`` after ``options.after``, one batch at a time."""
     if options.dry_run:
         return WalkReport(source.name, pending=pending_count(session, source), last_id=options.after)
-    walk = _Walk(session, source, StaticContentStore(store), headroom)
+    walk = _Walk(session, source, StaticContentStore(store))
     report = WalkReport(source.name, last_id=options.after)
     while ids := pending_ids(session, source, report.last_id, options.batch_cap(report.processed)):
-        if (stop := _run_batch(walk, ids)) is not None:
+        if (stop := _commit_batch(walk, ids)) is not None:
             report.stopped = stop
             break
         report.processed += len(ids)
@@ -155,19 +128,11 @@ def walk_source(
 
 @dataclass(frozen=True, slots=True)
 class _Walk:
-    """One source's walk in progress: the session it writes through, its source, its blob store and its headroom."""
+    """One source's walk in progress: the session it writes through, its source and its blob store."""
 
     session: Session
     source: ColumnSource
     blobs: StaticContentStore
-    headroom: Headroom
-
-
-def _run_batch(walk: _Walk, ids: Sequence[uuid.UUID]) -> StopReason | None:
-    """Write one batch unless the database is at its soft limit; return why the walk must stop, or ``None``."""
-    if (stop := room_stop(walk.headroom)) is not None:
-        return stop
-    return _commit_batch(walk, ids)
 
 
 def _commit_batch(walk: _Walk, ids: Sequence[uuid.UUID]) -> StopReason | None:
@@ -211,11 +176,6 @@ def parse_options(argv: Sequence[str] | None, description: str) -> WalkOptions:
     return WalkOptions(after=args.after, batch_size=args.batch_size, dry_run=args.dry_run, limit=args.limit)
 
 
-def ledger_object_store(session: Session) -> ObjectStore | None:
-    """Return the object store whose every operation is counted in the budget ledger of ``session``."""
-    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
-
-
 def exit_status(stops: Iterable[StopReason]) -> int:
     """Return :data:`EXIT_STOPPED` when any run stopped before it finished, else :data:`EXIT_FINISHED`."""
     if all(stop is StopReason.FINISHED for stop in stops):
@@ -225,10 +185,10 @@ def exit_status(stops: Iterable[StopReason]) -> int:
 
 def _walk_and_print(session: Session, sources: Sequence[ColumnSource], options: WalkOptions) -> list[WalkReport]:
     """Walk each source in order, print its line as soon as it ends, and return the reports."""
-    store = None if options.dry_run else ledger_object_store(session)
+    store = None if options.dry_run else get_object_store()
     reports: list[WalkReport] = []
     for source in sources:
-        report = walk_source(session, source, store, options, db_headroom)
+        report = walk_source(session, source, store, options)
         print(format_walk(report, dry_run=options.dry_run))
         reports.append(report)
     return reports

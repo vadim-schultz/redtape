@@ -12,7 +12,6 @@ import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
-from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.repositories import DiscoveryRepository
 from app.main import create_app
 from app.models.discovery import DiscoveryRun
@@ -154,8 +153,15 @@ def test_a_negative_spend_is_rejected_with_422(client: TestClient[Litestar], hea
     assert response.status_code == 422
 
 
-def test_the_spend_resources_are_the_budget_ledger_resources() -> None:
-    """spend · the names a run may report are exactly the resources the budget ledger guards."""
+def test_the_spend_resources_name_the_six_budget_resources() -> None:
+    """spend · the names a run may report are the six spend resources the checklist lists."""
     from app.schema.discovery.machine import SpendResource
 
-    assert set(get_args(SpendResource)) == {resource.value for resource in BudgetResource}
+    assert set(get_args(SpendResource)) == {
+        "r2_class_a",
+        "r2_class_b",
+        "browser_seconds",
+        "neurons",
+        "actions_minutes",
+        "azure_translator_chars",
+    }

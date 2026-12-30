@@ -58,7 +58,7 @@ def skip_login_url(job: Job) -> None:
 
 
 def call_browser(job: Job, spend: BrowserSpend, action: Callable[[], T], cost_ms: Callable[[T], int]) -> T:
-    """Run a browser call under the budgets; a request error settles the task as failed (retryable per the error)."""
+    """Run a browser call and count its time; a request error settles the task as failed (retryable per the error)."""
     try:
         return spend.call(action, cost_ms)
     except BrowserRequestError as err:
@@ -79,7 +79,7 @@ def is_login_wall(html: str | None, final_url: str | None) -> bool:
 
 
 def store(job: Job, upload: ArtifactUpload) -> StoredArtifact:
-    """Upload ``upload`` for the task; a refusal that is a limit raises the exception that stops the drain."""
+    """Upload ``upload`` for the task; unavailable storage raises the exception that stops the drain."""
     try:
         return job.client.artifacts.upload(job.task.id, upload)
     except DiscoveryMachineApiError as err:
@@ -87,9 +87,7 @@ def store(job: Job, upload: ArtifactUpload) -> StoredArtifact:
 
 
 def refusal_for(job: Job, err: DiscoveryMachineApiError) -> Exception:
-    """Map a refused machine call to the exception that ends it: a limit stops the drain, anything else settles the task."""
-    if err.is_database_limit:
-        return err
+    """Map a refused machine call to the exception that ends it: unavailable storage stops the drain, else the task settles."""
     if err.status_code in STORAGE_UNAVAILABLE_STATUSES:
         return StopDrain("storage_unavailable", err.detail)
     return Settled(fail_from_api_error(job.client, job.task.id, err))

@@ -6,7 +6,6 @@ from litestar import Controller, get, post
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.auth.domain.principal import MachinePrincipal
-from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.translation.services.snapshot_completion import SnapshotCompletion
 from app.features.translation.services.snapshot_queue import SnapshotQueue
@@ -33,14 +32,14 @@ class SnapshotMachineController(Controller):
     guards = [require_discovery_machine]
     request_max_body_size = MAX_BODY_BYTES
 
-    @post("/claim", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/claim", sync_to_thread=True, status_code=HTTP_200_OK)
     def claim(
         self, snapshot_queue: SnapshotQueue, machine_principal: MachinePrincipal, data: SnapshotClaimRequest
     ) -> SnapshotClaimResponse:
         """Lease pending page tasks to the calling key, highest-priority pages first, each with its latest snapshot."""
         return snapshot_queue.claim(machine_principal.api_key.id, data.limit)
 
-    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK)
     def complete(
         self,
         snapshot_completion: SnapshotCompletion,

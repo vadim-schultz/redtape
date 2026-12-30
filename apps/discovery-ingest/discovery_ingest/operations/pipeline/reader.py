@@ -1,4 +1,4 @@
-"""Read the plan's facts from the machine API: the queue summaries, the ledger and the sweep candidates."""
+"""Read the plan's facts from the machine API: the queue summaries and the sweep candidates."""
 
 from __future__ import annotations
 
@@ -22,23 +22,17 @@ SWEEP_PAGE_LIMIT = 50
 
 @dataclass(frozen=True, slots=True)
 class PlanContext:
-    """The settings the reader needs: the embedding model, the neuron reserve, the tail locales and the LLM model."""
+    """The settings the reader needs: the embedding model, the tail locales and the LLM model."""
 
     embedding_model: str
-    query_embed_reserve: float
     tail_locales: tuple[str, ...]
     llm_model: str
 
 
 def read_plan_facts(client: DiscoveryIngestClient, context: PlanContext) -> PlanFacts:
-    """Read every summary and the ledger once, and return the facts the planner works from."""
-    remaining = _remaining(client)
+    """Read every summary once, and return the facts the planner works from."""
     return PlanFacts(
         ready={**_task_ready(client), **_queue_ready(client, context)},
-        headroom={
-            "browser_seconds": remaining.get("browser_seconds", 0.0),
-            "neurons": max(remaining.get("neurons", 0.0) - context.query_embed_reserve, 0.0),
-        },
         unconfigured=_unconfigured(context),
     )
 
@@ -51,12 +45,6 @@ def _unconfigured(context: PlanContext) -> frozenset[str]:
     if not context.tail_locales:
         names.add("card_tail")
     return frozenset(names)
-
-
-def _remaining(client: DiscoveryIngestClient) -> dict[str, float]:
-    """Return what is left of each ledger resource in its current period; an exhausted row has nothing left."""
-    snapshot = client.budget.snapshot()
-    return {row.resource: 0.0 if row.exhausted else row.remaining for row in snapshot.items}
 
 
 def _task_ready(client: DiscoveryIngestClient) -> dict[str, int]:

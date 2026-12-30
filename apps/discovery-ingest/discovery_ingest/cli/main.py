@@ -12,7 +12,6 @@ from typer.main import get_command
 
 from discovery_ingest.cli.artifacts import artifacts_app
 from discovery_ingest.cli.browser import browser_app
-from discovery_ingest.cli.budget import budget_app
 from discovery_ingest.cli.candidates import candidates_app
 from discovery_ingest.cli.capture import capture_app
 from discovery_ingest.cli.catalogue import catalogue_app
@@ -33,7 +32,7 @@ PROG_NAME = "discovery_ingest"
 
 app = typer.Typer(
     name=PROG_NAME,
-    help="Discovery catalogue ingest: catalogue imports, enrichment, the worker, curation, probes and the budget ledger.",
+    help="Discovery catalogue ingest: catalogue imports, enrichment, the worker, curation and probes.",
     add_completion=False,
     pretty_exceptions_enable=False,
     rich_markup_mode=None,
@@ -46,7 +45,6 @@ app.add_typer(fim_app, name="fim")
 app.add_typer(leika_app, name="leika")
 app.add_typer(worker_app, name="worker")
 app.add_typer(candidates_app, name="candidates")
-app.add_typer(budget_app, name="budget")
 app.add_typer(browser_app, name="browser")
 app.add_typer(llm_app, name="llm")
 app.add_typer(artifacts_app, name="artifacts")
@@ -59,7 +57,7 @@ app.add_typer(pipeline_app, name="pipeline")
 
 @app.callback(invoke_without_command=True)
 def root(ctx: typer.Context) -> None:
-    """Discovery catalogue ingest: catalogue imports, enrichment, the worker, curation, probes and the budget ledger."""
+    """Discovery catalogue ingest: catalogue imports, enrichment, the worker, curation and probes."""
     state = CliContext()
     ctx.obj = state
     ctx.call_on_close(state.close)

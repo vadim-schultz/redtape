@@ -26,12 +26,12 @@ def test_the_probe_workflow_is_manual_and_uses_only_the_cloudflare_secrets() -> 
     assert "DISCOVERY_API" not in text and "CLOUDFLARE_BROWSER_API_TOKEN" not in text
 
 
-def test_the_probe_workflow_runs_the_probe_with_a_neuron_cap_and_fails_on_a_non_zero_exit() -> None:
+def test_the_probe_workflow_runs_the_probe_with_no_cap_and_fails_on_a_non_zero_exit() -> None:
     """llm probe workflow · runs llm probe over the models and fixture inputs; the last step fails the job."""
     document = _document()
     steps = document["jobs"]["probe"]["steps"]
     runs = "\n".join(str(step.get("run", "")) for step in steps)
 
-    assert "python -m discovery_ingest llm probe" in runs and "--max-neurons" in runs and "--fixture" in runs
-    assert set(document[True]["workflow_dispatch"]["inputs"]) == {"models", "fixture", "max_neurons"}
+    assert "python -m discovery_ingest llm probe" in runs and "--fixture" in runs and "--max-neurons" not in runs
+    assert set(document[True]["workflow_dispatch"]["inputs"]) == {"models", "fixture"}
     assert 'test "${probe_exit:-1}" = "0"' in steps[-1]["run"]

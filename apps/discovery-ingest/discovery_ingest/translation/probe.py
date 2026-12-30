@@ -24,13 +24,12 @@ SOURCE_LOCALE = "de"
 
 @dataclass(frozen=True, slots=True)
 class ProbeOptions:
-    """One probe run: the locale and its glossary, the sample and batch sizes, the spending cap, the daily budget and the locale count."""
+    """One probe run: the locale and its glossary, the sample and batch sizes, the daily budget and the locale count."""
 
     locale: str
     glossary: Glossary
     sample: int
     batch_size: int
-    max_usage: float
     daily_budget: float
     target_count: int
 
@@ -85,13 +84,7 @@ class _Run:
         self.tally.add_batch(outcome.usage, round((time.monotonic() - started) * 1000), outcome.model)
         for source, translated in zip(chunk, outcome.results, strict=True):
             self.tally.add_result(source, translated, validate_unit(source, translated, self._options.glossary))
-        return self._within_cap()
-
-    def _within_cap(self) -> bool:
-        if self.tally.usage.amount < self._options.max_usage:
-            return True
-        self.stopped = f"max usage {self._options.max_usage} reached"
-        return False
+        return True
 
 
 def run_probe(engine: TranslationEngine, corpus: Corpus, options: ProbeOptions) -> ProbeResult:

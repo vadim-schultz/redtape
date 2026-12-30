@@ -244,17 +244,7 @@
     "artifacts": {
       "kind_html_snapshot": "HTML-Schnappschüsse",
       "kind_screenshot": "Screenshots",
-      "budget_usage": "{used} von {cap} verbraucht, {remaining} übrig",
-      "budget_exhausted": "Aufgebraucht",
-      "budget_r2_class_a": "R2-Schreibzugriffe (Klasse A)",
-      "budget_r2_class_b": "R2-Lesezugriffe (Klasse B)",
-      "budget_browser_seconds": "Browser-Sekunden",
-      "budget_neurons": "KI-Neuronen",
-      "budget_actions_minutes": "Actions-Minuten",
-      "budget_azure_translator_chars": "Azure-Übersetzer-Zeichen",
-      "stored_total": "Gespeichert gesamt",
-      "stored_of_cap": "{size} von {cap}",
-      "stored_nearly_full": "Fast voll"
+      "stored_total": "Gespeichert gesamt"
     },
     "flow": {
       "title": "Ablauf der Pipeline",
@@ -262,7 +252,7 @@
       "list_label": "Pipeline-Stufen in Reihenfolge",
       "empty": "Noch keine Pipeline-Stufen.",
       "layout_error": "Der Ablauf konnte nicht angeordnet werden.",
-      "detail_empty": "Wählen Sie eine Stufe, um ihren letzten Lauf, ihre Fehler und ihren Verbrauch zu sehen.",
+      "detail_empty": "Wählen Sie eine Stufe, um ihren letzten Lauf und ihre Fehler zu sehen.",
       "ready": "Bereit: {count}",
       "failed_24h": "Fehlgeschlagen in 24 h: {count}",
       "last_run": "Letzter Lauf: {age}",
@@ -273,11 +263,6 @@
         "succeeded": "Erfolgreich",
         "failed": "Fehlgeschlagen"
       },
-      "spend_title": "Verbrauch in den letzten 24 h",
-      "spend_none": "Diese Stufe nutzt kein kostenloses Kontingent.",
-      "spend_row": "{stage}: {spent}",
-      "headroom": "{resource} hat ungenutzte Reserve, während {stage} bereite Arbeit hat.",
-      "strip_label": "Kontingente",
       "stage": {
         "seed": "Seed",
         "render": "Rendern",
@@ -286,12 +271,6 @@
         "embed": "Einbettung",
         "card_translation": "Kartenübersetzung",
         "page_translation": "Seitenübersetzung"
-      },
-      "run_stage": {
-        "worker_drain": "Worker-Lauf",
-        "embed": "Einbettung",
-        "translate": "Kartenübersetzung",
-        "snapshot_translate": "Seitenübersetzung"
       },
       "stop_reasons": {
         "queue_empty": "Warteschlange leer",
@@ -308,12 +287,12 @@
           "description": "Für diese Stufe wurde noch nie eine Aufgabe eingereiht."
         },
         "budget_stopped": {
-          "label": "Budget erschöpft",
-          "description": "Die Stufe hat ihr Kontingent aufgebraucht, und bereite Arbeit wartet auf die nächste Periode."
+          "label": "Kontingent erschöpft",
+          "description": "Die Stufe wurde durch ein Anbieter-Kontingent gestoppt, und bereite Arbeit wartet."
         },
         "throttled": {
           "label": "Gedrosselt",
-          "description": "Bereite Arbeit und Reserve sind vorhanden, der letzte Lauf endete aber an seiner Uhr oder einem Ratenlimit."
+          "description": "Bereite Arbeit ist vorhanden, der letzte Lauf endete aber an seiner Uhr oder einem Ratenlimit."
         },
         "blocked": {
           "label": "Blockiert",
@@ -351,7 +330,6 @@
       "tasks": "Aufgaben: {count}",
       "recent_failures": "Letzte Fehlschläge",
       "failure_attempts": "Versuche: {count}",
-      "period": "Zeitraum: {period}",
       "tasks_created": "In 24 h erstellte Aufgaben: {count}",
       "edge_path": "Von {from} nach {to}",
       "edge_manual": "Nur manuell",

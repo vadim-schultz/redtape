@@ -71,11 +71,11 @@ def _handler(**overrides: httpx.Response) -> Handler:
     return handler
 
 
-def _probe(handler: Handler, models: list[str], *, max_neurons: float = 10**6) -> ProbeReport:
+def _probe(handler: Handler, models: list[str]) -> ProbeReport:
     throttle = Throttle(1.0, clock=lambda: 0.0, sleep=lambda _seconds: None)
     with httpx.Client(transport=httpx.MockTransport(handler)) as http:
         html = FIXTURE.read_text()
-        return run_probe(settings(), models, html, http=http, throttle=throttle, max_neurons=max_neurons)
+        return run_probe(settings(), models, html, http=http, throttle=throttle)
 
 
 def _text(report: ProbeReport) -> str:
@@ -183,13 +183,23 @@ def test_a_model_without_a_price_row_is_probed_and_flagged() -> None:
     assert "no price row" in text and "grounded documents 1 of 2" in text
 
 
-def test_the_neuron_cap_stops_the_probe_before_the_next_model() -> None:
-    """probe · once the spent neurons reach the cap no further model is called."""
-    report = _probe(_handler(), [BIG_MODEL, MODEL], max_neurons=1)
-    text = _text(report)
+def test_llm_probe_runs_every_model_and_page_with_no_neuron_cap(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """probe · no neuron cap: a first model that costs far more than a day of free neurons does not stop the next one."""
+    heavy = {"prompt_tokens": 1_000_000, "completion_tokens": 200, "total_tokens": 1_000_200}
 
-    assert f"model {BIG_MODEL}" in text and f"model {MODEL}" not in text
-    assert report.stopped is not None and "neuron cap" in report.stopped
+    def client_factory(**kwargs: object) -> httpx.Client:
+        kwargs["transport"] = httpx.MockTransport(_handler(run=success(ANSWER, heavy)))
+        return _REAL_HTTPX_CLIENT(**kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr("discovery_ingest.operations.probes.httpx.Client", client_factory)
+
+    code = main(["llm", "probe", "--model", BIG_MODEL, "--model", MODEL, "--fixture", str(FIXTURE)])
+
+    out = capsys.readouterr().out
+    assert code == 0 and f"model {BIG_MODEL}" in out and f"model {MODEL}" in out
+    assert "stopped:" not in out
 
 
 def test_a_markdown_conversion_is_compared_and_an_unsupported_one_is_a_finding() -> None:

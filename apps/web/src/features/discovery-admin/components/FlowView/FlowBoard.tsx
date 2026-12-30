@@ -6,29 +6,30 @@ import {
 } from "../../../../components/data-display/FlowGraph";
 import { useLocale } from "../../../../contexts/LocaleContext";
 import { useNarrowScreen } from "../../hooks/useNarrowScreen";
-import { orderedCards, type FlowCard } from "../../utils/flowModel";
+import type { FlowStage } from "../../types";
+import { orderedStages } from "../../utils/flowModel";
 import FlowList from "./FlowList";
 import FlowStageCard from "./FlowStageCard";
 import type { FlowSelection } from "./flowSelection";
 
 export interface FlowBoardProps {
-  cards: FlowCard[];
+  stages: FlowStage[];
   layout: GraphLayout;
   selection: FlowSelection;
 }
 
 /** The card of one stage id, selected when it is the chosen stage. */
 function cardNode(
-  cards: FlowCard[],
+  stages: FlowStage[],
   selection: FlowSelection,
 ): (id: string) => ReactNode {
-  const byId = new Map(cards.map((card) => [card.stage.id, card]));
+  const byId = new Map(stages.map((stage) => [stage.id, stage]));
   return (id) => {
-    const card = byId.get(id);
-    if (!card) return null;
+    const stage = byId.get(id);
+    if (!stage) return null;
     return (
       <FlowStageCard
-        card={card}
+        stage={stage}
         selected={selection.selectedId === id}
         onSelect={selection.onSelect}
       />
@@ -38,7 +39,7 @@ function cardNode(
 
 /** The stages as a graph on a wide screen and as a list below the md breakpoint. Both show the same cards. */
 export default function FlowBoard({
-  cards,
+  stages,
   layout,
   selection,
 }: FlowBoardProps) {
@@ -46,7 +47,7 @@ export default function FlowBoard({
   const narrow = useNarrowScreen();
   if (narrow) {
     return (
-      <FlowList cards={orderedCards(cards, layout)} selection={selection} />
+      <FlowList stages={orderedStages(stages, layout)} selection={selection} />
     );
   }
 
@@ -54,7 +55,7 @@ export default function FlowBoard({
     <FlowGraph
       layout={layout}
       label={t("discovery_admin.flow.graph_label")}
-      renderNode={cardNode(cards, selection)}
+      renderNode={cardNode(stages, selection)}
     />
   );
 }

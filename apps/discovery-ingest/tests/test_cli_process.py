@@ -46,10 +46,11 @@ def test_fim_probe_with_a_bad_key_exits_2() -> None:
     assert result.stdout == ""
 
 
-def test_budget_show_without_api_settings_fails_with_nothing_on_stdout(tmp_path: Path) -> None:
+def test_a_command_without_api_settings_fails_with_nothing_on_stdout(tmp_path: Path) -> None:
     # Run outside apps/discovery-ingest so a developer's local .env cannot supply DISCOVERY_API_URL.
-    result = _run("budget", "show", cwd=tmp_path)
+    result = _run("translate", "summary", cwd=tmp_path)
     assert result.returncode != 0
+    assert "DISCOVERY_API_URL" in result.stderr
     assert result.stdout == ""
 
 

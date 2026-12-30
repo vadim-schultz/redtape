@@ -14,8 +14,6 @@ from drain_deps_for import deps_for
 from llm_worker_fakes import SERVICE, LlmApi, ScriptedLlm, llm_task, resources
 from render_fakes import robots_fetcher
 
-LEDGER_BUDGET = 5000.0
-
 
 def _tasks(count: int) -> list[dict[str, object]]:
     return [llm_task(url=f"https://portal.example/service/{number}") for number in range(count)]
@@ -30,7 +28,7 @@ def test_an_llm_drain_with_concurrency_3_settles_every_task_it_claimed(monkeypat
     api = LlmApi(_tasks(3))
     barrier = threading.Barrier(3, timeout=5)
     llm = ScriptedLlm(SERVICE, on_call=lambda _call: barrier.wait())
-    policy = DrainPolicy(max_tasks=3, kinds=("llm_extract",), neuron_budget=LEDGER_BUDGET, concurrency=3)
+    policy = DrainPolicy(max_tasks=3, kinds=("llm_extract",), concurrency=3)
 
     report = _drain(monkeypatch, api, llm, policy)
 
@@ -47,7 +45,7 @@ def test_a_stop_mid_batch_releases_the_unstarted_tasks_and_lets_the_in_flight_ca
     api = LlmApi(tasks)
     barrier = threading.Barrier(2, timeout=5)
     llm = ScriptedLlm(SERVICE, LlmQuotaExceeded("daily neuron quota reached"), on_call=lambda _call: barrier.wait())
-    policy = DrainPolicy(max_tasks=4, kinds=("llm_extract",), neuron_budget=LEDGER_BUDGET, concurrency=2)
+    policy = DrainPolicy(max_tasks=4, kinds=("llm_extract",), concurrency=2)
 
     report = _drain(monkeypatch, api, llm, policy)
 

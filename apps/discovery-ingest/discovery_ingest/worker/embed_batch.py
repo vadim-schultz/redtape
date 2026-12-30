@@ -1,4 +1,4 @@
-"""Claim one batch of embedding tasks, embed it under the neuron meter and post the vectors."""
+"""Claim one batch of embedding tasks, embed it, count what it cost and post the vectors."""
 
 from __future__ import annotations
 
@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.embedding_models import ClaimedEmbeddingTask, EmbeddingCompleteItem, EmbeddingItemResult
 from discovery_ingest.extract.embedding.client import Embedder, EmbeddingResult
-from discovery_ingest.extract.embedding.meter import EmbeddingMeter
+from discovery_ingest.extract.embedding.pricing import reported_neurons
 from discovery_ingest.extract.llm.errors import LlmError
-from discovery_ingest.extract.llm.meter import Reservation
-from discovery_ingest.resolution.budget import grant_or_stop
+from discovery_ingest.usage import UsageCounter
 from discovery_ingest.worker.batch import BatchResult
 from discovery_ingest.worker.embed_refusal import refusal
 from discovery_ingest.worker.embed_settle import record_results
@@ -28,7 +27,7 @@ class EmbedContext:
 
     client: DiscoveryIngestClient
     embedder: Embedder
-    meter: EmbeddingMeter
+    usage: UsageCounter
     policy: DrainPolicy
     model: str
 
@@ -62,25 +61,20 @@ def _settle(ctx: EmbedContext, tasks: Tasks, tally: Tally) -> StopDrain | None:
 
 
 def _embed_and_complete(ctx: EmbedContext, tasks: Tasks, tally: Tally) -> None:
-    reservation = _reserve(ctx, tasks)
     tally.llm_calls += 1
-    result = _embed(ctx, tasks, reservation, tally)
+    result = _embed(ctx, tasks, tally)
     if result is not None:
         record_results(_complete(ctx, tasks, result), tally)
 
 
-def _reserve(ctx: EmbedContext, tasks: Tasks) -> Reservation:
-    return grant_or_stop(ctx.meter.reserve([task.text for task in tasks]))
-
-
-def _embed(ctx: EmbedContext, tasks: Tasks, reservation: Reservation, tally: Tally) -> EmbeddingResult | None:
+def _embed(ctx: EmbedContext, tasks: Tasks, tally: Tally) -> EmbeddingResult | None:
     """Return the vectors of the batch, or ``None`` after the provider's refusal failed its tasks."""
     try:
         result = ctx.embedder.embed([task.text for task in tasks])
     except LlmError as err:
-        _fail_tasks(ctx, tasks, refusal(ctx.meter, reservation, err), tally)
+        _fail_tasks(ctx, tasks, refusal(err), tally)
         return None
-    ctx.meter.settle(reservation, result)
+    ctx.usage.count_neurons(reported_neurons(result))
     return result
 
 

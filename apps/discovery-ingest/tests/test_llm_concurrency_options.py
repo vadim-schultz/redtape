@@ -6,7 +6,7 @@ import pytest
 from discovery_ingest.cli import main
 from discovery_ingest.operations.drain import DrainOptions
 
-LLM_OPTIONS = {"kinds": ("llm_extract",), "neuron_budget": 800.0}
+LLM_OPTIONS = {"kinds": ("llm_extract",)}
 
 
 @pytest.mark.parametrize("value", [0, 9])
@@ -30,7 +30,7 @@ def test_concurrency_above_one_is_refused_when_the_drain_claims_other_kinds() ->
 
 def test_the_cli_refuses_a_concurrency_of_nine_before_it_claims(capsys: pytest.CaptureFixture[str]) -> None:
     """worker drain CLI · negative: --concurrency 9 is a usage error (exit 2) and no machine API call is made."""
-    code = main(["worker", "drain", "--kinds", "llm_extract", "--neuron-budget", "800", "--concurrency", "9"])
+    code = main(["worker", "drain", "--kinds", "llm_extract", "--concurrency", "9"])
 
     assert code == 2
     assert "concurrency" in capsys.readouterr().err

@@ -60,8 +60,8 @@ Never paste a secret, a token or an access key into the repository, a commit or 
   Every step must pass, including the unauthenticated GET of the presigned URL. Record the run ID and the recommended
   checksum variant. The code ships `when_required`; if only `when_supported` passes, ask for the default to be changed.
   If the presigned GET fails, stop and ask for the plan to be revised: chapters 14 and 16 change.
-- [ ] **`GET /api/v1/discovery/machine/budgets` lists five resources with caps** (same `X-API-Key` header). It confirms
-  migration `20261028_budget_ledger` and your Render cap variables.
+- [ ] **The former budget route answers 404** (same `X-API-Key` header). It confirms that the deployed API no longer
+  serves the budget routes. The budget ledger table stays until its own release (N6).
 
 ## 3. Database steps (Supabase SQL editor)
 
@@ -109,7 +109,7 @@ Both schedules ship switched off. A person decides when to enable them.
 
 - [ ] **Browser usage.** Cloudflare dashboard, Browser Run usage: note the minutes a render run used. About 26 of the 600
   daily seconds went on probing on 2026-10-27, which resets daily.
-- [ ] **R2 and billing.** Confirm the account is still on the Workers Free plan, the billing notifications from S19 are
+- [ ] **R2 and billing.** Confirm the account is still on the Workers Paid plan, the billing notifications from S19 are
   active, and R2 operations and storage are far below the free allowance after the first render run.
 - [ ] **Finish the browser probe when you have a quiet day** (optional): the daily-limit 429 body, a real login page and
   the pixel size of a full-page JPEG were not probed. The first live run will also reveal them.
@@ -117,7 +117,7 @@ Both schedules ship switched off. A person decides when to enable them.
 ## 7. Monthly and ongoing
 
 - [ ] **S20: Actions usage (retired by D17).** Nothing to compare. This repository is public, and its standard runners
-  are not metered. `python -m discovery_ingest budget show` still prints `actions_minutes` for the stage prechecks.
+  are not metered.
 - [ ] **S8: watch the limits** monthly or when an alert arrives: Supabase database size (500 MB, soft limit 475 MB),
   R2 bytes and operations, browser minutes.
 - [ ] **S9: rotation.** Rotate the R2 key and the Cloudflare token when needed; the steps are in the checklist.
@@ -126,5 +126,5 @@ Both schedules ship switched off. A person decides when to enable them.
 
 - [ ] Record, in the ledger, the run ID of each live gate you ran, the observed browser seconds per page and pages per
   run, the artifact ids you checked, and anything that differed from the docs.
-- [ ] If a render run ends on `browser_quota`, `browser_budget`, `storage_unavailable` or `db_limit`, that is a limit
+- [ ] If a render run ends on `browser_quota` or `storage_unavailable`, that is a limit
   working as designed, not a failure: tasks were released, not failed. Report only if tasks were marked failed.

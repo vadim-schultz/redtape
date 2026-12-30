@@ -4,7 +4,7 @@
 
 | ID | Decision | Reason | Chapters affected |
 | --- | --- | --- | --- |
-| N-1 | Supabase Pro with the spend cap off, and Cloudflare Workers Paid. | Owner, 2026-12-28. The provider dashboards track spend. | L1, R1 |
+| N-1 | Supabase Pro and Cloudflare Workers Paid. The spend cap setting is N-31. | Owner, 2026-12-28. The provider dashboards track spend. | L1, R1 |
 | N-2 | Remove every spend cap and size cap. Keep request spacing, `robots.txt`, retries, per-request size limits and the per-user search rate limit. | Owner, 2026-12-28. | N1, N2, N3 |
 | N-3 | One item for each distinct issued-document name. The item holds its service keys. | Owner, 2026-12-28: build the list from the issuing side. | D1 |
 | N-4 | A required entry is text of its service, with zero or more links to items. It is not a candidate. | Owner, 2026-12-28: what does not match stays plain text. | D1, D2 |
@@ -32,6 +32,12 @@
 | N-26 | The API applies the name rules and reports each refused name. | Audit: two packages held the word list, because one bad name refused the whole request. Planner decision. | D1, D2 |
 | N-27 | The item page holds 50 "used for" lines and their total. A second route serves the rest. | Audit: the lines grow with the number of services. This is no data cap (N-2). Planner decision. | D3a, D3b, D4a |
 | N-28 | The `bytes_cap` fields go in N1, N2 and N3, not in X1. | Audit: only our own clients read them, and they release together. Planner decision. | N1, N2, N3, X1 |
+| N-29 | Azure Translator is retired. Cloudflare Workers AI translates. | Owner, 2026-12-29. | N4, L1, R1 |
+| N-30 | The `llm` engine claims every translation task. The lanes and the upgrade sweep go. | With `TRANSLATION_ENGINE=llm` the scheduled run of 2026-12-29 found ready tasks and claimed none. Planner decision. | N5 |
+| N-31 | The Supabase spend cap stays on. No chapter waits for it. It replaces the "cap off" part of N-1. | Owner, 2026-12-29. With the cap on, the database turns read-only past the included 8 GB; the owner was told. | L1, R1, L2 |
+| N-32 | N2 and N3 ship in the same release, R1. N2 is never deployed alone. | Owner, 2026-12-30. The admin flow page reads the `allotments` field that N2 removes. | N2, N3, R1 |
+| N-33 | The budget ledger table is dropped in its own release after R1 is live (chapter N6). N2 removes all code that uses the table and keeps the table. | Owner, 2026-12-30, option A (two releases). A rolling deploy can leave an old instance that writes to the table while the new one drops it. This replaces the accepted overlap risk. | N2, N6, R1 |
+| N-34 | The removal of the budget routes is accepted. Nothing in this repository calls them. | Owner, 2026-12-30. The owner states that nothing calls the removed routes. | N2 |
 
 ## Open
 

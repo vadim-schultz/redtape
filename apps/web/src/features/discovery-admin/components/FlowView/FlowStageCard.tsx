@@ -3,13 +3,11 @@ import { Card, Stack, Text, chakra } from "@chakra-ui/react";
 import { useLocale } from "../../../../contexts/LocaleContext";
 import type { FlowStage } from "../../types";
 import { flowStageLabel } from "../../utils/flowLabels";
-import type { FlowCard } from "../../utils/flowModel";
-import FlowAllotmentMeter from "./FlowAllotmentMeter";
 import { RunAge, StopReason } from "./FlowRunLines";
 import FlowStateLabel from "./FlowStateLabel";
 
 export interface FlowStageCardProps {
-  card: FlowCard;
+  stage: FlowStage;
   selected: boolean;
   onSelect: (id: string) => void;
 }
@@ -25,14 +23,13 @@ function TaskCount({ tasks }: { tasks: FlowStage["tasks"] }) {
   );
 }
 
-/** One stage: its name (the control that selects it), its state, its counts, its last run and its allotment. */
+/** One stage: its name (the control that selects it), its state, its counts and its last run. */
 export default function FlowStageCard({
-  card,
+  stage,
   selected,
   onSelect,
 }: FlowStageCardProps) {
   const { t } = useLocale();
-  const { stage, allotment } = card;
 
   return (
     <Card.Root
@@ -69,7 +66,6 @@ export default function FlowStageCard({
         <TaskCount tasks={stage.tasks} />
         <RunAge run={stage.last_run} />
         <StopReason run={stage.last_run} />
-        {allotment ? <FlowAllotmentMeter allotment={allotment} /> : null}
       </Stack>
     </Card.Root>
   );

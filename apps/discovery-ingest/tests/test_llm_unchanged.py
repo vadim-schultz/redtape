@@ -6,15 +6,14 @@ import hashlib
 from typing import Any
 
 import pytest
-from discovery_ingest.budget import BudgetGuard
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.extract.clean import clean_page
-from discovery_ingest.extract.llm.meter import NeuronMeter
 from discovery_ingest.schemas import ClaimedTask
+from discovery_ingest.usage import UsageCounter
 from discovery_ingest.worker.llm_extract import LlmExtractHandler
 
 from extract_fakes import PAGE_URL
-from llm_worker_fakes import PAGE_HTML, RUN_NEURONS, SERVICE, LlmApi, ScriptedLlm, llm_task, resources
+from llm_worker_fakes import PAGE_HTML, SERVICE, LlmApi, ScriptedLlm, llm_task, resources
 from render_fakes import robots_fetcher
 
 INPUT_KEY = "llm:0a1b2c3d"
@@ -30,12 +29,12 @@ def _keyed_task(input_key: str | None = INPUT_KEY) -> dict[str, Any]:
     return {**llm_task(), "input_key": input_key}
 
 
-def _run(api: LlmApi, llm: ScriptedLlm, monkeypatch: pytest.MonkeyPatch) -> tuple[str, NeuronMeter]:
+def _run(api: LlmApi, llm: ScriptedLlm, monkeypatch: pytest.MonkeyPatch) -> tuple[str, UsageCounter]:
     client: DiscoveryIngestClient = api.client(monkeypatch)
-    meter = NeuronMeter(BudgetGuard(client.budget), RUN_NEURONS)
-    handler = LlmExtractHandler(resources(llm), meter)
+    usage = UsageCounter()
+    handler = LlmExtractHandler(resources(llm), usage)
     task = ClaimedTask.model_validate(api.batches[0][0])
-    return handler(task, client=client, fetcher=robots_fetcher()), meter
+    return handler(task, client=client, fetcher=robots_fetcher()), usage
 
 
 def _failure(api: LlmApi) -> dict[str, Any]:
@@ -54,11 +53,11 @@ def test_an_unchanged_cleaned_text_completes_unchanged_without_a_model_call(monk
     api.known_texts = {_page_hash(PAGE_HTML)}
     llm = ScriptedLlm(SERVICE)
 
-    outcome, meter = _run(api, llm, monkeypatch)
+    outcome, usage = _run(api, llm, monkeypatch)
 
     assert outcome == "completed"
     assert _note(api) == "unchanged"
-    assert llm.calls == 0 and meter.used_neurons == 0 and api.named("reserve") == [] and api.posts == []
+    assert llm.calls == 0 and usage.neurons == 0 and api.posts == []
     (query,) = api.text_queries
     assert query["target_url"] == PAGE_URL and query["input_key"] == INPUT_KEY
     assert query["text_hash"] == _page_hash(PAGE_HTML)
@@ -71,7 +70,7 @@ def test_a_changed_cleaned_text_calls_the_model(monkeypatch: pytest.MonkeyPatch)
     api.known_texts = {OTHER_HASH}
     llm = ScriptedLlm(SERVICE)
 
-    outcome, _meter = _run(api, llm, monkeypatch)
+    outcome, _usage = _run(api, llm, monkeypatch)
 
     assert outcome == "completed" and llm.calls == 1
     assert _note(api) == "docs=2 edges=1 dropped=0"
@@ -106,7 +105,7 @@ def test_markup_that_leaves_the_cleaned_text_alone_keeps_the_page_unchanged(monk
     api.known_texts = {_page_hash(PAGE_HTML)}
     llm = ScriptedLlm(SERVICE)
 
-    outcome, _meter = _run(api, llm, monkeypatch)
+    outcome, _usage = _run(api, llm, monkeypatch)
 
     assert outcome == "completed" and llm.calls == 0
     assert _note(api) == "unchanged"
@@ -118,7 +117,7 @@ def test_an_api_without_the_check_route_still_gets_the_model_call(monkeypatch: p
     api.text_status = 404
     llm = ScriptedLlm(SERVICE)
 
-    outcome, _meter = _run(api, llm, monkeypatch)
+    outcome, _usage = _run(api, llm, monkeypatch)
 
     assert outcome == "completed" and llm.calls == 1
     assert _note(api) == "docs=2 edges=1 dropped=0"
@@ -133,7 +132,7 @@ def test_a_server_error_on_the_check_fails_the_task_retryably_without_a_model_ca
     api.text_status = 500
     llm = ScriptedLlm(SERVICE)
 
-    outcome, meter = _run(api, llm, monkeypatch)
+    outcome, usage = _run(api, llm, monkeypatch)
 
-    assert outcome == "failed" and llm.calls == 0 and meter.used_neurons == 0
+    assert outcome == "failed" and llm.calls == 0 and usage.neurons == 0
     assert _failure(api)["retryable"] is True

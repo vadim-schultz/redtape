@@ -1,4 +1,4 @@
-"""Serve a candidate's screenshots: found by the database, read from the metered object store."""
+"""Serve a candidate's screenshots: found by the database, read from the object store."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class ScreenshotService:
     """Look up a candidate's screenshots and read their bytes at most once per changed image."""
 
     def __init__(self, repository: PublicCandidateRepository, store: ObjectStore | None) -> None:
-        """Bind the service to ``repository`` and the metered, optional ``store``."""
+        """Bind the service to ``repository`` and the optional ``store``."""
         self._repo = repository
         self._store = store
 

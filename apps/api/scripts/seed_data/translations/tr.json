@@ -91,18 +91,8 @@
   },
   "discovery_admin": {
     "artifacts": {
-      "budget_actions_minutes": "Actions dakikaları",
-      "budget_azure_translator_chars": "Azure çeviri karakterleri",
-      "budget_browser_seconds": "Tarayıcı saniyeleri",
-      "budget_exhausted": "Tükendi",
-      "budget_neurons": "Yapay zekâ nöronları",
-      "budget_r2_class_a": "R2 yazma işlemleri (A sınıfı)",
-      "budget_r2_class_b": "R2 okuma işlemleri (B sınıfı)",
-      "budget_usage": "{cap} üzerinden {used} kullanıldı, {remaining} kaldı",
       "kind_html_snapshot": "HTML anlık görüntüleri",
       "kind_screenshot": "Ekran görüntüleri",
-      "stored_nearly_full": "Neredeyse dolu",
-      "stored_of_cap": "{cap} üzerinden {size}",
       "stored_total": "Toplam depolanan"
     },
     "auth_unconfigured_body": "Yeniden denemeden önce Supabase'i yapılandırın.",
@@ -188,7 +178,7 @@
       "list_label": "Hat aşamaları sırayla",
       "empty": "Henüz hat aşaması yok.",
       "layout_error": "Akış yerleştirilemedi.",
-      "detail_empty": "Son çalışmayı, hataları ve harcamayı görmek için bir aşama seçin.",
+      "detail_empty": "Son çalışmayı ve hataları görmek için bir aşama seçin.",
       "ready": "Hazır: {count}",
       "failed_24h": "24 sa içinde başarısız: {count}",
       "last_run": "Son çalışma: {age}",
@@ -199,11 +189,6 @@
         "succeeded": "Başarılı",
         "failed": "Başarısız"
       },
-      "spend_title": "Son 24 saatte harcama",
-      "spend_none": "Bu aşama ücretsiz kotayı kullanmıyor.",
-      "spend_row": "{stage}: {spent}",
-      "headroom": "{stage} hazır iş beklerken {resource} kullanılmayan bir pay barındırıyor.",
-      "strip_label": "Kotalar",
       "stage": {
         "seed": "Tohumlama",
         "render": "Oluşturma",
@@ -212,12 +197,6 @@
         "embed": "Gömme",
         "card_translation": "Kart çevirisi",
         "page_translation": "Sayfa çevirisi"
-      },
-      "run_stage": {
-        "worker_drain": "Worker çalışması",
-        "embed": "Gömme",
-        "translate": "Kart çevirisi",
-        "snapshot_translate": "Sayfa çevirisi"
       },
       "stop_reasons": {
         "queue_empty": "kuyruk boş",
@@ -234,12 +213,12 @@
           "description": "Bu aşama için hiç görev kuyruğa alınmadı."
         },
         "budget_stopped": {
-          "label": "Bütçe durdu",
-          "description": "Aşama kotasında durdu ve hazır iş bir sonraki döneme kadar bekliyor."
+          "label": "Kota doldu",
+          "description": "Aşama sağlayıcı kotasında durdu ve hazır iş bekliyor."
         },
         "throttled": {
           "label": "Kısıtlı",
-          "description": "Hazır iş ve pay var, ancak son çalışma saat veya hız sınırı nedeniyle durdu."
+          "description": "Hazır iş var, ancak son çalışma saat veya hız sınırı nedeniyle durdu."
         },
         "blocked": {
           "label": "Engelli",
@@ -277,7 +256,6 @@
       "tasks": "Görevler: {count}",
       "recent_failures": "Son hatalar",
       "failure_attempts": "Denemeler: {count}",
-      "period": "Dönem: {period}",
       "tasks_created": "24 saatte oluşturulan görevler: {count}",
       "edge_path": "{from} → {to} arası",
       "edge_manual": "Yalnızca elle",

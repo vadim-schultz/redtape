@@ -64,7 +64,7 @@ Checks (no laptop ingest required):
 - [ ] **Platform maintenance** discovery job succeeds (Actions → **Platform maintenance**, or `gh workflow run platform-maintenance.yml -f job=discovery`).
 - [ ] After a scheduled or manual discovery run, the flow page shows recent ingest activity (stage task counts and recent failures).
 
-### Object store, budget caps and Cloudflare (Render environment)
+### Object store and Cloudflare (Render environment)
 
 The crawl layer stores rendered snapshots and screenshots in Cloudflare R2 through its S3 API. Set the variables in the
 Render dashboard for `redtape-api`, never in `render.yaml` (it is committed; the file only has a comment).
@@ -77,27 +77,13 @@ Step by step: [crawlers-operator-checklist.md](crawlers-operator-checklist.md) S
 | `OBJECT_STORE_BUCKET` | The private bucket, for example `discovery-artifacts` |
 | `OBJECT_STORE_ACCESS_KEY_ID`, `OBJECT_STORE_SECRET_ACCESS_KEY` | An R2 token with Object Read & Write on that bucket only |
 | `OBJECT_STORE_FORCE_PATH_STYLE` | Optional, default `true` |
-| `OBJECT_STORE_MAX_BYTES` | Optional, default 9500000000 (95 percent of R2's free 10 GB) |
 
 All five required values must be set. If one is missing, the API still boots, the artifact routes answer **503**, and
-a browser drain refuses to start. An upload that would pass `OBJECT_STORE_MAX_BYTES` answers **507** and writes
-nothing. The cap sums the `discovery_artifact` rows, not the objects in the bucket.
+a browser drain refuses to start. The API sets no cap on the bucket: set billing alerts with each provider (S21).
 
-The budget ledger caps every free allocation at 95 percent of its allowance. The defaults are already safe, so set a
-variable only to tighten it.
+The API sets no spend cap, and the ingest drains hold none either. Provider quotas and billing alerts are the only spend stop.
 
-| Variable | Default | Guards |
-| --- | --- | --- |
-| `BUDGET_R2_CLASS_A_MONTHLY` | 950000 | R2 writes a month (free tier 1 million) |
-| `BUDGET_R2_CLASS_B_MONTHLY` | 9500000 | R2 reads a month (free tier 10 million); each presigned link reserves one |
-| `BUDGET_BROWSER_SECONDS_DAILY` | 570 | Cloudflare browser seconds a day, all runs together (free plan 600) |
-| `BUDGET_NEURONS_DAILY` | unset | Workers AI neurons a day, an API variable. Unset means no daily neuron cap: the owner monitors spend in the Cloudflare dashboard (D-16). `llm_extract` and `llm eval` still reserve from the ledger (free plan 10,000 a day). Cloudflare's own allocation also counts uses the ledger never sees, such as `llm probe`; set a number only to cap spend explicitly |
-| `BUDGET_ACTIONS_MINUTES_MONTHLY` | 2000 | Not binding (D17): this repository is public, so its standard runners are not metered. The stage prechecks still read it |
-| `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | 1900000 | Azure AI Translator characters a month (free tier F0 2 million). The card, snapshot and interface-string drains reserve from it before each Azure call; documents keep to `AZURE_DOCUMENT_BUDGET_SHARE` (0.6) of it. See [translation-engines.md](translation-engines.md) |
-| `ACTIONS_CI_RESERVE_MINUTES` | 1000 | Not binding (D17). The ledger still reads it |
-| `DB_SOFT_LIMIT_BYTES` | 475000000 | Database size above which machine writes that create rows answer 507. The 500 MB read-only figure in earlier notes is open for the owner. See [static-content-runbook.md](static-content-runbook.md) (Limits) |
-
-- [ ] Minutes: nothing to set. D17 makes this repository's standard runners unmetered, so the minute variables do not bind. Leave them at their defaults.
+- [ ] **Billing alerts.** Set one in each provider dashboard, as step S21 describes. Render holds no cap variable.
 
 The Cloudflare Browser Run token (`CLOUDFLARE_BROWSER_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID`) is deliberately
 **not a Render variable**. The API never calls Cloudflare Browser Run. The token lives in GitHub Actions secrets and
@@ -105,9 +91,9 @@ in the operator's local environment, and has only the "Browser Run - Edit" permi
 
 The Workers AI token (`CLOUDFLARE_AI_API_TOKEN`, with `CLOUDFLARE_ACCOUNT_ID`) is likewise deliberately **not a Render
 variable**. The API never calls Workers AI and never sees the token: the worker calls the model, and the API only keeps
-the neuron ledger and the staged results. It lives in GitHub Actions secrets (used by `discovery-llm.yml` and
-`discovery-llm-probe.yml` only) and in the operator's local environment, with only the Workers AI permission. The account
-stays on the Workers **Free** plan (no Workers Paid, which would bill neurons).
+the staged results. It lives in GitHub Actions secrets (used by `discovery-llm.yml` and
+`discovery-llm-probe.yml` only) and in the operator's local environment, with only the Workers AI permission. Workers AI bills
+neurons, so the account is on the Workers **Paid** plan.
 
 **Deploy the API and the web app together.** The admin Coverage screen requires the `llm_outcomes` block that the API
 now returns, so a new web deploy against an old API breaks that screen. After the deploy the API seeds translations on
@@ -120,7 +106,6 @@ is kept). It runs on boot before the seed step, and `start.sh` no longer seeds d
 Checks:
 
 - [ ] `curl -s -w "\nHTTP %{http_code}\n" -H "X-API-Key: $DISCOVERY_API_KEY" "$DISCOVERY_API_URL/api/v1/discovery/machine/artifacts/status"` returns 200 with `"storage_enabled": true`.
-- [ ] The same call to `…/machine/budgets` returns six resources (`r2_class_a`, `r2_class_b`, `browser_seconds`, `neurons`, `actions_minutes`, `azure_translator_chars`) with their caps.
 - [ ] `GET …/machine/taxonomy` returns 200 with the active canonical category vocabulary.
 - [ ] The storage probe passes (S6). It runs on a laptop with the Render values exported: `cd apps/api && set -a; source <env file>; set +a; .venv/bin/python -m scripts.object_store_probe`. Do not commit the env file.
 
@@ -129,8 +114,8 @@ Checks:
 The move of static payloads to R2 runs in the order of [static-content-runbook.md](static-content-runbook.md). Run no
 step out of that order.
 
-- [ ] **R2 cap check.** Before each backfill step, the budget view (`GET …/machine/budgets`) shows `r2_class_a` and
-  `r2_class_b` with room for the run. At an R2 cap, the static route answers `503` and writes nothing. The backfill
+- [ ] **Store refusal check.** Before each backfill step, confirm the storage probe (S6) passes. If the object store
+  refuses a call, the static route answers `503` and writes nothing. The backfill
   stops with `object_store_unavailable`.
 - [ ] **Verify command.** `cd apps/api && uv run python -m scripts.verify_static_content` exits `0` only when every
   pointer resolves and no moved row lacks a pointer. It exits `1` on any failure. A failure blocks the contract step.
@@ -147,7 +132,7 @@ through the Worker proxy; do not treat an HTML cold-start page as an API respons
 3. Repeat the same Worker-origin probe with a valid session token for a non-allowlisted user. The
    expected response is HTTP `403`.
 4. Repeat it with a valid session token for an allowlisted user. The expected response is HTTP `200`
-   with valid JSON (`stages`, `edges`, `allotments`, and `translation`).
+   with valid JSON (`stages`, `edges`, and `translation`).
 5. With the same allowlisted bearer token, check the figures of the flow response. Expect HTTP `200` and valid
    JSON containing `catalogue`, `candidates`, `tasks`, `llm_outcomes`, `artifacts`, `fetch_attempts_total`,
    `stale_claims`, `stale_runs`, `failures_by_source`, and `last_successful_run`.

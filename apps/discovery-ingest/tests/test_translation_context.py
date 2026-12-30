@@ -1,4 +1,4 @@
-"""A unit's context reaches the Workers AI prompt and the estimate, and costs nothing when a unit has none (search-first C11)."""
+"""A unit's context reaches the Workers AI prompt, and costs nothing when a unit has none (search-first C11)."""
 
 from __future__ import annotations
 
