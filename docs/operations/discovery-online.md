@@ -134,7 +134,7 @@ The summary route accepts repeated `?kinds=` and returns `pending_ready`, `pendi
 | `batch_limit` | `--max-batches` reached | yes |
 | `time_budget` | `--time-budget-seconds` reached after a batch | yes |
 | `browser_quota` | Cloudflare answered 429 other than its rate limit | yes |
-| `storage_unavailable` | The artifact routes answered 503 or 507 (store unset, quota denied or byte cap reached) | yes |
+| `storage_unavailable` | The artifact routes answered 503 (store unset or refused the call) | yes |
 | `llm_quota` | The provider's quota is used up: the Workers AI daily allocation, or the Azure free quota (`403001`) | yes |
 | `rate_limited` | `translate drain`, `--unit snapshot`: Azure answered 429 again after two waits; the batch's tasks are released without an attempt | yes |
 | `error` | A rejected Cloudflare token (401 or 403, browser or Workers AI) or an API failure | no, exit 1 |
@@ -161,7 +161,7 @@ branch. Run them with step S7 of [crawlers-operator-checklist.md](crawlers-opera
 `browser-run/snapshot`). The repository has no browser, no Playwright and no Chromium install. The free plan sets the
 rules the worker follows.
 
-| Free-plan limit | Worker behaviour |
+| Plan limit | Worker behaviour |
 | --- | --- |
 | 10 browser minutes a day | The worker holds no browser-time budget. It adds up `X-Browser-Ms-Used` in `browser_seconds_used`. When the day is used up, Cloudflare answers 429 and the run stops `browser_quota` |
 | One request every 10 seconds | At least 11 seconds between the end of one call and the start of the next, so about 4 pages a minute |
@@ -195,9 +195,9 @@ holds the token. Staged output only: mentions, edges and tag codes; nothing is e
 [`apps/discovery-ingest/README.md`](../../apps/discovery-ingest/README.md) § Drain `llm_extract`. What the staging
 holds: [discovery-layer.md](discovery-layer.md) § Extracted documents, edges and tags.
 
-| Free-plan fact | Worker behaviour |
+| Plan fact | Worker behaviour |
 | --- | --- |
-| 10,000 neurons a day on Workers Free | The worker holds no neuron budget. It counts the neurons that the API reports (`usage.neurons`, else the priced token usage) in `neurons_used` |
+| 10,000 neurons a day, included in the Workers Paid plan | The worker holds no neuron budget. It counts the neurons that the API reports (`usage.neurons`, else the priced token usage) in `neurons_used` |
 | `429` with code 4006 ("daily free allocation") | The provider says the day is used up. The worker releases the batch and stops `llm_quota` |
 
 Cloudflare's daily allocation counts all Workers AI use on the account, including `llm probe` calls. When it is used up,
@@ -242,14 +242,9 @@ queues a second task.
   `input_key` `shot@1`). A version bump re-extracts but never re-captures.
 - **Storage unset:** artifact routes answer **503**; a browser drain refuses to start; a run in flight stops
   `storage_unavailable`.
-- **Byte cap:** an upload answers **507** when the stored bytes plus the new file would pass `OBJECT_STORE_MAX_BYTES`
-  (default 9.5 GB, 95 percent of the R2 free 10 GB). The cap sums `discovery_artifact` rows, not objects in the bucket.
-- **Database soft limit:** machine writes that create rows answer **507** `database_soft_limit` above
-  `DB_SOFT_LIMIT_BYTES` (475 MB). Workers treat it as an ordinary refusal: a browser or `llm_extract` drain stops
-  `storage_unavailable`, and another drain handles it as any refused machine call.
 
-The ingest workers charge no budget ledger. The API keeps its own R2 operation counts; its caps and settings are in
-[deployment-checklist.md](deployment-checklist.md).
+The ingest workers charge no budget ledger. The API sets no cap on its R2 operations; spend stops are the provider quotas
+and billing alerts ([deployment-checklist.md](deployment-checklist.md)).
 
 ### Run a browser drain on a laptop
 
@@ -288,7 +283,6 @@ Run it at most once a day. The check of the Cloudflare credentials needs only th
 | `render_page` | Run ends `browser_quota` | Expected. Tasks were released. Try again tomorrow |
 | `render_page` | Notes `login_wall` or `oversize` | The page is skipped on purpose; nothing is stored |
 | `render_page`, `capture_screenshot` | Run ends `storage_unavailable` | Check `GET …/artifacts/status` and the Render `OBJECT_STORE_*` variables |
-| any | A machine write answers 507 `database_soft_limit` | Check the database size against 475 MB (checklist S8) |
 | `llm_extract` | Run ends `llm_quota` | Cloudflare's daily allocation is used up (code 4006), possibly by `llm probe` calls. Tasks were released. Wait for 00:00 UTC |
 | `llm_extract` | Many `no_content` notes | Client-side shells. Run `render_page` for the host first (all of `verwaltung.bund.de` is like this) |
 | `llm_extract` | Many `no_documents` | Check the `llm_outcomes.no_documents` count on `/admin/discovery/flow` and a sample of the source pages by hand; pages that are lists or navigation pages are correct. A host with real documents and a `no_documents` note is a prompt or cleaner finding for the ledger, not a retry |

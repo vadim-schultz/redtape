@@ -14,8 +14,7 @@ class CircuitBreakerQueryEmbedder:
     """Stop calling the wrapped embedder after ``failures`` misses in a row, and answer ``None`` at once.
 
     After ``cooldown_s`` one probe call goes through; a success closes the breaker, a miss keeps it open for another
-    cooldown. Every ``None`` counts as a miss, a refused neuron budget included, which also spares the ledger a write
-    per search while the budget is gone.
+    cooldown. Every ``None`` counts as a miss.
     """
 
     def __init__(

@@ -8,22 +8,16 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from app.config import Settings
-from app.features.discovery.domain.budget_resources import BudgetResource
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNBOOK = REPO_ROOT / "docs/operations/discovery-layer.md"
 DISCOVERY_ONLINE_RUNBOOK = REPO_ROOT / "docs/operations/discovery-online.md"
 SCHEDULED_JOBS = REPO_ROOT / "docs/operations/scheduled-jobs.md"
 DEPLOYMENT_CHECKLIST = REPO_ROOT / "docs/operations/deployment-checklist.md"
-OPERATOR_CHECKLIST = REPO_ROOT / "docs/operations/crawlers-operator-checklist.md"
-POST_DEPLOY_STEPS = REPO_ROOT / "docs/operations/crawlers-post-deploy-human-steps.md"
-INGEST_README = REPO_ROOT / "apps/discovery-ingest/README.md"
 TRANSLATION_RUNBOOK = REPO_ROOT / "docs/operations/translation-engines.md"
-RENDER_YAML = REPO_ROOT / "render.yaml"
-API_ENV_EXAMPLE = REPO_ROOT / "apps/api/.env.example"
 TRANSLATE_WORKFLOW = REPO_ROOT / ".github/workflows/discovery-translate.yml"
 INGEST_PACKAGE = REPO_ROOT / "apps/discovery-ingest/discovery_ingest"
-TRANSLATION_NAME = re.compile(r"^(AZURE_|TRANSLATION_|CLAUDE_TRANSLATE_|BUDGET_AZURE_)")
+TRANSLATION_NAME = re.compile(r"^(AZURE_|TRANSLATION_|CLAUDE_TRANSLATE_)")
 REMOVED_ADMIN_PATHS = (
     "/admin/discovery/catalogue",
     "/admin/discovery/coverage",
@@ -163,79 +157,6 @@ def test_federal_jurisdiction_docs_mention_de_country_query() -> None:
     assert "print_federal_jurisdiction_id" in checklist or de_sql in checklist
 
 
-# Free-tier caps at 95 percent of each allowance (extraction chapter E11): setting -> default as printed in a doc.
-# ``None`` means the default is unset (no cap, D-16): the doc says so instead of printing a number.
-_CAP_DEFAULTS: dict[str, str | None] = {
-    "OBJECT_STORE_MAX_BYTES": "9500000000",
-    "BUDGET_R2_CLASS_A_MONTHLY": "950000",
-    "BUDGET_R2_CLASS_B_MONTHLY": "9500000",
-    "BUDGET_BROWSER_SECONDS_DAILY": "570",
-    "BUDGET_NEURONS_DAILY": None,
-    "BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY": "1900000",
-    "DB_SOFT_LIMIT_BYTES": "475000000",
-}
-_OLD_CAP_DEFAULTS = (
-    "8 GiB",
-    "8589934592",
-    "400 MB",
-    "400000000",
-    "400,000",
-    "4,000,000",
-    "400000",
-    "4000000",
-    "| 480",
-    "(480)",
-    "default 480",
-    "seconds 480",
-    "| 8000",
-    "| 8,000",
-    "(8000)",
-)
-_CAP_DOCS = (
-    RUNBOOK,
-    DISCOVERY_ONLINE_RUNBOOK,
-    SCHEDULED_JOBS,
-    DEPLOYMENT_CHECKLIST,
-    OPERATOR_CHECKLIST,
-    POST_DEPLOY_STEPS,
-    INGEST_README,
-)
-
-
-def _prints_default(text: str, variable: str, value: str | None) -> bool:
-    shown = "unset" if value is None else value
-    return re.search(rf"`{variable}`[^\n]*?\b{shown}\b", text) is not None
-
-
-def _standalone(old: str) -> re.Pattern[str]:
-    """Match ``old`` only when it is not part of a longer number, such as a URL id."""
-    return re.compile(rf"(?<![\w,.]){re.escape(old)}(?![\w,])")
-
-
-def test_the_operator_checklist_and_the_deployment_checklist_print_the_six_new_caps() -> None:
-    """Both documents name every cap variable with its 95 percent default."""
-    for doc in (OPERATOR_CHECKLIST, DEPLOYMENT_CHECKLIST):
-        text = doc.read_text(encoding="utf-8")
-        for variable, value in _CAP_DEFAULTS.items():
-            assert _prints_default(text, variable, value), f"{doc.name} must print {variable} = {value}"
-
-
-def test_the_runbooks_print_the_storage_and_database_numbers() -> None:
-    """Discovery-online and the post-deploy steps agree on the object-store and database limits of the API."""
-    online = DISCOVERY_ONLINE_RUNBOOK.read_text(encoding="utf-8")
-
-    assert "9.5 GB" in online and "(475 MB)" in online
-    assert "soft limit 475 MB" in POST_DEPLOY_STEPS.read_text(encoding="utf-8")
-
-
-def test_no_runbook_still_prints_the_old_caps_as_defaults() -> None:
-    """No operations document or README keeps 480 s, 8,000 neurons, 400 MB or 8 GiB as a default."""
-    for doc in _CAP_DOCS:
-        text = doc.read_text(encoding="utf-8")
-        stale = [old for old in _OLD_CAP_DEFAULTS if _standalone(old).search(text)]
-        assert not stale, f"{doc.name} still prints the old cap(s) {stale}"
-
-
 def _ingest_aliases() -> set[str]:
     """Return the validation alias of every ingest settings field: the names of the variables the worker reads."""
     names: set[str] = set()
@@ -289,38 +210,6 @@ def test_a_new_azure_variable_without_documentation_fails_the_docs_check() -> No
     added = _translation_variables() | {"AZURE_TRANSLATOR_UNDOCUMENTED"}
 
     assert _undocumented(added, text) == ["AZURE_TRANSLATOR_UNDOCUMENTED"]
-
-
-def test_the_cap_defaults_in_the_docs_are_the_config_defaults() -> None:
-    """docs · every cap that the docs print is the default of its API setting."""
-    for variable, value in _CAP_DEFAULTS.items():
-        expected = None if value is None else int(value)
-        assert Settings.model_fields[variable.lower()].default == expected, variable
-
-
-def test_the_api_env_example_prints_each_cap_at_its_config_default() -> None:
-    """docs · the API .env.example shows each cap at its config default."""
-    text = API_ENV_EXAMPLE.read_text(encoding="utf-8")
-
-    for variable, value in _CAP_DEFAULTS.items():
-        pattern = rf"^# {variable}=\s*(#.*)?$" if value is None else rf"^# {variable}={value}\b"
-        assert re.search(pattern, text, re.MULTILINE), variable
-
-
-def test_the_render_comment_lists_every_cap_variable() -> None:
-    """docs · the Render comment names every cap, so the operator sets them from one list."""
-    text = RENDER_YAML.read_text(encoding="utf-8")
-
-    assert [variable for variable in _CAP_DEFAULTS if variable not in text] == []
-
-
-def test_the_deployment_checklist_names_the_six_budget_resources_the_route_returns() -> None:
-    """docs · the checklist says the budget route returns six resources, and names each one that BudgetResource defines."""
-    text = DEPLOYMENT_CHECKLIST.read_text(encoding="utf-8")
-    resources = [resource.value for resource in BudgetResource]
-
-    assert len(resources) == 6 and "returns six resources" in text
-    assert [name for name in resources if f"`{name}`" not in text] == []
 
 
 def test_the_translation_runbook_covers_engines_probe_backfills_rollback_and_the_snapshot_switch() -> None:

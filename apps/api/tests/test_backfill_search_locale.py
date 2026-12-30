@@ -5,9 +5,8 @@ from __future__ import annotations
 from uuid import UUID
 
 import pytest
-from app.features.discovery.services.database_headroom import DatabaseSoftLimitError
 from app.models.discovery import DiscoveryDocumentCandidate
-from app.shared.object_store import InMemoryObjectStore, ObjectStoreQuotaError
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from scripts.backfill_search import BackfillOptions, _backfill_locales, _parse_options
 from scripts.backfill_search_locale import (
     LocaleBackfillOptions,
@@ -23,26 +22,11 @@ from search_support import BundleServingStore
 from translation_support import unit_candidate
 
 
-class OpenHeadroom:
-    """Room for every write."""
-
-    def ensure_room(self) -> None:
-        """Never raise."""
-
-
-class FullHeadroom:
-    """The database is at its soft limit."""
-
-    def ensure_room(self) -> None:
-        """Always raise."""
-        raise DatabaseSoftLimitError("database_soft_limit")
-
-
 class QuotaStore(InMemoryObjectStore):
     """A store whose reads hit the monthly cap."""
 
     def get(self, key: str) -> bytes:
-        raise ObjectStoreQuotaError("Monthly r2_class_b budget is exhausted")
+        raise ObjectStoreUnavailableError("object store refused the read")
 
 
 def _corpus(session: Session, backend: InMemoryObjectStore, count: int = 3) -> list[DiscoveryDocumentCandidate]:
@@ -55,13 +39,12 @@ def _corpus(session: Session, backend: InMemoryObjectStore, count: int = 3) -> l
 def _run(
     session: Session,
     backend: InMemoryObjectStore,
-    headroom: OpenHeadroom | FullHeadroom | None = None,
     *,
     batch_size: int = 200,
     after: UUID | None = None,
 ) -> LocaleBackfillReport:
     options = LocaleBackfillOptions("tr", after=after, batch_size=batch_size)
-    return run_locale_backfill(session, backend, options, headroom or OpenHeadroom())
+    return run_locale_backfill(session, backend, options)
 
 
 def test_backfill_builds_rows_from_existing_translation_objects_and_is_idempotent(db_session: Session) -> None:
@@ -108,22 +91,13 @@ def test_the_locale_backfill_without_a_store_stops_with_the_unavailable_message_
     db_session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     candidates = _corpus(db_session, BundleServingStore())
-    monkeypatch.setattr("scripts.backfill_search.get_object_store", lambda meter: None)
+    monkeypatch.setattr("scripts.backfill_search.get_object_store", lambda: None)
 
     _backfill_locales(db_session, BackfillOptions(locales=("tr",)))
 
     assert "stopped=object_store_unavailable" in capsys.readouterr().out
     assert all(search_text_row(db_session, candidate, "tr") is None for candidate in candidates)
     assert embedding_tasks(db_session, "tr") == []
-
-
-def test_the_backfill_stops_when_the_database_is_at_its_soft_limit(db_session: Session) -> None:
-    backend = BundleServingStore()
-    _corpus(db_session, backend)
-
-    report = _run(db_session, backend, FullHeadroom())
-
-    assert (report.stopped, report.processed) == (StopReason.DB_LIMIT, 0)
 
 
 def test_locale_is_repeatable_and_limited_to_the_translation_targets() -> None:

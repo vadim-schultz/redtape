@@ -1,13 +1,5 @@
 {
  "enums": {
-  "BudgetResource": [
-   "r2_class_a",
-   "r2_class_b",
-   "browser_seconds",
-   "neurons",
-   "actions_minutes",
-   "azure_translator_chars"
-  ],
   "DiscoveryArtifactKind": [
    "html_snapshot",
    "screenshot"
@@ -370,12 +362,8 @@
   "artifacts.ArtifactStatusResponse": {
    "mode": "serialization",
    "schema": {
-    "description": "Whether an upload would be accepted right now, with the byte accounting behind the answer.",
+    "description": "Whether an upload would be accepted right now, with the bytes stored so far.",
     "properties": {
-     "bytes_cap": {
-      "title": "Bytes Cap",
-      "type": "integer"
-     },
      "bytes_used": {
       "title": "Bytes Used",
       "type": "integer"
@@ -386,7 +374,6 @@
      }
     },
     "required": [
-     "bytes_cap",
      "bytes_used",
      "storage_enabled"
     ],
@@ -509,220 +496,6 @@
      "items"
     ],
     "title": "MissingScreenshotResponse",
-    "type": "object"
-   }
-  },
-  "budgets.BudgetAdjustRequest": {
-   "mode": "validation",
-   "schema": {
-    "description": "A signed correction once the real cost is known.",
-    "properties": {
-     "delta": {
-      "anyOf": [
-       {
-        "maximum": 1000000000.0,
-        "minimum": -1000000000.0,
-        "type": "number"
-       },
-       {
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-        "type": "string"
-       }
-      ],
-      "title": "Delta"
-     }
-    },
-    "required": [
-     "delta"
-    ],
-    "title": "BudgetAdjustRequest",
-    "type": "object"
-   }
-  },
-  "budgets.BudgetListResponse": {
-   "mode": "serialization",
-   "schema": {
-    "$defs": {
-     "BudgetRead": {
-      "description": "One resource in its current period; a ``None`` cap is unlimited and its ``remaining`` is ``None``.",
-      "properties": {
-       "cap": {
-        "anyOf": [
-         {
-          "type": "integer"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "title": "Cap"
-       },
-       "exhausted": {
-        "title": "Exhausted",
-        "type": "boolean"
-       },
-       "period": {
-        "title": "Period",
-        "type": "string"
-       },
-       "remaining": {
-        "anyOf": [
-         {
-          "type": "number"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "title": "Remaining"
-       },
-       "resource": {
-        "title": "Resource",
-        "type": "string"
-       },
-       "used": {
-        "title": "Used",
-        "type": "number"
-       }
-      },
-      "required": [
-       "resource",
-       "period",
-       "cap",
-       "used",
-       "remaining",
-       "exhausted"
-      ],
-      "title": "BudgetRead",
-      "type": "object"
-     }
-    },
-    "description": "Every resource in its current period.",
-    "properties": {
-     "items": {
-      "items": {
-       "$ref": "#/$defs/BudgetRead"
-      },
-      "title": "Items",
-      "type": "array"
-     }
-    },
-    "required": [
-     "items"
-    ],
-    "title": "BudgetListResponse",
-    "type": "object"
-   }
-  },
-  "budgets.BudgetRead": {
-   "mode": "serialization",
-   "schema": {
-    "description": "One resource in its current period; a ``None`` cap is unlimited and its ``remaining`` is ``None``.",
-    "properties": {
-     "cap": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Cap"
-     },
-     "exhausted": {
-      "title": "Exhausted",
-      "type": "boolean"
-     },
-     "period": {
-      "title": "Period",
-      "type": "string"
-     },
-     "remaining": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Remaining"
-     },
-     "resource": {
-      "title": "Resource",
-      "type": "string"
-     },
-     "used": {
-      "title": "Used",
-      "type": "number"
-     }
-    },
-    "required": [
-     "cap",
-     "exhausted",
-     "period",
-     "remaining",
-     "resource",
-     "used"
-    ],
-    "title": "BudgetRead",
-    "type": "object"
-   }
-  },
-  "budgets.BudgetReserveRequest": {
-   "mode": "validation",
-   "schema": {
-    "description": "Capacity a worker wants to spend.",
-    "properties": {
-     "amount": {
-      "anyOf": [
-       {
-        "exclusiveMinimum": 0.0,
-        "maximum": 1000000000.0,
-        "type": "number"
-       },
-       {
-        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-        "type": "string"
-       }
-      ],
-      "title": "Amount"
-     }
-    },
-    "required": [
-     "amount"
-    ],
-    "title": "BudgetReserveRequest",
-    "type": "object"
-   }
-  },
-  "budgets.BudgetReserveResponse": {
-   "mode": "serialization",
-   "schema": {
-    "description": "Whether the reservation was granted and what is left of the period; ``None`` when the resource is unlimited.",
-    "properties": {
-     "granted": {
-      "title": "Granted",
-      "type": "boolean"
-     },
-     "remaining": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Remaining"
-     }
-    },
-    "required": [
-     "granted",
-     "remaining"
-    ],
-    "title": "BudgetReserveResponse",
     "type": "object"
    }
   },
@@ -6571,22 +6344,6 @@
   {
    "method": "GET",
    "path": "/api/v1/discovery/machine/artifacts/{artifact_id}/content"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v1/discovery/machine/budgets"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/discovery/machine/budgets/{resource}/adjust"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/discovery/machine/budgets/{resource}/exhaust"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/discovery/machine/budgets/{resource}/reserve"
   },
   {
    "method": "GET",

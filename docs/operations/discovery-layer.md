@@ -120,7 +120,7 @@ authorization boundary; the browser does not contain an email allowlist.
 | Web route | Behavior |
 | --- | --- |
 | `/admin/discovery` | Redirects to the flow page. |
-| `/admin/discovery/flow` | The only discovery admin page. It shows the pipeline stages, their state and their task counts. It shows the recent failed tasks, the edges between stages, and the budget allotments with the unused headroom. It also shows the catalogue, candidate, source, task, LLM outcome, artifact and translation figures. |
+| `/admin/discovery/flow` | The only discovery admin page. It shows the pipeline stages, their state and their task counts. It shows the recent failed tasks and the edges between stages. It also shows the catalogue, candidate, source, task, LLM outcome, artifact and translation figures. |
 | `/admin/discovery/unknown` | Shows the explicit Page not found fallback; it must not leave an empty outlet. |
 
 The flow page has no row-level pages. It shows totals per stage and at most 20 recent failed tasks per stage. Its release smoke checks are in [section 5](#5-admin-review-smoke).
@@ -264,7 +264,7 @@ snapshot and stages the result; it emits nothing. Architecture, decisions and th
 [`apps/discovery-ingest/README.md`](../../apps/discovery-ingest/README.md) and
 [discovery-online.md](discovery-online.md) § LLM kind. Operator steps: [extraction-operator-checklist.md](extraction-operator-checklist.md).
 
-- **Neuron kind.** `llm_extract` spends Cloudflare Workers AI neurons (10,000 a day on the Workers Free plan). It is never
+- **Neuron kind.** `llm_extract` spends Cloudflare Workers AI neurons (the Workers Paid plan includes 10,000 a day and bills the rest). It is never
   in the default kinds and is drained only with an explicit `--kinds llm_extract`. The worker holds no neuron budget:
   provider quotas and billing alerts are the only spend stop. A limit releases tasks; it never fails a page.
 - **Grounding rule.** The page is cleaned first (`CLEAN_VERSION`, at most 30,000 characters). The model answers in JSON
@@ -327,7 +327,7 @@ metadata rows in `discovery_artifact`. The API proxies uploads and mints five-mi
 storage credentials live only in Render ([deployment-checklist.md](deployment-checklist.md)). HTML is never rendered
 inline in the web app: it is a download. The screenshot is the visual.
 
-The flow page shows artifact counts and bytes only (`artifacts.by_kind`, `artifacts.total_bytes` and `artifacts.bytes_cap`). It reads no artifact links.
+The flow page shows artifact counts and bytes only (`artifacts.by_kind` and `artifacts.total_bytes`). It reads no artifact links.
 
 ## Machine and admin routes added by the crawl layer
 
@@ -341,18 +341,17 @@ an allowlisted email and live under `/api/v1/discovery/admin`.
 | `POST /machine/tasks/{id}/release` | Return a claimed task to `pending`, give the attempt back; 409 if not claimed |
 | `POST /machine/tasks/{id}/fail` | Fail with `retryable`; a retryable failure re-pends with backoff |
 | `POST /machine/tasks/{id}/complete` | Complete, with an optional result `note` |
-| `POST /machine/tasks/{id}/artifacts` | Upload a snapshot or screenshot (multipart): 415, 413, 503, 507 |
+| `POST /machine/tasks/{id}/artifacts` | Upload a snapshot or screenshot (multipart): 415, 413, 503 |
 | `GET /machine/artifacts`, `…/{id}/content`, `…/status` | List (`kind`, `host`), read bytes, and check `storage_enabled` and the byte accounting |
 | `GET /machine/candidates/sources` | Catalogue rows with at least one candidate mention and the newest `html_snapshot` url of each (`missing=screenshot`, `host`, `candidate_id`, repeated `catalogue_service_id` up to 20, `offset`, `limit`); read-only; the input of `capture requeue`; see [candidate-view.md](candidate-view.md#screenshot-cadence) |
 | `POST /machine/candidates/mentions` | Post mentions for a candidate (role, condition, optional flag, tag codes; the response counts `unknown_codes`) |
 | `POST /machine/candidates/edges` | Post staged edges: answers `{edges_created, edges_updated, edges_skipped, skipped}` |
 | `GET /machine/taxonomy` | The closed vocabulary of canonical category codes the prompt uses |
 | `GET /machine/candidates`, `GET …/{id}/emit-preview`, `POST /machine/candidates/emit` | Select, preview and emit candidates (50 per call) |
-| `GET /machine/budgets`, `POST …/budgets/{resource}/{reserve,adjust,exhaust}` | The budget ledger; a denied reserve answers 409 |
-| `POST /machine/resolution/claim` | Leases up to 50 candidates for document resolution. Ambiguous candidates return as packets. Answers 507 above the database soft limit. Not released. |
-| `POST /machine/resolution/complete` | Posts resolution verdicts. Each item answers `applied` or `rejected`. Answers 507 above the database soft limit. Not released. |
+| `POST /machine/resolution/claim` | Leases up to 50 candidates for document resolution. Ambiguous candidates return as packets. Not released. |
+| `POST /machine/resolution/complete` | Posts resolution verdicts. Each item answers `applied` or `rejected`. Not released. |
 | `GET /machine/resolution/summary` | Resolution queue counts by status, and `ready`. Not released. |
-| `GET /admin/flow` | The flow page's one read: stages, edges, budget allotments and headroom, and the figures that the removed admin views showed. It writes nothing. |
+| `GET /admin/flow` | The flow page's one read: stages, edges, and the figures that the removed admin views showed. It writes nothing. |
 
 ## Corporate network (ingest only)
 
@@ -466,7 +465,7 @@ sequence below against the target environment and record each result.
 | Surface | URL / route |
 | --- | --- |
 | Discovery admin root | Web: [`/admin/discovery`](http://localhost:5173/admin/discovery), redirects to the flow page |
-| Pipeline flow (stages, failed tasks, catalogue, candidate, translation and budget figures) | Web: [`/admin/discovery/flow`](http://localhost:5173/admin/discovery/flow) |
+| Pipeline flow (stages, failed tasks, catalogue, candidate, translation and artifact figures) | Web: [`/admin/discovery/flow`](http://localhost:5173/admin/discovery/flow) |
 
 Also confirm that an unknown discovery route shows **Page not found**, that a non-allowlisted user sees
 no discovery links and the forbidden view on direct navigation, and that Home and Browse Documents
@@ -581,8 +580,7 @@ mode by default. Until that is changed (follow-up), reproduce locally to see the
 | GovData/PVOG CLI exits 1 | API logs; machine batch errors; jurisdiction UUID exists |
 | Drain of a browser kind exits 2 | `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_BROWSER_API_TOKEN` are exported ([discovery-online.md](discovery-online.md) § Browser kinds) |
 | Drain of a browser kind exits 1 before claiming | `GET …/machine/artifacts/status` shows `storage_enabled: false`; set the Render `OBJECT_STORE_*` variables |
-| Artifact routes answer 503 or 507 | 503: storage unset or an operation cap reached; 507: the byte cap ([deployment-checklist.md](deployment-checklist.md)) |
-| Machine writes answer 507 `database_soft_limit` | Database above 475 MB; free space or raise `DB_SOFT_LIMIT_BYTES` knowingly |
+| Artifact routes answer 503 | Storage is unset or refuses the call ([deployment-checklist.md](deployment-checklist.md)) |
 
 Scheduled GitHub Actions ingest uses the same host-root `DISCOVERY_API_URL` and repository secrets
 documented in [`scheduled-jobs.md`](scheduled-jobs.md).

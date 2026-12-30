@@ -102,7 +102,7 @@ def test_the_german_review_list_names_only_keys_that_exist_and_covers_every_chap
     assert listed and listed <= _german_keys(), sorted(listed - _german_keys())
     prefixes = ("artifacts.", "tasks.note_", "coverage.candidate")
     assert all(any(key.startswith(f"discovery_admin.{prefix}") for key in listed) for prefix in prefixes)
-    assert len(listed) >= 46
+    assert len(listed) >= 37
 
 
 def test_the_runbooks_link_the_operator_checklist() -> None:

@@ -6,7 +6,6 @@ from collections.abc import Iterable
 from typing import Any
 from uuid import UUID
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.repository import DocumentRepository
@@ -19,7 +18,8 @@ from app.features.translation.services.units import CandidateUnits
 from app.models.discovery import DiscoveryCandidateEdge, DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.models.resolution import DocumentMember
 from app.models.search import CANONICAL_LOCALE, CandidateSearchText
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStoreUnavailableError, noop_meter
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select, update
@@ -61,10 +61,8 @@ def store(client: TestClient[Litestar], monkeypatch: pytest.MonkeyPatch) -> InMe
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, served: InMemoryObjectStore) -> None:
-    """Serve ``served`` under the no-op meter, as the metered provider does for every route."""
-    monkeypatch.setattr(
-        discovery_dependencies, "get_object_store", lambda meter=noop_meter: MeteredObjectStore(served, meter)
-    )
+    """Serve ``served`` for the discovery routes, as the provider does for every route."""
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: served)
 
 
 def _post_mentions(client: TestClient[Litestar], key: str, *items: dict[str, object]):  # noqa: F811

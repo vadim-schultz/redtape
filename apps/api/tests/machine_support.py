@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import app.features.discovery.dependencies as discovery_dependencies
 import pytest
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.catalogue_upsert import CatalogueUpsertService
 from app.features.discovery.services.claim_ingest import ClaimIngest
 from app.features.discovery.services.machine import DiscoveryMachineService
 from app.features.discovery.services.task_queue import TaskQueue
-from app.shared.object_store import InMemoryObjectStore, MeteredObjectStore, ObjectStore, ObjectStoreMeter, noop_meter
+from app.shared.object_store import InMemoryObjectStore, ObjectStore
+from app.shared.object_store import provider as object_store_provider
 
 
 def machine_service(
@@ -29,11 +29,11 @@ def machine_service(
 
 
 def serve_object_store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
-    """Serve one in-memory store to the discovery routes under the ledger meter, and return it."""
+    """Serve one in-memory store to the discovery routes and return it."""
     store = InMemoryObjectStore()
 
-    def metered(meter: ObjectStoreMeter = noop_meter) -> MeteredObjectStore:
-        return MeteredObjectStore(store, meter)
+    def served_store() -> ObjectStore:
+        return store
 
-    monkeypatch.setattr(discovery_dependencies, "get_object_store", metered)
+    monkeypatch.setattr(object_store_provider, "get_object_store", served_store)
     return store

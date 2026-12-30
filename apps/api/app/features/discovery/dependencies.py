@@ -13,13 +13,10 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.features.auth.dependencies import provide_machine_principal
 from app.features.auth.dependencies import router_dependencies as auth_dependencies
-from app.features.discovery.adapters.budget_meter import ledger_meter
 from app.features.discovery.flow.service import FlowService, FlowSources
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.artifact_read import ArtifactReadService
 from app.features.discovery.services.artifact_upload import ArtifactUploadService
-from app.features.discovery.services.budget_access import BudgetApiService
-from app.features.discovery.services.budgets import BudgetService
 from app.features.discovery.services.candidate import CandidateService
 from app.features.discovery.services.candidate_admin import CandidateAdminService
 from app.features.discovery.services.candidate_emit import DiscoveryCandidateEmitService
@@ -53,9 +50,7 @@ from app.features.translation.dependencies import provide_snapshot_enqueuer, pro
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.features.translation.services.snapshot_enqueue import SnapshotEnqueuer
 from app.models.discovery import DiscoveryArtifactKind, DiscoveryCandidateStatus
-from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
-from app.shared.object_store.provider import get_object_store
 from app.shared.paging import PageParams
 
 
@@ -93,7 +88,7 @@ def provide_discovery_candidate_service(
     translation_enqueuer: TranslationEnqueuer,
     object_store: InjectedObjectStore,
 ) -> CandidateService:
-    """Build the candidate service with the taxonomy it tags against, the translation enqueuer and the metered store."""
+    """Build the candidate service with the taxonomy it tags against, the translation enqueuer and the object store."""
     session = discovery_repository.session
     return CandidateService(
         discovery_repository,
@@ -111,7 +106,7 @@ def provide_discovery_edge_service(discovery_repository: DiscoveryRepository) ->
 def provide_excerpt_bundle_writer(
     discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
 ) -> ExcerptBundleWriter:
-    """Build the writer of candidate excerpt bundles over the discovery repository and the metered store."""
+    """Build the writer of candidate excerpt bundles over the discovery repository and the object store."""
     return ExcerptBundleWriter(discovery_repository, object_store)
 
 
@@ -147,23 +142,8 @@ def provide_discovery_artifact_upload_service(
 def provide_discovery_artifact_read_service(
     discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
 ) -> ArtifactReadService:
-    """Build the artifact read service over the repository, the object store and the configured byte cap."""
-    return ArtifactReadService(discovery_repository, object_store, max_bytes=settings.object_store_max_bytes)
-
-
-def provide_discovery_budget_service(discovery_repository: DiscoveryRepository) -> BudgetService:
-    """Build the budget ledger service over the discovery repository."""
-    return BudgetService(discovery_repository)
-
-
-def provide_discovery_budget_api_service(discovery_budget_service: BudgetService) -> BudgetApiService:
-    """Build the budget API service over the budget ledger."""
-    return BudgetApiService(discovery_budget_service)
-
-
-def provide_metered_object_store(discovery_budget_service: BudgetService) -> ObjectStore | None:
-    """Override of the shared ``object_store`` dependency: every operation is counted in the budget ledger."""
-    return get_object_store(ledger_meter(discovery_budget_service))
+    """Build the artifact read service over the repository and the object store."""
+    return ArtifactReadService(discovery_repository, object_store)
 
 
 def provide_discovery_run_service(discovery_repository: DiscoveryRepository) -> DiscoveryRunService:
@@ -181,11 +161,10 @@ def provide_discovery_emit_service(
 
 def provide_discovery_flow_service(
     discovery_repository: DiscoveryRepository,
-    discovery_budget_service: BudgetService,
     discovery_artifact_read_service: ArtifactReadService,
 ) -> FlowService:
-    """Build the pipeline flow service over the repository, the queues, the artifact reads and the budget ledger."""
-    sources = FlowSources(discovery_repository, discovery_budget_service, discovery_artifact_read_service)
+    """Build the pipeline flow service over the repository, the queues and the artifact reads."""
+    sources = FlowSources(discovery_repository, discovery_artifact_read_service)
     return FlowService(sources)
 
 
@@ -243,9 +222,6 @@ router_dependencies = {
     "discovery_candidate_emit_service": Provide(provide_discovery_candidate_emit_service, sync_to_thread=False),
     "discovery_artifact_upload_service": Provide(provide_discovery_artifact_upload_service, sync_to_thread=False),
     "discovery_artifact_read_service": Provide(provide_discovery_artifact_read_service, sync_to_thread=False),
-    "discovery_budget_service": Provide(provide_discovery_budget_service, sync_to_thread=False),
-    "discovery_budget_api_service": Provide(provide_discovery_budget_api_service, sync_to_thread=False),
-    "object_store": Provide(provide_metered_object_store, sync_to_thread=False),
     "discovery_run_service": Provide(provide_discovery_run_service, sync_to_thread=False),
     "discovery_emit_service": Provide(provide_discovery_emit_service, sync_to_thread=False),
     "discovery_flow_service": Provide(provide_discovery_flow_service, sync_to_thread=False),

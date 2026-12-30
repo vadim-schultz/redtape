@@ -7,7 +7,6 @@
 import { expect, it } from "vitest";
 
 import {
-  FLOW_RESOURCES,
   FLOW_RUN_STATUSES,
   FLOW_STAGE_STATES,
 } from "../../features/discovery-admin/types";
@@ -15,9 +14,7 @@ import type {
   CatalogueSummaryChips,
   DiscoveryFlowResponse,
   DiscoveryRun,
-  FlowAllotment,
   FlowEdge,
-  FlowHeadroom,
   FlowLastRun,
   FlowStage,
 } from "../../features/discovery-admin/types";
@@ -120,11 +117,11 @@ const CHIPS: Keys<CatalogueSummaryChips> = {
   by_pipeline_stage: true,
 };
 
-const FLOW_RESPONSE: Keys<DiscoveryFlowResponse> = {
+const FLOW_RESPONSE: Keys<
+  Omit<DiscoveryFlowResponse, "allotments" | "unused_headroom">
+> = {
   stages: true,
   edges: true,
-  allotments: true,
-  unused_headroom: true,
   catalogue: true,
   candidates: true,
   sources: true,
@@ -163,17 +160,6 @@ const FLOW_EDGE: Keys<FlowEdge> = {
   tasks_created_24h: true,
   manual_only: true,
 };
-
-const FLOW_ALLOTMENT: Keys<FlowAllotment> = {
-  resource: true,
-  period: true,
-  exhausted: true,
-  used: true,
-  cap: true,
-  spent_by_stage: true,
-};
-
-const FLOW_HEADROOM: Keys<FlowHeadroom> = { resource: true, stage: true };
 
 const PUBLIC_CARD: Keys<CandidateCard> = {
   id: true,
@@ -257,8 +243,6 @@ it.each([
   ["FlowStageRead", FLOW_STAGE],
   ["FlowLastRunRead", FLOW_LAST_RUN],
   ["FlowEdgeRead", FLOW_EDGE],
-  ["FlowAllotmentRead", FLOW_ALLOTMENT],
-  ["FlowHeadroomRead", FLOW_HEADROOM],
   ["CatalogueSummaryChips", CHIPS],
   ["CandidateCard", PUBLIC_CARD],
   ["CandidateTranslationSummary", TRANSLATION_SUMMARY],
@@ -286,9 +270,6 @@ it.each([
 it("contract · the flow state, resource and run status values equal the API enums", () => {
   expect([...FLOW_STAGE_STATES]).toEqual(
     API_SCHEMAS.FlowStageRead.properties?.state?.enum,
-  );
-  expect([...FLOW_RESOURCES]).toEqual(
-    API_SCHEMAS.FlowAllotmentRead.properties?.resource?.enum,
   );
   expect([...FLOW_RUN_STATUSES]).toEqual(
     API_SCHEMAS.FlowLastRunRead.properties?.status?.enum,

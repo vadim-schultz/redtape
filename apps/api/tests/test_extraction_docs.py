@@ -103,15 +103,22 @@ def test_extraction_docs_state_that_nothing_is_emitted_automatically_and_that_ed
     assert "Edge emit" in read(LOOP_DOC).split("## Out of scope", 1)[1]
 
 
-def test_extraction_docs_state_that_the_workers_ai_token_is_not_a_render_variable_and_the_plan_stays_free() -> None:
-    """The token is not a Render variable yet (search-first D1 lifts that for query embedding) and the plan stays free."""
+def test_the_operator_docs_state_the_paid_workers_plan() -> None:
+    """Happy path (N2 loop G): the token stays out of Render, and the checklist and OP3 name the paid Workers plan."""
     checklist = squashed(DEPLOYMENT_CHECKLIST)
     assert "CLOUDFLARE_AI_API_TOKEN" in checklist and "**not a Render variable**" in checklist
-    assert "Workers **Free**" in checklist and "Workers Paid" in checklist
-    assert "BUDGET_NEURONS_DAILY" in checklist and "an API variable" in checklist
+    assert "the account is on the Workers **Paid** plan" in checklist
     assert "CLOUDFLARE" not in read(REPO_ROOT / "render.yaml")
     assert not other_cloudflare_settings()
-    assert not missing(CHECKLIST, ("Workers Free", "Do not upgrade to Workers Paid", "OP3"))
+    assert not missing(CHECKLIST, ("Confirm the Workers Paid plan", "OP3"))
+
+
+def test_no_operator_document_requires_the_free_workers_plan() -> None:
+    """Negative path (N2 loop G): no operator document requires the free Workers plan or forbids Workers Paid."""
+    banned = ("Workers Free", "Workers **Free**", "no Workers Paid", "Do not upgrade to Workers Paid")
+    hits = [(path.name, term) for path in sorted(OPS.glob("*.md")) for term in banned if term in read(path)]
+
+    assert hits == []
 
 
 def test_extraction_docs_describe_the_grounding_rule_and_the_tag_confidence_floor_with_the_real_constant() -> None:

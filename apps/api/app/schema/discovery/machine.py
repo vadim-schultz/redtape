@@ -345,7 +345,7 @@ SpendResource = Literal[
     "actions_minutes",
     "azure_translator_chars",
 ]
-"""The budget ledger's resources, the only names a run may report spend against (see the budget resources)."""
+"""The spend resources, the only names a run may report spend against."""
 SpendAmount = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 
 

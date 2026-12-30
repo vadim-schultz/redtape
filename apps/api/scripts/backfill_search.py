@@ -2,7 +2,7 @@
 
 Walks the candidates by id in batches, commits after each batch and calls the same
 :meth:`SearchTextService.refresh_many` the write hooks use. Re-running changes nothing; ``--after`` resumes after
-the last id a previous run printed. It stops cleanly when the database is at its soft limit.
+the last id a previous run printed.
 
 ``--locale <code>`` (repeatable) backfills translated locales instead: it reads the stored translation objects
 and builds their search text and embedding tasks (see :mod:`scripts.backfill_search_locale`).
@@ -16,10 +16,6 @@ from dataclasses import dataclass, field
 from uuid import UUID
 
 from app.db import SessionLocal
-from app.features.discovery.adapters.budget_meter import ledger_meter
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
-from app.features.discovery.services.database_headroom import db_headroom
 from app.features.search.domain.results import RefreshTotals
 from app.features.search.domain.text import TS_CONFIG_BY_LOCALE
 from app.features.search.repositories.search import LengthStats, SearchTextRepository
@@ -29,7 +25,7 @@ from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, exit_status, room_stop
+from scripts.backfill_common import DEFAULT_BATCH_SIZE, StopReason, exit_status
 from scripts.backfill_search_locale import (
     LocaleBackfillOptions,
     LocaleBackfillReport,
@@ -37,7 +33,7 @@ from scripts.backfill_search_locale import (
     run_locale_backfill,
 )
 
-__all__ = ["DEFAULT_BATCH_SIZE", "Headroom", "StopReason"]
+__all__ = ["DEFAULT_BATCH_SIZE", "StopReason"]
 
 TRANSLATED_LOCALES = frozenset(TS_CONFIG_BY_LOCALE) - {CANONICAL_LOCALE}
 
@@ -62,25 +58,14 @@ class BackfillReport:
     lengths: LengthStats = LengthStats(0, 0, 0)
 
 
-def run_backfill(
-    session: Session, store: ObjectStore | None, options: BackfillOptions, headroom: Headroom
-) -> BackfillReport:
+def run_backfill(session: Session, store: ObjectStore | None, options: BackfillOptions) -> BackfillReport:
     """Refresh every candidate after ``options.after``, one committed batch at a time."""
     repo, service = SearchTextRepository(session), SearchTextService.for_session(session, store)
     report = BackfillReport(last_id=options.after)
     while ids := repo.candidate_ids_after(report.last_id, options.batch_size):
-        if not _has_room(headroom, report):
-            break
         _refresh_batch(session, service, ids, report)
     report.lengths = repo.text_length_stats(CANONICAL_LOCALE)
     return report
-
-
-def _has_room(headroom: Headroom, report: BackfillReport) -> bool:
-    stop = room_stop(headroom)
-    if stop is not None:
-        report.stopped = stop
-    return stop is None
 
 
 def _refresh_batch(session: Session, service: SearchTextService, ids: Sequence[UUID], report: BackfillReport) -> None:
@@ -118,14 +103,9 @@ def _parse_options(argv: Sequence[str] | None) -> BackfillOptions:
     return BackfillOptions(args.after, args.batch_size, tuple(args.locale))
 
 
-def _object_store(session: Session) -> ObjectStore | None:
-    """Return the object store whose every operation is counted in the budget ledger of ``session``."""
-    return get_object_store(ledger_meter(BudgetService(DiscoveryRepository(session))))
-
-
 def _backfill_locales(session: Session, options: BackfillOptions) -> list[StopReason]:
     """Backfill each translated locale, print one report per locale, and return the stop of each."""
-    store = _object_store(session)
+    store = get_object_store()
     stops: list[StopReason] = []
     for locale in options.locales:
         locale_options = LocaleBackfillOptions(locale, options.after, options.batch_size)
@@ -140,7 +120,7 @@ def _run_locale(
 ) -> LocaleBackfillReport:
     """Run one locale backfill; with no store, report the stop the same way a refused store does."""
     try:
-        return run_locale_backfill(session, store, locale_options, db_headroom)
+        return run_locale_backfill(session, store, locale_options)
     except ObjectStoreUnavailableError:
         return LocaleBackfillReport(
             locale_options.locale, last_id=locale_options.after, stopped=StopReason.STORE_UNAVAILABLE
@@ -154,7 +134,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if options.locales:
             stops = _backfill_locales(session, options)
         else:
-            report = run_backfill(session, _object_store(session), options, db_headroom)
+            report = run_backfill(session, get_object_store(), options)
             print(format_report(report))
             stops = [report.stopped]
     return exit_status(stops)

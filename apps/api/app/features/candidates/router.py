@@ -1,4 +1,4 @@
-"""Litestar router of the public candidate view: unguarded, with the metered object store."""
+"""Litestar router of the public candidate view: unguarded, with the object store."""
 
 from __future__ import annotations
 

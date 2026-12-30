@@ -9,7 +9,6 @@ from litestar import Controller, post
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
 from app.features.auth.domain.principal import MachinePrincipal
-from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.discovery.services.emit import DiscoveryEmitService
 from app.features.discovery.services.machine import DiscoveryMachineService
@@ -79,7 +78,7 @@ class DiscoveryMachineIngestController(Controller):
         """Close a discovery run with its outcome."""
         return discovery_run_service.finish(run_id, data)
 
-    @post("/entities", sync_to_thread=True, status_code=HTTP_201_CREATED, guards=DB_WRITE_GUARDS)
+    @post("/entities", sync_to_thread=True, status_code=HTTP_201_CREATED)
     def upsert_entity(
         self,
         discovery_machine_service: DiscoveryMachineService,
@@ -88,7 +87,7 @@ class DiscoveryMachineIngestController(Controller):
         """Create or update one entity from the request."""
         return discovery_machine_service.upsert_entity(data)
 
-    @post("/claims", sync_to_thread=True, status_code=HTTP_201_CREATED, guards=DB_WRITE_GUARDS)
+    @post("/claims", sync_to_thread=True, status_code=HTTP_201_CREATED)
     def append_claim(
         self,
         discovery_machine_service: DiscoveryMachineService,

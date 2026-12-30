@@ -27,7 +27,7 @@ as the equivalent local command; nothing else is blocked by it.
 | --- | --- | --- | --- | --- |
 | OP1 | [ ] | | Create the Workers AI token | OP2, OP5 |
 | OP2 | [ ] | | Store the secrets in GitHub | `discovery-llm.yml`, `discovery-llm-probe.yml` |
-| OP3 | [ ] | | Confirm the Workers Free plan | the first model run |
+| OP3 | [ ] | | Confirm the Workers Paid plan | the first model run |
 | OP4 | [ ] | | No action: the drains read no neuron ledger | nothing |
 | OP5 | [ ] | | Run the probe | the eval |
 | OP6 | [ ] | | Review the gold labels | OP7 |
@@ -54,7 +54,7 @@ after your own check.
 - **OP1 and OP5.** A Workers AI token (account-owned, verified active) exists locally. The probe ran on 2026-10-28 on
   three models (about 286 neurons, reported by the API; the probe bypasses the ledger). Results are in the ledger's E4
   row.
-- **OP4.** `GET /machine/budgets` on 2026-10-28 returned `neurons` 9500 (no Render override), with `r2_class_a` 950000,
+- **OP4.** The former budget route on 2026-10-28 returned `neurons` 9500 (no Render override), with `r2_class_a` 950000,
   `r2_class_b` 9500000, `browser_seconds` 570 and `actions_minutes` 400.
 - **Evals.** Three evals and one model probe ran on 2026-10-28 and 2026-10-29 (see OP7). The decision is still open.
 
@@ -78,12 +78,9 @@ the Browser Run token, and never committed.
 crawlers S16: `gh secret list`). Only `discovery-llm.yml` and `discovery-llm-probe.yml` use them. Export both for local
 runs. Local runs also need `DISCOVERY_API_URL` and `DISCOVERY_API_KEY`.
 
-**OP3: Confirm the Workers Free plan.** Dashboard, Workers AI usage and Workers plans: the account is on **Workers
-Free**, and the daily neuron meter is visible (10,000 neurons). Do not upgrade to Workers Paid: Workers AI would then bill
-past the free allowance. Record the date and the plan name (crawlers S19 holds the billing notifications).
+**OP3: Confirm the Workers Paid plan.** Dashboard, Workers AI usage and Workers plans: the account is on the **Workers Paid** plan, and the daily neuron meter is visible. Record the date and the plan name (crawlers S19 holds the billing notifications).
 
-**OP4: No action.** `BUDGET_NEURONS_DAILY` is an API setting that no ingest run reads. Set a billing alert in the
-Cloudflare dashboard instead (crawlers S19).
+**OP4: No action.** No API cap exists for neurons. Set a billing alert in the Cloudflare dashboard instead (crawlers S19).
 
 **OP5: Run the probe.** Locally, with the two Cloudflare variables exported; note the dashboard's neuron counter before
 and after:

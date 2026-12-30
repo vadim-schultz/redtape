@@ -1,4 +1,4 @@
-"""Aggregates of the pipeline flow: catalogue and candidate totals, coverage counters and allotment period and exhausted flag."""
+"""Aggregates of the pipeline flow: catalogue and candidate totals and the coverage counters."""
 
 from __future__ import annotations
 
@@ -14,9 +14,6 @@ import jwt
 import pytest
 from app.config import settings
 from app.features.auth.adapters.jwt import JwtVerifier
-from app.features.discovery.domain.budget_resources import BudgetResource
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.budgets import BudgetService
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,
@@ -260,7 +257,6 @@ def test_flow_reports_the_seeded_coverage_counters(client: TestClient[Litestar],
     assert flow["artifacts"] == {
         "by_kind": {"html_snapshot": {"count": 1, "bytes": 120}, "screenshot": {"count": 0, "bytes": 0}},
         "total_bytes": 120,
-        "bytes_cap": 9_500_000_000,
     }
     assert flow["fetch_attempts_total"] == 2
     assert flow["stale_claims"] == 1
@@ -280,28 +276,3 @@ def test_flow_summary_writes_nothing(client: TestClient[Litestar], db_session: S
 
     assert body["catalogue"]["total"] == 2
     assert _row_counts(db_session) == before
-
-
-def test_flow_allotments_report_period_and_exhausted(client: TestClient[Litestar], db_session: Session) -> None:
-    now = datetime.now(UTC)
-    budgets = BudgetService(DiscoveryRepository(db_session))
-    budgets.exhaust(BudgetResource.NEURONS, now)
-    snapshot = {status.resource.value: status for status in budgets.snapshot(now)}
-
-    allotments = {item["resource"]: item for item in _get(client, FLOW_URL)["allotments"]}
-
-    assert set(allotments) == set(snapshot)
-    for resource, status in snapshot.items():
-        assert allotments[resource]["period"] == status.period
-        assert allotments[resource]["exhausted"] is status.exhausted
-    assert allotments[BudgetResource.NEURONS.value]["exhausted"] is True
-
-
-def test_flow_without_budget_rows_reports_unused_allotments(client: TestClient[Litestar]) -> None:
-    body = _get(client, FLOW_URL)
-
-    assert len(body["allotments"]) == len(BudgetResource)
-    for item in body["allotments"]:
-        assert isinstance(item["period"], str)
-        assert item["used"] == 0
-        assert item["exhausted"] is False

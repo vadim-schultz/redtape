@@ -85,12 +85,6 @@ def _section(text: str, heading: str) -> str:
     return text[start:] if end == -1 else text[start:end]
 
 
-def test_deployment_checklist_marks_the_500_mb_read_only_figure_open_for_the_owner() -> None:
-    """Happy path: the checklist labels the 500 MB read-only figure as open for the owner."""
-    text = CHECKLIST.read_text(encoding="utf-8")
-    assert "open for the owner" in text
-
-
 def test_deployment_checklist_does_not_state_read_only_at_500_mb_as_fact() -> None:
     """Negative path: the checklist no longer states the 500 MB read-only claim as fact."""
     text = CHECKLIST.read_text(encoding="utf-8")
@@ -112,10 +106,10 @@ def test_deployment_checklist_verify_failure_blocks_the_contract_step() -> None:
     assert "blocks the contract step" in text
 
 
-def test_deployment_checklist_names_the_r2_cap_check_before_backfill() -> None:
-    """Happy path: the checklist names the R2 cap check that runs before a backfill."""
+def test_deployment_checklist_names_the_store_refusal_check_before_backfill() -> None:
+    """Happy path: the checklist names the store refusal check that runs before a backfill."""
     text = CHECKLIST.read_text(encoding="utf-8")
-    assert "R2 cap check" in text
+    assert "Store refusal check" in text
 
 
 def test_deployment_checklist_r2_cap_stop_answers_503_and_writes_nothing() -> None:
@@ -134,7 +128,7 @@ def test_static_content_runbook_has_the_cutover_sections_in_order() -> None:
 def test_static_content_runbook_stop_conditions_name_each_failure() -> None:
     """Negative path: the stop conditions name each stop reason, the verify exit and the R2 cap."""
     stops = _section(RUNBOOK.read_text(encoding="utf-8"), "## Stop conditions")
-    for marker in ("database_soft_limit", "object_store_unavailable", "exits `1`", "R2 cap"):
+    for marker in ("object_store_unavailable", "exits `1`", "R2 cap"):
         assert marker in stops
 
 

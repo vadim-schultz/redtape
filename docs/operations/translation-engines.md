@@ -62,7 +62,6 @@ API variables on Render (`redtape-api`, set in the dashboard, never in `render.y
 | --- | --- | --- |
 | `TRANSLATION_TARGET_LOCALES` | `en tr ru uk pl ro` | The target locales of cards and snapshots: the embedding set minus `de`. A test holds it equal to the worker default. Empty switches translation off |
 | `TRANSLATION_UNIT_RECIPE_VERSION` | `v1` | Bump it only when the card unit is built differently: every card translation then turns stale |
-| `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY` | `1900000` | The monthly cap of the API's character ledger. No drain reads it |
 
 The worker reads the same names from a local `.env` file in `apps/discovery-ingest`, copied from `apps/discovery-ingest/.env.example`. The Azure key, region,
 endpoint and API version (`AZURE_TRANSLATOR_API_VERSION`, default `2026-06-06`) are read there too, and the request shape
@@ -247,8 +246,7 @@ the probe, the operator records these three things in the run ledger:
 ## First production steps (operator)
 
 1. Confirm the O4 decision (the quota reset) and the O5 decision (data processing) are recorded.
-2. On Render, set `TRANSLATION_TARGET_LOCALES` to `en tr ru uk pl ro` if it differs, and `BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY`
-   only if a non-default cap is wanted.
+2. On Render, set `TRANSLATION_TARGET_LOCALES` to `en tr ru uk pl ro` if it differs.
 3. Confirm the GitHub secrets and the `TRANSLATION_ENGINE` variable are present.
 4. For each of `tr ru uk pl ro`, accept the strings by name and date in the manifest and run `enable_locale.py`. The script
    needs migration `20261112_locale_machine_flag` applied to the target database. See [locales.md](locales.md).

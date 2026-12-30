@@ -1,9 +1,9 @@
 """Backfill the search text and embedding tasks of one translated locale from its stored translation objects.
 
-Walks the index rows of the locale by candidate id in batches, reads each object (one metered Class B read), and
+Walks the index rows of the locale by candidate id in batches, reads each object (one Class B read), and
 calls the same :meth:`SearchTextService.refresh_locale` the translation-stored subscriber uses. Re-running changes
 nothing. An index row whose object is missing or invalid is reported and skipped. The run stops cleanly when the
-database is at its soft limit or the object store refuses a read.
+object store refuses a read.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from app.features.translation.repositories.translation import TranslationReposit
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from sqlalchemy.orm import Session
 
-from scripts.backfill_common import DEFAULT_BATCH_SIZE, Headroom, StopReason, room_stop
+from scripts.backfill_common import DEFAULT_BATCH_SIZE, StopReason
 
 MAX_LISTED = 20
 """Unreadable candidates the report lists; the count always covers all of them."""
@@ -49,16 +49,13 @@ class LocaleBackfillReport:
 
 
 def run_locale_backfill(
-    session: Session, backend: ObjectStore | None, options: LocaleBackfillOptions, headroom: Headroom
+    session: Session, backend: ObjectStore | None, options: LocaleBackfillOptions
 ) -> LocaleBackfillReport:
     """Refresh the search text of every stored translation of ``options.locale``, one committed batch at a time."""
     index, service = TranslationRepository(session), SearchTextService.for_session(session, backend)
     report = LocaleBackfillReport(options.locale, last_id=options.after)
     store = TranslationStore(backend)
     while refs := index.indexed_after(options.locale, report.last_id, options.batch_size):
-        if (stop := room_stop(headroom)) is not None:
-            report.stopped = stop
-            break
         _refresh_batch(session, service, store, refs, report)
         if report.stopped is not StopReason.FINISHED:
             break

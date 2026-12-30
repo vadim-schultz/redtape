@@ -38,7 +38,7 @@ class TranslationReadService:
     """Look up the index row of a translation and read its object at most once per changed text."""
 
     def __init__(self, index: TranslationIndexRepository, sources: SourceRepository, store: ObjectStore | None) -> None:
-        """Bind the service to the translation ``index``, the German ``sources`` and the metered, optional ``store``."""
+        """Bind the service to the translation ``index``, the German ``sources`` and the optional ``store``."""
         self._index = index
         self._units = CandidateUnits(sources, store)
         self._store = store

@@ -6,7 +6,6 @@ Cadences are the hours between the scheduled runs that drain each stage (the wor
 
 from __future__ import annotations
 
-from app.features.discovery.domain.budget_resources import BudgetResource
 from app.features.discovery.flow.domain.stage import Edge, FlowQueue, Stage
 from app.models.discovery import DiscoveryRunStage, DiscoveryTaskKind
 
@@ -22,7 +21,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(DiscoveryTaskKind.FETCH_URL, DiscoveryTaskKind.ENRICH_METADATA, DiscoveryTaskKind.HARVEST_PAYLOAD),
         queue=None,
         run_stage=DiscoveryRunStage.WORKER_DRAIN,
-        allotment=BudgetResource.R2_CLASS_A,
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
     Stage(
@@ -31,7 +29,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(DiscoveryTaskKind.RENDER_PAGE,),
         queue=None,
         run_stage=DiscoveryRunStage.WORKER_DRAIN,
-        allotment=BudgetResource.BROWSER_SECONDS,
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
     Stage(
@@ -40,7 +37,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(DiscoveryTaskKind.LLM_EXTRACT,),
         queue=None,
         run_stage=DiscoveryRunStage.WORKER_DRAIN,
-        allotment=BudgetResource.NEURONS,
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
     Stage(
@@ -49,7 +45,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(DiscoveryTaskKind.CAPTURE_SCREENSHOT,),
         queue=None,
         run_stage=DiscoveryRunStage.WORKER_DRAIN,
-        allotment=BudgetResource.BROWSER_SECONDS,
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
     Stage(
@@ -58,7 +53,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(),
         queue=FlowQueue.EMBEDDING,
         run_stage=DiscoveryRunStage.EMBED,
-        allotment=BudgetResource.NEURONS,
         cadence_hours=TWICE_DAILY_CADENCE_HOURS,
     ),
     Stage(
@@ -67,7 +61,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(),
         queue=FlowQueue.CARD_TRANSLATION,
         run_stage=DiscoveryRunStage.TRANSLATE,
-        allotment=BudgetResource.AZURE_TRANSLATOR_CHARS,
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
     Stage(
@@ -76,7 +69,6 @@ STAGES: tuple[Stage, ...] = (
         task_kinds=(),
         queue=FlowQueue.PAGE_TRANSLATION,
         run_stage=DiscoveryRunStage.SNAPSHOT_TRANSLATE,
-        allotment=BudgetResource.AZURE_TRANSLATOR_CHARS,
         cadence_hours=DAILY_CADENCE_HOURS,
     ),
 )

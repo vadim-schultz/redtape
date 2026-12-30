@@ -6,7 +6,6 @@ from litestar import Controller, get, post
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.auth.domain.principal import MachinePrincipal
-from app.features.discovery.controllers.database_headroom import DB_WRITE_GUARDS
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.translation.domain.priority import PriorityRange
 from app.features.translation.services.queue import TranslationQueue
@@ -32,7 +31,7 @@ class TranslationMachineController(Controller):
     guards = [require_discovery_machine]
     request_max_body_size = MAX_BODY_BYTES
 
-    @post("/claim", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/claim", sync_to_thread=True, status_code=HTTP_200_OK)
     def claim(
         self, translation_queue: TranslationQueue, machine_principal: MachinePrincipal, data: TranslationClaimRequest
     ) -> TranslationClaimResponse:
@@ -40,7 +39,7 @@ class TranslationMachineController(Controller):
         band = PriorityRange(data.priority_min, data.priority_max)
         return translation_queue.claim(machine_principal.api_key.id, data.limit, band)
 
-    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK, guards=DB_WRITE_GUARDS)
+    @post("/complete", sync_to_thread=True, status_code=HTTP_200_OK)
     def complete(
         self,
         translation_completion: TranslationCompletion,

@@ -1,4 +1,4 @@
-"""The search text service holds the metered object store it is given, and refuses to run without one."""
+"""The search text service holds the object store it is given, and refuses to run without one."""
 
 from __future__ import annotations
 

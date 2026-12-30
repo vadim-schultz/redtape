@@ -17,7 +17,7 @@ from app.shared.object_store.http import InjectedObjectStore
 
 
 def provide_embedding_queue(session: Session, object_store: InjectedObjectStore) -> EmbeddingQueue:
-    """Build the embedding queue on the request session; ``object_store`` is the metered store the text is read through."""
+    """Build the embedding queue on the request session; ``object_store`` is the store the text is read through."""
     return EmbeddingQueue(session, object_store=object_store)
 
 

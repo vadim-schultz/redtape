@@ -53,7 +53,6 @@ These variables are read by the API. Each has a default in `apps/api/app/config.
 | `RRF_K` | `60` | The constant `k` in the fusion score `1 / (k + rank)`. |
 | `QUERY_EMBED_TIMEOUT_S` | `1.2` | The time limit for embedding one query. On expiry, the search answers with keyword results. |
 | `QUERY_EMBED_CACHE_SIZE` | `512` | The number of query vectors kept in memory. `0` turns the cache off. |
-| `QUERY_EMBED_NEURONS` | `0.1` | The neurons reserved on the API's neuron ledger for each uncached query embedding. |
 | `QUERY_EMBED_BREAKER_FAILURES` | `3` | The number of consecutive embedding misses that open the circuit breaker. |
 | `QUERY_EMBED_BREAKER_COOLDOWN_S` | `30` | The seconds the open breaker skips the embedder before it lets one probe through. |
 
@@ -69,8 +68,8 @@ A query never fails because of the vector leg. The search answers with keyword r
 - The embedder fails, and the breaker opens after `QUERY_EMBED_BREAKER_FAILURES` misses. The breaker skips the embedder
   for `QUERY_EMBED_BREAKER_COOLDOWN_S` seconds, then lets one probe through.
 
-In each case, `search_mode` is `"keyword"`. Each uncached query embedding reserves `QUERY_EMBED_NEURONS` on the API's
-daily neuron ledger before the call. The ingest workers do not use that ledger.
+In each case, `search_mode` is `"keyword"`. The API keeps no neuron ledger, so a query embedding reserves nothing.
+The ingest workers do not use one either.
 
 ## Rollback
 

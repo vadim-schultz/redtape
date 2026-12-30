@@ -43,13 +43,8 @@ services:
 
       # Object store (optional — set in Render dashboard, never here): OBJECT_STORE_ENDPOINT_URL,
       # OBJECT_STORE_REGION (auto for Cloudflare R2), OBJECT_STORE_BUCKET, OBJECT_STORE_ACCESS_KEY_ID,
-      # OBJECT_STORE_SECRET_ACCESS_KEY; optional OBJECT_STORE_FORCE_PATH_STYLE and OBJECT_STORE_MAX_BYTES.
+      # OBJECT_STORE_SECRET_ACCESS_KEY; optional OBJECT_STORE_FORCE_PATH_STYLE.
       # Without all five the API still boots and artifact routes answer 503.
-      #
-      # Free-allocation caps (optional, set in the Render dashboard; defaults are below each allowance):
-      # BUDGET_R2_CLASS_A_MONTHLY, BUDGET_R2_CLASS_B_MONTHLY, BUDGET_BROWSER_SECONDS_DAILY, BUDGET_NEURONS_DAILY,
-      # BUDGET_AZURE_TRANSLATOR_CHARS_MONTHLY (1900000), BUDGET_ACTIONS_MINUTES_MONTHLY, ACTIONS_CI_RESERVE_MINUTES
-      # and DB_SOFT_LIMIT_BYTES. OBJECT_STORE_MAX_BYTES (9500000000) is the same kind of cap.
       #
       # Translation (optional; set in the Render dashboard, not here): TRANSLATION_TARGET_LOCALES (default
       # "en tr ru uk pl ro") and TRANSLATION_UNIT_RECIPE_VERSION (default v1). The Azure key and region are GitHub

@@ -1,4 +1,4 @@
-"""Accept an artifact from a worker: validate, deduplicate by hash, cap, store, record, prune."""
+"""Accept an artifact from a worker: validate, deduplicate by hash, store, record, prune."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from uuid import UUID
 
 from app.features.discovery.domain.artifact_policy import KEEP_LATEST_SNAPSHOTS, extension_for, storage_key
 from app.features.discovery.domain.artifact_upload import ArtifactUpload, UploadOutcome, UploadPolicy
-from app.features.discovery.domain.errors import StorageCapExceededError
 from app.features.discovery.repositories import DiscoveryRepository, NewArtifact
 from app.features.discovery.services.lookups import require_task
 from app.models.discovery import DiscoveryArtifact, DiscoveryArtifactKind, DiscoveryTask
@@ -36,13 +35,8 @@ class ArtifactUploadService:
         existing = self._repo.find_artifact(new.catalogue_service_id, new.kind, new.sha256)
         if existing is not None:
             return UploadOutcome(existing, created=False)
-        self._ensure_headroom(new.byte_size)
         store.put(new.storage_key, upload.data, new.content_type)
         return UploadOutcome(self._record(store, new), created=True)
-
-    def _ensure_headroom(self, incoming: int) -> None:
-        if self._repo.total_artifact_bytes() + incoming > self._policy.max_bytes:
-            raise StorageCapExceededError("Artifact storage cap reached")
 
     def _record(self, store: ObjectStore, new: NewArtifact) -> DiscoveryArtifact:
         row = self._repo.insert_artifact(new)

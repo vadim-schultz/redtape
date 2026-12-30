@@ -1,4 +1,4 @@
-"""The admin view of the pipeline flow: every stage with its state, the edges, the allotments and the unused headroom."""
+"""The admin view of the pipeline flow: every stage with its state, the edges and the summary totals."""
 
 from __future__ import annotations
 
@@ -17,15 +17,8 @@ from app.features.discovery.flow.domain.facts import (
     stage_facts,
     upstream_overdue,
 )
-from app.features.discovery.flow.domain.present import (
-    StageView,
-    allotment_read,
-    edge_read,
-    stage_read,
-    unused_headroom_reads,
-)
+from app.features.discovery.flow.domain.present import StageView, edge_read, stage_read
 from app.features.discovery.flow.domain.queue_figures import FigureSource, QueueFigures, sum_locales
-from app.features.discovery.flow.domain.spend import spend_by_resource
 from app.features.discovery.flow.domain.stage import FlowQueue, Stage
 from app.features.discovery.flow.domain.state import StageFacts, classify_stage
 from app.features.discovery.flow.domain.summary import read_summary
@@ -38,7 +31,6 @@ from app.features.discovery.flow.repositories.reads import FlowReads, Intake
 from app.features.discovery.flow.repositories.task_reads import task_tallies
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.services.artifact_read import ArtifactReadService
-from app.features.discovery.services.budgets import BudgetService
 from app.features.search.domain.clock import Clock, utc_now
 from app.features.search.services.queue import EmbeddingQueue
 from app.features.translation.services.coverage import read_coverage
@@ -53,10 +45,9 @@ LOOKBACK = timedelta(hours=24)
 
 @dataclass(frozen=True, slots=True)
 class FlowSources:
-    """What the flow reads from: the discovery repository, the budget ledger and the artifact reads the page queue needs."""
+    """What the flow reads from: the discovery repository and the artifact reads the page queue needs."""
 
     repository: DiscoveryRepository
-    budgets: BudgetService
     artifacts: ArtifactReadService
 
 
@@ -95,11 +86,10 @@ def _pinned(now: datetime) -> Clock:
 
 
 class FlowService:
-    """Describe the pipeline from the stored queues, runs and budget ledger; it writes nothing."""
+    """Describe the pipeline from the stored queues and runs; it writes nothing."""
 
     def __init__(self, sources: FlowSources, clock: Clock = utc_now) -> None:
-        """Bind the service to ``sources`` for the queues, runs and allotments, and to ``clock`` for the instant it reads."""
-        self._budgets = sources.budgets
+        """Bind the service to ``sources`` for the queues and runs, and to ``clock`` for the instant it reads."""
         self._clock = clock
         self._repository = sources.repository
         self._reads = FlowReads(sources.repository.session)
@@ -107,18 +97,13 @@ class FlowService:
         self._queues = QueueFigureReader(sources.repository, figures)
 
     def flow(self) -> FlowResponse:
-        """Return every stage's state and last run, the edges, the allotments, the headroom and the summary totals."""
+        """Return every stage's state and last run, the edges and the summary totals."""
         gathered = self._gather(self._clock())
         facts = {stage.id: self._facts(stage, gathered) for stage in STAGES}
         states = {stage.id: classify_stage(stage, facts[stage.id], DEFAULT_THRESHOLDS) for stage in STAGES}
         return FlowResponse(
             stages=[stage_read(StageView(stage, states[stage.id], facts[stage.id], gathered)) for stage in STAGES],
             edges=[edge_read(edge, gathered.intake) for edge in EDGES],
-            allotments=[
-                allotment_read(status, gathered.spend.get(status.resource.value, {}))
-                for status in gathered.allotments.values()
-            ],
-            unused_headroom=unused_headroom_reads(STAGES, facts),
             translation=translation_read(gathered.translation),
             **read_summary(self._repository).model_dump(),
         )
@@ -131,8 +116,6 @@ class FlowService:
             runs=runs,
             ages={name: age_hours(run, now) for name, run in runs.items()},
             intake=self._stage_intake(now),
-            allotments={status.resource: status for status in self._budgets.snapshot(now)},
-            spend=spend_by_resource(self._reads.spend_since(now - LOOKBACK)),
             tallies=task_tallies(session),
             failures={stage.id: recent_failed_tasks(session, stage.task_kinds) for stage in STAGES},
             translation=translation_coverage(session, now),
@@ -153,6 +136,5 @@ class FlowService:
             last_run=gathered.last_run(stage),
             last_run_age_hours=gathered.last_run_age(stage),
             upstream_overdue=upstream_overdue(stage, gathered.ages, DEFAULT_THRESHOLDS),
-            allotment=None if stage.allotment is None else gathered.allotments[stage.allotment],
         )
-        return stage_facts(reading, DEFAULT_THRESHOLDS)
+        return stage_facts(reading)

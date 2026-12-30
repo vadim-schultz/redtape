@@ -6,8 +6,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.features.discovery.domain.budget_resources import BudgetResource
-from app.features.discovery.domain.budget_status import BudgetStatus
 from app.features.discovery.flow.domain.stage import Stage
 from app.features.discovery.flow.repositories.failure_reads import FailedTask
 from app.features.discovery.flow.repositories.reads import Intake, LastRun
@@ -23,8 +21,6 @@ class Gathered:
     runs: Mapping[str, LastRun]
     ages: Mapping[str, float | None]
     intake: Mapping[str, Intake]
-    allotments: Mapping[BudgetResource, BudgetStatus]
-    spend: Mapping[str, Mapping[str, float]]
     tallies: TaskTallies
     failures: Mapping[str, Sequence[FailedTask]]
     translation: TranslationCoverageResponse

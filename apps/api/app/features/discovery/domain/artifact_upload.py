@@ -39,8 +39,7 @@ class SnapshotStoredListener(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class UploadPolicy:
-    """What the upload service enforces: the byte cap, who hears of a new snapshot, and the captures kept per page."""
+    """What the upload service enforces: who hears of a new snapshot, and the captures kept per page."""
 
-    max_bytes: int
     listener: SnapshotStoredListener
     keep_screenshots: int
