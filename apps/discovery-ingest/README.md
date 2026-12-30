@@ -28,13 +28,13 @@ Run `python -m discovery_ingest <command> --help` for every flag.
 ### Drain tasks
 
 ```bash
-python -m discovery_ingest worker drain --kinds fetch_url,harvest_payload --max-tasks 50 --max-batches 5 \
+python -m discovery_ingest worker drain --kinds fetch_url,enrich_metadata --max-tasks 50 --max-batches 5 \
   --time-budget-seconds 300
 ```
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--kinds` | `fetch_url,enrich_metadata,harvest_payload` | Task kinds to claim; an unknown kind exits 2 before any claim |
+| `--kinds` | `fetch_url,enrich_metadata` | Task kinds to claim; an unknown or retired kind exits 2 before any claim |
 | `--max-tasks` | 50 (5 for `llm_extract`) | Tasks per claim request (1–50) |
 | `--max-batches` | 1 | Maximum batches |
 | `--time-budget-seconds` | none | Wall-clock budget for the whole drain |
@@ -45,6 +45,24 @@ and `llm_calls`. Kinds, retry rules, stop reasons and the provider limits are in
 
 No command holds a spend cap. The drains and the probes count what they use and report it. Provider quotas and billing
 alerts are the only spend stop.
+
+### Name items
+
+`python -m discovery_ingest items name` names the undecided service keys (LeiKa keys). It reads every page of
+`GET /api/v1/discovery/machine/items/keys`, skips a key whose action code names no kind, and asks the naming model for
+the other titles, forty at a time for each kind. It then puts the items and the unnamed keys of each batch with
+`PUT /api/v1/discovery/machine/items`. A repeated run changes nothing that is already named. Run it by hand; no workflow
+runs it yet.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ITEM_NAME_MODEL` | `@cf/openai/gpt-oss-120b` | The naming model |
+| `ITEM_NAME_TIMEOUT_SECONDS` | `240` | The timeout of one model call |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_API_TOKEN` | none | Workers AI credentials; the command exits 2 when one is missing |
+
+`--max-keys N` reads at most N keys. The command prints one JSON report with the keys `keys_seen`,
+`keys_without_kind`, `keys_unnamed`, `names_refused`, `conflicts`, `items_sent` and `batches_failed`. It exits 1 when a
+batch failed or a quota or auth error stopped the run.
 
 ### Emit document candidates
 
