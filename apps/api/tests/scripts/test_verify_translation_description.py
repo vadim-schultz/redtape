@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import pytest
 from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.models.translation import TranslationSource
-from scripts.verify_translation_description import format_report, verify
+from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
+from scripts.verify_translation_description import EXIT_UNREADABLE, format_report, verify
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from scripts import verify_translation_description as verifier
 from search_support import BundleServingStore
 from translation_support import stored_row, unit_candidate, unit_hash
 
@@ -72,3 +75,34 @@ def test_a_mismatch_and_a_missing_blob_are_each_counted_and_the_report_is_not_cl
     assert (report.rows, report.mismatches, report.missing) == (3, 1, 1)
     assert not report.clean
     assert format_report(report) == "rows=3 mismatches=1 missing=1"
+
+
+def test_an_object_that_is_not_a_payload_counts_as_missing(db_session: Session) -> None:
+    """Negative path (S16, D-47, D-54): a corrupt object cannot supply the text, so it counts as missing."""
+    _pre_drop_schema(db_session)
+    store = BundleServingStore()
+    candidate = unit_candidate(db_session, "Wohngeld")
+    store.put("translations/v1/corrupt/card/bad.json", b"not json", "application/json")
+    stored_row(
+        db_session, candidate, "tr", unit_hash(db_session, candidate), key="translations/v1/corrupt/card/bad.json"
+    )
+
+    report = verify(db_session, store)
+
+    assert (report.rows, report.mismatches, report.missing) == (1, 0, 1)
+
+
+def test_an_unconfigured_store_exits_unreadable_and_prints_no_connection_detail(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Negative path (S16, D-47): with no object store the script exits 2 and prints a fixed line, no DSN and no key."""
+
+    def unconfigured() -> ObjectStore:
+        raise ObjectStoreUnavailableError("Object store is not configured")
+
+    monkeypatch.setattr(verifier, "require_object_store", unconfigured)
+
+    assert verifier.main() == EXIT_UNREADABLE
+    output = capsys.readouterr().out
+    assert output == "error: the object store could not be read; no counts\n"
+    assert "postgresql" not in output and "@" not in output
