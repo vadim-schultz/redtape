@@ -128,6 +128,8 @@ defaults, exit codes and the stdout formats the workflows read are unchanged. Wh
 | `DISCOVERY_API_KEY` | yes | `rt_…` from `python -m scripts.issue_api_key` in `apps/api` |
 | `GOVDATA_CKAN_BASE_URL` | no | Default in [`config.py`](discovery_ingest/config.py) |
 | `PVOG_API_BASE_URL` | no | Default in `config.py` |
+| `PVOG_REQUEST_INTERVAL_SECONDS` | no | Seconds between two PVOG requests of a run; default `1.0`, `0` turns the wait off |
+| `STATE_JURISDICTION_IDS` | only for `pvog run --land` | JSON object from state code to jurisdiction id, for example `{"09": "<uuid>"}`; see [PVOG Suchdienst](#pvog-suchdienst) |
 | `FIM_PORTAL_BASE_URL` | no | Default in `config.py` |
 | `BOT_CONTACT_URL` | no | Contact URL in the `RedtapeBot/1.0 (+<url>)` User-Agent; defaults to the repository URL |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_BROWSER_API_TOKEN` | only for browser kinds and `browser probe` | Cloudflare account and a custom token with only "Browser Run - Edit". Never a Render variable; never commit them |
@@ -162,6 +164,61 @@ python -m discovery_ingest govdata run \
 Federal rows (`ars` `000000000000`) use `--jurisdiction-id` as the Germany country jurisdiction UUID.
 
 Operations runbook: [`docs/operations/discovery-layer.md`](../../docs/operations/discovery-layer.md).
+
+## PVOG Suchdienst
+
+`pvog run` posts PVOG Suchdienst services to the catalogue. Choose one scope per run:
+
+| Option | Scope | Rows posted |
+| --- | --- | --- |
+| `--jurisdiction-id <uuid>` | Federal (ARS `000000000000`) | Every row that the walk returns |
+| `--land <code>` | One state, by its abbreviation, for example `BY` | Rows whose record lists that state alone (`arsFederalstate` is `["09"]`) |
+| `--land all` | The sixteen states, one crawl after another | As for `--land`, for each state |
+
+A state crawl walks the services of one municipality in that state, for example Munich (`091620000000`) for BY. A state
+ARS returns only federal services, so the state's own services come through a municipality. The federal rows that the
+walk also returns are not posted by a state run. The table of state ARS values is in
+[`catalogue_scope.py`](discovery_ingest/catalogue_scope.py).
+
+`--land` takes the state jurisdiction ids from `--state-ids`, or from the environment variable `STATE_JURISDICTION_IDS`.
+The value is a JSON object from the two-digit state code to the UUID of that state's `REGION` row:
+
+```json
+{"01": "<uuid>", "02": "<uuid>", "03": "<uuid>", "...": "...", "16": "<uuid>"}
+```
+
+`--land all` needs all sixteen codes. `--land BY` needs only `09`. The run does not check that an id belongs to the named
+state. Print the map with `python -m scripts.print_jurisdiction_id all` in `apps/api`.
+
+To run one state again after it failed:
+
+```bash
+export STATE_JURISDICTION_IDS='{"09": "<uuid>"}'
+python -m discovery_ingest pvog run --land BY
+```
+
+### Crawl settings
+
+- **Page cap.** None by default. `--max-pages N` is optional. It counts every Suchdienst GET of the run, the bootstrap
+  request included.
+- **Request interval.** The client waits `PVOG_REQUEST_INTERVAL_SECONDS` before each request, except the first request
+  of the run. The default is 1.0 second. `0` turns the wait off. The wait also applies between the states of `--land all`.
+- **Retry.** A connection error or a timeout of 60 seconds retries the request. A request gets up to three attempts, with
+  waits of 2 seconds, then 4 seconds, between them. An HTTP error status fails the crawl at once.
+- **Portal URL.** A row keeps the first of its links that has at most 500 characters, an `http` or `https` scheme and a
+  host. The host is a public IP address or a name with a dot. Without such a link, the row has no portal URL.
+
+### Report line
+
+Each crawl prints one line on stdout:
+
+```text
+pvog run: scope=BY status=ok pages_fetched=2 rows_posted=1 rows_skipped=0 truncated=false
+```
+
+`status=failed` replaces the row counts when a crawl stops on an error. `truncated=true` means that `--max-pages` stopped
+the walk. A failed crawl prints its error on stderr. `--land all` runs every state before it exits. It exits 1 when any
+crawl failed. Check that every line of a full run shows `truncated=false`.
 
 ## Render pages through Cloudflare Browser Run
 

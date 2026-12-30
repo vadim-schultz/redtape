@@ -204,8 +204,8 @@ Derived from OpenAPI (`v3/api-docs`, 2026-10-15). Prefer current **Leistungen** 
 
 ### Federal ingest (`pvog run`, v7)
 
-Scheduled **Platform maintenance** discovery runs call `python -m discovery_ingest pvog run` with federal ARS
-`000000000000` ([`FEDERAL_ARS`](../../apps/discovery-ingest/discovery_ingest/pvog/client.py)). PVOG v7 rejects
+The scheduled **Discovery catalogue** workflow ([`discovery-catalogue.yml`](../../.github/workflows/discovery-catalogue.yml))
+calls `python -m discovery_ingest pvog run --jurisdiction-id <federal id>` with federal ARS `000000000000` ([`FEDERAL_ARS`](../../apps/discovery-ingest/discovery_ingest/pvog/client.py)). PVOG v7 rejects
 parameterless list requests (`400`, API code **1901** — search must include `q`, LeiKa ids, or Lebenslagen).
 
 | Phase | Query | Role |
@@ -218,11 +218,24 @@ parameterless list requests (`400`, API code **1901** — search must include `q
 **v7 response shape:** rows live in `serviceDescriptions.content`; advance `page` while `last` is false. Do not rely on
 legacy top-level `content` / `next` on bare `GET …/v7/servicedescriptions/{ars}`.
 
-**HTTP budget:** CLI `--max-pages` counts **every** Suchdienst GET (bootstrap plus all code pages). GHA uses
-`--max-pages 50` until a follow-up raises the cap ([platform-maintenance workflow](../../.github/workflows/platform-maintenance.yml)).
+**HTTP budget:** No workflow sets a page cap. `--max-pages` is optional, and it counts **every** Suchdienst GET (bootstrap
+plus all code pages).
 
 **Alternatives (not the scheduled path):** `q` text search or LeiKa id parameters satisfy v7 without a Lebenslagen walk;
 supplement crawls are documented as open seams in [`.plans/pvog-v7-ingest/gaps-and-decisions.md`](../../.plans/pvog-v7-ingest/gaps-and-decisions.md).
+
+### State ingest (`pvog run --land`)
+
+`--land <code>` crawls one state, and `--land all` crawls the sixteen states, one crawl after another. A state ARS returns
+only federal services, so each state is crawled through one of its municipalities. For BY, the ARS is `091620000000`
+(Munich). That municipality returns the federal services and the state's own services. A state run posts only the rows
+whose `arsFederalstate` is `["<code>"]`. It skips the federal rows of the walk, and any row that lists several states or
+none. The ARS of each state is in [`catalogue_scope.py`](../../apps/discovery-ingest/discovery_ingest/catalogue_scope.py).
+
+**`external_id` (state run):** `pvog:{state code}:lb:{id}`, for example `pvog:09:lb:LB-1`. A state row gets no
+`enrich_metadata` task. A state row never overwrites a federal row, even when both share a LeiKa key.
+
+**Municipalities:** not part of the state run. Their ingest is out of scope until E1 and L4.
 
 ---
 
@@ -313,7 +326,7 @@ Keys below are used in [catalogue task fanout](../../.plans/discovery-layer/chap
 | `onlineServiceLinks` / `sourcePortals` | Link objects with `uri` → ingest `portal_url` |
 | `relations` | Nested links between onlinedienst and Leistung |
 
-**`external_id` (ingest):** `pvog:leika:{key}` when `leikakeys[0]` or `leikaIds[0]` is present; else `pvog:lb:{id}` from row `id` or `lbId`.
+**`external_id` (ingest):** `pvog:leika:{key}` when `leikakeys[0]` or `leikaIds[0]` is present; else `pvog:lb:{id}` from row `id` or `lbId`. A state run uses `pvog:{state code}:lb:{id}`; see [State ingest](#state-ingest-pvog-run---land).
 
 **Fanout:** populate `leistung_id` / `redaktion_id` from `lbId` or LeiKa lookup; `portal_url` from `onlineServiceLinks` / `sourcePortals` or onlinedienst `links[].uri`.
 

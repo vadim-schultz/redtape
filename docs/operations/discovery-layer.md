@@ -409,6 +409,18 @@ python -m discovery_ingest pvog run \
 Uses `PVOG_API_BASE_URL` when overridden; default host is in
 [`discovery_ingest/config.py`](../../apps/discovery-ingest/discovery_ingest/config.py).
 
+Scopes: `--jurisdiction-id` crawls the federal scope. `--land BY` crawls one state, and `--land all` crawls the sixteen
+states. A state run reads the state jurisdiction ids from `STATE_JURISDICTION_IDS`. The script that prints them reads
+`DATABASE_URL`, so set it first:
+
+```bash
+export STATE_JURISDICTION_IDS="$(cd apps/api && python -m scripts.print_jurisdiction_id all)"
+python -m discovery_ingest pvog run --land all
+```
+
+Each crawl prints one report line. `truncated=false` means that the walk was complete. The settings, the report line and
+the portal URL rules are in [PVOG Suchdienst](../../apps/discovery-ingest/README.md#pvog-suchdienst).
+
 ### 4. FIM / LeiKa enrich
 
 Save a catalogue JSON snapshot (an array of catalogue rows, or a test fixture under
@@ -435,7 +447,8 @@ python -m discovery_ingest fim probe --keys 99154021000000,99070016261000
 It prints each status and the top-level keys, and exits 1 when the decision gate fails (a key did not return
 `leistungsschluessel`). The manual workflow is [`discovery-fim-probe.yml`](../../.github/workflows/discovery-fim-probe.yml).
 
-**Steckbrief key.** Fanout enqueues `enrich_metadata` for GovData and PVOG rows. The key is the first 14-digit value of
+**Steckbrief key.** Fanout enqueues `enrich_metadata` for GovData and PVOG rows, except PVOG state rows
+(`pvog:{state}:lb:{id}`), which get no enrich task. The key is the first 14-digit value of
 `fim_id`, `leistungsschluessel`, `leika_key`, `leikakeys[0]`. The probe of ten live keys passed on 2026-10-26.
 
 **Label and claims.** The real steckbrief has top-level `title`, `title_en`, `leistungsbezeichnung`,
