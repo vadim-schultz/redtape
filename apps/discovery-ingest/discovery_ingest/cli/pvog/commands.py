@@ -7,7 +7,14 @@ import typer
 
 from discovery_ingest.catalogue_scope import FEDERAL_ARS
 from discovery_ingest.cli.context import api_client, settings_of
-from discovery_ingest.cli.errors import EXIT_USAGE, HELP_OPTIONS, fail, handles_api_errors, show_help_without_subcommand
+from discovery_ingest.cli.errors import (
+    EXIT_FAILED,
+    EXIT_USAGE,
+    HELP_OPTIONS,
+    fail,
+    handles_api_errors,
+    show_help_without_subcommand,
+)
 from discovery_ingest.cli.pvog.crawls import run_crawl
 from discovery_ingest.cli.pvog.selection import CrawlSelection, SelectionError, select_targets
 from discovery_ingest.client import DiscoveryIngestClient
@@ -73,13 +80,9 @@ def pvog_run(
         crosswalk = client.candidates.crosswalk()
     except CrosswalkError as err:
         fail(str(err))
-    failures = [
-        message
-        for target in targets
-        if (message := _crawl(target, settings, client, max_pages, crosswalk.artifact_version)) is not None
-    ]
-    if failures:
-        fail(failures[-1])
+    outcomes = [_crawl(target, settings, client, max_pages, crosswalk.artifact_version) for target in targets]
+    if not all(outcomes):
+        raise typer.Exit(EXIT_FAILED)
 
 
 def _crawl(
@@ -88,8 +91,8 @@ def _crawl(
     client: DiscoveryIngestClient,
     max_pages: int | None,
     mapping_version: str,
-) -> str | None:
-    """Run one crawl of ``target`` with the run's client, pacing and bounds, and return its failure message."""
+) -> bool:
+    """Run one crawl of ``target`` with the run's client, pacing and bounds, and return whether it posted."""
     return run_crawl(
         target,
         walk=PvogClient(settings.pvog_api_base_url, pacing=_pacing(settings)),
