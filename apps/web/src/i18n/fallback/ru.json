@@ -91,18 +91,8 @@
   },
   "discovery_admin": {
     "artifacts": {
-      "budget_actions_minutes": "Минуты действий",
-      "budget_azure_translator_chars": "Символы Azure Translator",
-      "budget_browser_seconds": "Секунды браузера",
-      "budget_exhausted": "Истощено",
-      "budget_neurons": "ИИ-нейроны",
-      "budget_r2_class_a": "Записи R2 (класс A)",
-      "budget_r2_class_b": "Чтения R2 (класс B)",
-      "budget_usage": "{used} из {cap} использовано, {remaining} осталось",
       "kind_html_snapshot": "HTML-снимки",
       "kind_screenshot": "Снимки экрана",
-      "stored_nearly_full": "Почти полный",
-      "stored_of_cap": "{size} из {cap}",
       "stored_total": "Всего сохранено"
     },
     "auth_unconfigured_body": "Настройте Supabase, прежде чем попробовать снова.",
@@ -190,7 +180,7 @@
       "list_label": "Этапы конвейера по порядку",
       "empty": "Этапов конвейера пока нет.",
       "layout_error": "Не удалось расположить поток.",
-      "detail_empty": "Выберите этап, чтобы увидеть его последний запуск, ошибки и расход.",
+      "detail_empty": "Выберите этап, чтобы увидеть его последний запуск и ошибки.",
       "ready": "Готово: {count}",
       "failed_24h": "Ошибок за 24 ч: {count}",
       "last_run": "Последний запуск: {age}",
@@ -201,11 +191,6 @@
         "succeeded": "Успешно",
         "failed": "Ошибка"
       },
-      "spend_title": "Расход за 24 ч",
-      "spend_none": "Этот этап не расходует бесплатный лимит.",
-      "spend_row": "{stage}: {spent}",
-      "headroom": "{resource} имеет неиспользованный запас, пока у {stage} есть готовая работа.",
-      "strip_label": "Лимиты",
       "stage": {
         "seed": "Посев",
         "render": "Рендеринг",
@@ -214,12 +199,6 @@
         "embed": "Эмбеддинги",
         "card_translation": "Перевод карточек",
         "page_translation": "Перевод страниц"
-      },
-      "run_stage": {
-        "worker_drain": "Запуск воркера",
-        "embed": "Эмбеддинги",
-        "translate": "Перевод карточек",
-        "snapshot_translate": "Перевод страниц"
       },
       "stop_reasons": {
         "queue_empty": "очередь пуста",
@@ -236,12 +215,12 @@
           "description": "Для этого этапа ни разу не ставилась в очередь задача."
         },
         "budget_stopped": {
-          "label": "Бюджет исчерпан",
-          "description": "Этап остановился на лимите, а готовая работа ждёт следующего периода."
+          "label": "Квота исчерпана",
+          "description": "Этап остановился на квоте провайдера, а готовая работа ждёт."
         },
         "throttled": {
           "label": "Замедлен",
-          "description": "Есть готовая работа и запас, но последний запуск остановился по таймеру или из-за ограничения частоты."
+          "description": "Есть готовая работа, но последний запуск остановился по таймеру или из-за ограничения частоты."
         },
         "blocked": {
           "label": "Заблокирован",
@@ -279,7 +258,6 @@
       "tasks": "Задачи: {count}",
       "recent_failures": "Последние ошибки",
       "failure_attempts": "Попыток: {count}",
-      "period": "Период: {period}",
       "tasks_created": "Задач создано за 24 ч: {count}",
       "edge_path": "От {from} до {to}",
       "edge_manual": "Только вручную",

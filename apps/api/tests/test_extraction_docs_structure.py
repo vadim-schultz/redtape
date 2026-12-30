@@ -24,7 +24,10 @@ from tests.extraction_docs_support import (
 _PLANS = REPO_ROOT / ".plans"
 _STEPS = [f"OP{number}" for number in range(1, 17)]
 _STALE_VERSION = re.compile(r"\bext-[1-4]\b")
-_REMOVED_SOURCES = ("discovery_ingest/extract/llm/meter.py",)
+_REMOVED_SOURCES = (
+    "discovery_ingest/extract/llm/meter.py",
+    "apps/web/src/features/discovery-admin/utils/nearsStorageCap.ts",
+)
 """Source files that a later package deleted; the extraction chapters keep their links as history."""
 
 

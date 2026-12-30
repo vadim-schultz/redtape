@@ -3,13 +3,11 @@ import { useMemo, useState } from "react";
 
 import { useLocale } from "../../../../contexts/LocaleContext";
 import type { DiscoveryFlowResponse } from "../../types";
-import { flowCards, flowLayout } from "../../utils/flowModel";
-import FlowAllotmentStrip from "./FlowAllotmentStrip";
+import { flowLayout } from "../../utils/flowModel";
 import FlowArtifacts from "./FlowArtifacts";
 import FlowBoard from "./FlowBoard";
 import FlowDetailPanel from "./FlowDetailPanel";
 import FlowEdgeRows from "./FlowEdgeRows";
-import FlowHeadroomCallout from "./FlowHeadroomCallout";
 import FlowReadTime from "./FlowReadTime";
 import FlowSummary from "./FlowSummary";
 import FlowTranslation from "./FlowTranslation";
@@ -20,11 +18,10 @@ export interface FlowViewProps {
   readAt: number;
 }
 
-/** The whole flow: the allotment strip, the unused-headroom callouts, the stages and the detail of the chosen one. */
+/** The whole flow: the read time, the summary, the stages as a graph or a list, and the detail of the chosen one. */
 export default function FlowView({ flow, readAt }: FlowViewProps) {
   const { t } = useLocale();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const cards = useMemo(() => flowCards(flow), [flow]);
   const layout = useMemo(() => flowLayout(flow), [flow]);
 
   if (flow.stages.length === 0) {
@@ -35,7 +32,7 @@ export default function FlowView({ flow, readAt }: FlowViewProps) {
   }
 
   const selection = { selectedId, onSelect: setSelectedId };
-  const selected = cards.find((card) => card.stage.id === selectedId) ?? null;
+  const selected = flow.stages.find((stage) => stage.id === selectedId) ?? null;
 
   return (
     <Stack gap={4}>
@@ -43,17 +40,15 @@ export default function FlowView({ flow, readAt }: FlowViewProps) {
         {t("discovery_admin.flow.title")}
       </Heading>
       <FlowReadTime readAt={readAt} />
-      <FlowAllotmentStrip allotments={flow.allotments} />
-      <FlowHeadroomCallout headroom={flow.unused_headroom} />
       <FlowSummary flow={flow} />
       <FlowArtifacts
         artifacts={flow.artifacts}
         lastRun={flow.last_successful_run}
       />
       <FlowTranslation translation={flow.translation} />
-      <FlowBoard cards={cards} layout={layout} selection={selection} />
+      <FlowBoard stages={flow.stages} layout={layout} selection={selection} />
       <FlowEdgeRows edges={flow.edges} />
-      <FlowDetailPanel card={selected} />
+      <FlowDetailPanel stage={selected} />
     </Stack>
   );
 }

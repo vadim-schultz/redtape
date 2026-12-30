@@ -24,12 +24,11 @@ export type DiscoveryRun = {
 /** Artifact count and stored bytes of one kind. */
 export type DiscoveryArtifactTotals = { count: number; bytes: number };
 
-/** Stored artifacts per kind against the storage cap the API reports. */
+/** Stored artifacts per kind, and their total size. */
 export type DiscoveryArtifactCoverage = {
   /** Keyed by artifact kind; a kind this client does not know yet still counts. */
   by_kind: Record<string, DiscoveryArtifactTotals>;
   total_bytes: number;
-  bytes_cap: number;
 };
 
 /** Completed `llm_extract` tasks by what the model run produced. */

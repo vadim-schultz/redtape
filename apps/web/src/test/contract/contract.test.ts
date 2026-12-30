@@ -117,9 +117,7 @@ const CHIPS: Keys<CatalogueSummaryChips> = {
   by_pipeline_stage: true,
 };
 
-const FLOW_RESPONSE: Keys<
-  Omit<DiscoveryFlowResponse, "allotments" | "unused_headroom">
-> = {
+const FLOW_RESPONSE: Keys<DiscoveryFlowResponse> = {
   stages: true,
   edges: true,
   catalogue: true,
