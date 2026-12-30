@@ -141,6 +141,11 @@ def _stored_decisions(db_session: Session, text: str) -> list[EntryDecision]:
     return list(db_session.scalars(select(EntryDecision).where(EntryDecision.text_sha256 == _sha(text))))
 
 
+def _stored_link_rows(db_session: Session, text: str) -> list[EntryLink]:
+    """Return the link rows of ``text``, one per stored link, so that a duplicate row would show."""
+    return list(db_session.scalars(select(EntryLink).where(EntryLink.text_sha256 == _sha(text))))
+
+
 def test_put_decision_replaces_links_and_stores_an_empty_decision(
     client: TestClient[Litestar],
     db_session: Session,
@@ -226,3 +231,47 @@ def test_put_decision_refuses_without_writes(
     assert invalid_with_links.status_code == 422
     assert _stored_decisions(db_session, entry_text) == []
     assert _stored_links(db_session, entry_text) == set()
+
+
+def test_a_repeated_decision_with_links_stores_one_row_per_link(
+    client: TestClient[Litestar],
+    db_session: Session,
+    key: str,
+    country: Jurisdiction,
+    entry_text: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Happy path: the same decided body sent twice answers 200 both times and leaves one decision and one row per link."""
+    monkeypatch.setattr(settings, "approved_linker_version", APPROVED)
+    first_item = _registry_item(db_session, country, "document")
+    second_item = _registry_item(db_session, country, "document")
+    body = _body(links=[_link(first_item), _link(second_item)])
+
+    assert _put(client, key, entry_text, body).status_code == 200
+    assert _put(client, key, entry_text, body).status_code == 200
+
+    assert len(_stored_decisions(db_session, entry_text)) == 1
+    assert _stored_links(db_session, entry_text) == {first_item.id, second_item.id}
+    assert len(_stored_link_rows(db_session, entry_text)) == 2
+
+
+def test_a_repeat_that_links_a_task_leaves_the_first_write_in_place(
+    client: TestClient[Litestar],
+    db_session: Session,
+    key: str,
+    country: Jurisdiction,
+    entry_text: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Negative path: a repeat that links a task answers 422 and changes neither the decision nor its links."""
+    monkeypatch.setattr(settings, "approved_linker_version", APPROVED)
+    document = _registry_item(db_session, country, "document")
+    task = _registry_item(db_session, country, "task")
+    assert _put(client, key, entry_text, _body(links=[_link(document)])).status_code == 200
+
+    repeat = _put(client, key, entry_text, _body(links=[_link(document), _link(task)]))
+
+    assert repeat.status_code == 422
+    assert len(_stored_decisions(db_session, entry_text)) == 1
+    assert _stored_links(db_session, entry_text) == {document.id}
+    assert len(_stored_link_rows(db_session, entry_text)) == 1
