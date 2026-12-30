@@ -175,8 +175,8 @@ def test_the_glossary_mode_decides_whether_a_glossary_finding_fails_the_card(
         assert api.posted()[0]["title"] == "[xx] Antrag stellen 0"
 
 
-def test_the_probe_needs_a_locale_for_every_engine_but_azure_translator(capsys: pytest.CaptureFixture[str]) -> None:
-    """translate probe · without --locale the llm engine exits 2 naming the option; azure-translator probes every target locale."""
+def test_the_probe_needs_a_locale_for_every_engine(capsys: pytest.CaptureFixture[str]) -> None:
+    """translate probe · without --locale the probe exits 2 naming the option, for every engine."""
     assert main(["translate", "probe", "--engine", "llm"]) == 2
     assert "--locale" in capsys.readouterr().err
 

@@ -8,8 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from discovery_ingest.translation.glossary import DEFAULT_GLOSSARY_MODE, GlossaryMode
 from discovery_ingest.translation.registry import UnknownEngineError, require_registered
 
-DEFAULT_ENGINE = "azure-translator"
-"""The engine when ``TRANSLATION_ENGINE`` is unset. ``llm`` stays selectable: it is the Cloudflare rollback."""
+DEFAULT_ENGINE = "llm"
+"""The engine when ``TRANSLATION_ENGINE`` is unset: the Workers AI engine, the only paid translation engine."""
 
 
 class TranslationSettings(BaseSettings):

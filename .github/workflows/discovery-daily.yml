@@ -37,7 +37,7 @@ jobs:
       LLM_MODEL: ${{ vars.DISCOVERY_LLM_MODEL }}
       # Card and page translation use the translation model. LLM_MODEL stays the categorisation model (queue-drain D1).
       TRANSLATION_MODEL: ${{ vars.TRANSLATION_LLM_MODEL || vars.DISCOVERY_LLM_MODEL }}
-      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
+      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'llm' }}
       TRANSLATION_GLOSSARY_MODE: ${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}
       AZURE_TRANSLATOR_KEY: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_KEY || '' }}
       AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}

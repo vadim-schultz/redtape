@@ -1,5 +1,5 @@
 """Fakes for the snapshot drain tests: the snapshot routes and the artifact content route behind one mock transport, a
-scripted Azure engine, and procedure-page HTML."""
+scripted page engine, and procedure-page HTML."""
 
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ from discovery_ingest.translation.units import (
 from pydantic import SecretStr
 
 from run_stub import run_response
-from translate_fakes import API_BASE, API_KEY, AZURE_HOST
+from translate_fakes import API_BASE, API_KEY, CLOUDFLARE_HOST
 
-ENGINE = "azure-translator"
+ENGINE = "scripted"
 PAGE_ENGINE_UNIT: UsageUnit = "characters"
 VANISH = "VANISH"
-"""A source text containing this word comes back empty from :class:`ScriptedAzure`, so its block fails validation."""
+"""A source text containing this word comes back empty from :class:`ScriptedPageEngine`, so its block fails validation."""
 _REAL_HTTPX_CLIENT = httpx.Client
 Handler = Callable[[httpx.Request], httpx.Response]
 EXPECTED_KINDS = ["h1", "p", "p", "p", "h2", "li", "li", "row", "row", "p"]
@@ -128,12 +128,12 @@ class SnapshotApi:
         """A machine client whose transport is this API."""
         return DiscoveryIngestClient(API_BASE, SecretStr(API_KEY), transport=httpx.MockTransport(self.handler))
 
-    def install(self, monkeypatch: pytest.MonkeyPatch, azure: Handler | None = None) -> None:
-        """Route every ``httpx.Client`` the code under test builds: Azure calls to ``azure``, the rest to this API."""
+    def install(self, monkeypatch: pytest.MonkeyPatch, cloudflare: Handler | None = None) -> None:
+        """Route every ``httpx.Client`` the code under test builds: Workers AI calls to ``cloudflare``, the rest to this API."""
 
         def route(request: httpx.Request) -> httpx.Response:
-            if azure is not None and request.url.host == AZURE_HOST:
-                return azure(request)
+            if cloudflare is not None and request.url.host == CLOUDFLARE_HOST:
+                return cloudflare(request)
             return self.handler(request)
 
         def factory(**kwargs: Any) -> httpx.Client:
@@ -189,8 +189,8 @@ def _render(locale: str, text: str) -> str:
     return "" if VANISH in text else f"[{locale}] {text}"
 
 
-class ScriptedAzure:
-    """An Azure engine for tests: it renders each text behind its locale and bills ``billed`` times the characters sent.
+class ScriptedPageEngine:
+    """A scripted engine for tests: it renders each text behind its locale and bills ``billed`` times the characters sent.
 
     ``outcomes`` are raised or served per call (``None`` is a normal answer; the last one repeats). ``short`` drops the
     last unit of each call, so the answer is one result short. Texts containing :data:`VANISH` come back empty.
@@ -210,7 +210,7 @@ class ScriptedAzure:
 
     @property
     def limits(self) -> CallLimits:
-        """One call at a time, of up to 50 units, as the Azure adapter has it."""
+        """One call at a time, of up to 50 units."""
         return CallLimits(units_per_call=50, concurrency=1)
 
     def translate(self, batch: TranslationBatch) -> TranslationOutcome:

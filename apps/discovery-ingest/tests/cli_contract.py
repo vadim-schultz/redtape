@@ -239,8 +239,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--model", "str"),
             _opt("--sheet", "path"),
             _opt("--daily-budget", "float", default=9500.0),
-            _opt("--units", "path"),
-            _opt("--report", "path"),
         ),
     ),
     CommandSpec(

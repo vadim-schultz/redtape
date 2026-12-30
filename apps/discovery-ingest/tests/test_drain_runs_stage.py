@@ -72,7 +72,7 @@ def _no_real_engines(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         snapshot_drain,
         "build_translation_engine",
-        lambda settings, http, interval: SimpleNamespace(name="azure-translator", usage_unit="characters"),
+        lambda settings, http, interval: SimpleNamespace(name="scripted", usage_unit="characters"),
     )
 
 

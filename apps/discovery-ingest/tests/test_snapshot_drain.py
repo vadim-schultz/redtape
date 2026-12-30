@@ -1,7 +1,7 @@
 """Snapshot drain: claim pages, fetch them, run the pipeline, translate the blocks, settle each task.
 
 The unchanged page costs nothing, a skipped page is marked, a pruned page is released without an attempt, and a
-quota stop releases the tasks nobody settled (azure-translation chapter 11).
+quota stop releases the tasks nobody settled (snapshot drain, chapter 11).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from snapshot_fakes import (
     ENGINE,
     EXPECTED_KINDS,
     VANISH,
-    ScriptedAzure,
+    ScriptedPageEngine,
     SnapshotApi,
     artifact_id,
     page_html,
@@ -44,7 +44,7 @@ def _stored_hash(number: int) -> str:
 def test_drain_an_unchanged_page_completes_with_zero_characters_and_no_engine_call() -> None:
     """Drain · an unchanged page completes with zero characters and no engine call."""
     api = SnapshotApi([snapshot_task(0, stored=_stored_hash(0))], {0: page_html()})
-    engine = ScriptedAzure()
+    engine = ScriptedPageEngine()
 
     report = _drain(api, engine)
 
@@ -57,7 +57,7 @@ def test_drain_an_unchanged_page_completes_with_zero_characters_and_no_engine_ca
 def test_drain_a_changed_page_translates_each_block_into_the_target_locale_and_completes_with_blocks() -> None:
     """Drain · a changed page translates each block into the target locale and completes with blocks."""
     api = SnapshotApi([snapshot_task(0, "en")], {0: page_html()})
-    engine = ScriptedAzure()
+    engine = ScriptedPageEngine()
 
     report = _drain(api, engine)
 
@@ -76,7 +76,7 @@ def test_drain_a_changed_page_translates_each_block_into_the_target_locale_and_c
 def test_drain_reports_the_billed_characters_not_the_characters_sent() -> None:
     """Drain · the report carries the figure the provider billed."""
     api = SnapshotApi([snapshot_task(0)], {0: page_html()})
-    engine = ScriptedAzure(billed=0.9)
+    engine = ScriptedPageEngine(billed=0.9)
 
     report = _drain(api, engine)
 
@@ -100,7 +100,7 @@ def test_drain_reports_the_usage_of_a_page_engine_under_its_own_unit(unit_name: 
 def test_drain_a_skipped_page_completes_with_its_skip_reason(html: str, reason: str) -> None:
     """Drain · a skipped page completes with its skip reason and no characters."""
     api = SnapshotApi([snapshot_task(0)], {0: html})
-    engine = ScriptedAzure()
+    engine = ScriptedPageEngine()
 
     report = _drain(api, engine)
 
@@ -114,7 +114,7 @@ def test_drain_a_stale_answer_is_tallied_and_neither_failed_nor_released() -> No
     api = SnapshotApi([snapshot_task(0)], {0: page_html()})
     api.outcomes[task_id(0)] = ("stale", None)
 
-    report = _drain(api, ScriptedAzure())
+    report = _drain(api, ScriptedPageEngine())
 
     assert (report.completed, report.stale, report.failed, report.released) == (1, 1, 0, 0)
     assert api.bodies["fail"] == [] and api.bodies["release"] == []
@@ -124,7 +124,7 @@ def test_drain_claims_at_most_five_tasks_and_counts_every_skipped_one() -> None:
     """Drain · a batch claims five pages at most, and the drain goes on until the queue is empty."""
     api = SnapshotApi([snapshot_task(n) for n in range(7)], {n: short_page() for n in range(7)})
 
-    report = _drain(api, ScriptedAzure())
+    report = _drain(api, ScriptedPageEngine())
 
     assert [body["limit"] for body in api.bodies["claim"]] == [5, 5, 5]
     assert (report.claimed, report.skipped, report.stop_reason) == (7, 7, "queue_empty")
@@ -133,7 +133,7 @@ def test_drain_claims_at_most_five_tasks_and_counts_every_skipped_one() -> None:
 def test_drain_a_404_for_a_pruned_snapshot_releases_the_task_with_snapshot_gone_and_no_attempt_used() -> None:
     """Drain · a 404 for a pruned snapshot releases the task with snapshot_gone and no attempt used."""
     api = SnapshotApi([snapshot_task(0)], {})
-    engine = ScriptedAzure()
+    engine = ScriptedPageEngine()
 
     report = _drain(api, engine, max_batches=1)
 
@@ -148,7 +148,7 @@ def test_drain_one_block_failing_validation_is_posted_as_untranslated_and_the_pa
     german = f"{VANISH} Hinweis zum Antrag bei der Behörde."
     api = SnapshotApi([snapshot_task(0)], {0: page_html(extra=f"<p>{german}</p>")})
 
-    report = _drain(api, ScriptedAzure())
+    report = _drain(api, ScriptedPageEngine())
 
     [item] = api.posted()
     assert item["outcome"] == "translated" and item["blocks"][0]["text"] == "[en] Reisepass beantragen"
@@ -161,7 +161,7 @@ def test_drain_only_the_block_that_kept_its_german_text_is_marked_untranslated()
     german = f"{VANISH} Hinweis zum Antrag bei der Behörde."
     api = SnapshotApi([snapshot_task(0)], {0: page_html(extra=f"<p>{german}</p>")})
 
-    _drain(api, ScriptedAzure())
+    _drain(api, ScriptedPageEngine())
 
     [item] = api.posted()
     flags = [block.get("untranslated", False) for block in item["blocks"]]
@@ -172,7 +172,7 @@ def test_drain_a_structural_mismatch_fails_the_task_with_its_reason_in_last_erro
     """Drain · a structural mismatch fails the task permanently with its reason in last_error."""
     api = SnapshotApi([snapshot_task(0)], {0: page_html()})
 
-    report = _drain(api, ScriptedAzure(short=True))
+    report = _drain(api, ScriptedPageEngine(short=True))
 
     [failure] = api.bodies["fail"]
     assert (failure["task_id"], failure["retryable"]) == (task_id(0), False)
@@ -180,10 +180,10 @@ def test_drain_a_structural_mismatch_fails_the_task_with_its_reason_in_last_erro
     assert (report.failed, report.invalid, report.completed) == (1, 1, 0)
 
 
-def test_azure_403001_stops_with_llm_quota_releases_open_tasks_and_calls_no_budget_route() -> None:
+def test_a_403001_quota_stop_releases_open_tasks_and_calls_no_budget_route() -> None:
     """Drain · a 403001 stops with llm_quota, releases the batch's open tasks and asks no ledger route."""
     api = SnapshotApi([snapshot_task(n) for n in range(3)], {n: page_html() for n in range(3)})
-    engine = ScriptedAzure(None, QuotaExceeded("403001: the free quota is used up"))
+    engine = ScriptedPageEngine(None, QuotaExceeded("403001: the free quota is used up"))
 
     report = _drain(api, engine)
 
@@ -197,7 +197,7 @@ def test_drain_a_transient_engine_error_fails_only_that_page_and_it_may_be_retri
     """Drain · a transient engine error fails only its own page, retryably; the other pages still complete."""
     api = SnapshotApi([snapshot_task(0), snapshot_task(1)], {0: page_html(), 1: page_html()})
 
-    report = _drain(api, ScriptedAzure(TransientError("429001: throttled"), None))
+    report = _drain(api, ScriptedPageEngine(TransientError("429001: throttled"), None))
 
     [failure] = api.bodies["fail"]
     assert (failure["task_id"], failure["retryable"]) == (task_id(0), True)
@@ -208,7 +208,7 @@ def test_drain_the_api_key_never_appears_in_logs_or_the_report(capsys: pytest.Ca
     """Drain · the API key never appears in logs or the report."""
     api = SnapshotApi([snapshot_task(0), snapshot_task(1)], {0: page_html(), 1: page_html()})
 
-    report = _drain(api, ScriptedAzure(TransientError("the call failed"), None))
+    report = _drain(api, ScriptedPageEngine(TransientError("the call failed"), None))
 
     captured = capsys.readouterr()
     assert API_KEY not in captured.out + captured.err
@@ -219,7 +219,7 @@ def test_drain_a_rate_limited_page_releases_the_batch_without_an_attempt_and_sto
     """Drain · a 429 releases every open task without an attempt, stops with rate_limited, and no second claim follows."""
     api = SnapshotApi([snapshot_task(n) for n in range(3)], {n: page_html() for n in range(3)})
 
-    report = _drain(api, ScriptedAzure(RateLimited("429000: slow down", retry_after=5.0)))
+    report = _drain(api, ScriptedPageEngine(RateLimited("429000: slow down", retry_after=5.0)))
 
     claims = [path for path in api.paths if path.endswith("/claim")]
     assert (report.stop_reason, report.succeeded, report.released, report.failed) == ("rate_limited", True, 3, 0)

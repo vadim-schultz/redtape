@@ -109,11 +109,11 @@ def test_cloudflare_translation_secrets_are_passed_only_for_the_llm_engine(job: 
 
 
 def test_the_default_engine_expression_is_azure_translator_and_agrees_with_settings(job: dict[str, Any]) -> None:
-    """workflow · the TRANSLATION_ENGINE fallback is azure-translator, the same name the settings default to."""
+    """workflow · the TRANSLATION_ENGINE fallback is llm, the same name the settings default to."""
     expression = job["env"]["TRANSLATION_ENGINE"]
     match = re.fullmatch(r"\$\{\{ vars\.TRANSLATION_ENGINE \|\| '([^']+)' \}\}", expression)
 
-    assert match is not None and match.group(1) == DEFAULT_ENGINE == "azure-translator"
+    assert match is not None and match.group(1) == DEFAULT_ENGINE == "llm"
 
 
 def _run_step(job: dict[str, Any], needle: str, env: dict[str, str], bin_dir: Path) -> subprocess.CompletedProcess[str]:
@@ -189,10 +189,10 @@ def test_it_runs_after_the_morning_embed_drain_and_just_before_the_evening_one(d
 
 
 def test_the_engine_and_the_glossary_mode_are_variables_with_safe_defaults(job: dict[str, Any]) -> None:
-    """workflow · TRANSLATION_ENGINE (default azure-translator) and TRANSLATION_GLOSSARY_MODE (default strict) are variables."""
+    """workflow · TRANSLATION_ENGINE (default llm) and TRANSLATION_GLOSSARY_MODE (default strict) are variables."""
     env = job["env"]
 
-    assert env["TRANSLATION_ENGINE"] == "${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}"
+    assert env["TRANSLATION_ENGINE"] == "${{ vars.TRANSLATION_ENGINE || 'llm' }}"
     assert env["TRANSLATION_GLOSSARY_MODE"] == "${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}"
 
 

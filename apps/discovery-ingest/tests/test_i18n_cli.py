@@ -3,18 +3,14 @@
 from __future__ import annotations
 
 import json
-import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from discovery_ingest.cli import main
-from discovery_ingest.i18n.files import read_flat
 
-from azure_transport import failure as azure_failure
-from azure_transport import faithful_answer, inputs_in
 from llm_transport import ACCOUNT_ID, TOKEN, failure, success
 from translate_fakes import TranslateApi
 
@@ -165,100 +161,6 @@ def test_an_unreadable_taxonomy_refuses_to_start_before_any_model_call(
 
     assert code == 1 and "taxonomy" in capsys.readouterr().err
     assert seen == []
-
-
-def test_an_azure_translator_run_reports_what_it_billed(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Translate-ui · an azure-translator run is accepted and reports the billed characters and no neurons."""
-    _azure_api(monkeypatch, faithful_answer)
-
-    code = main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", "."])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 0 and report["translated"] == 6
-    assert report["neurons"] == 0.0 and report["characters_used"] > 0
-
-
-def _set_azure_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TRANSLATION_ENGINE", "azure-translator")
-    monkeypatch.setenv("AZURE_TRANSLATOR_KEY", "azure-key-SECRET-0123456789")
-    monkeypatch.setenv("AZURE_TRANSLATOR_REGION", "westeurope")
-
-
-def _azure_api(monkeypatch: pytest.MonkeyPatch, azure: Callable[[httpx.Request], httpx.Response]) -> UiApi:
-    _set_azure_env(monkeypatch)
-    api = UiApi([])
-    api.install(monkeypatch, azure=azure)
-    return api
-
-
-def test_an_azure_run_sends_each_russian_plural_form_with_its_number_and_writes_seed_and_mirror(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Run · translate-ui on azure-translator writes the seed and mirror files and reports per-locale counts."""
-    sent: list[str] = []
-
-    def record(request: httpx.Request) -> httpx.Response:
-        sent.extend(str(item["text"]) for item in inputs_in(request))
-        return faithful_answer(request)
-
-    _azure_api(monkeypatch, record)
-
-    code = main(["i18n", "translate-ui", "--locale", "ru", "--repo-root", "."])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 0 and (report["locale"], report["translated"], report["remaining"]) == ("ru", 8, 0)
-    assert report["rejected"] == [] and report["gaps"] == [] and report["characters_used"] > 0
-    assert {"1 Eintrag", "2 Einträge", "5 Einträge", "1,5 Einträge"} <= set(sent)
-    stored = read_flat(repo / SEED / "ru.json")
-    assert (stored["n_one"], stored["n_few"]) == ("[en] {count} Eintrag", "[en] {count} Einträge")
-    assert (repo / SEED / "ru.json").read_bytes() == (repo / WEB / "ru.json").read_bytes()
-
-
-def test_an_azure_quota_stop_writes_no_partial_batch_and_a_rerun_finishes(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Run · a quota stop writes no partial file: the refused batch is not on disk, and a rerun completes the locale."""
-    calls: list[int] = []
-
-    def quota_second_time(request: httpx.Request) -> httpx.Response:
-        calls.append(1)
-        if len(calls) == 2:
-            return azure_failure(403, "403001", "The monthly character quota is used up.")
-        return faithful_answer(request)
-
-    api = _azure_api(monkeypatch, quota_second_time)
-
-    code = main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", ".", "--batch-size", "2"])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 3 and report["stopped"] == "llm_quota" and report["remaining"] == 4
-    assert set(read_flat(repo / SEED / "tr.json")) == {"common.cancel", "common.save"}
-    api.install(monkeypatch, azure=faithful_answer)
-    assert main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", ".", "--batch-size", "2"]) == 0
-    assert set(read_flat(repo / SEED / "tr.json")) == {"common.cancel", "common.save", "n_one", "n_other"}
-
-
-def test_an_azure_answer_that_loses_the_count_is_reported_once_and_each_string_is_sent_once(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], repo: Path
-) -> None:
-    """Run · a string that fails validation is reported once; the engine is called exactly once for it."""
-    sent: list[str] = []
-
-    def drop_digits(request: httpx.Request) -> httpx.Response:
-        sent.extend(str(item["text"]) for item in inputs_in(request))
-        response = faithful_answer(request)
-        return httpx.Response(200, content=re.sub(rb"\d", b"", response.content))
-
-    _azure_api(monkeypatch, drop_digits)
-
-    code = main(["i18n", "translate-ui", "--locale", "tr", "--repo-root", "."])
-
-    report = json.loads(capsys.readouterr().out)
-    assert code == 1 and [r["key"] for r in report["rejected"]] == ["n_one", "n_other"]
-    assert sent.count("1 Eintrag") == 1 and sent.count("2 Einträge") == 1
-    assert "n_one" not in read_flat(repo / SEED / "tr.json")
 
 
 def test_the_workers_ai_run_keeps_the_count_in_every_plural_form(
