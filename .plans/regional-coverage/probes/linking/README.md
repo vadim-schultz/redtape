@@ -10,6 +10,10 @@ Question: which model links one "required documents" entry to the documents that
 - `results/`: one result file for each model. `first-*.json` holds the first run of two models, before the empty replies
   were retried with a larger output limit.
 - `run.py`, `retry.py` and `score.py` run and score. The crawl files are not committed.
+- `pair.py` pairs the finder and the confirmer results. A link is kept when both models name it, and an invalid reply
+  links nothing. `score.py` scores one model, so `pair.py` prints the pair's figures: `entries`, `wrong links`,
+  `found links` and `invalid rows`. On the committed results it prints 120 entries, 0 wrong links, 21 of 25 found
+  links and 0 invalid rows.
 
 Limits: 25 links in 120 entries, so each figure has a wide margin. The two-model combination was chosen after the
 results were known.

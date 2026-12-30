@@ -24,6 +24,7 @@ Run `python -m discovery_ingest <command> --help` for every flag.
 | `translate probe`, `translate drain`, `translate summary` | Cost a translation engine on a sample of real cards; drain the translation queue (claim German units, translate, validate, repair once, post the text); print the queue counts; see [Drain translations](#drain-translations) |
 | `i18n translate-ui` | Translate the interface strings and category labels into `tr`, `ru`, `uk`, `pl` or `ro` (resumable, reports the neurons it used, status `machine` until reviewed); see [docs/operations/locales.md](../../docs/operations/locales.md) |
 | `artifacts list`, `artifacts download` | List stored snapshots of a host and write one to a file |
+| `items sample-key`, `items eval`, `items link`, `items propose-private`, `items apply-private` | Draw the labelling key; run the linker gate; decide the due entries; propose and apply private document names; see [Link entries](#link-entries) |
 
 ### Drain tasks
 
@@ -63,6 +64,32 @@ runs it yet.
 `--max-keys N` reads at most N keys. The command prints one JSON report with the keys `keys_seen`,
 `keys_without_kind`, `keys_unnamed`, `names_refused`, `conflicts`, `items_sent` and `batches_failed`. It exits 1 when a
 batch failed or a quota or auth error stopped the run.
+
+### Link entries
+
+`python -m discovery_ingest items link` decides the due entries of the registry. An entry is due when it has no
+decision, or when its decision used another linker version or another candidate list. The finder model proposes the
+documents of an entry. A link is kept only when the confirmer model names the same document. The run decides nothing
+until the owner approves a linker version with `APPROVED_LINKER_VERSION` in the API. Without an approved version, it
+prints `skipped: no approved linker version` and exits 0.
+
+The owner draws and checks the key with `items sample-key` and `items eval`. The owner also proposes and applies private
+document names with `items propose-private` and `items apply-private`. The gate, the key format, the due rule and the approval steps are in
+[docs/operations/linking.md](../../docs/operations/linking.md).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LINK_FINDER_MODEL` | `@cf/deepseek-ai/deepseek-v4.1-flash-1214` | The model that proposes links |
+| `LINK_CONFIRM_MODEL` | `@cf/zai-org/glm-5.3` | The model that confirms a proposed link |
+| `LINK_EMBEDDING_MODEL` | `@cf/baai/bge-m3` | The embedding model that retrieves candidate documents |
+| `LINK_CONCURRENCY` | `8` | Entries decided at the same time; `--concurrency` overrides it |
+| `LINK_REQUEST_TIMEOUT_SECONDS` | `240` | The timeout of one model call |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_API_TOKEN` | none | Workers AI credentials; the command exits 2 when one is missing |
+
+`--max-entries N` decides at most N entries. The command prints one JSON report with the keys `entries`, `due`,
+`decided`, `links`, `invalid`, `failed`, `gone` and `stop_reason`. It exits 0 when the run completes, reaches the
+cap or is skipped. It exits 1 on a stop error (`quota exceeded`, `auth refused`, `model request failed`,
+`approval changed`) and when the approved version differs from the code. Rerun the command to continue.
 
 ### Emit document candidates
 
