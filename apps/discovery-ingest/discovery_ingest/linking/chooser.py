@@ -26,6 +26,9 @@ class ChatPort(Protocol):
 class Chooser(Protocol):
     """One model that names the candidate names an entry asks for."""
 
+    model: str
+    """The name of the Workers AI model; a link records it."""
+
     def choose(self, entry: str, names: Sequence[str]) -> tuple[int, ...] | None:
         """Return the 1-based numbers of the chosen names, or ``None`` for an invalid reply."""
         ...
@@ -37,7 +40,7 @@ class CloudflareChooser:
     def __init__(self, chat: ChatPort, *, model: str) -> None:
         """Keep the chat adapter and the model name the question goes to."""
         self._chat = chat
-        self._model = model
+        self.model = model
 
     def choose(self, entry: str, names: Sequence[str]) -> tuple[int, ...] | None:
         """Return the chosen numbers, asking once more when the first reply holds no ids; ``None`` when both do not."""
@@ -54,7 +57,7 @@ class CloudflareChooser:
     def _ask(self, user: str, max_tokens: int) -> str | None:
         """Return the answer text, or ``None`` when the request failed without a retry; a stop error propagates."""
         try:
-            return self._chat.answer(self._model, SYSTEM, user, max_tokens=max_tokens)
+            return self._chat.answer(self.model, SYSTEM, user, max_tokens=max_tokens)
         except LlmRequestError as err:
             if err.retryable:
                 raise
