@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import threading
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
@@ -30,7 +31,7 @@ class LinkReport(BaseModel):
 
 @dataclass(slots=True)
 class Tally:
-    """The counts of one run, changed by one handler per entry outcome."""
+    """The counts of one run, changed by one handler per entry outcome; the workers of a run share it."""
 
     entries: int
     due: int = 0
@@ -39,22 +40,26 @@ class Tally:
     invalid: int = 0
     failed: int = 0
     gone: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def stored(self, decision: EntryDecisionRead) -> None:
         """Count a stored decision: an invalid reply, or a decision with its links."""
-        if decision.outcome == "invalid":
-            self.invalid += 1
-        else:
-            self.decided += 1
-        self.links += decision.link_count
+        with self._lock:
+            if decision.outcome == "invalid":
+                self.invalid += 1
+            else:
+                self.decided += 1
+            self.links += decision.link_count
 
     def gone_entry(self) -> None:
         """Count an entry whose text has no row any more; the run goes on."""
-        self.gone += 1
+        with self._lock:
+            self.gone += 1
 
     def failed_entry(self) -> None:
         """Count an entry whose decision the API refused for a reason other than gone or approval."""
-        self.failed += 1
+        with self._lock:
+            self.failed += 1
 
     def report(self, stop_reason: str) -> LinkReport:
         """Return the report of the counts so far, with the reason the run stopped."""

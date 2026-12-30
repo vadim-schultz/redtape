@@ -28,10 +28,19 @@ COMPLETE_STOPS = ("completed", "max entries reached")
 
 @dataclass(frozen=True, slots=True)
 class LinkSetup:
-    """What one ``items link`` run reads and writes: the entry list, and the ports of the run."""
+    """What one ``items link`` run reads and writes: the entry list, the ports of the run, and the configured workers."""
 
     items: EntriesSource
     ports: LinkPorts
+    concurrency: int
+
+
+@dataclass(frozen=True, slots=True)
+class _Limits:
+    """The limits of one run: the cap on due entries, and the number of decisions in flight."""
+
+    max_entries: int | None
+    concurrency: int
 
 
 @items_app.command("link")
@@ -42,18 +51,23 @@ def items_link(
         int | None,
         typer.Option("--max-entries", min=1, help="Decide at most this many due entries (default: all of them)."),
     ] = None,
+    concurrency: Annotated[
+        int | None,
+        typer.Option("--concurrency", min=1, help="Decisions in flight at once (default: LINK_CONCURRENCY)."),
+    ] = None,
 ) -> None:
     """Decide the due entries with the approved linker version and print one JSON report; exit 1 on an error stop."""
     setup = build_link_setup(ctx)
     pages = read_entry_pages(setup.items)
     approved = pages[0].approved_linker_version
+    limits = _Limits(max_entries, setup.concurrency if concurrency is None else concurrency)
     match approval_outcome(approved, setup.ports.linker_version):
         case "unset":
             _skip_without_approval()
         case "differs":
             _refuse_other_version(approved, setup.ports.linker_version)
         case "approved":
-            _run_and_report(entries_of(pages), setup.ports, max_entries)
+            _run_and_report(entries_of(pages), setup.ports, limits)
 
 
 def _skip_without_approval() -> None:
@@ -66,9 +80,9 @@ def _refuse_other_version(approved: str | None, current: str) -> None:
     fail(f"items link refused: the approved linker version {approved} is not {current}", EXIT_FAILED)
 
 
-def _run_and_report(entries: list[EntryRead], ports: LinkPorts, max_entries: int | None) -> None:
+def _run_and_report(entries: list[EntryRead], ports: LinkPorts, limits: _Limits) -> None:
     """Run the loop over ``entries``, print its report, and exit 1 when it stopped on an error."""
-    report = run_link(entries, ports, max_entries=max_entries)
+    report = run_link(entries, ports, max_entries=limits.max_entries, concurrency=limits.concurrency)
     typer.echo(report.model_dump_json())
     if report.stop_reason not in COMPLETE_STOPS:
         raise typer.Exit(EXIT_FAILED)
@@ -86,4 +100,4 @@ def build_link_setup(ctx: typer.Context) -> LinkSetup:
         models=link_models(settings, chat),
         linker_version=linker_version(current_inputs(settings)),
     )
-    return LinkSetup(items=client.items, ports=ports)
+    return LinkSetup(items=client.items, ports=ports, concurrency=settings.link_concurrency)

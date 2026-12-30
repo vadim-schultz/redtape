@@ -1,8 +1,10 @@
-"""The link loop of ``items link``: decide each due entry with the pipeline and store it, and stop on the first error that ends the run (D2, step 9)."""
+"""The link loop of ``items link``: decide the due entries in a pool, store each decision, and stop on the first error that ends the run (D2, steps 9 and 10)."""
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Literal
 
@@ -29,6 +31,15 @@ class LinkPorts:
     linker_version: str
 
 
+@dataclass(frozen=True, slots=True)
+class _Due:
+    """One due entry with its candidates, and the decision key that they give it."""
+
+    entry: EntryRead
+    found: list[Candidate]
+    key: DecisionKey
+
+
 def approval_outcome(approved: str | None, current: str) -> ApprovalOutcome:
     """Return whether the API approves nothing, the version of this code, or another version (I4)."""
     if approved is None:
@@ -36,29 +47,52 @@ def approval_outcome(approved: str | None, current: str) -> ApprovalOutcome:
     return "approved" if approved == current else "differs"
 
 
-def run_link(entries: Sequence[EntryRead], ports: LinkPorts, *, max_entries: int | None) -> LinkReport:
-    """Return the report of one run over ``entries``; an error that ends the run becomes its stop reason."""
+def run_link(
+    entries: Sequence[EntryRead], ports: LinkPorts, *, max_entries: int | None, concurrency: int = 1
+) -> LinkReport:
+    """Return the report of one run; ``concurrency`` decisions run at a time, and a stop error starts no further entry."""
     tally = Tally(entries=len(entries))
-    try:
-        reason = _walk(entries, ports, tally, max_entries)
-    except ApprovalChanged:
-        reason = "approval changed"
-    except LlmError as err:
-        reason = _model_stop_reason(err)
-    return tally.report(reason)
+    due, cap_reason = _collect_due(entries, ports, max_entries)
+    tally.due = len(due)
+    stop_reason = _run_pool(due, ports, tally, concurrency)
+    return tally.report(stop_reason or cap_reason or "completed")
 
 
-def _walk(entries: Sequence[EntryRead], ports: LinkPorts, tally: Tally, max_entries: int | None) -> str:
-    """Decide each due entry in order, and return the stop reason: completed, or the cap of ``max_entries``."""
+def _collect_due(
+    entries: Sequence[EntryRead], ports: LinkPorts, max_entries: int | None
+) -> tuple[list[_Due], str | None]:
+    """Return the due entries in order, up to ``max_entries``; the second value names the cap when it stopped the list."""
+    due: list[_Due] = []
     for entry, found in _retrieved(entries, ports.candidates):
         key = DecisionKey(ports.linker_version, candidates_sha256(candidate.document_id for candidate in found))
         if not is_due(entry.decision, key):
             continue
-        if max_entries is not None and tally.due >= max_entries:
-            return "max entries reached"
-        tally.due += 1
-        _decide_and_store(entry, found, key, ports, tally)
-    return "completed"
+        if max_entries is not None and len(due) >= max_entries:
+            return due, "max entries reached"
+        due.append(_Due(entry, found, key))
+    return due, None
+
+
+def _run_pool(due: Sequence[_Due], ports: LinkPorts, tally: Tally, concurrency: int) -> str | None:
+    """Decide the due entries in a pool of ``concurrency`` workers, and return the stop reason of the first stop error."""
+    stop = threading.Event()
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        futures = [pool.submit(_decide_and_store, item, ports, tally, stop) for item in due]
+    return _stop_reason_of(futures)
+
+
+def _stop_reason_of(futures: Sequence[Future[None]]) -> str | None:
+    """Return the stop reason of the first future, in order, that ended with a stop error; any other error propagates."""
+    for future in futures:
+        error = future.exception()
+        if error is None:
+            continue
+        if isinstance(error, ApprovalChanged):
+            return "approval changed"
+        if isinstance(error, LlmError):
+            return _model_stop_reason(error)
+        raise error
+    return None
 
 
 def _retrieved(
@@ -71,12 +105,16 @@ def _retrieved(
         yield from zip(batch, found, strict=True)
 
 
-def _decide_and_store(
-    entry: EntryRead, found: list[Candidate], key: DecisionKey, ports: LinkPorts, tally: Tally
-) -> None:
-    """Decide one due entry with the pipeline, and store the decision it leads to."""
-    verdict = decide_entry(entry.text, found, ports.models)
-    store_decision(entry.text_sha256, decision_body(verdict, key, entry.decision), ports.sink, tally)
+def _decide_and_store(item: _Due, ports: LinkPorts, tally: Tally, stop: threading.Event) -> None:
+    """Decide one due entry and store it, unless a stop error has already ended the run; a stop error sets the flag."""
+    if stop.is_set():
+        return
+    try:
+        verdict = decide_entry(item.entry.text, item.found, ports.models)
+        store_decision(item.entry.text_sha256, decision_body(verdict, item.key, item.entry.decision), ports.sink, tally)
+    except (ApprovalChanged, LlmError):
+        stop.set()
+        raise
 
 
 def _model_stop_reason(err: LlmError) -> str:

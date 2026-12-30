@@ -286,7 +286,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--report", "path", default=Path("~/redtape-probes/regional-coverage/linking/gate-report.json")),
         ),
     ),
-    CommandSpec("items", "link", (_opt("--max-entries", "custom"),)),
+    CommandSpec("items", "link", (_opt("--max-entries", "custom"), _opt("--concurrency", "custom"))),
 )
 
 assert len(COMMANDS) == 32, "the contract documents exactly thirty-two commands"
