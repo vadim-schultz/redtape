@@ -19,14 +19,7 @@ from discovery_ingest.lenient import (
     optional_str,
     text_or_none,
 )
-
-PORTAL_URL_MAX_LENGTH = 500
-"""The longest portal URL a catalogue row keeps; ``CatalogueBatchItem.portal_url`` refuses a longer one."""
-
-
-def _within_limit(uri: str | None) -> str | None:
-    """Return ``uri`` when it fits the portal URL limit, otherwise ``None``."""
-    return uri if uri is not None and len(uri) <= PORTAL_URL_MAX_LENGTH else None
+from discovery_ingest.pvog.links import first_usable_link
 
 
 class PvogSourcePath(WireModel):
@@ -224,10 +217,9 @@ class PvogRecord(WireModel):
 
     @property
     def portal_url(self) -> str | None:
-        """Return the first non-blank link URI of at most ``PORTAL_URL_MAX_LENGTH`` characters, online links first."""
-        return first_present(
-            *(_within_limit(link.uri) for link in self.online_service_links),
-            *(_within_limit(link.uri) for link in self.source_portals),
+        """Return the first usable link URI, online service links first, then source portals."""
+        return first_usable_link(
+            [*(link.uri for link in self.online_service_links), *(link.uri for link in self.source_portals)]
         )
 
     @property
