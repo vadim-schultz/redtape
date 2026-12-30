@@ -82,17 +82,23 @@ def _run_pool(due: Sequence[_Due], ports: LinkPorts, tally: Tally, concurrency: 
 
 
 def _stop_reason_of(futures: Sequence[Future[None]]) -> str | None:
-    """Return the stop reason of the first future, in order, that ended with a stop error; any other error propagates."""
+    """Return the stop reason of the first future, in order, that ended with an error."""
     for future in futures:
         error = future.exception()
-        if error is None:
-            continue
-        if isinstance(error, ApprovalChanged):
-            return "approval changed"
-        if isinstance(error, LlmError):
-            return _model_stop_reason(error)
-        raise error
+        if error is not None:
+            return _stop_of(error)
     return None
+
+
+def _stop_of(error: BaseException) -> str:
+    """Return the reason that ``error`` ends the run with; any other error propagates."""
+    match error:
+        case ApprovalChanged():
+            return "approval changed"
+        case LlmError():
+            return _model_stop_reason(error)
+        case _:
+            raise error
 
 
 def _retrieved(
