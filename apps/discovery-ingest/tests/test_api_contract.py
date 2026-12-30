@@ -37,6 +37,7 @@ UNPAIRED_MODULES = (
     "candidate_sources",
     "extract.llm.taxonomy",
     "pvog.crosswalk_wire",
+    "items.models",
 )
 
 
@@ -59,6 +60,9 @@ PAIRS: tuple[Pair, ...] = (
     Pair("schemas.CatalogueBatchItem", "machine.CatalogueBatchItem", "request"),
     Pair("schemas.CatalogueBatchRequest", "machine.CatalogueBatchRequest", "request"),
     Pair("schemas.CatalogueEntry", "machine.CatalogueEntryIn", "request"),
+    Pair("items.models.RegistryPutRequest", "items.RegistryPutRequest", "request"),
+    Pair("items.models.RegistryPutResponse", "items.RegistryPutResponse", "response"),
+    Pair("items.models.RegistryKeysResponse", "items.RegistryKeysResponse", "response"),
     Pair("schemas.SourcePath", "machine.SourcePathIn", "request"),
     Pair("schemas.CatalogueMachineRead", "machine.CatalogueMachineRead", "response"),
     Pair("schemas.StaleFetchPage", "machine.StaleFetchesResponse", "response"),
@@ -133,6 +137,9 @@ PAIRS: tuple[Pair, ...] = (
 
 UNPAIRED: dict[str, str] = {
     "schemas.DrainReport": "a CLI report, never on the wire",
+    "items.models.NamingReport": "the JSON report of one items name run, printed and never on the wire",
+    "items.models.RegistryItemIn": "an item of RegistryPutRequest, covered through it",
+    "items.models.RegistryKeyRead": "a key of RegistryKeysResponse, covered through it",
     "schemas.SnapshotCompleteItem": "an item of SnapshotCompleteRequest, covered through it",
     "schemas.SnapshotTextBlock": "a block of SnapshotCompleteItem, covered through the request",
     "schemas.SnapshotRowBlock": "a row of SnapshotCompleteItem, covered through the request",
@@ -160,6 +167,7 @@ ENUM_SETS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 ROUTE_BODY: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/discovery/machine/runs"): "machine.RunStartRequest",
+    ("PUT", "/api/v1/discovery/machine/items"): "items.RegistryPutRequest",
     ("POST", "/api/v1/discovery/machine/runs/{run_id}/finish"): "machine.RunFinishRequest",
     ("POST", "/api/v1/discovery/machine/catalogue/batch"): "machine.CatalogueBatchRequest",
     ("POST", "/api/v1/discovery/machine/entities"): "machine.EntityUpsertRequest",

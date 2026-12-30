@@ -1,0 +1,25 @@
+"""Item registry routes: read the undecided service keys and put the items that name them."""
+
+from __future__ import annotations
+
+from discovery_ingest.client.http_client import MachineHttpClient
+from discovery_ingest.items.models import RegistryKeysResponse, RegistryPutRequest, RegistryPutResponse
+
+
+class ItemsAPI:
+    """Read the undecided keys and put items."""
+
+    def __init__(self, http: MachineHttpClient) -> None:
+        """Keep the shared HTTP client."""
+        self._http = http
+
+    def keys_page(self, *, cursor: str | None, limit: int) -> RegistryKeysResponse:
+        """Return one page of undecided keys after ``cursor``, or the first page when it is ``None``."""
+        params: dict[str, str | int] = {"limit": limit}
+        if cursor is not None:
+            params["cursor"] = cursor
+        return self._http.request_model(RegistryKeysResponse, "GET", "/items/keys", params=params)
+
+    def put(self, body: RegistryPutRequest) -> RegistryPutResponse:
+        """Put the items and unnamed keys of ``body``; a repeat of the same body changes nothing."""
+        return self._http.request_model(RegistryPutResponse, "PUT", "/items", json=body.model_dump(mode="json"))

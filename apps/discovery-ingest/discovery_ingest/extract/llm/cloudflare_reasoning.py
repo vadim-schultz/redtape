@@ -47,7 +47,7 @@ class CloudflareReasoningClient:
 def _read_answer(response: httpx.Response, model: str) -> LlmResult:
     """Return the :class:`LlmResult` of a 2xx chat response, or raise :class:`LlmInvalidOutput`."""
     payload = _json_body(response)
-    content = _message_content(payload)
+    content = message_content(payload)
     require_json(content)
     fields = usage_fields(payload)
     return LlmResult(
@@ -67,7 +67,7 @@ def _json_body(response: httpx.Response) -> dict[str, JsonValue]:
     return payload
 
 
-def _message_content(payload: dict[str, JsonValue]) -> str:
+def message_content(payload: dict[str, JsonValue]) -> str:
     """Return ``message.content`` of the first choice; raise when the answer was cut at the token limit or is missing."""
     choice = _first_choice(payload)
     _reject_truncated(choice)

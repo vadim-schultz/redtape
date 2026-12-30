@@ -34,6 +34,7 @@ GROUPS = (
     "translate",
     "i18n",
     "pipeline",
+    "items",
 )
 
 DEFAULT_GOLD_DIR = Path(discovery_ingest.__file__).resolve().parents[1] / "tests" / "fixtures" / "gold"
@@ -271,7 +272,8 @@ COMMANDS: tuple[CommandSpec, ...] = (
     ),
     CommandSpec("pipeline", "plan"),
     CommandSpec("pipeline", "run"),
+    CommandSpec("items", "name", (_opt("--max-keys", "custom"),)),
 )
 
-assert len(COMMANDS) == 28, "the contract documents exactly twenty-eight commands"
+assert len(COMMANDS) == 29, "the contract documents exactly twenty-nine commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)

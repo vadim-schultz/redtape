@@ -1,0 +1,7 @@
+Usage: discovery_ingest items name [OPTIONS]
+
+  Name the undecided keys that carry an action code, and print the run's counts as JSON.
+
+Options:
+  --max-keys <int range>  Read at most this many undecided keys (default: all of them).  [x>=1]
+  -h, --help              Show this message and exit.

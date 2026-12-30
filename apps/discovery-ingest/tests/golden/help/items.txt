@@ -1,0 +1,9 @@
+Usage: discovery_ingest items [OPTIONS] COMMAND [ARGS]...
+
+  Item registry: name the undecided service keys with the naming model.
+
+Options:
+  -h, --help  Show this message and exit.
+
+Commands:
+  name  Name the undecided keys that carry an action code, and print the run's counts as JSON.
