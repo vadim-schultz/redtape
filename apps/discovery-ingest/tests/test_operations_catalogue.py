@@ -18,7 +18,7 @@ from discovery_ingest.operations.catalogue import (
     PvogSource,
     ingest,
 )
-from discovery_ingest.pvog.client import PvogClientError
+from discovery_ingest.pvog.errors import PvogClientError
 from discovery_ingest.pvog.models import PvogPage, PvogRecord
 from discovery_ingest.schemas import CatalogueBatchItem
 

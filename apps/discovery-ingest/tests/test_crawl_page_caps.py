@@ -11,6 +11,8 @@ import pytest
 from discovery_ingest.govdata.ckan import GovDataCkanClient
 from discovery_ingest.pvog.client import PvogClient, _build_v7_url
 
+from pvog_pacing import NO_PAUSE
+
 GOVDATA_FIXTURES = Path(__file__).parent / "fixtures" / "govdata"
 PVOG_FIXTURES = Path(__file__).parent / "fixtures" / "pvog"
 PACKAGE_ID = "ozg-leistungen-und-zugehorige-onlinedienste"
@@ -94,7 +96,7 @@ def test_pvog_client_zero_max_pages_fetches_nothing() -> None:
         requested.append(str(request.url))
         return httpx.Response(404)
 
-    client = PvogClient(PVOG_BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(PVOG_BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
     assert list(client.iter_records(ars=FEDERAL_ARS, max_pages=0)) == []
     assert requested == []
@@ -112,7 +114,7 @@ def test_pvog_client_one_max_page_is_spent_by_the_bootstrap_page() -> None:
             return httpx.Response(200, json=bootstrap_body)
         return httpx.Response(404)
 
-    client = PvogClient(PVOG_BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    client = PvogClient(PVOG_BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
     assert list(client.iter_records(ars=FEDERAL_ARS, max_pages=1)) == []
     assert requested == [bootstrap_url]

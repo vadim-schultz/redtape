@@ -9,9 +9,12 @@ from discovery_ingest.catalogue_scope import FEDERAL_ARS
 from discovery_ingest.cli.context import api_client, settings_of
 from discovery_ingest.cli.errors import HELP_OPTIONS, fail, handles_api_errors, show_help_without_subcommand
 from discovery_ingest.cli.render import echo_skip
+from discovery_ingest.config import IngestSettings
 from discovery_ingest.operations.catalogue import NothingToIngest, PvogSource, ingest
 from discovery_ingest.pvog.category_mapping import CrosswalkError
-from discovery_ingest.pvog.client import PvogClient, PvogClientError
+from discovery_ingest.pvog.client import PvogClient
+from discovery_ingest.pvog.errors import PvogClientError
+from discovery_ingest.pvog.transport import Pacing
 
 pvog_app = typer.Typer(
     name="pvog",
@@ -27,6 +30,11 @@ pvog_app = typer.Typer(
 def pvog_group(ctx: typer.Context) -> None:
     """PVOG Suchdienst catalogue ingest."""
     show_help_without_subcommand(ctx)
+
+
+def _pacing(settings: IngestSettings) -> Pacing:
+    """Return the request spacing of the settings, for every PVOG client of the run."""
+    return Pacing(interval_seconds=settings.pvog_request_interval_seconds)
 
 
 @pvog_app.command("run")
@@ -48,7 +56,7 @@ def pvog_run(
     except CrosswalkError as err:
         fail(str(err))
     source = PvogSource(
-        PvogClient(settings.pvog_api_base_url),
+        PvogClient(settings.pvog_api_base_url, pacing=_pacing(settings)),
         jurisdiction_id,
         max_pages=max_pages,
         mapping_version=crosswalk.artifact_version,
@@ -62,7 +70,8 @@ def pvog_run(
 @pvog_app.command("vocabulary")
 def pvog_vocabulary(ctx: typer.Context) -> None:
     """Print the full personalMatters leaf vocabulary from the v7 bootstrap tree."""
-    pvog = PvogClient(settings_of(ctx).pvog_api_base_url)
+    settings = settings_of(ctx)
+    pvog = PvogClient(settings.pvog_api_base_url, pacing=_pacing(settings))
     try:
         codes = pvog.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
     except PvogClientError as err:

@@ -13,7 +13,8 @@ from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.govdata.client import GovDataMappingError, GovDataOzgClient, map_govdata_record
 from discovery_ingest.govdata.models import GovDataRow
 from discovery_ingest.operations.results import IngestResult
-from discovery_ingest.pvog.client import PvogMappingError, PvogStash, map_pvog_record
+from discovery_ingest.pvog.client import PvogStash, map_pvog_record
+from discovery_ingest.pvog.errors import PvogMappingError
 from discovery_ingest.pvog.models import PvogRecord
 from discovery_ingest.schemas import CatalogueBatchItem
 

@@ -1,4 +1,4 @@
-"""PVOG Suchdienst HTTP client and catalogue row mapping."""
+"""PVOG Suchdienst client: the Lebenslagen tree walk, the paginated search and the row mapping."""
 
 from __future__ import annotations
 
@@ -9,24 +9,18 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel
 
 from discovery_ingest.catalogue_scope import FEDERAL_ARS
 from discovery_ingest.page_budget import PageBudget
+from discovery_ingest.pvog.errors import PvogMappingError
 from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
+from discovery_ingest.pvog.transport import Pacing, PvogTransport
 from discovery_ingest.schemas import CatalogueBatchItem
 
 BOOTSTRAP_PERSONAL_MATTER = "Geburt"
 V7_PAGE_SIZE = 100
 M = TypeVar("M", bound=BaseModel)
-
-
-class PvogMappingError(ValueError):
-    """Row cannot be mapped to a catalogue batch item."""
-
-
-class PvogClientError(RuntimeError):
-    """PVOG Suchdienst request failed."""
 
 
 class PvogClient:
@@ -37,10 +31,11 @@ class PvogClient:
         base_url: str,
         *,
         http_client: httpx.Client | None = None,
+        pacing: Pacing | None = None,
     ) -> None:
-        """Keep the base URL and the optional HTTP client; without one each request opens its own."""
+        """Keep the base URL and the transport; without a pacing the client pauses one second between requests."""
         self._base_url = base_url.rstrip("/")
-        self._http_client = http_client
+        self._transport = PvogTransport(http_client=http_client, pacing=Pacing() if pacing is None else pacing)
 
     def iter_records(
         self,
@@ -53,82 +48,58 @@ class PvogClient:
         ``max_pages`` caps every GET, the bootstrap page included.
         """
         budget = PageBudget(max_pages=max_pages)
-        seen_lb_ids: set[str] = set()
-
-        bootstrap_url = _build_v7_url(
-            self._base_url,
-            ars,
-            personal_matter=BOOTSTRAP_PERSONAL_MATTER,
-            facades=True,
-        )
-        if budget.exhausted:
+        bootstrap = self._fetch_bootstrap(ars, budget)
+        if bootstrap is None:
             return
-        bootstrap = self._fetch_page(bootstrap_url, PvogBootstrap)
-        budget.spend_page()
         paths = bootstrap.leaf_paths()
-
+        seen_lb_ids: set[str] = set()
         for code in bootstrap.leaf_codes():
-            page_index = 0
-            while True:
-                if budget.exhausted:
-                    return
-                search_url = _build_v7_url(
-                    self._base_url,
-                    ars,
-                    personal_matter=code,
-                    facades=False,
-                    page=page_index,
-                )
-                page = self._fetch_page(search_url, PvogPage)
-                budget.spend_page()
-                records, is_last = page.records_and_last
-                for record in records:
-                    lb_id = record.dedupe_id
-                    if lb_id is None or lb_id in seen_lb_ids:
-                        continue
-                    seen_lb_ids.add(lb_id)
-                    path = paths.get(code)
-                    if path is not None:
-                        record.attach_source_path(path)
-                    yield code, record
-                if is_last or not records:
-                    break
-                page_index += 1
+            for record in self._leaf_records(ars, code, budget):
+                lb_id = record.dedupe_id
+                if lb_id is None or lb_id in seen_lb_ids:
+                    continue
+                seen_lb_ids.add(lb_id)
+                path = paths.get(code)
+                if path is not None:
+                    record.attach_source_path(path)
+                yield code, record
 
     def fetch_personal_matter_vocabulary(self, *, ars: str = FEDERAL_ARS) -> list[str]:
         """Fetch the v7 facades bootstrap page and return its full leaf personalMatters vocabulary.
 
         Sorted ascending string order, deduplicated.
         """
-        bootstrap_url = _build_v7_url(
-            self._base_url,
-            ars,
-            personal_matter=BOOTSTRAP_PERSONAL_MATTER,
-            facades=True,
-        )
-        return self._fetch_page(bootstrap_url, PvogBootstrap).leaf_codes()
+        return self._fetch_page(_bootstrap_url(self._base_url, ars), PvogBootstrap).leaf_codes()
+
+    def _fetch_bootstrap(self, ars: str, budget: PageBudget) -> PvogBootstrap | None:
+        """Fetch the facades bootstrap page, or return ``None`` when the page cap allows no fetch."""
+        if budget.exhausted:
+            return None
+        bootstrap = self._fetch_page(_bootstrap_url(self._base_url, ars), PvogBootstrap)
+        budget.spend_page()
+        return bootstrap
+
+    def _leaf_records(self, ars: str, code: str, budget: PageBudget) -> Iterator[PvogRecord]:
+        """Yield the rows of every search page of one Lebenslage code, until the last page or the page cap."""
+        page_index = 0
+        while not budget.exhausted:
+            url = _build_v7_url(self._base_url, ars, personal_matter=code, facades=False, page=page_index)
+            page = self._fetch_page(url, PvogPage)
+            budget.spend_page()
+            records, is_last = page.records_and_last
+            yield from records
+            if is_last or not records:
+                return
+            page_index += 1
 
     def _fetch_page(self, url: str, model: type[M]) -> M:
-        """GET ``url`` and parse its JSON object as ``model``, wrapping transport, status and JSON failures in one error type."""
-        try:
-            response = self._get(url)
-            response.raise_for_status()
-            payload: JsonValue = response.json()
-        except httpx.HTTPStatusError as err:
-            raise PvogClientError(f"PVOG Suchdienst HTTP {err.response.status_code}") from err
-        except httpx.HTTPError as err:
-            raise PvogClientError(f"PVOG Suchdienst request failed: {type(err).__name__}: {err}") from err
-        except ValueError as err:
-            raise PvogClientError("PVOG Suchdienst returned invalid JSON") from err
-        if not isinstance(payload, dict):
-            raise PvogClientError("expected JSON object from PVOG Suchdienst")
-        return model.model_validate(payload)
+        """GET ``url`` and validate its JSON object as ``model``."""
+        return model.model_validate(self._transport.get_json(url))
 
-    def _get(self, url: str) -> httpx.Response:
-        if self._http_client is not None:
-            return self._http_client.get(url)
-        with httpx.Client(trust_env=True, timeout=60.0) as client:
-            return client.get(url)
+
+def _bootstrap_url(base_url: str, ars: str) -> str:
+    """Return the facades bootstrap URL of the Lebenslagen tree for ``ars``."""
+    return _build_v7_url(base_url, ars, personal_matter=BOOTSTRAP_PERSONAL_MATTER, facades=True)
 
 
 def _build_v7_url(

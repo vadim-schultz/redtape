@@ -22,6 +22,12 @@ FEDERAL_ARS = "000000000000"
 _REAL_HTTPX_CLIENT = httpx.Client
 
 
+@pytest.fixture(autouse=True)
+def _no_request_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The CLI tests set the PVOG request interval to zero, so no test waits between requests."""
+    monkeypatch.setenv("PVOG_REQUEST_INTERVAL_SECONDS", "0")
+
+
 def _bootstrap_url() -> str:
     return _build_v7_url(PVOG_BASE, FEDERAL_ARS, personal_matter="Geburt", facades=True)
 

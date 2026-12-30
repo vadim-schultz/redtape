@@ -89,6 +89,12 @@ class IngestSettings(BotSettings, BrowserSettings, LlmSettings):
         default="https://pvog.fitko.net/suchdienst/api",
         validation_alias="PVOG_API_BASE_URL",
     )
+    pvog_request_interval_seconds: float = Field(
+        default=1.0,
+        ge=0,
+        validation_alias="PVOG_REQUEST_INTERVAL_SECONDS",
+    )
+    """The pause between two PVOG page requests of one run; a retry waits its own backoff only."""
     fim_portal_base_url: str = Field(
         default=DEFAULT_FIM_PORTAL_URL,
         validation_alias="FIM_PORTAL_BASE_URL",

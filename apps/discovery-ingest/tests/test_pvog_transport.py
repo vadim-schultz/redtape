@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from discovery_ingest.pvog.client import PvogClient, PvogClientError
+from discovery_ingest.pvog.client import PvogClient
+from discovery_ingest.pvog.errors import PvogClientError
 from discovery_ingest.pvog.transport import Pacing
 
 BASE = "https://pvog.fitko.net/suchdienst/api"
