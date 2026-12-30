@@ -9,7 +9,6 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import app.features.auth.controllers.guard_session as guard_session_module
-import app.features.discovery.services.fanout as fanout_module
 import pytest
 from app.config import settings
 from app.features.auth.repository import ApiKeyRepository
@@ -253,19 +252,6 @@ def _pvog_service(
     return _add_with_record(db_session, row, raw_payload)
 
 
-def _harvest_tasks(db_session: Session, service: CatalogueService) -> list[DiscoveryTask]:
-    return list(
-        db_session.scalars(
-            select(DiscoveryTask)
-            .where(
-                DiscoveryTask.catalogue_service_id == service.id,
-                DiscoveryTask.kind == DiscoveryTaskKind.HARVEST_PAYLOAD,
-            )
-            .order_by(DiscoveryTask.created_at.asc())
-        )
-    )
-
-
 def test_a_null_stored_key_takes_the_key_from_the_record_and_still_enriches(
     db_session: Session, country: Jurisdiction
 ) -> None:
@@ -303,11 +289,11 @@ def test_one_fanout_call_reads_the_record_at_most_once(db_session: Session, coun
     specs = fanout_specs_for_service(service, counting)
 
     assert len(reads) == 1
-    assert {spec.kind for spec in specs} == {DiscoveryTaskKind.ENRICH_METADATA, DiscoveryTaskKind.HARVEST_PAYLOAD}
+    assert {spec.kind for spec in specs} == {DiscoveryTaskKind.ENRICH_METADATA}
 
 
 def test_pvog_row_whose_record_blob_is_missing_fails_closed(db_session: Session, country: Jurisdiction) -> None:
-    """Negative path: a pointer whose blob is gone raises, and the fanout enqueues no harvest task (S14)."""
+    """Negative path: a pointer whose blob is gone raises, and the fanout enqueues no task (S14)."""
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
     assert service.raw_payload_storage_key is not None
     _STORE.delete(service.raw_payload_storage_key)
@@ -315,47 +301,26 @@ def test_pvog_row_whose_record_blob_is_missing_fails_closed(db_session: Session,
     with pytest.raises(ObjectNotFoundError):
         apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session))
 
-    assert _harvest_tasks(db_session, service) == []
+    assert _tasks_of(db_session, service.id) == []
 
 
-def test_pvog_row_without_a_record_pointer_enqueues_no_harvest_task(db_session: Session, country: Jurisdiction) -> None:
-    """Negative path: a row with no pointer has an empty record, so no harvest task is enqueued (S14)."""
+def test_pvog_row_without_a_record_pointer_enqueues_no_task(db_session: Session, country: Jurisdiction) -> None:
+    """Negative path: a row with no pointer has an empty record, so no task is enqueued (S14)."""
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
     service.raw_payload_storage_key = service.raw_payload_sha256 = service.raw_payload_size_bytes = None
     db_session.flush()
 
     assert apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session)) == []
-    assert _harvest_tasks(db_session, service) == []
+    assert _tasks_of(db_session, service.id) == []
 
 
-def test_pvog_row_with_details_enqueues_a_harvest_task_with_a_versioned_input_key(
-    db_session: Session,
-    country: Jurisdiction,
-) -> None:
-    """pvog row with details · enqueues a harvest task with a versioned input key."""
+def test_pvog_row_with_details_and_no_key_enqueues_no_task(db_session: Session, country: Jurisdiction) -> None:
+    """Negative path: a pvog row with details but no steckbrief key enqueues no task (D1)."""
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
 
-    specs = fanout_specs_for_service(service, _reader(db_session))
-    assert [(s.kind, s.target_url, s.priority, s.input_key) for s in specs] == [
-        (DiscoveryTaskKind.HARVEST_PAYLOAD, PVOG_PORTAL_URL, 50, f"pvog-payload@{fanout_module.PVOG_HARVESTER_VERSION}")
-    ]
-
-    tasks = apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session))
-    assert [(t.kind, t.status, t.input_key) for t in tasks] == [
-        (DiscoveryTaskKind.HARVEST_PAYLOAD, DiscoveryTaskStatus.PENDING, specs[0].input_key)
-    ]
-
-
-def test_pvog_row_without_a_portal_url_still_gets_a_harvest_task_keyed_by_its_external_id(
-    db_session: Session,
-    country: Jurisdiction,
-) -> None:
-    """pvog row without a portal url · still gets a harvest task keyed by its external id."""
-    service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS}, portal_url=None)
-
-    specs = fanout_specs_for_service(service, _reader(db_session))
-
-    assert [s.target_url for s in specs] == ["pvog-payload:pvog:leika:99001040001000"]
+    assert fanout_specs_for_service(service, _reader(db_session)) == []
+    assert apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session)) == []
+    assert _tasks_of(db_session, service.id) == []
 
 
 def test_govdata_row_and_pvog_row_without_details_enqueue_none(db_session: Session, country: Jurisdiction) -> None:
@@ -372,31 +337,23 @@ def test_govdata_row_and_pvog_row_without_details_enqueue_none(db_session: Sessi
         db_session.flush()
 
 
-def test_re_fanout_is_idempotent_for_the_same_version_and_creates_a_task_for_a_new_version(
-    db_session: Session,
-    country: Jurisdiction,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """re-fanout · is idempotent for the same version and creates a task for a new version."""
-    service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
+def test_re_fanout_is_idempotent_for_the_same_steckbrief_key(db_session: Session, country: Jurisdiction) -> None:
+    """re-fanout · the second call for the same steckbrief key creates no task."""
+    service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS, "fim_id": FIM_STECKBRIEF_KEY})
     repo = DiscoveryRepository(db_session)
 
     first = apply_fanout_for_service(repo, service, _reader(db_session))
     again = apply_fanout_for_service(repo, service, _reader(db_session))
-    monkeypatch.setattr(fanout_module, "PVOG_HARVESTER_VERSION", "next")
-    bumped = apply_fanout_for_service(repo, service, _reader(db_session))
 
     assert (len(first), again) == (1, [])
-    assert [t.input_key for t in bumped] == ["pvog-payload@next"]
-    assert len(_harvest_tasks(db_session, service)) == 2
 
 
-def test_batch_upsert_of_a_pvog_row_creates_fetch_and_harvest_tasks(
+def test_batch_upsert_of_a_pvog_row_still_queues_its_page_fetch(
     client: TestClient[Litestar],
     db_session: Session,
     country: Jurisdiction,
 ) -> None:
-    """batch upsert · of a pvog row creates fetch and harvest tasks."""
+    """batch upsert · of a pvog row still queues its page fetch, and nothing else (D1)."""
     item = _batch_item(
         country,
         source="pvog",
@@ -407,16 +364,27 @@ def test_batch_upsert_of_a_pvog_row_creates_fetch_and_harvest_tasks(
     response = client.post(BATCH_URL, json={"items": [item]}, headers={"X-API-Key": _issue_key(db_session)})
 
     assert response.status_code == 201
-    tasks = list(
-        db_session.scalars(
-            select(DiscoveryTask).where(
-                DiscoveryTask.catalogue_service_id == uuid.UUID(response.json()["items"][0]["id"])
-            )
-        )
+    tasks = _tasks_of(db_session, uuid.UUID(response.json()["items"][0]["id"]))
+    assert [(t.kind, t.target_url) for t in tasks] == [(DiscoveryTaskKind.FETCH_URL, PVOG_PORTAL_URL)]
+
+
+def test_batch_upsert_of_a_pvog_row_queues_no_harvest_task(
+    client: TestClient[Litestar],
+    db_session: Session,
+    country: Jurisdiction,
+) -> None:
+    """Negative path: a batch upsert of a pvog row with details leaves no harvest_payload task in the table (D1)."""
+    item = _batch_item(
+        country,
+        source="pvog",
+        external_id="pvog:leika:99001040001000",
+        portal_url=PVOG_PORTAL_URL,
+        raw_payload={"details": PVOG_DETAILS},
     )
-    assert {t.kind for t in tasks} == {DiscoveryTaskKind.FETCH_URL, DiscoveryTaskKind.HARVEST_PAYLOAD}
-    harvest = next(t for t in tasks if t.kind == DiscoveryTaskKind.HARVEST_PAYLOAD)
-    assert (harvest.priority, harvest.target_url) == (50, PVOG_PORTAL_URL)
+    client.post(BATCH_URL, json={"items": [item]}, headers={"X-API-Key": _issue_key(db_session)})
+
+    harvest = db_session.scalars(select(DiscoveryTask).where(DiscoveryTask.kind == DiscoveryTaskKind.HARVEST_PAYLOAD))
+    assert list(harvest) == []
 
 
 @pytest.mark.parametrize("case", KEY_CASES, ids=[str(case["name"]) for case in KEY_CASES])
@@ -455,7 +423,7 @@ def test_pvog_row_with_leikakeys_enqueues_an_enrich_task_for_the_first_key(
     assert [(s.target_url, s.priority, s.input_key) for s in enrich] == [
         (STECKBRIEF_URL.format(key="99155004000000"), 200, None)
     ]
-    assert {s.kind for s in specs} == {DiscoveryTaskKind.ENRICH_METADATA, DiscoveryTaskKind.HARVEST_PAYLOAD}
+    assert {s.kind for s in specs} == {DiscoveryTaskKind.ENRICH_METADATA}
 
 
 def test_fim_id_takes_precedence_over_leika_key_in_the_enrich_task(db_session: Session, country: Jurisdiction) -> None:
@@ -518,33 +486,28 @@ def _tasks_of(db_session: Session, catalogue_id: uuid.UUID) -> list[DiscoveryTas
     return list(db_session.scalars(select(DiscoveryTask).where(DiscoveryTask.catalogue_service_id == catalogue_id)))
 
 
-def test_batch_upsert_of_a_pvog_state_row_queues_a_page_fetch_and_a_harvest_task(
+def test_batch_upsert_of_a_pvog_state_row_queues_a_page_fetch_and_nothing_else(
     client: TestClient[Litestar],
     db_session: Session,
     country: Jurisdiction,
 ) -> None:
-    """batch upsert · of a pvog state row queues a page fetch and a harvest task, and nothing else (N-6)."""
+    """batch upsert · of a pvog state row queues a page fetch, and nothing else (N-6, D1)."""
     response = client.post(
         BATCH_URL, json={"items": [_state_batch_item(country)]}, headers={"X-API-Key": _issue_key(db_session)}
     )
 
     assert response.status_code == 201
     tasks = _tasks_of(db_session, uuid.UUID(response.json()["items"][0]["id"]))
-    assert len(tasks) == 2
-    assert {t.kind for t in tasks} == {DiscoveryTaskKind.FETCH_URL, DiscoveryTaskKind.HARVEST_PAYLOAD}
+    assert [t.kind for t in tasks] == [DiscoveryTaskKind.FETCH_URL]
 
 
-def test_pvog_state_row_gets_no_enrich_task(db_session: Session, country: Jurisdiction) -> None:
-    """pvog state row · gets no enrich task, even when its payload holds a leika key."""
+def test_pvog_state_row_gets_no_task(db_session: Session, country: Jurisdiction) -> None:
+    """pvog state row · gets no task, even when its payload holds a leika key (D1)."""
     service = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, external_id=STATE_ROW_ID)
     repo = DiscoveryRepository(db_session)
 
-    assert [s.kind for s in fanout_specs_for_service(service, _reader(db_session))] == [
-        DiscoveryTaskKind.HARVEST_PAYLOAD
-    ]
-    assert [t.kind for t in apply_fanout_for_service(repo, service, _reader(db_session))] == [
-        DiscoveryTaskKind.HARVEST_PAYLOAD
-    ]
+    assert fanout_specs_for_service(service, _reader(db_session)) == []
+    assert apply_fanout_for_service(repo, service, _reader(db_session)) == []
 
 
 @pytest.mark.parametrize("external_id", [FEDERAL_ROW_ID, "pvog:lb:LB-1"])

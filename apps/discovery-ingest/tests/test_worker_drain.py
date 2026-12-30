@@ -12,7 +12,9 @@ from typing import Any
 
 import httpx
 import pytest
+import typer
 from discovery_ingest.cli import main
+from discovery_ingest.cli.options import task_kinds
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.schemas import WORKER_DEFAULT_TASK_KINDS, TaskEnqueueRequest
 from discovery_ingest.worker.drain import run_worker_drain
@@ -644,6 +646,18 @@ def test_worker_drain_dispatches_harvest_payload_and_counts_it_completed(
     assert exit_code == 0
     assert (report["claimed"], report["completed"], report["failed"]) == (1, 1, 0)
     assert [(m["role"], m["official_url"]) for m in mentions] == [("form", "https://f.example/a")]
+
+
+def test_the_default_drain_kinds_hold_no_harvest_payload() -> None:
+    """Negative path (D1): no default drain claims harvest_payload, so no drain claims or fails a leftover harvest task."""
+    assert "harvest_payload" not in WORKER_DEFAULT_TASK_KINDS
+    assert "harvest_payload" not in DrainPolicy().kinds
+
+
+def test_worker_drain_refuses_the_retired_harvest_kind() -> None:
+    """Negative path (D1): --kinds naming the retired harvest_payload is a usage error, before any claim."""
+    with pytest.raises(typer.BadParameter):
+        task_kinds("harvest_payload")
 
 
 def _capture_api() -> FakeApi:
