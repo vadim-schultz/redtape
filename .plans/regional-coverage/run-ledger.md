@@ -1,6 +1,6 @@
 # Regional coverage - run ledger
 
-Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated. R1 is released (PR #488, `70f0194f`). N6 is next.
+Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated. R1 is released (PR #488, `70f0194f`). N6 is released (PR #489, `bf955479`). D1 waits on the static package (O-4).
 
 ## Chapter status
 
@@ -135,3 +135,10 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
 - 2026-12-30 (N6, before the drop): read-only probe `n6/ro_defs.sh` (named probe, session read-only). Production
   Alembic head `20261229_excerpt_key_width`. Table `discovery_budget_ledger` exists, with 78 rows. The drop removes these
   rows, as the owner approved.
+- 2026-12-30 (N6 released): PR #489 merged into `main` as `bf955479`, with `--merge`. Local gate `./ci.sh @ bf914f77`
+  exit 0 (log `loop/gate-n6-merge.log`). Remote checks passed on the first run. After the deploy, the production Alembic
+  head is `20261229_drop_budget_ledger`, and `discovery_budget_ledger` no longer exists (read-only probe). `/health`
+  returns 200. The 78 rows were dropped, as the owner approved. Rollback before R1 builds needs
+  `alembic downgrade 20261229_excerpt_key_width` first (see the PR body).
+- Observed, not changed (implementer's finding): two concurrent API starts can fail the second `op.drop_table`, because
+  there is no advisory lock and no `if_exists`. This applies to every migration.
