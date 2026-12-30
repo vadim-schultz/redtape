@@ -1,0 +1,9 @@
+Usage: discovery_ingest items eval [OPTIONS]
+
+  Score the pipeline on the labelled key, write the gate report, and exit 1 when the gate fails.
+
+Options:
+  --key <path>     The labelled key file.  [required]
+  --report <path>  Where the gate report is written.  [default: ~/redtape-probes/regional-
+                   coverage/linking/gate-report.json]
+  -h, --help       Show this message and exit.

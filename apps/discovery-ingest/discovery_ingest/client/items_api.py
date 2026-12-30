@@ -8,6 +8,7 @@ from discovery_ingest.items.models import (
     EntryDecisionPut,
     EntryDecisionRead,
     RegistryKeysResponse,
+    RegistryListResponse,
     RegistryPutRequest,
     RegistryPutResponse,
 )
@@ -19,6 +20,10 @@ class ItemsAPI:
     def __init__(self, http: MachineHttpClient) -> None:
         """Keep the shared HTTP client."""
         self._http = http
+
+    def registry(self) -> RegistryListResponse:
+        """Return every registry item, documents and tasks alike."""
+        return self._http.request_model(RegistryListResponse, "GET", "/items/registry")
 
     def keys_page(self, *, cursor: str | None, limit: int) -> RegistryKeysResponse:
         """Return one page of undecided keys after ``cursor``, or the first page when it is ``None``."""

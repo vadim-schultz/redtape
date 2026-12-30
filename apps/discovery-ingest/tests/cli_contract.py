@@ -276,9 +276,16 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec(
         "items",
         "sample-key",
-        (_opt("--out", "path", required=True), _opt("--size", "int", default=400), _opt("--seed", "int", default=7)),
+        (_opt("--out", "path", required=True), _opt("--size", "custom", default=400), _opt("--seed", "int", default=7)),
     ),
-    CommandSpec("items", "eval", (_opt("--key", "path", required=True), _opt("--report", "path"))),
+    CommandSpec(
+        "items",
+        "eval",
+        (
+            _opt("--key", "path", required=True),
+            _opt("--report", "path", default=Path("~/redtape-probes/regional-coverage/linking/gate-report.json")),
+        ),
+    ),
 )
 
 assert len(COMMANDS) == 31, "the contract documents exactly thirty-one commands"

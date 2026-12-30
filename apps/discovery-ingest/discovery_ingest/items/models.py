@@ -54,6 +54,20 @@ class RegistryPutResponse(BaseModel):
     conflicts: list[LeikaKey]
 
 
+class RegistryItemRead(BaseModel):
+    """One registry item: its id, its name and its kind."""
+
+    id: UUID
+    name: str
+    item_kind: ItemKind
+
+
+class RegistryListResponse(BaseModel):
+    """Every registry item."""
+
+    items: list[RegistryItemRead]
+
+
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 """A SHA-256 digest in lower-case hex: an entry text, or the sorted candidate ids of a decision."""
 DecisionOutcome = Literal["decided", "invalid"]
