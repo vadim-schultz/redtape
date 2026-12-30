@@ -35,6 +35,7 @@ from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
 from auth_support import use_jwt_verifier
+from excerpt_bundle_support import remember_text
 
 ISSUER = "https://example.supabase.co/auth/v1"
 
@@ -99,7 +100,6 @@ def _catalogue(
         external_id=external_id,
         jurisdiction_id=jurisdiction.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={"id": external_id},
         pipeline_stage="T0",
     )
     session.add(row)
@@ -205,13 +205,13 @@ def _mention(
         artifact_id=artifact.id if artifact else None,
         catalogue_service_id=catalogue.id,
         role=role,
-        excerpt="Bitte mitbringen",
         source_field=field,
         extractor="pvog_payload",
         extractor_version="1",
     )
     db_session.add(row)
     db_session.flush()
+    remember_text(row.id, "Bitte mitbringen")
     return row
 
 

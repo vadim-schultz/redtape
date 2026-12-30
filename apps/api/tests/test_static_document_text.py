@@ -31,10 +31,14 @@ NOTES = {"de": "Bitte den Nachweis vorab einreichen."}
 
 
 class _UnavailableStore(InMemoryObjectStore):
-    """An object store whose every put fails as if the bucket could not be reached."""
+    """An object store whose every call fails as if the bucket could not be reached."""
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Reject the write with the typed outage error."""
+        raise ObjectStoreUnavailableError("bucket unreachable")
+
+    def get(self, key: str) -> bytes:
+        """Reject the read with the typed outage error, as an unreachable bucket does."""
         raise ObjectStoreUnavailableError("bucket unreachable")
 
 
@@ -104,7 +108,6 @@ def test_requirement_notes_round_trip_through_pointer(
     pointer = requirement.notes_pointer
     assert pointer is not None
     assert StaticContentStore(in_memory_object_store).get_json(pointer) == NOTES
-    assert requirement.notes_i18n == NOTES
 
 
 def test_suggestion_notes_write_is_skipped_when_store_unavailable(
@@ -135,12 +138,11 @@ def _summary() -> SummaryWrite:
 
 
 def _pointer_and_column(document: Document) -> tuple[object, ...]:
-    """Return the description pointer columns and the description column of ``document``."""
+    """Return the description pointer columns of ``document``."""
     return (
         document.description_storage_key,
         document.description_sha256,
         document.description_size_bytes,
-        dict(document.description_i18n),
     )
 
 
@@ -171,7 +173,6 @@ def test_write_summary_puts_blob_and_card_reads_it(
     pointer = document.description_pointer
     assert pointer is not None
     assert StaticContentStore(in_memory_object_store).get_json(pointer) == {"de": SUMMARY}
-    assert document.description_i18n == {"de": SUMMARY}
     assert _card_description(db_session, in_memory_object_store, document, LOCALE) == SUMMARY
 
 
@@ -206,7 +207,6 @@ def test_write_description_puts_blob_and_card_reads_it(
     assert pointer is not None
     merged = {"de": DESCRIPTION["de"], ENGLISH: ENGLISH_TEXT}
     assert StaticContentStore(in_memory_object_store).get_json(pointer) == merged
-    assert document.description_i18n == merged
     # The card decides its language from the title and the description in that locale, so the title needs English too.
     document.title_i18n = {**TITLE, ENGLISH: "Personalausweis (English)"}
     db_session.flush()

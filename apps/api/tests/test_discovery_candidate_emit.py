@@ -67,7 +67,6 @@ def _mention(
             candidate_id=candidate.id,
             catalogue_service_id=catalogue.id,
             role=DiscoveryMentionRole.REQUIRED,
-            excerpt="Bitte mitbringen",
             source_field=f"details[{age_days}]",
             extractor="pvog-payload",
             extractor_version="1",

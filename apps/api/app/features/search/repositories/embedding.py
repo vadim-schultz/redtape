@@ -28,7 +28,6 @@ TextKey = tuple[UUID, str]
 _STORED_COLUMNS = (
     SearchText.candidate_id,
     SearchText.locale,
-    SearchText.text,
     SearchText.content_hash,
     SearchText.text_storage_key,
     SearchText.text_content_sha256,
@@ -38,11 +37,10 @@ _STORED_COLUMNS = (
 
 
 class _StoredText(NamedTuple):
-    """One search row: its key, its text column, its hash and the pointer to its blob, when it has one."""
+    """One search row: its key, its hash and the pointer to its blob, when it has one."""
 
     candidate_id: UUID
     locale: str
-    text: str
     content_hash: str
     storage_key: str | None
     content_sha256: str | None
@@ -70,7 +68,8 @@ class EmbeddingRepository(SessionRepository):
             return {}
         stmt = select(*_STORED_COLUMNS).where(tuple_(SearchText.candidate_id, SearchText.locale).in_(keys))
         rows = (_StoredText._make(row) for row in self._session.execute(stmt))
-        return {(row.candidate_id, row.locale): self._built(row) for row in rows}
+        built = ((row, self._built(row)) for row in rows)
+        return {(row.candidate_id, row.locale): text for row, text in built if text is not None}
 
     def locked_text(self, candidate_id: UUID, locale: str) -> BuiltText | None:
         """Return the current search text and hold a share lock on it until the transaction ends.
@@ -86,14 +85,15 @@ class EmbeddingRepository(SessionRepository):
         row = self._session.execute(stmt).first()
         return None if row is None else self._built(_StoredText._make(row))
 
-    def _built(self, stored: _StoredText) -> BuiltText:
-        """Return the search text of ``stored``: the blob behind its pointer, or the text column without one."""
+    def _built(self, stored: _StoredText) -> BuiltText | None:
+        """Return the search text of ``stored`` from its blob, or ``None`` when the row has no pointer (no text)."""
         pointer = stored.pointer()
-        text = stored.text if pointer is None else self._blob_text(pointer)
-        return BuiltText(stored.locale, text, stored.content_hash)
+        if pointer is None:
+            return None
+        return BuiltText(stored.locale, self._blob_text(pointer), stored.content_hash)
 
     def _blob_text(self, pointer: StaticContentPointer) -> str:
-        """Return the text the blob at ``pointer`` holds; raise when no store is configured or the bytes do not match."""
+        """Return the text the blob at ``pointer`` holds; raise when no store is configured, the blob is gone or the bytes do not match."""
         body = StaticContentStore(self._object_store).get_bytes(pointer)
         return SearchTextBlob.model_validate_json(body).text
 

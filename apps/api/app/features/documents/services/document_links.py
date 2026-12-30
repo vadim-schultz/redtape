@@ -17,6 +17,7 @@ from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.neighbours import Neighbour
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.static_text import StaticTextReader
 from app.i18n_resolution import pick_i18n
 from app.models.discovery import DiscoveryArtifact, DiscoveryDocumentCandidate
 from app.models.document import Document
@@ -83,32 +84,37 @@ def _stored(values: Mapping[str, str] | None, code: str) -> str:
     return (values or {}).get(code, "")
 
 
-def _in_locale(document: Document, fact: Neighbour, code: str) -> NeighbourText | None:
+def _in_locale(document: Document, fact: Neighbour, code: str, descriptions: Mapping[str, str]) -> NeighbourText | None:
     """Return the three texts in ``code`` when all three are complete there, else ``None``."""
     title = _stored(document.title_i18n, code)
-    description = _stored(document.description_i18n, code)
+    description = _stored(descriptions, code)
     procedure_title = _stored(fact.procedure_title_i18n, code)
     if not is_complete(title, description, procedure_title):
         return None
     return NeighbourText(title, description, procedure_title, code)
 
 
-def _in_german(document: Document, fact: Neighbour) -> NeighbourText:
+def _in_german(document: Document, fact: Neighbour, descriptions: Mapping[str, str]) -> NeighbourText:
     """Return the three texts in German, the fallback language of a response."""
     german = ResolvedLocale(code=DEFAULT_LOCALE, enabled=set())
     return NeighbourText(
         title=pick_i18n(document.title_i18n, german),
-        description=pick_i18n(document.description_i18n, german),
+        description=pick_i18n(descriptions, german),
         procedure_title=pick_i18n(fact.procedure_title_i18n, german),
         locale=DEFAULT_LOCALE,
     )
 
 
-def served_neighbour(document: Document, fact: Neighbour, locale: ResolvedLocale) -> NeighbourText:
-    """Return the neighbour's three texts in one language: the request locale when all three are complete, else German."""
-    in_locale = _in_locale(document, fact, locale.code)
+def served_neighbour(
+    document: Document, fact: Neighbour, locale: ResolvedLocale, descriptions: Mapping[str, str]
+) -> NeighbourText:
+    """Return the neighbour's three texts in one language: the request locale when all three are complete, else German.
+
+    ``descriptions`` is the description map of ``document``, read through its pointer (S14, D-40).
+    """
+    in_locale = _in_locale(document, fact, locale.code, descriptions)
     if in_locale is None:
-        return _in_german(document, fact)
+        return _in_german(document, fact, descriptions)
     return in_locale
 
 
@@ -130,7 +136,11 @@ def listed_title(
 
 
 class DocumentLinkMapper:
-    """Build the neighbour and member read models of a document."""
+    """Build the neighbour and member read models of a document; a neighbour's description is read through its pointer."""
+
+    def __init__(self, texts: StaticTextReader) -> None:
+        """Bind the mapper to the reader of the description blobs (D-40)."""
+        self._texts = texts
 
     def member(
         self, member: DocumentMember, candidate: DiscoveryDocumentCandidate, title: ListedTitle
@@ -178,7 +188,7 @@ class DocumentLinkMapper:
 
     def neighbour(self, fact: Neighbour, document: Document, locale: ResolvedLocale) -> DocumentNeighbour:
         """Map one neighbour and the document it names to its read model, its three texts in one language."""
-        text = served_neighbour(document, fact, locale)
+        text = served_neighbour(document, fact, locale, self._texts.description_of(document))
         return DocumentNeighbour(
             id=document.id,
             slug=document.slug,
@@ -196,11 +206,11 @@ class DocumentLinkMapper:
 class DocumentMemberReader:
     """Read the member cards, the sources and the representative's captures of a document from its members."""
 
-    def __init__(self, repository: DocumentRepository, reads: MemberReads) -> None:
-        """Bind the reader to the document rows and to the candidate-side collaborators in ``reads``."""
+    def __init__(self, repository: DocumentRepository, reads: MemberReads, texts: StaticTextReader) -> None:
+        """Bind the reader to the document rows, the candidate-side collaborators in ``reads`` and the description blobs."""
         self._repo = repository
         self._reads = reads
-        self._links = DocumentLinkMapper()
+        self._links = DocumentLinkMapper(texts)
 
     def fields(self, document: Document, locale: ResolvedLocale) -> DetailMembers:
         """Return the member fields of the detail of ``document``, with the cards capped at ``MEMBER_CAP``."""

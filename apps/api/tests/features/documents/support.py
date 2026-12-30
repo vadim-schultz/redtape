@@ -25,7 +25,6 @@ def resolved_document(
         jurisdiction_id=scene.jurisdiction.id,
         slug=slug,
         title_i18n={"de": slug},
-        description_i18n={"de": ""},
         merged_into_id=None if merged_into is None else merged_into.id,
         origin=DocumentOrigin.RESOLVED,
     )

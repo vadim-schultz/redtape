@@ -16,6 +16,8 @@ from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.dependencies import provide_document_cards
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
+from app.features.documents.services.promotion import store_description_texts
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
@@ -178,7 +180,7 @@ def _detail_of(session: Session, document: Document, code: str) -> DocumentDetai
     locale = ResolvedLocale(code=code, enabled={"de", "en"})
     (card,) = _cards_of(session, [document], code)
     facts = DetailFacts(path=(), ingress=[], egress=[], aliases=())
-    return DocumentReadMapper().detail(document, locale, facts, card)
+    return DocumentReadMapper(StaticTextReader(BUNDLES)).detail(document, locale, facts, card)
 
 
 def _representative_document(session: Session, scene: Scene) -> tuple[Document, DiscoveryDocumentCandidate]:
@@ -252,7 +254,7 @@ def test_memberless_document_card_names_the_locale_of_its_title(db_session: Sess
     """A memberless document whose own row supplies both title and description serves them in English, and names ``en``."""
     document = resolved_document(db_session, scene, "suggestion")
     document.title_i18n = {"de": "Personalausweis", "en": "Identity card"}
-    document.description_i18n = {"de": "Bitte Ausweis mitbringen", "en": ENGLISH_DESCRIPTION}
+    store_description_texts(BUNDLES, document, {"de": "Bitte Ausweis mitbringen", "en": ENGLISH_DESCRIPTION})
     db_session.flush()
 
     (card,) = _cards_of(db_session, [document], "en")
@@ -279,7 +281,7 @@ def test_memberless_document_card_serves_german_without_an_english_description(
     """A memberless document whose own row has an English title and no English description serves German for both, and names ``de``."""
     document = resolved_document(db_session, scene, "suggestion")
     document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": "Identity card"}
-    document.description_i18n = {"de": GERMAN_EXCERPT}
+    store_description_texts(BUNDLES, document, {"de": GERMAN_EXCERPT})
     db_session.flush()
 
     (card,) = _cards_of(db_session, [document], "en")

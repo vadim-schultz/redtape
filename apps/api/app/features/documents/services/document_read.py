@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TypedDict
 
+from app.features.documents.services.static_text import StaticTextReader
 from app.i18n_resolution import pick_i18n
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
@@ -79,7 +80,11 @@ def _standing_fields(card: DocumentCard) -> _StandingFields:
 
 
 class DocumentReadMapper:
-    """Build localized read models from document rows."""
+    """Build localized read models from document rows; the description and notes texts come through their pointers."""
+
+    def __init__(self, texts: StaticTextReader) -> None:
+        """Bind the mapper to the reader of the text blobs that the description and the notes live in."""
+        self._texts = texts
 
     def summary(self, doc: Document, locale: ResolvedLocale) -> DocumentSummary:
         """Map a document to its list summary."""
@@ -87,7 +92,7 @@ class DocumentReadMapper:
             id=doc.id,
             slug=doc.slug,
             title=pick_i18n(doc.title_i18n, locale),
-            description=pick_i18n(doc.description_i18n, locale),
+            description=pick_i18n(self._texts.description_of(doc), locale),
         )
 
     def detail(self, doc: Document, locale: ResolvedLocale, facts: DetailFacts, card: DocumentCard) -> DocumentDetail:
@@ -113,7 +118,7 @@ class DocumentReadMapper:
 
     def requirement(self, edge: DocumentRequirement, locale: ResolvedLocale) -> RequirementRead:
         """Map a requirement edge to its read model, its notes in the response language ``locale`` (L2f)."""
-        notes, text_locale = text_in_locale(edge.notes_i18n, locale.code)
+        notes, text_locale = text_in_locale(self._texts.notes_of(edge), locale.code)
         return RequirementRead(
             id=edge.id,
             required_document=self.summary(edge.required_document, locale),

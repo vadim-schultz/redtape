@@ -38,11 +38,15 @@ MENTION_EXCERPT = "Bitte bringen Sie Ihren Personalausweis mit."
 
 
 class _RefusingStore(InMemoryObjectStore):
-    """A store that refuses every put, as an outage or a binding metering cap does."""
+    """A store that refuses every put and every get, as an outage or a binding metering cap does."""
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Refuse the write without storing anything."""
         raise ObjectStoreUnavailableError("Object store refused the write")
+
+    def get(self, key: str) -> bytes:
+        """Refuse the read: the write path reads the bundle it merges into before it puts the new one."""
+        raise ObjectStoreUnavailableError("Object store refused the read")
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, served: InMemoryObjectStore | None) -> None:

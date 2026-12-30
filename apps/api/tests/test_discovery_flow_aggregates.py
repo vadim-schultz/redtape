@@ -104,7 +104,6 @@ def _catalogue(
         external_id=external_id,
         jurisdiction_id=jurisdiction.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={"id": external_id},
         pipeline_stage=pipeline_stage,
     )
     session.add(row)

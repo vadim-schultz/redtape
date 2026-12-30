@@ -244,7 +244,6 @@ def _llm_mention(
             catalogue_service_id=procedure.id,
             artifact_id=page.id if page else None,
             role=DiscoveryMentionRole.REQUIRED,
-            excerpt="Bitte mitbringen",
             source_field=f"details[{uuid.uuid4().hex[:8]}]",
             extractor=extractor,
             extractor_version="7",

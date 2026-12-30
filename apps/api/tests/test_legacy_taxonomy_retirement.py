@@ -70,7 +70,6 @@ def _category_document(session: Session, jurisdiction_id: uuid.UUID, slug: str, 
             jurisdiction_id=jurisdiction_id,
             slug=slug,
             title_i18n={"de": slug},
-            description_i18n={"de": ""},
             categories=[category],
         )
     )

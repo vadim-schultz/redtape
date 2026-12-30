@@ -249,7 +249,6 @@ def _seed_rows(db_session: Session, *, days_ago: int) -> None:
         parent_candidate_id=parent.id,
         required_candidate_id=required.id,
         catalogue_service_id=catalogue.id,
-        excerpt="Bitte mitbringen",
         basis=DiscoveryEdgeBasis.EXPLICIT,
         extractor="pvog_payload",
         extractor_version="1",
