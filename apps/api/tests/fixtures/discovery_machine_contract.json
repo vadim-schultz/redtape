@@ -2182,6 +2182,223 @@
     "type": "object"
    }
   },
+  "items.RegistryKeysResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "RegistryKeyRead": {
+      "description": "One service key that has no naming decision, with its German service title.",
+      "properties": {
+       "key": {
+        "pattern": "^[0-9]{14}$",
+        "title": "Key",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "title"
+      ],
+      "title": "RegistryKeyRead",
+      "type": "object"
+     }
+    },
+    "description": "One page of undecided keys; ``next_cursor`` is ``None`` after the last page.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/RegistryKeyRead"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9]{14}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "RegistryKeysResponse",
+    "type": "object"
+   }
+  },
+  "items.RegistryListResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "RegistryItemRead": {
+      "description": "One registry item.",
+      "properties": {
+       "id": {
+        "format": "uuid",
+        "title": "Id",
+        "type": "string"
+       },
+       "item_kind": {
+        "enum": [
+         "document",
+         "task"
+        ],
+        "title": "Item Kind",
+        "type": "string"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "item_kind"
+      ],
+      "title": "RegistryItemRead",
+      "type": "object"
+     }
+    },
+    "description": "Every registry item.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/RegistryItemRead"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "RegistryListResponse",
+    "type": "object"
+   }
+  },
+  "items.RegistryPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "RegistryItemIn": {
+      "description": "One item of a ``PUT``: its name, its kind and the service keys that name it.",
+      "properties": {
+       "item_kind": {
+        "enum": [
+         "document",
+         "task"
+        ],
+        "title": "Item Kind",
+        "type": "string"
+       },
+       "keys": {
+        "items": {
+         "pattern": "^[0-9]{14}$",
+         "type": "string"
+        },
+        "title": "Keys",
+        "type": "array"
+       },
+       "name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "item_kind"
+      ],
+      "title": "RegistryItemIn",
+      "type": "object"
+     }
+    },
+    "description": "A ``PUT`` of items, and the keys that no item names (recorded with no item).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/RegistryItemIn"
+      },
+      "maxItems": 500,
+      "title": "Items",
+      "type": "array"
+     },
+     "unnamed_keys": {
+      "items": {
+       "pattern": "^[0-9]{14}$",
+       "type": "string"
+      },
+      "maxItems": 1000,
+      "title": "Unnamed Keys",
+      "type": "array"
+     }
+    },
+    "title": "RegistryPutRequest",
+    "type": "object"
+   }
+  },
+  "items.RegistryPutResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "What one ``PUT`` created, found and assigned, and what it refused or left in conflict.",
+    "properties": {
+     "conflicts": {
+      "items": {
+       "pattern": "^[0-9]{14}$",
+       "type": "string"
+      },
+      "title": "Conflicts",
+      "type": "array"
+     },
+     "created": {
+      "title": "Created",
+      "type": "integer"
+     },
+     "existing": {
+      "title": "Existing",
+      "type": "integer"
+     },
+     "keys_assigned": {
+      "title": "Keys Assigned",
+      "type": "integer"
+     },
+     "keys_unnamed": {
+      "title": "Keys Unnamed",
+      "type": "integer"
+     },
+     "refused": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Refused",
+      "type": "array"
+     }
+    },
+    "required": [
+     "conflicts",
+     "created",
+     "existing",
+     "keys_assigned",
+     "keys_unnamed",
+     "refused"
+    ],
+    "title": "RegistryPutResponse",
+    "type": "object"
+   }
+  },
   "machine.CatalogueBatchItem": {
    "mode": "validation",
    "schema": {
@@ -6416,6 +6633,18 @@
   {
    "method": "POST",
    "path": "/api/v1/discovery/machine/entities"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/keys"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/registry"
   },
   {
    "method": "POST",
