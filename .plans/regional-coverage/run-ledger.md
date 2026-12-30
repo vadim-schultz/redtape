@@ -1,6 +1,6 @@
 # Regional coverage - run ledger
 
-No chapter has run.
+Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated into the loop branch. R1 is next.
 
 ## Chapter status
 
@@ -10,11 +10,11 @@ No chapter has run.
 | N5 | integrated (merge d9d50327; chapter head 46d2428b) | 46d2428b | `./ci.sh` @ 46d2428b, exit 0 (API 2887 passed, 29 skipped, 8 xfailed; web 1109 passed; discovery-ingest 2833 passed). The merged tree equals the chapter head | not run (policy) | none (integrated locally) |
 | D0 | integrated (merge 9bc65fb4; chapter head 0a88d0c7) | 9bc65fb4 | `./ci.sh` @ 9bc65fb4, exit 0 (API, web, ingest and actions suites passed; 2833 ingest tests). The gate covers N5 and D0 together | not run (policy) | none (integrated locally) |
 | L1 | done | none | not run (no code) | not run (policy) | none |
-| N2 | pending | none | not run | not run (policy) | none (integrated locally) |
-| N3 | pending | none | not run | not run (policy) | none (integrated locally) |
-| C2 | pending | none | not run | not run (policy) | none (integrated locally) |
-| N4 | pending | none | not run | not run (policy) | none (integrated locally) |
-| R1 | pending | none | not run | not run | none |
+| N2 | integrated (merge b61c6a32; chapter head ab144e5e) | b61c6a32 | `./ci.sh` @ b61c6a32 exit 0 (log `loop/gate-n2-merge.log`); chapter gate @ ab144e5e exit 0 | not run (policy) | none (integrated locally) |
+| N3 | integrated (merge bd5f0f44; chapter head b6594c35) | bd5f0f44 | `./ci.sh` @ b6594c35 exit 0 (log `n3/gate-fix.log`); loop `./ci.sh` @ bd5f0f44 exit 0 (log `loop/gate-n3-merge.log`) | not run (policy) | none (integrated locally) |
+| C2 | integrated (merge 7f415bfe; chapter head a201bd3f) | 7f415bfe | `./ci.sh` @ a201bd3f exit 0 (API 2808 passed, ingest 2679 passed); loop `./ci.sh` @ 7f415bfe exit 0 (log `loop/gate-c2-merge.log`) | not run (policy) | none (integrated locally) |
+| N4 | integrated (merge c3cf2ce8; chapter head f38c8c68) | c3cf2ce8 | `./ci.sh` @ f38c8c68 exit 0 (API 2810 passed, ingest 2590 passed); loop `./ci.sh` @ c3cf2ce8 exit 0 (log `loop/gate-n4-merge.log`) | not run (policy) | none (integrated locally) |
+| R1 | in progress: the release PR into `main` is the next step | none | pending the gate on the ledger head | not run | none |
 | D1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D3a | pending | none | not run | not run (policy) | none (integrated locally) |
