@@ -22,7 +22,6 @@ from app.features.discovery.repositories.candidate_completeness import completen
 from app.features.discovery.repositories.candidate_relations import mention_count_of, mention_stats
 from app.features.discovery.repositories.candidate_sort import directed
 from app.features.discovery.repositories.candidate_tag_scores import tag_scores_subquery
-from app.features.documents.domain.card import MemberTranslation
 from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdgeRef
 from app.features.documents.domain.ranking import MemberHit
@@ -396,6 +395,14 @@ class DocumentSelection:
     ranked_ids: tuple[UUID, ...] | None = None
 
 
+class MemberTranslationPointer(NamedTuple):
+    """A member's translated title in one locale, and the storage key of the object that holds its translated description."""
+
+    candidate_id: UUID
+    title: str | None
+    storage_key: str
+
+
 class _MemberRow(NamedTuple):
     """One row of the member-mention statement, in the statement's column order."""
 
@@ -760,22 +767,24 @@ class DocumentRepository:
             grouped.setdefault(edge.parent_document_id, []).append(edge)
         return grouped
 
-    def member_translations_in(self, document_ids: Sequence[UUID], code: str) -> dict[UUID, list[MemberTranslation]]:
-        """Return the translated title and description in ``code`` of each member of each document, in one query.
+    def member_translation_pointers_in(
+        self, document_ids: Sequence[UUID], code: str
+    ) -> dict[UUID, list[MemberTranslationPointer]]:
+        """Return the translated title in ``code`` and the description pointer of each member of each document, in one query.
 
         A member with no translation row in ``code`` has no entry. German is the source, never a target, so it answers
-        empty without a query.
+        empty without a query. The description is read from the object of the pointer, not from the row (S16).
         """
         if not document_ids or code == DEFAULT_LOCALE:
             return {}
         stmt = (
-            select(DocumentMember.document_id, Translation.candidate_id, Translation.title, Translation.description)
+            select(DocumentMember.document_id, Translation.candidate_id, Translation.title, Translation.storage_key)
             .join(Translation, Translation.candidate_id == DocumentMember.candidate_id)
             .where(DocumentMember.document_id.in_(document_ids), Translation.locale == code)
         )
-        grouped: dict[UUID, list[MemberTranslation]] = {}
-        for document_id, candidate_id, title, description in self._session.execute(stmt).tuples():
-            grouped.setdefault(document_id, []).append(MemberTranslation(candidate_id, title, description))
+        grouped: dict[UUID, list[MemberTranslationPointer]] = {}
+        for document_id, candidate_id, title, storage_key in self._session.execute(stmt).tuples():
+            grouped.setdefault(document_id, []).append(MemberTranslationPointer(candidate_id, title, storage_key))
         return grouped
 
 

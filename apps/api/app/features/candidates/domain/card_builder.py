@@ -46,6 +46,8 @@ class CardContext:
     tag_scores: Mapping[UUID, tuple[ScoredCode, ...]]
     descriptions: Mapping[UUID, DescriptionRow]
     translations: Mapping[UUID, TranslationIndexRow]
+    translated_descriptions: Mapping[UUID, str]
+    """The translated description of each candidate whose index row has a title, read from the row's object (S16)."""
     category_names: Mapping[str, str]
     min_similarity: float
     rating_weights: RatingWeights
@@ -59,13 +61,17 @@ class CardContext:
     def served_text(self, candidate: Candidate, description: str | None, *companions: str | None) -> ServedText:
         """Return the title and description a card serves, and the locale both are written in (``text_locale``).
 
-        A translation row serves the request locale only when it supplies both the title and the description, and every
+        A translation row serves the request locale only when its title and its stored description are complete, and every
         ``companions`` text (the other translated texts the same response shows) has a value too. A stored translation
         is served even when it is stale. Otherwise the card serves German for both: the German title and the German
         excerpt.
         """
         row = self.translations.get(candidate.id)
-        served = None if row is None else served_pair(row.title, row.description, row.locale, *companions)
+        served = (
+            None
+            if row is None
+            else served_pair(row.title, self.translated_descriptions.get(candidate.id), row.locale, *companions)
+        )
         if served is None:
             return ServedText(german_title(candidate.title_i18n), description, DEFAULT_LOCALE)
         return served

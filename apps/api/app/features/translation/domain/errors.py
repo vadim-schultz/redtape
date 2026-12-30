@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.features.discovery.domain.errors import DiscoveryNotFoundError
 from app.schema.candidate.document_translation import DocumentTranslationCode, DocumentTranslationError
+from app.shared.object_store.errors import ObjectNotFoundError
 
 
 class TranslationNotFoundError(DiscoveryNotFoundError):
@@ -23,12 +24,8 @@ class DocumentUnavailableError(Exception):
         self.body = DocumentTranslationError(code=code, reason=reason)
 
 
-class TranslationObjectMissingError(Exception):
-    """The index row names an object that the store does not have."""
-
-    def __init__(self, key: str) -> None:
-        """Build the error naming the missing ``key``."""
-        super().__init__(f"Translation object not found: {key}")
+class TranslationObjectMissingError(ObjectNotFoundError):
+    """The index row names an object that the store does not have; the HTTP layer answers 503 (D-43)."""
 
 
 class TranslationObjectInvalidError(Exception):

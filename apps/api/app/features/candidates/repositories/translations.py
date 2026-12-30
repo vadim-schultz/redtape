@@ -15,9 +15,10 @@ from app.shared.locale import DEFAULT_LOCALE
 
 
 class TranslationIndexRow(NamedTuple):
-    """What a read needs from an index row: provenance, the German hash it was made from, where the text is and the card text.
+    """What a read needs from an index row: provenance, the German hash it was made from, where the text is and the title.
 
-    ``title`` and ``description`` are the translated card text (decision D-6); they are ``None`` until the backfill.
+    ``title`` is the translated title (decision D-6, D-37); it is ``None`` until the backfill. The translated description
+    is read from the object at ``storage_key``.
     """
 
     candidate_id: UUID
@@ -28,7 +29,6 @@ class TranslationIndexRow(NamedTuple):
     storage_key: str
     content_sha256: str
     title: str | None
-    description: str | None
 
 
 _COLUMNS = (
@@ -40,7 +40,6 @@ _COLUMNS = (
     Row.storage_key,
     Row.content_sha256,
     Row.title,
-    Row.description,
 )
 
 

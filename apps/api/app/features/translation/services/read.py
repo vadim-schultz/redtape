@@ -12,7 +12,6 @@ from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.errors import (
     TranslationNotFoundError,
     TranslationObjectInvalidError,
-    TranslationObjectMissingError,
 )
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.features.translation.repositories.source import SourceRepository
@@ -46,8 +45,8 @@ class TranslationReadService:
     def serve(self, candidate_id: UUID, locale: str, if_none_match: str | None) -> TranslationReply:
         """Return the reply for ``locale``; the store is not touched when ``if_none_match`` names the current text.
 
-        Raises :class:`TranslationNotFoundError` without an index row or an object, and the object store's
-        unavailable error (HTTP 503) when storage is not configured and the text must be read.
+        Raises :class:`TranslationNotFoundError` without an index row or with an object that is not a payload. A missing
+        object and an unavailable store both raise the object store's errors, which answer 503 (D-43).
         """
         row = self._require_row(candidate_id, locale)
         stale = self._is_stale(row)
@@ -70,7 +69,7 @@ class TranslationReadService:
         store = TranslationStore(self._store)
         try:
             return store.read(row.storage_key)
-        except (TranslationObjectMissingError, TranslationObjectInvalidError) as err:
+        except TranslationObjectInvalidError as err:
             logger.error(
                 "translation index row has no readable object: candidate=%s locale=%s key=%s (%s)",
                 row.candidate_id,
