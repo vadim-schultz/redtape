@@ -27,6 +27,11 @@ def _problems(row: ProposalRow) -> list[str]:
         return [f"row {row.row} has the answer {row.approved!r}; write yes or no"]
     if row.approved != "yes":
         return []
+    return _name_problems(row)
+
+
+def _name_problems(row: ProposalRow) -> list[str]:
+    """Return the reason that the name of a yes row is not valid, or nothing when the item model accepts it."""
     try:
         _item(row)
     except ValidationError as err:
