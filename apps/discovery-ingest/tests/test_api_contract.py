@@ -58,6 +58,8 @@ class Pair:
 PAIRS: tuple[Pair, ...] = (
     Pair("schemas.CatalogueBatchItem", "machine.CatalogueBatchItem", "request"),
     Pair("schemas.CatalogueBatchRequest", "machine.CatalogueBatchRequest", "request"),
+    Pair("schemas.CatalogueEntry", "machine.CatalogueEntryIn", "request"),
+    Pair("schemas.SourcePath", "machine.SourcePathIn", "request"),
     Pair("schemas.CatalogueMachineRead", "machine.CatalogueMachineRead", "response"),
     Pair("schemas.StaleFetchPage", "machine.StaleFetchesResponse", "response"),
     Pair("schemas.EntityUpsertRequest", "machine.EntityUpsertRequest", "request"),

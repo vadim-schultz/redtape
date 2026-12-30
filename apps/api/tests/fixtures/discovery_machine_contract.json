@@ -2790,6 +2790,58 @@
     "type": "object"
    }
   },
+  "machine.CatalogueEntryIn": {
+   "mode": "validation",
+   "schema": {
+    "description": "One entry of a catalogue row: a required paper or a form, with its German text (D1).",
+    "properties": {
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Condition"
+     },
+     "entry_kind": {
+      "enum": [
+       "requirement",
+       "form"
+      ],
+      "title": "Entry Kind",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Url"
+     }
+    },
+    "required": [
+     "entry_kind",
+     "text"
+    ],
+    "title": "CatalogueEntryIn",
+    "type": "object"
+   }
+  },
   "machine.CatalogueMachineRead": {
    "mode": "serialization",
    "schema": {
@@ -3481,6 +3533,30 @@
      }
     },
     "title": "RunStartRequest",
+    "type": "object"
+   }
+  },
+  "machine.SourcePathIn": {
+   "mode": "validation",
+   "schema": {
+    "description": "One complete life-situation path of a PVOG record (D1).",
+    "properties": {
+     "leaf_code": {
+      "minLength": 1,
+      "title": "Leaf Code",
+      "type": "string"
+     },
+     "parent_code": {
+      "minLength": 1,
+      "title": "Parent Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "parent_code",
+     "leaf_code"
+    ],
+    "title": "SourcePathIn",
     "type": "object"
    }
   },

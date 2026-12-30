@@ -63,6 +63,8 @@ Mode = Literal["validation", "serialization"]
 MODELS: dict[str, tuple[type[BaseModel], Mode]] = {
     # Requests the ingest package sends: validated by the API.
     "machine.CatalogueBatchItem": (machine.CatalogueBatchItem, "validation"),
+    "machine.CatalogueEntryIn": (machine.CatalogueEntryIn, "validation"),
+    "machine.SourcePathIn": (machine.SourcePathIn, "validation"),
     "machine.CatalogueBatchRequest": (machine.CatalogueBatchRequest, "validation"),
     "machine.EntityUpsertRequest": (machine.EntityUpsertRequest, "validation"),
     "machine.ClaimAppendRequest": (machine.ClaimAppendRequest, "validation"),

@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from discovery_ingest.harvest.pvog import harvest_pvog_payload
 from discovery_ingest.pvog.errors import PvogMappingError
 from discovery_ingest.pvog.models import PvogRecord, PvogSourcePath
 from discovery_ingest.pvog.targets import RowTarget
-from discovery_ingest.schemas import CatalogueBatchItem
+from discovery_ingest.schemas import CatalogueBatchItem, CatalogueEntry, SourcePath
+
+MAX_ENTRY_TEXT = 10_000
+"""The longest entry text the batch accepts; a longer text is cut, so one record cannot refuse its batch."""
+MAX_ENTRIES = 1_000
+"""The most entries one row sends; the rest are cut for the same reason."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +45,32 @@ def map_pvog_record(record: PvogRecord, *, target: RowTarget, stash: PvogStash) 
         description_i18n={"de": record.description} if record.description else None,
         portal_url=record.portal_url,
         raw_payload=raw_payload,
+        entries=_entries(record),
+        source_paths=_source_paths(record),
     )
+
+
+def _entries(record: PvogRecord) -> list[CatalogueEntry]:
+    """Return the entries of ``record`` within the batch limits; a record with none sends an empty list."""
+    harvested = harvest_pvog_payload(dict(record.raw))[:MAX_ENTRIES]
+    return [
+        CatalogueEntry(
+            entry_kind=entry.entry_kind,
+            text=entry.text[:MAX_ENTRY_TEXT],
+            condition=entry.condition,
+            url=entry.url,
+        )
+        for entry in harvested
+    ]
+
+
+def _source_paths(record: PvogRecord) -> list[SourcePath]:
+    """Return the complete life-situation paths of ``record``: each has a parent code and a leaf code."""
+    return [
+        SourcePath(parent_code=path.parent_code, leaf_code=path.leaf_code)
+        for path in record.source_paths
+        if path.parent_code and path.leaf_code
+    ]
 
 
 def _stashed(record: PvogRecord, stash: PvogStash) -> dict[str, object]:
