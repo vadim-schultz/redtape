@@ -19,9 +19,10 @@ DEFAULT_LINK_TIMEOUT_SECONDS = 240.0
 LINK_START_INTERVAL_SECONDS = 3.0
 """Seconds between request starts of ``items link``, shared by its threads.
 
-Twenty requests a minute per model is the Workers AI limit for paid models; it is the conservative figure. Read
-2026-12-31 from https://developers.cloudflare.com/workers-ai/platform/limits/ (page date 2026-12-11). The limit for
-the models without the paid plan is 300 a minute, so the interval is never the bottleneck of a free model.
+The Workers AI limits page (read 2026-12-31, page date 2026-12-11) gives 20 requests a minute per model for paid
+models, and 300 a minute by default for text generation. It does not say which models count as paid. The interval
+follows the paid figure, which is the conservative one. The page is:
+https://developers.cloudflare.com/workers-ai/platform/limits/
 """
 
 
