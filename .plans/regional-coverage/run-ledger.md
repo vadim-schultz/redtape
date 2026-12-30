@@ -91,6 +91,10 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   N2 is not merged. N3, C2, N4 and R1 wait on it.
 - 2026-12-29 (N2 audit): the remote Postgres connections came from the S12 documents backfill, not from N2. The N2
   implementer pushed nothing, opened no pull request, read no `probe.env` and connected to no production host.
+- 2026-12-30 (owner decisions on N2, N-32 to N-34): N2 and N3 ship together in R1. The budget ledger table is dropped
+  in its own release after R1 (chapter N6), so R1 keeps the table. The removed budget routes are accepted, because
+  nothing calls them. The N2 chapter on this branch still describes the old drop until N2 integrates; the N2 branch
+  carries the new text. N3 and C2 wait for N2.
 - 2026-12-29 to 2026-12-30 (S12 gate passed): excerpts, documents, dry runs and verify all exited 0. Verify reports no
   missing blob, hash mismatch or unpointed row on any column. A read-only sample of 25 rows per column matched the
   inline text. R1 still waits on N2, N3, N4, C2 and the rest of its dependencies; the S12 condition is met. Details are

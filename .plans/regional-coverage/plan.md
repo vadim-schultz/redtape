@@ -74,7 +74,7 @@ TDD per chapter: each names a happy and a negative test, then the refactor pass.
   drain.
 - **N2 API limits** (`apps/api`, after N1): remove the budget ledger, its routes, the 507 headroom guard
   (`features/discovery/controllers/database_headroom.py`), the `budget_*` and `db_soft_limit_bytes` settings and the
-  search embedder budget; migration drops `discovery_budget_ledger`.
+  search embedder budget; the table stays in this release, and N6 drops it in its own release (N-33).
 - **N3 Dashboard** (`apps/web`, with N2): remove allotment and headroom meters and their strings.
 - **C2 All states** (old C2): federal and all 16 states, no page cap, state rows fetch pages.
 - About 200 source files and 160 test files mention limits. N1 to N3 need their own file inventory first.
