@@ -28,19 +28,23 @@ function kindRows(
   }));
 }
 
+/** The number of stored artifacts, summed over every kind. */
+function storedFileCount(artifacts: DiscoveryArtifactCoverage): number {
+  return Object.values(artifacts.by_kind).reduce(
+    (sum, { count }) => sum + count,
+    0,
+  );
+}
+
 function storedTotalRow(
   artifacts: DiscoveryArtifactCoverage,
   context: MetricContext,
 ): MetricRow {
-  const count = Object.values(artifacts.by_kind).reduce(
-    (sum, { count: kindCount }) => sum + kindCount,
-    0,
-  );
   return {
     key: "total",
     label: context.t("discovery_admin.artifacts.stored_total"),
     cells: [
-      plain(count),
+      plain(storedFileCount(artifacts)),
       plain(formatBytes(artifacts.total_bytes, context.locale)),
     ],
   };
