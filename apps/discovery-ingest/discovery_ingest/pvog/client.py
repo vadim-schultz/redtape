@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from discovery_ingest.catalogue_scope import FEDERAL_ARS
 from discovery_ingest.page_budget import PageBudget
-from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord
+from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
 from discovery_ingest.pvog.transport import Pacing, PvogTransport
 
 BOOTSTRAP_PERSONAL_MATTER = "Geburt"
@@ -47,18 +47,18 @@ class PvogClient:
         bootstrap = self._fetch_bootstrap(ars, budget)
         if bootstrap is None:
             return
+        yield from self._collect_rows(ars, bootstrap, budget).values()
+
+    def _collect_rows(
+        self, ars: str, bootstrap: PvogBootstrap, budget: PageBudget
+    ) -> dict[str, tuple[str, PvogRecord]]:
+        """Walk every leaf code and keep each row once, under its first code, with the path of every code it was under."""
         paths = bootstrap.leaf_paths()
-        seen_lb_ids: set[str] = set()
+        rows: dict[str, tuple[str, PvogRecord]] = {}
         for code in bootstrap.leaf_codes():
             for record in self._leaf_records(ars, code, budget):
-                lb_id = record.dedupe_id
-                if lb_id is None or lb_id in seen_lb_ids:
-                    continue
-                seen_lb_ids.add(lb_id)
-                path = paths.get(code)
-                if path is not None:
-                    record.attach_source_path(path)
-                yield code, record
+                _keep_row(rows, code, record, paths)
+        return rows
 
     def fetch_personal_matter_vocabulary(self, *, ars: str = FEDERAL_ARS) -> list[str]:
         """Fetch the v7 facades bootstrap page and return its full leaf personalMatters vocabulary.
@@ -91,6 +91,19 @@ class PvogClient:
     def _fetch_page(self, url: str, model: type[M]) -> M:
         """GET ``url`` and validate its JSON object as ``model``."""
         return model.model_validate(self._transport.get_json(url))
+
+
+def _keep_row(
+    rows: dict[str, tuple[str, PvogRecord]], code: str, record: PvogRecord, paths: dict[str, PvogSourcePath]
+) -> None:
+    """Keep the first record of each id in ``rows`` and attach the path of ``code`` to the kept record."""
+    lb_id = record.dedupe_id
+    if lb_id is None:
+        return
+    _, kept = rows.setdefault(lb_id, (code, record))
+    path = paths.get(code)
+    if path is not None:
+        kept.attach_source_path(path)
 
 
 def _bootstrap_url(base_url: str, ars: str) -> str:

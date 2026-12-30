@@ -178,7 +178,7 @@ class PvogRecord(WireModel):
     beschreibung: LenientText = None
     teaser: LenientText = None
     _raw: JsonObject = PrivateAttr(default_factory=dict)
-    _source_path: PvogSourcePath | None = PrivateAttr(default=None)
+    _source_paths: list[PvogSourcePath] = PrivateAttr(default_factory=list)
 
     @model_validator(mode="wrap")
     @classmethod
@@ -195,13 +195,19 @@ class PvogRecord(WireModel):
         return dict(self._raw)
 
     @property
+    def source_paths(self) -> list[PvogSourcePath]:
+        """Return every bootstrap path that led the walk to this row, in the order the walk found them."""
+        return list(self._source_paths)
+
+    @property
     def source_path(self) -> PvogSourcePath | None:
-        """Return the optional bootstrap path associated with this service row."""
-        return self._source_path
+        """Return the first bootstrap path of this row, or ``None`` when no walk found it."""
+        return self._source_paths[0] if self._source_paths else None
 
     def attach_source_path(self, path: PvogSourcePath) -> None:
-        """Associate the bootstrap path used to discover this row."""
-        self._source_path = path
+        """Add a bootstrap path that led the walk to this row; a path is added once."""
+        if path not in self._source_paths:
+            self._source_paths.append(path)
 
     @property
     def dedupe_id(self) -> str | None:
