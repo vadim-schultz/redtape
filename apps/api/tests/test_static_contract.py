@@ -108,6 +108,7 @@ MOVED_MODELS: frozenset[str] = frozenset(
         "DiscoveryCandidateEdge",
         "Document",
         "DocumentRequirement",
+        "CandidateTranslation",
     }
 )
 """The ORM classes whose dropped columns a class-level read names, such as ``CatalogueService.raw_payload``."""
