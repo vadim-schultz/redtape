@@ -1,4 +1,4 @@
-"""The scope of one ``pvog run``: the federal crawl, every state, or one state; chosen and checked before any request."""
+"""The scope of one ``pvog run``: federal, every state or one state; chosen and checked before any request."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class SelectionError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class CrawlSelection:
-    """The scope options of one run: the land (``None`` for the federal crawl), the federal jurisdiction and the state ids."""
+    """The scope options of one run: the land (``None`` for federal), the federal jurisdiction and the state ids."""
 
     land: str | None
     jurisdiction_id: UUID | None

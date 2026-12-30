@@ -15,15 +15,13 @@ from discovery_ingest.cli.errors import (
     handles_api_errors,
     show_help_without_subcommand,
 )
-from discovery_ingest.cli.pvog.crawls import run_crawl
+from discovery_ingest.cli.pvog.crawls import CrawlRun, run_crawl
 from discovery_ingest.cli.pvog.selection import CrawlSelection, SelectionError, select_targets
-from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.config import IngestSettings
 from discovery_ingest.operations.pvog_source import PvogSourceSettings
 from discovery_ingest.pvog.category_mapping import CrosswalkError
 from discovery_ingest.pvog.client import PvogClient
 from discovery_ingest.pvog.errors import PvogClientError
-from discovery_ingest.pvog.targets import RowTarget
 from discovery_ingest.pvog.transport import Pacing
 
 pvog_app = typer.Typer(
@@ -80,25 +78,14 @@ def pvog_run(
         crosswalk = client.candidates.crosswalk()
     except CrosswalkError as err:
         fail(str(err))
-    outcomes = [_crawl(target, settings, client, max_pages, crosswalk.artifact_version) for target in targets]
+    run = CrawlRun(
+        walk=PvogClient(settings.pvog_api_base_url, pacing=_pacing(settings)),
+        client=client,
+        settings=PvogSourceSettings(max_pages=max_pages, mapping_version=crosswalk.artifact_version),
+    )
+    outcomes = [run_crawl(target, run) for target in targets]
     if not all(outcomes):
         raise typer.Exit(EXIT_FAILED)
-
-
-def _crawl(
-    target: RowTarget,
-    settings: IngestSettings,
-    client: DiscoveryIngestClient,
-    max_pages: int | None,
-    mapping_version: str,
-) -> bool:
-    """Run one crawl of ``target`` with the run's client, pacing and bounds, and return whether it posted."""
-    return run_crawl(
-        target,
-        walk=PvogClient(settings.pvog_api_base_url, pacing=_pacing(settings)),
-        settings=PvogSourceSettings(max_pages=max_pages, mapping_version=mapping_version),
-        client=client,
-    )
 
 
 @pvog_app.command("vocabulary")
