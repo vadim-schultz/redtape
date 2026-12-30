@@ -87,9 +87,8 @@ never printed; the same token serves `discovery-llm.yml`).
 
 **The translation drain workflow.** `discovery-translate.yml` (search-first, chapter 15) runs `translate drain`: it claims
 the translation tasks that the API queues for each candidate card (title and description) and target locale, translates
-them with the engine in `TRANSLATION_ENGINE` (default `azure-translator`: Azure AI Translator; `llm` is the Workers AI rollback,
-`@cf/qwen/qwen3-30b-a3b-fp8`; see [translation-engines.md](translation-engines.md)), checks them, repairs failures once where
-the engine can repair (`llm`; Azure cannot, so an invalid unit fails) and posts the text, which the API stores in R2. It has its own queue and summary route
+them with the engine in `TRANSLATION_ENGINE` (default `llm`: Cloudflare Workers AI; see [translation-engines.md](translation-engines.md)),
+checks them, repairs failures once where the engine can repair (`llm` and `claude-code`) and posts the text, which the API stores in R2. It has its own queue and summary route
 (`GET /translations/summary`). Schedule: **17:10 UTC once a day**, only when `DISCOVERY_TRANSLATE_SCHEDULE` is `enabled`:
 after the 06:10 embed drain and the discovery drains of the same day, and an hour before the 18:10 embed drain, which
 embeds the fresh translations. Manual dispatch always works. Dispatch inputs: `max_tasks` (10), `max_batches` (60),
@@ -97,11 +96,8 @@ embeds the fresh translations. Manual dispatch always works. Dispatch inputs: `m
 (`translate summary --require-pending` exits 3 when `pending_ready` is 0 in every locale). It shares the group
 `discovery-pipeline` and fails only when the report's `succeeded` is false. Secrets: `DISCOVERY_API_URL` and `DISCOVERY_API_KEY` always, and the Workers AI
 pair `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` only for `llm` (the token is never printed). The engine is one
-repository variable (`TRANSLATION_ENGINE`, unset means `azure-translator`). For **Azure AI Translator** (`azure-translator`),
-the job reads three secrets from the `discovery-translate` GitHub environment: `AZURE_TRANSLATOR_KEY` and
-`AZURE_TRANSLATOR_REGION` (both required) and `AZURE_TRANSLATOR_ENDPOINT` (optional; unset means the global host). They reach
-the job when the engine is `azure-translator`, which is also the default. The job then fails at its first check, naming the
-secret, when the key or the region is missing. `TRANSLATION_GLOSSARY_MODE` (`strict` by default) says whether a glossary
+repository variable (`TRANSLATION_ENGINE`, unset means `llm`). The Workers AI pair reaches the job when the engine is `llm`,
+which is also the default. `TRANSLATION_GLOSSARY_MODE` (`strict` by default) says whether a glossary
 miss on a card fails the card (`strict`) or is logged while the card is posted (`advisory`). Interface strings stay strict.
 
 **The snapshot translation job.** The `snapshot-drain` job of `discovery-translate.yml` runs `translate drain --unit
@@ -111,16 +107,7 @@ runs only when `SNAPSHOT_TRANSLATE_SCHEDULE` is `enabled`, which is off by defau
 Up to five pages a claim, 1,000 claims and 18,000 seconds a run. The backfill, the first manual drain and the rollback
 are in [translation-engines.md](translation-engines.md).
 
-**The Azure probe (operator, manual, never in CI).** With the key in the shell and never committed, run from
-`apps/discovery-ingest`: `python -m discovery_ingest translate probe --engine azure-translator --units <sample.json> --report
-<report.json>`. It translates the whole sample into every target locale through the production adapter and has no usage
-cap, so the sample size sets the spend. The sample is about 20 German card units exported from production and reviewed. It is read from
-`tests/fixtures/azure_probe_units.json` unless `--units` names another file; the repository holds no copy, and the command
-refuses to run without one. The report is one JSON object: per locale the valid share, glossary findings, placeholder and
-token survival, billed and estimated characters; whether HTML tags are billed; the throttle answers; and
-`recommended_glossary_mode`, which is `strict` only when every locale reaches 90% valid units. Record that mode in the run
-ledger, then set `TRANSLATION_GLOSSARY_MODE` to match. The steps, the record of the data-processing decision and the
-glossary rule are in [translation-engines.md](translation-engines.md#probe-operator-manual-never-in-ci).
+**The probe (operator, manual, never in CI).** Run `translate probe` by hand, as [translation-engines.md](translation-engines.md#probe-operator-manual-never-in-ci) describes. It stores nothing. Record the report and the `recommended_glossary_mode` in the run ledger, then set `TRANSLATION_GLOSSARY_MODE` to match.
 
 **Concurrency.** All seven drains share the group `discovery-pipeline` with `cancel-in-progress: false`, so they never
 overlap. GitHub keeps one pending run per group, so a later queued run cancels the older pending one.
@@ -143,7 +130,7 @@ Set these under **Settings → Secrets and variables → Actions → Variables**
 | `DISCOVERY_LLM_SCHEDULE` | Set to `enabled` to turn on the daily `llm_extract` drain. Keep it unset until activation step 1 of [pipeline-activation.md](pipeline-activation.md) passes; delete it to pause (manual dispatch keeps working). |
 | `DISCOVERY_EMBED_SCHEDULE` | Set to `enabled` to turn on the twice-daily `embed drain`. Set it only after the search-text backfill (chapter 4) has queued the tasks and the API has `EMBEDDING_MODEL` at its default or the same value as the workers. Any other value leaves only manual dispatch. |
 | `DISCOVERY_TRANSLATE_SCHEDULE` | Set to `enabled` to turn on the daily `translate drain`. Set it only after `backfill_translations.py` has queued the card tasks, and the API has its R2 object-store variables (without them every `complete` answers `unavailable`). Narrowing `TRANSLATION_TARGET_LOCALES` on Render is the lever if the translation quota runs short. Any other value leaves only manual dispatch. |
-| `TRANSLATION_ENGINE` | The registered engine the translate drain and `translate-ui` use; unset means `azure-translator`. Set `llm` to roll back to Workers AI (see [translation-engines.md](translation-engines.md)). |
+| `TRANSLATION_ENGINE` | The registered engine the translate drain and `translate-ui` use; unset means `llm`. Set `claude-code` to run it by hand (see [translation-engines.md](translation-engines.md)). |
 | `TRANSLATION_GLOSSARY_MODE` | `strict` (unset) or `advisory`: how a glossary miss on a card counts. Any other value fails the drain at settings load. Set it from the probe's `recommended_glossary_mode`. |
 | `SNAPSHOT_TRANSLATE_SCHEDULE` | Set to `enabled` to turn on the snapshot translation job, after one inspected manual drain. Any other value leaves it off, including on manual dispatch. |
 | `DISCOVERY_SCREENSHOT_SCHEDULE` | Set to `enabled` to turn on the daily `capture_screenshot` drain. Any other value leaves only manual dispatch. |

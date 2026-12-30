@@ -1,4 +1,4 @@
-"""Discovery layer operations runbook checks (chapter 22) and the translation runbook checks (azure chapter 16)."""
+"""Discovery layer operations runbook checks (chapter 22) and the translation runbook checks (chapter 16)."""
 
 from __future__ import annotations
 
@@ -175,7 +175,7 @@ def _ingest_aliases() -> set[str]:
 
 
 def _api_translation_fields() -> set[str]:
-    """Return the API setting names about translation or Azure, spelled as the environment spells them."""
+    """Return the API setting names about translation, spelled as the environment spells them."""
     return {name.upper() for name in Settings.model_fields if "translat" in name or "azure" in name}
 
 
@@ -207,12 +207,12 @@ def test_the_translation_runbook_names_every_translation_variable_that_settings_
     assert _undocumented(_translation_variables(), text) == []
 
 
-def test_a_new_azure_variable_without_documentation_fails_the_docs_check() -> None:
+def test_a_new_translation_variable_without_documentation_fails_the_docs_check() -> None:
     """docs · a variable added to the settings but not named in the runbook is reported by the same check."""
     text = TRANSLATION_RUNBOOK.read_text(encoding="utf-8")
-    added = _translation_variables() | {"AZURE_TRANSLATOR_UNDOCUMENTED"}
+    added = _translation_variables() | {"TRANSLATION_UNDOCUMENTED"}
 
-    assert _undocumented(added, text) == ["AZURE_TRANSLATOR_UNDOCUMENTED"]
+    assert _undocumented(added, text) == ["TRANSLATION_UNDOCUMENTED"]
 
 
 def test_the_translation_runbook_covers_engines_probe_backfills_rollback_and_the_snapshot_switch() -> None:
@@ -220,14 +220,13 @@ def test_the_translation_runbook_covers_engines_probe_backfills_rollback_and_the
     text = " ".join(TRANSLATION_RUNBOOK.read_text(encoding="utf-8").split())
     needles = (
         "TRANSLATION_ENGINE=llm",
-        "translate probe --engine azure-translator",
+        "translate probe --engine llm",
         "TRANSLATION_GLOSSARY_MODE",
         "backfill_translations.py",
         "backfill_snapshot_translations.py",
         "SNAPSHOT_TRANSLATE_SCHEDULE",
         "enable_locale.py",
-        "O5",
-        "403001",
+        "llm_quota",
         "Provider quotas and billing alerts are the only spend stop",
     )
 
