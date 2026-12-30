@@ -45,6 +45,27 @@ it("FlowArtifacts shows the stored artifacts per kind against the cap and the la
   ).toHaveTextContent("Claimed12");
 });
 
+/** The storage cap of an older API. The table must ignore it. */
+const LEGACY_CAP = { bytes_cap: 8589934592 };
+
+it("the total row shows the stored size alone", () => {
+  renderWithProviders(<FlowArtifacts artifacts={artifacts} lastRun={null} />);
+
+  const table = screen.getByRole("table", { name: "Artifact storage" });
+  expect(
+    within(table).getByRole("row", { name: /Total stored/ }),
+  ).toHaveTextContent(/^Total stored86 KB$/);
+});
+
+it("a full store with a legacy cap draws no badge and no cap", () => {
+  const full = { ...artifacts, total_bytes: 8 * 1024 ** 3, ...LEGACY_CAP };
+  renderWithProviders(<FlowArtifacts artifacts={full} lastRun={null} />);
+
+  const table = screen.getByRole("table", { name: "Artifact storage" });
+  expect(table).not.toHaveTextContent("Nearly full");
+  expect(table).not.toHaveTextContent("of 8 GB");
+});
+
 it("FlowArtifacts shows the no-run text for a null last run, and no date", () => {
   renderWithProviders(<FlowArtifacts artifacts={artifacts} lastRun={null} />);
 
