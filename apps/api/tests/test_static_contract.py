@@ -1,4 +1,4 @@
-"""Contract revisions drop only the listed columns, and no reader names a dropped column (S14, INV-6, INV-7)."""
+"""Contract revisions drop only the listed columns, and no reader names a dropped column (S14, S16, INV-6, INV-7)."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ DROPPED_COLUMNS: dict[str, tuple[str, ...]] = {
     "discovery_candidate_edge": ("excerpt", "condition"),
     "document": ("description_i18n",),
     "document_requirement": ("notes_i18n",),
+    "candidate_translation": ("description",),
 }
 """The columns each contract revision drops, as the architecture lists them."""
 
@@ -65,6 +66,18 @@ KEPT_COLUMNS: dict[str, tuple[str, ...]] = {
         "notes_storage_key",
         "notes_sha256",
         "notes_size_bytes",
+    ),
+    "candidate_translation": (
+        "candidate_id",
+        "locale",
+        "source_hash",
+        "source",
+        "engine",
+        "model",
+        "storage_key",
+        "content_sha256",
+        "size_bytes",
+        "title",
     ),
 }
 """The pointer columns and the ids that every moved table keeps after the contract."""

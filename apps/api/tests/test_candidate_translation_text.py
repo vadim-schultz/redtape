@@ -7,6 +7,7 @@ import uuid
 
 import pytest
 from app.models.discovery import DiscoveryCandidateMention
+from app.shared.object_store.http import MISSING_BLOB_DETAIL
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
@@ -140,18 +141,22 @@ def test_503_when_object_storage_is_not_configured(
     assert read_client.get(_text_url(owner.id), params={"locale": "tr"}).status_code == 503
 
 
-def test_404_and_a_logged_inconsistency_when_the_object_is_missing(
+def test_503_without_the_key_and_a_logged_key_when_the_object_is_missing(
     read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """Negative path (S16, D-43): a set pointer whose object is gone answers 503; the key appears only in the log."""
     owner = translated(search_scene, store_slot)
-    for key in list(store_slot.memory.stored_keys()):
+    keys = list(store_slot.memory.stored_keys())
+    for key in keys:
         store_slot.memory.delete(key)
 
-    with caplog.at_level(logging.ERROR):
+    with caplog.at_level(logging.ERROR, logger="app.shared.object_store.http"):
         response = read_client.get(_text_url(owner.id), params={"locale": "tr"})
 
-    assert response.status_code == 404
-    assert any(str(owner.id) in record.getMessage() for record in caplog.records)
+    assert response.status_code == 503
+    assert response.json()["detail"] == MISSING_BLOB_DETAIL
+    assert all(key not in response.text for key in keys)
+    assert any(keys[0] in record.getMessage() for record in caplog.records)
 
 
 def test_404_and_a_logged_inconsistency_when_the_object_is_not_a_translation(
