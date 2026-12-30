@@ -14,11 +14,8 @@ import pytest
 from discovery_ingest.cli.items import items_app, propose_commands
 from discovery_ingest.items.models import EntryDecisionRead, EntryRead
 from discovery_ingest.linking.due import candidates_sha256
-from discovery_ingest.linking.propose import (
-    PRIVATE_NAMING_SYSTEM,
-    ProposeRequest,
-    propose_private,
-)
+from discovery_ingest.linking.propose import ProposeRequest, propose_private
+from discovery_ingest.linking.propose_name import PRIVATE_NAMING_SYSTEM
 from typer.testing import CliRunner
 
 APPROVED = "link-0123456789ab"
