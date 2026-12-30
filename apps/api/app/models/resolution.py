@@ -24,10 +24,11 @@ from app.shared.static_content import StaticContentPointer
 
 
 class DocumentOrigin(enum.StrEnum):
-    """How a document row came to exist: an approved suggestion or the resolver."""
+    """How a document row came to exist: an approved suggestion, the resolver, or the item registry (D1)."""
 
     SUGGESTION = "suggestion"
     RESOLVED = "resolved"
+    REGISTRY = "registry"
 
 
 class ResolutionOutcome(enum.StrEnum):
