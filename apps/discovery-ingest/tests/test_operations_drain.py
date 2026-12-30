@@ -94,7 +94,7 @@ def test_run_drain_returns_the_report_and_prints_nothing(
     assert capsys.readouterr() == ("", "")
 
 
-@pytest.mark.parametrize("module", ["drain", "models", "catalogue", "enrich", "results"])
+@pytest.mark.parametrize("module", ["drain", "models", "catalogue", "enrich", "results", "pvog_source"])
 def test_operations_modules_import_no_cli_or_output_library(module: str) -> None:
     """operations · no operation module imports argparse, typer, rich or sys."""
     import ast

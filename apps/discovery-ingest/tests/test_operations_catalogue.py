@@ -15,11 +15,12 @@ from discovery_ingest.operations.catalogue import (
     GovDataCkanSource,
     GovDataFileSource,
     NothingToIngest,
-    PvogSource,
     ingest,
 )
+from discovery_ingest.operations.pvog_source import PvogSource, PvogSourceSettings
 from discovery_ingest.pvog.errors import PvogClientError
 from discovery_ingest.pvog.models import PvogPage, PvogRecord
+from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import CatalogueBatchItem
 
 GOVDATA_FIXTURES = Path(__file__).parent / "fixtures" / "govdata"
@@ -93,7 +94,11 @@ def test_ingest_returns_counts_and_skips_for_each_source(tmp_path: Path) -> None
     sources = [
         GovDataFileSource(export, JURISDICTION),
         GovDataCkanSource(FakeCkan([_govdata_rows()]), JURISDICTION, max_pages=1, page_size=100),
-        PvogSource(FakePvog(_pvog_records()), JURISDICTION, max_pages=None, mapping_version="category-contract-v1"),
+        PvogSource(
+            FakePvog(_pvog_records()),
+            FederalTarget(JURISDICTION),
+            PvogSourceSettings(max_pages=None, mapping_version="category-contract-v1"),
+        ),
     ]
 
     results = [ingest(source, FakeClient(FakeCatalogueApi())) for source in sources]
@@ -154,7 +159,9 @@ def test_pvog_source_posts_nothing_when_a_late_page_fails() -> None:
     """ingest · PVOG walks every page before its single post, so a late failure posts nothing."""
     api = FakeCatalogueApi()
     source = PvogSource(
-        FakePvog(_pvog_records(), fail=True), JURISDICTION, max_pages=None, mapping_version="category-contract-v1"
+        FakePvog(_pvog_records(), fail=True),
+        FederalTarget(JURISDICTION),
+        PvogSourceSettings(max_pages=None, mapping_version="category-contract-v1"),
     )
 
     with pytest.raises(PvogClientError):

@@ -8,15 +8,10 @@ from pathlib import Path
 from typing import Protocol
 from uuid import UUID
 
-from discovery_ingest.catalogue_scope import FEDERAL_ARS
 from discovery_ingest.client import DiscoveryIngestClient
 from discovery_ingest.govdata.client import GovDataMappingError, GovDataOzgClient, map_govdata_record
 from discovery_ingest.govdata.models import GovDataRow
 from discovery_ingest.operations.results import IngestResult
-from discovery_ingest.pvog.errors import PvogMappingError
-from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
-from discovery_ingest.pvog.models import PvogRecord
-from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import CatalogueBatchItem
 
 
@@ -53,14 +48,6 @@ class GovDataRecordPages(Protocol):
         self, *, max_pages: int | None, page_size: int, max_records: int | None
     ) -> Iterator[list[GovDataRow]]:
         """Yield each page of rows under the bounds of the run."""
-        ...
-
-
-class PvogRecordWalk(Protocol):
-    """The PVOG Suchdienst row walk, yielding ``(personal_matter_code, record)``."""
-
-    def iter_records(self, *, ars: str, max_pages: int | None) -> Iterator[tuple[str, PvogRecord]]:
-        """Yield the rows of the federal scope under the page cap."""
         ...
 
 
@@ -120,38 +107,6 @@ class GovDataCkanSource:
             max_records=self._max_records,
         ):
             yield _govdata_batch(page, self._jurisdiction_id)
-
-
-class PvogSource:
-    """The PVOG federal rows: every page is walked before one batch is yielded, so a late failure posts nothing."""
-
-    name = "PVOG"
-
-    def __init__(
-        self, walk: PvogRecordWalk, jurisdiction_id: UUID, *, max_pages: int | None, mapping_version: str
-    ) -> None:
-        """Keep the row walk, the jurisdiction of the federal rows, the optional page bound and the served mapping version."""
-        self._walk = walk
-        self._jurisdiction_id = jurisdiction_id
-        self._max_pages = max_pages
-        self._mapping_version = mapping_version
-
-    def batches(self) -> Iterator[SourceBatch]:
-        """Walk the federal scope and yield every mapped row as one batch."""
-        items: list[CatalogueBatchItem] = []
-        skipped: list[str] = []
-        for code, row in self._walk.iter_records(ars=FEDERAL_ARS, max_pages=self._max_pages):
-            try:
-                items.append(
-                    map_pvog_record(
-                        row,
-                        target=FederalTarget(self._jurisdiction_id),
-                        stash=PvogStash(self._mapping_version, code, row.source_path),
-                    )
-                )
-            except PvogMappingError as err:
-                skipped.append(str(err))
-        yield SourceBatch(items=items, skipped=skipped)
 
 
 def ingest(

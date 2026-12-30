@@ -10,10 +10,12 @@ from discovery_ingest.cli.context import api_client, settings_of
 from discovery_ingest.cli.errors import HELP_OPTIONS, fail, handles_api_errors, show_help_without_subcommand
 from discovery_ingest.cli.render import echo_skip
 from discovery_ingest.config import IngestSettings
-from discovery_ingest.operations.catalogue import NothingToIngest, PvogSource, ingest
+from discovery_ingest.operations.catalogue import NothingToIngest, ingest
+from discovery_ingest.operations.pvog_source import PvogSource, PvogSourceSettings
 from discovery_ingest.pvog.category_mapping import CrosswalkError
 from discovery_ingest.pvog.client import PvogClient
 from discovery_ingest.pvog.errors import PvogClientError
+from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.pvog.transport import Pacing
 
 pvog_app = typer.Typer(
@@ -57,9 +59,8 @@ def pvog_run(
         fail(str(err))
     source = PvogSource(
         PvogClient(settings.pvog_api_base_url, pacing=_pacing(settings)),
-        jurisdiction_id,
-        max_pages=max_pages,
-        mapping_version=crosswalk.artifact_version,
+        FederalTarget(jurisdiction_id),
+        PvogSourceSettings(max_pages=max_pages, mapping_version=crosswalk.artifact_version),
     )
     try:
         ingest(source, client, on_skip=echo_skip)
