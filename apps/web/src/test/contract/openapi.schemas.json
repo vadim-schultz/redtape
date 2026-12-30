@@ -3161,6 +3161,172 @@
     "title": "EntityUpsertResponse",
     "type": "object"
   },
+  "EntriesResponse": {
+    "properties": {
+      "approved_linker_version": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "entries": {
+        "items": {
+          "$ref": "#/components/schemas/EntryRead"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "title": "EntriesResponse",
+    "type": "object"
+  },
+  "EntryDecisionPutRequest": {
+    "properties": {
+      "attempts": {
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "type": "integer"
+      },
+      "candidates_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "linker_version": {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "links": {
+        "items": {
+          "$ref": "#/components/schemas/EntryLinkIn"
+        },
+        "maxItems": 100,
+        "type": "array"
+      },
+      "outcome": {
+        "enum": [
+          "decided",
+          "invalid"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "attempts",
+      "candidates_sha256",
+      "linker_version",
+      "outcome"
+    ],
+    "title": "EntryDecisionPutRequest",
+    "type": "object"
+  },
+  "EntryDecisionSummary": {
+    "properties": {
+      "attempts": {
+        "type": "integer"
+      },
+      "candidates_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "link_count": {
+        "type": "integer"
+      },
+      "linker_version": {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "decided",
+          "invalid"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "attempts",
+      "candidates_sha256",
+      "link_count",
+      "linker_version",
+      "outcome"
+    ],
+    "title": "EntryDecisionSummary",
+    "type": "object"
+  },
+  "EntryLinkIn": {
+    "properties": {
+      "confirmer_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "finder_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "confirmer_model",
+      "document_id",
+      "finder_model"
+    ],
+    "title": "EntryLinkIn",
+    "type": "object"
+  },
+  "EntryRead": {
+    "properties": {
+      "decision": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EntryDecisionSummary"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "service_count": {
+        "type": "integer"
+      },
+      "text": {
+        "type": "string"
+      },
+      "text_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "service_count",
+      "text",
+      "text_sha256"
+    ],
+    "title": "EntryRead",
+    "type": "object"
+  },
   "FetchLogAppendRequest": {
     "properties": {
       "body_sha256": {
