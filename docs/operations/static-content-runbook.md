@@ -181,6 +181,57 @@ column on stderr. Only `scripts.backfill_static_claims` still walks rows, becaus
 the pointer columns keep their values. The inline columns do not refill from R2, so an older release reads empty
 columns until someone restores them. Take a downgrade past R2 only with that in mind.
 
+## Translated description (S16)
+
+The translated card description is read from its object. The title stays in `candidate_translation`. The contract
+revision `20261230_contract_translation` drops `candidate_translation.description`. Its downgrade re-creates the column
+empty, and the bytes stay in R2.
+
+Before R2, the chief of staff runs the read-only verifier against production. The implementer does not run it.
+
+```bash
+cd apps/api && uv run python -m scripts.verify_translation_description
+```
+
+The verifier selects the index rows in pages, reads each object once, and prints counts only:
+
+```text
+rows=<n> mismatches=<n> missing=<n>
+```
+
+| Exit | Meaning | Action |
+| --- | --- | --- |
+| `0` | Both counts are zero. | Record the counts in the run ledger. Continue to R2. |
+| `1` | A mismatch or a missing object. | Stop. Do not release R2. |
+| `2` | The database or the object store could not be read. No counts. | Stop. Fix the access, then run the verifier again. |
+
+An object that is absent or is not a payload counts as missing. The verifier runs only `SELECT` statements in a read-only
+transaction.
+
+After R2 deploys, check the head and the column. Both checks are read-only.
+
+```bash
+cd apps/api && uv run alembic current
+```
+
+Expected: one line with `20261230_contract_translation (head)`.
+
+```sql
+SELECT column_name FROM information_schema.columns
+WHERE table_name = 'candidate_translation' AND column_name = 'description';
+```
+
+Expected: no rows.
+
+**Public response change (D-54, D-55).** `GET /candidates/{id}/translation` answers `503` for a missing object and for an
+object that is not a payload. It answered `404` before. The body is the generic 503 body, and the key appears only in the
+server log. The list and detail readers of candidates and documents answer the same `503` for a translated card whose
+object cannot be read.
+
+**Downgrade.** A downgrade past `20261230_contract_translation` re-creates `candidate_translation.description` empty. The
+title and the pointer columns keep their values. The bytes stay in R2. The older release reads empty descriptions until
+the text is restored.
+
 ## Reclaim (S15)
 
 **Not yet shipped.** Deleting rows does not shrink the disk. Postgres keeps the freed space in the table files until the
@@ -271,5 +322,6 @@ Stop at any of these conditions. Record the step, the output and the last id. Do
 | Verify exits `1` | Verify output | Stop. Do not run the contract step. |
 | Verify shows a non-zero `hash_mismatch` | Verify output | Stop. Do not run the contract step. |
 | Readers return different text for the sample | Reader check | Stop. Do not run the contract step. |
+| Translated description verify exits `1` or `2` | Verifier output | Stop. Do not release R2. |
 | The sweep plan lists a key that a pointer references | Sweep plan | Stop. Do not run `--apply`. |
 | A retention window is set without an owner decision | Configuration | Stop. The owner decides the window (D-10). |
