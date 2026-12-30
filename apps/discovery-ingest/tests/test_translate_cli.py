@@ -181,6 +181,12 @@ def test_the_probe_needs_a_locale_for_every_engine_but_azure_translator(capsys: 
     assert "--locale" in capsys.readouterr().err
 
 
+def test_the_azure_translator_engine_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    """translate probe · azure-translator is not a registered engine: the probe exits 2 and names the engine."""
+    assert main(["translate", "probe", "--engine", "azure-translator", "--locale", "tr"]) == 2
+    assert "unknown translation engine 'azure-translator'" in capsys.readouterr().err
+
+
 def test_the_engine_and_band_flags_name_the_engine_and_the_band_in_every_claim(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
