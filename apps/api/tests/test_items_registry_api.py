@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
@@ -26,7 +27,9 @@ KEYS_URL = f"{ITEMS_URL}/keys"
 WOHNSITZ_KEY = "99115005104000"
 
 
+@contextmanager
 def _keep_open(session: Session) -> Iterator[Session]:
+    """Yield ``session`` and leave it open, as the guard session scope does for the test transaction."""
     yield session
 
 
