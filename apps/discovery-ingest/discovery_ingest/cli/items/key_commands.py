@@ -77,16 +77,20 @@ def build_eval_ports(ctx: typer.Context) -> EvalPorts:
     """Return the ports of the gate: the registry documents, the retrieval, both models and the linker inputs."""
     settings = _link_settings()
     documents = registry_documents(api_client(ctx))
-    chat = CloudflareChat(settings)
-    models = LinkModels(
-        finder=CloudflareChooser(chat, model=settings.link_finder_model),
-        confirmer=CloudflareChooser(chat, model=settings.link_confirm_model),
-    )
     return EvalPorts(
         documents=documents,
         candidates=Retriever(link_text_embedder(settings), documents),
-        models=models,
+        models=_link_models(settings),
         inputs=current_inputs(settings),
+    )
+
+
+def _link_models(settings: LinkSettings) -> LinkModels:
+    """Return the finder and the confirmer, which share one chat client and differ only in their model names."""
+    chat = CloudflareChat(settings)
+    return LinkModels(
+        finder=CloudflareChooser(chat, model=settings.link_finder_model),
+        confirmer=CloudflareChooser(chat, model=settings.link_confirm_model),
     )
 
 
