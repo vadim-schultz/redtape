@@ -118,6 +118,11 @@ When the approval changes during a run, the next write returns 409, and the run 
   requests per minute per model for paid models. The limits page (read 2026-12-31, page date 2026-12-11) does not
   say which models count as paid. Check the page before you change the interval:
   https://developers.cloudflare.com/workers-ai/platform/limits/.
-- A request that fails three times stops the run. A quota error and an auth error also stop the run.
+- Run one `link` at a time. Two runs can decide the same entry. The decision write keys on the text hash, so the last
+  write wins and its links replace the earlier ones, with no duplicate row. The `attempts` count can then be lower than
+  the number of tries, so an invalid entry can take more than three tries.
+- A retryable failure waits 3 seconds, then 6 seconds, before its next try. When the third try fails too, the run
+  stops. A failure that is not retryable makes the reply invalid, and the run goes on. A quota error and an auth error
+  also stop the run.
 - The models are set by `LINK_FINDER_MODEL`, `LINK_CONFIRM_MODEL` and `LINK_EMBEDDING_MODEL`. Each change gives a new
   linker version.
