@@ -132,3 +132,6 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   R1 adds no migration. The Alembic head is `20261229_excerpt_key_width`, as before.
 - Carried to later: the C2 data-design risks (open items, not owner decisions); N6 drops the budget ledger table in its
   own release (N-33). The owner's go-ahead for that drop is recorded.
+- 2026-12-30 (N6, before the drop): read-only probe `n6/ro_defs.sh` (named probe, session read-only). Production
+  Alembic head `20261229_excerpt_key_width`. Table `discovery_budget_ledger` exists, with 78 rows. The drop removes these
+  rows, as the owner approved.
