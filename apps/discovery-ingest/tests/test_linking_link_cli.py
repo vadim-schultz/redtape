@@ -18,6 +18,7 @@ from typer.testing import CliRunner
 from linking_fakes import INPUTS, FakeChooser, FakeRetrieval
 
 EXIT_OK = 0
+EXIT_USAGE = 2
 EXIT_FAILED = 1
 VERSION = linker_version(INPUTS)
 OTHER_VERSION = "link-ffffffffffff"
@@ -81,7 +82,7 @@ def _setup(
         models=LinkModels(finder=finder, confirmer=confirmer),
         linker_version=VERSION,
     )
-    setup = link_commands.LinkSetup(items=items, ports=ports)
+    setup = link_commands.LinkSetup(items=items, ports=ports, concurrency=2)
     monkeypatch.setattr(link_commands, "build_link_setup", lambda ctx: setup)
 
 
@@ -147,3 +148,37 @@ def test_link_exits_1_and_reports_the_quota_stop(monkeypatch: pytest.MonkeyPatch
     assert result.exit_code == EXIT_FAILED, result.output
     report = json.loads(result.stdout.splitlines()[-1])
     assert (report["stop_reason"], report["decided"], items.puts) == ("quota exceeded", 0, [])
+
+
+def test_zero_concurrency_exits_2_before_a_call_and_a_quota_error_starts_no_new_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Negative path, two parts: zero workers exit 2 before the setup is built, and one worker stops at the quota
+    error without starting the entries after it."""
+    built: list[object] = []
+    items = FakeItems(["e0", "e1", "e2"], approved=VERSION)
+    retrieval = FakeRetrieval({"e0": ["Alpha"], "e1": ["Beta"], "e2": ["Gamma"]})
+    quota = QuotaChooser(INPUTS.finder_model)
+    ports = LinkPorts(
+        sink=items,
+        candidates=retrieval,
+        models=LinkModels(finder=quota, confirmer=FakeChooser(INPUTS.confirm_model, {})),
+        linker_version=VERSION,
+    )
+    setup = link_commands.LinkSetup(items=items, ports=ports, concurrency=2)
+
+    def count_build(ctx: object) -> link_commands.LinkSetup:
+        """Record that the setup was built, and return it."""
+        built.append(ctx)
+        return setup
+
+    monkeypatch.setattr(link_commands, "build_link_setup", count_build)
+
+    zero = CliRunner().invoke(items_app, ["link", "--concurrency", "0"])
+    assert zero.exit_code == EXIT_USAGE, zero.output
+    assert built == []
+
+    one = CliRunner().invoke(items_app, ["link", "--concurrency", "1"])
+    report = json.loads(one.stdout.splitlines()[-1])
+    assert report["stop_reason"] == "quota exceeded"
+    assert quota.calls == ["e0"]

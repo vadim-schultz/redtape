@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import threading
 from collections.abc import Mapping, Sequence
 
 import pytest
@@ -196,3 +197,50 @@ def test_approval_outcome_names_the_three_states(current: str, approved: str | N
 def _candidates_hash(names: Sequence[str]) -> str:
     """Return the candidate hash of the names, as the decision key computes it."""
     return candidates_sha256(doc_id(name) for name in names)
+
+
+class GaugedChooser:
+    """Answer the first pick of every call, and count the calls in flight; the first ``waiting`` calls meet at ``barrier``."""
+
+    def __init__(self, model: str, barrier: threading.Barrier, waiting: int) -> None:
+        self.model = model
+        self._barrier = barrier
+        self._waiting = waiting
+        self._lock = threading.Lock()
+        self._arrivals = 0
+        self._active = 0
+        self.peak = 0
+
+    def choose(self, entry: str, names: Sequence[str]) -> tuple[int, ...]:
+        """Count this call as in flight, wait at the barrier when it is one of the first, and answer the first name."""
+        with self._lock:
+            self._arrivals += 1
+            arrival = self._arrivals
+            self._active += 1
+            self.peak = max(self.peak, self._active)
+        try:
+            if arrival <= self._waiting:
+                self._barrier.wait()
+            return (1,)
+        finally:
+            with self._lock:
+                self._active -= 1
+
+
+def test_three_entries_are_in_flight_at_once_and_never_more() -> None:
+    """Happy path: with three workers, three finder calls meet at a barrier together, and never a fourth call runs beside them."""
+    barrier = threading.Barrier(3, timeout=5)
+    finder = GaugedChooser(INPUTS.finder_model, barrier, waiting=3)
+    retrieval = FakeRetrieval({f"e{number}": ["Alpha"] for number in range(6)})
+    ports = LinkPorts(
+        sink=FakeSink(),
+        candidates=retrieval,
+        models=LinkModels(finder=finder, confirmer=ScriptedChooser(INPUTS.confirm_model, {})),
+        linker_version=VERSION,
+    )
+    entries = [_entry(f"e{number}") for number in range(6)]
+
+    report = run_link(entries, ports, max_entries=None, concurrency=3)
+
+    assert finder.peak == 3
+    assert (report.decided, report.stop_reason) == (6, "completed")
