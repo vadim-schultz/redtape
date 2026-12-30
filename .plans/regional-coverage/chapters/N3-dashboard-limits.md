@@ -202,7 +202,42 @@ exits 0.
 
 ## Refactor report
 
-_To be filled in by the implementer._
+Each loop has its own red, green and refactor commits. The data-design gate does not apply: the chapter changes no
+collection, schema, flow, cache, event, retry path or migration.
+
+### Flow page (red `455ae7e3`, green `5d7a174c`, refactor `a4526c6e`)
+
+- Smells found in `FlowView/` and `utils/flowModel.ts`, before the edit:
+  - `FlowCard` wrapped one stage and held no other field. Evidence: after the green change its only field is `stage`.
+    Refactoring: replace `FlowCard` with `FlowStage`, and rename the props `card` to `stage` in `FlowBoard`, `FlowList`,
+    `FlowStageCard` and `FlowDetailPanel`.
+  - `flowCards` only mapped `flow.stages` to that wrapper. Refactoring: delete it.
+  - `orderedCards` returned stages, not cards. Refactoring: rename it to `orderedStages`.
+  - `FlowDetailPanel` mixed the state and queue lines with the last-run lines in one body of 12 children. Refactoring:
+    extract `StateAndQueueLines` and `LastRunLines`.
+- The narrow suite ran after each of the three steps and stayed green: discovery-admin 124 tests after the wrapper
+  step, FlowView and utils 68 tests after the rename, discovery-admin 124 tests after the extraction.
+- Not changed: `FlowView` (its layout memo and its empty and error branches), `FlowStageCard` (`TaskCount` and the
+  button), `FlowRunLines`, and `FlowBoard.cardNode`. Each has one concern and no branch to replace.
+
+### Artifact table (red `220772ec`, green `bc406eb5`, refactor `b1f92bc3`)
+
+- The green change removed the storage cap branch of `storageCell` and the helper `nearsStorageCap`. That is a removal,
+  not a refactoring.
+- Smell: `storedTotalRow` summed the file counts and built the row. Refactoring: extract `storedFileCount`.
+- `formatBytes` keeps two callers: `kindRows` and `storedTotalRow`.
+- Not changed: `kindRows` and `lastRunGroup`. Neither had a second concern.
+
+### Strings (red `ed140148`, green `4f58603a`)
+
+- No production code changed, as the chapter requires. The new tests in `fallback.test.ts` use the existing helpers:
+  the negative path uses `readSeed` and `SEED_LOCALES`, and the happy path uses `fallbackBundle`. No helper is repeated.
+- Not changed: the repeated `it` blocks of `fallback.test.ts` that predate this chapter. They are outside the change.
+
+### Outside the chapter's list
+
+- `features/discovery-admin/containers/DiscoveryFlowPage.test.tsx` held the two removed response fields in its stub.
+  It is inside `touches`, so the fields came out in the same green commit as the others.
 
 ## Git workflow
 
