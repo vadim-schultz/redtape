@@ -22,6 +22,8 @@ touches:
   - apps/api/app/features/resolution/services/apply.py
   - apps/api/app/features/search/repositories/embedding.py
   - apps/api/tests/test_static_contract.py
+  - apps/api/scripts/static_content_sources.py
+  - apps/api/app/features/translation/domain/translation_payload.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -56,7 +58,13 @@ Alembic runs `upgrade head` on every API boot (`apps/api/scripts/start.sh`). The
 
 **Do not edit:**
 
-- `apps/api/scripts/`. S9 owns the scripts. A backfill script that names a dropped column fails its test, so update it only where a test requires it.
+- `apps/api/scripts/`, except `static_content_sources.py` for the four flags in D-36 below. S9 owns the scripts. A backfill script that names a dropped column fails its test, so update it only where a test requires it.
+
+## Decisions applied
+
+- **D-36.** Set `refetchable=False` on the four sources whose inline columns this chapter drops: document description, document notes, search text and excerpt bundle, in `apps/api/scripts/static_content_sources.py`. Accepted default: one copy in R2 until a paid plan.
+- **D-38.** Delete `object_key()` and `KEY_PREFIX` from `apps/api/app/features/translation/domain/translation_payload.py`. A grep on 2026-12-30 found no caller outside that module. Confirm again before you delete.
+- **D-37, deferred (not in S14).** Production read-only count on 2026-12-30: `candidate_translation` has 29,800 rows, and `title` and `description` are non-null on every row. Those inline columns are not dropped here. Modules that name `CandidateTranslation` read the table in several places, including the translation repository's backlog query on `title IS NULL`. Dropping the two columns needs a read-path design first, so a later contract revision owns it. Do not touch `candidate_translation.title` or `candidate_translation.description` in S14.
 
 ## Work items
 
