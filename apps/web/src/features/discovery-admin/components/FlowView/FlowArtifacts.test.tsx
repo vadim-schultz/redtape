@@ -13,7 +13,6 @@ const artifacts: DiscoveryArtifactCoverage = {
     screenshot: { count: 5, bytes: 4096 },
   },
   total_bytes: 6144,
-  bytes_cap: 8589934592,
 };
 
 const run: DiscoveryRun = {

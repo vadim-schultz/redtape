@@ -94,7 +94,7 @@ export function flowFixture(): DiscoveryFlowResponse {
       login_wall: 0,
       no_content: 0,
     },
-    artifacts: { by_kind: {}, total_bytes: 0, bytes_cap: 8589934592 },
+    artifacts: { by_kind: {}, total_bytes: 0 },
     fetch_attempts_total: 0,
     stale_claims: 0,
     stale_runs: 0,
