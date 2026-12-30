@@ -11,18 +11,15 @@ import typer
 from discovery_ingest.cli.context import api_client
 from discovery_ingest.cli.errors import EXIT_FAILED, EXIT_USAGE, fail, handles_api_errors
 from discovery_ingest.cli.items.commands import items_app
-from discovery_ingest.client import DiscoveryIngestClient
+from discovery_ingest.cli.items.wiring import link_models, link_settings, registry_documents
 from discovery_ingest.linking.chat import CloudflareChat
-from discovery_ingest.linking.chooser import CloudflareChooser
-from discovery_ingest.linking.decide import LinkModels
 from discovery_ingest.linking.embedding import link_text_embedder
 from discovery_ingest.linking.eval_report import EvalReport, write_report
 from discovery_ingest.linking.eval_run import EvalPorts, run_eval
 from discovery_ingest.linking.key_check import KeyRefused
 from discovery_ingest.linking.key_file import KeyFileError, KeyRow, key_sha256, read_key
 from discovery_ingest.linking.key_sample import KeySampleError, SamplePorts, SampleSpec, collect_entries, sample_key
-from discovery_ingest.linking.retrieval import RegistryDocument, Retriever
-from discovery_ingest.linking.settings import LinkSettings
+from discovery_ingest.linking.retrieval import Retriever
 from discovery_ingest.linking.version import current_inputs
 
 DEFAULT_REPORT = "~/redtape-probes/regional-coverage/linking/gate-report.json"
@@ -64,7 +61,7 @@ def items_eval(
 
 def build_sample_ports(ctx: typer.Context) -> SamplePorts:
     """Return the ports of the draw: every entry text of the registry, and the retrieval of the names of each row."""
-    settings = _link_settings()
+    settings = link_settings()
     client = api_client(ctx)
     documents = registry_documents(client)
     return SamplePorts(
@@ -75,38 +72,14 @@ def build_sample_ports(ctx: typer.Context) -> SamplePorts:
 
 def build_eval_ports(ctx: typer.Context) -> EvalPorts:
     """Return the ports of the gate: the registry documents, the retrieval, both models and the linker inputs."""
-    settings = _link_settings()
+    settings = link_settings()
     documents = registry_documents(api_client(ctx))
     return EvalPorts(
         documents=documents,
         candidates=Retriever(link_text_embedder(settings), documents),
-        models=_link_models(settings),
+        models=link_models(settings, CloudflareChat(settings)),
         inputs=current_inputs(settings),
     )
-
-
-def _link_models(settings: LinkSettings) -> LinkModels:
-    """Return the finder and the confirmer, which share one chat client and differ only in their model names."""
-    chat = CloudflareChat(settings)
-    return LinkModels(
-        finder=CloudflareChooser(chat, model=settings.link_finder_model),
-        confirmer=CloudflareChooser(chat, model=settings.link_confirm_model),
-    )
-
-
-def registry_documents(client: DiscoveryIngestClient) -> list[RegistryDocument]:
-    """Return the registry's document items, the only items that an entry can link to."""
-    listed = client.items.registry().items
-    return [RegistryDocument(item.id, item.name) for item in listed if item.item_kind == "document"]
-
-
-def _link_settings() -> LinkSettings:
-    """Return the linker settings, or exit 2 when a Workers AI variable is missing; values are never printed."""
-    settings = LinkSettings()
-    missing = settings.missing_ai_credentials()
-    if missing:
-        fail(f"items needs these environment variables: {', '.join(missing)}", EXIT_USAGE)
-    return settings
 
 
 def _read_rows(key: Path) -> list[KeyRow]:

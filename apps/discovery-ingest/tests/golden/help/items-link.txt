@@ -1,0 +1,8 @@
+Usage: discovery_ingest items link [OPTIONS]
+
+  Decide the due entries with the approved linker version and print one JSON report; exit 1 on an
+  error stop.
+
+Options:
+  --max-entries <int range>  Decide at most this many due entries (default: all of them).  [x>=1]
+  -h, --help                 Show this message and exit.

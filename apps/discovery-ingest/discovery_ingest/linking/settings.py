@@ -16,6 +16,13 @@ DEFAULT_LINK_CONCURRENCY = 8
 """Entries decided at the same time; ``--concurrency`` overrides it."""
 DEFAULT_LINK_TIMEOUT_SECONDS = 240.0
 """The request timeout of a reasoning call; the probe used the same value."""
+LINK_START_INTERVAL_SECONDS = 3.0
+"""Seconds between request starts of ``items link``, shared by its threads.
+
+Twenty requests a minute per model is the Workers AI limit for paid models; it is the conservative figure. Read
+2026-12-31 from https://developers.cloudflare.com/workers-ai/platform/limits/ (page date 2026-12-11). The limit for
+the models without the paid plan is 300 a minute, so the interval is never the bottleneck of a free model.
+"""
 
 
 class LinkSettings(LlmSettings):

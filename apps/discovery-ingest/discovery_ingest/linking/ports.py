@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from discovery_ingest.items.models import EntriesPage
+from discovery_ingest.items.models import EntriesPage, EntryDecisionPut, EntryDecisionRead
 from discovery_ingest.linking.retrieval import Candidate
 
 
@@ -22,4 +22,12 @@ class EntriesSource(Protocol):
 
     def entries_page(self, *, cursor: str | None, limit: int) -> EntriesPage:
         """Return one page of entries after ``cursor``, or the first page when it is ``None``."""
+        ...
+
+
+class DecisionSink(Protocol):
+    """Store the decision of one entry text; the API refuses a decision it does not approve."""
+
+    def put_decision(self, text_sha256: str, body: EntryDecisionPut) -> EntryDecisionRead:
+        """Store ``body`` for the entry text and return what the API stored."""
         ...
