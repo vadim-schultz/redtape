@@ -159,15 +159,19 @@ def test_503_without_the_key_and_a_logged_key_when_the_object_is_missing(
     assert any(keys[0] in record.getMessage() for record in caplog.records)
 
 
-def test_404_and_a_logged_inconsistency_when_the_object_is_not_a_translation(
+def test_503_without_the_key_and_a_logged_key_when_the_object_is_not_a_translation(
     read_client: TestClient[Litestar], search_scene: Scene, store_slot: StoreSlot, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """Negative path (S16, D-54): an object that is not a payload answers 503 like a missing one; the key is logged."""
     owner = translated(search_scene, store_slot)
-    for key in list(store_slot.memory.stored_keys()):
+    keys = list(store_slot.memory.stored_keys())
+    for key in keys:
         store_slot.memory.put(key, b"not json", "application/json")
 
-    with caplog.at_level(logging.ERROR):
+    with caplog.at_level(logging.ERROR, logger="app.shared.object_store.http"):
         response = read_client.get(_text_url(owner.id), params={"locale": "tr"})
 
-    assert response.status_code == 404
-    assert any(str(owner.id) in record.getMessage() for record in caplog.records)
+    assert response.status_code == 503
+    assert response.json()["detail"] == MISSING_BLOB_DETAIL
+    assert all(key not in response.text for key in keys)
+    assert any(keys[0] in record.getMessage() for record in caplog.records)

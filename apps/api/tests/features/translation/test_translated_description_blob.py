@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.translation.adapters.translation_store import TranslationStore
@@ -158,6 +160,22 @@ def test_the_list_answers_503_without_the_key_when_a_translation_blob_is_missing
     assert response.status_code == 503
     assert response.json()["detail"] == MISSING_BLOB_DETAIL
     assert storage_key not in response.text
+
+
+def test_the_list_answers_503_without_the_key_when_a_translation_blob_is_not_a_payload(
+    read_client: TestClient[Litestar], scene: Scene, store_slot: StoreSlot, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Negative path (S16, D-54): a corrupt object answers 503 like a missing one; the key appears only in the log."""
+    _, storage_key = _blob_only_card(scene, store_slot.memory, "kindergeld")
+    store_slot.memory.put(storage_key, b"not json", "application/json")
+
+    with caplog.at_level(logging.ERROR, logger="app.shared.object_store.http"):
+        response = read_client.get(URL, params={"locale": "tr"})
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == MISSING_BLOB_DETAIL
+    assert storage_key not in response.text
+    assert any(storage_key in record.getMessage() for record in caplog.records)
 
 
 def test_the_detail_reads_the_description_from_its_blob(
