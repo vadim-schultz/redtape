@@ -88,6 +88,7 @@ def _upload() -> ArtifactUpload:
 ROUTES: list[tuple[str, Call, str, str]] = [
     ("runs.start", lambda c: c.runs.start(), "POST", "/runs"),
     ("items.keys_page", lambda c: c.items.keys_page(cursor=None, limit=200), "GET", "/items/keys"),
+    ("items.registry", lambda c: c.items.registry(), "GET", "/items/registry"),
     ("items.entries_page", lambda c: c.items.entries_page(cursor=None, limit=200), "GET", "/items/entries"),
     (
         "items.put_decision",

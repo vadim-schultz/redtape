@@ -90,3 +90,32 @@ def test_client_raises_on_a_refused_decision(status: int) -> None:
         client.items.put_decision(TEXT_SHA256, body)
 
     assert raised.value.status_code == status
+
+
+def test_client_lists_the_registry_items_with_their_kind() -> None:
+    """Happy path: the registry comes back as its items, each with its id, its name and its kind."""
+    document = {"id": str(DOCUMENT), "name": "Personalausweis", "item_kind": "document"}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and request.url.path == f"{ITEMS_PATH}/registry":
+            return httpx.Response(200, json={"items": [document]})
+        return httpx.Response(404, text=f"unexpected {request.method} {request.url.path}")
+
+    with _client(httpx.MockTransport(handler)) as client:
+        listed = client.items.registry()
+
+    assert [(item.id, item.name, item.item_kind) for item in listed.items] == [
+        (DOCUMENT, "Personalausweis", "document")
+    ]
+
+
+def test_client_raises_on_a_refused_registry_read() -> None:
+    """Negative path: a refused registry read raises the machine API error, and no items are returned."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"detail": "refused"})
+
+    with _client(httpx.MockTransport(handler)) as client, pytest.raises(DiscoveryMachineApiError) as raised:
+        client.items.registry()
+
+    assert raised.value.status_code == 401

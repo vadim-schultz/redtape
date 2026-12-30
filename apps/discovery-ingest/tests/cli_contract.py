@@ -273,7 +273,13 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("pipeline", "plan"),
     CommandSpec("pipeline", "run"),
     CommandSpec("items", "name", (_opt("--max-keys", "custom"),)),
+    CommandSpec(
+        "items",
+        "sample-key",
+        (_opt("--out", "path", required=True), _opt("--size", "int", default=400), _opt("--seed", "int", default=7)),
+    ),
+    CommandSpec("items", "eval", (_opt("--key", "path", required=True), _opt("--report", "path"))),
 )
 
-assert len(COMMANDS) == 29, "the contract documents exactly twenty-nine commands"
+assert len(COMMANDS) == 31, "the contract documents exactly thirty-one commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)
