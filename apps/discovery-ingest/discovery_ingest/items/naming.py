@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterator
 from typing import Protocol
 
+from discovery_ingest.client.errors import DiscoveryMachineApiError
 from discovery_ingest.client.items_api import ItemsAPI
 from discovery_ingest.extract.llm.errors import LlmAuthError, LlmInvalidOutput, LlmQuotaExceeded, LlmRequestError
 from discovery_ingest.items.models import (
@@ -25,6 +26,8 @@ KEY_PAGE_SIZE = 200
 """Keys per ``GET /items/keys`` page."""
 ANSWER_TRIES = 2
 """An unreadable answer is asked again once; a second unreadable answer skips the batch."""
+_AUTH_STATUSES = frozenset({401, 403})
+"""Statuses that refuse the machine key itself; the run stops on them, as on a quota error."""
 _NOT_NAME = re.compile(r"[^a-zäöüß0-9]+")
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 Names = dict[int, str | None]
@@ -58,7 +61,7 @@ def name_items(api: ItemsAPI, model: NamingModel, *, max_keys: int | None = None
     try:
         for spec in KIND_SPECS:
             _name_kind(api, model, spec, [key for key in keys if item_kind(key.key) == spec.kind], report)
-    except (LlmQuotaExceeded, LlmAuthError) as err:
+    except (LlmQuotaExceeded, LlmAuthError, DiscoveryMachineApiError) as err:
         raise RunStopped(report, str(err)) from err
     return report
 
@@ -140,7 +143,13 @@ def _name_batch(
         report.batches_failed += 1
         return
     items, unnamed = _group(kind, names, batch)
-    response = api.put(RegistryPutRequest(items=items, unnamed_keys=unnamed))
+    try:
+        response = api.put(RegistryPutRequest(items=items, unnamed_keys=unnamed))
+    except DiscoveryMachineApiError as err:
+        if err.status_code in _AUTH_STATUSES:
+            raise
+        report.batches_failed += 1
+        return
     _count(report, items, unnamed, response)
 
 
