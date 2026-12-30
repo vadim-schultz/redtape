@@ -89,7 +89,42 @@ Expected: one head. The `grep` prints only the migration and its test. `./ci.sh`
 
 ## Refactor report
 
-Filled in by the implementer after the work items.
+Refactor gate: 2 smells found in the revision. 0 refactorings applied. This pass changed no code.
+
+### Containing entity: `apps/api/alembic/versions/20261229_drop_budget_ledger.py`
+
+| smell | evidence | chosen refactoring | action |
+| --- | --- | --- | --- |
+| Duplicated Code | `downgrade()` repeats the 10-line `create_table` of `20261028_budget_ledger`. A diff of the two blocks is empty. | None. A revision must not import another revision, and migration history stays frozen. | observed |
+| Long Function | `downgrade()` is 12 lines: one declarative `create_table` call and no branches. | None. The call has one caller and no second variant. Extraction moves the lines and does not remove them. | observed |
+
+Audit: about 5 lines per function (`upgrade` is 1 line; `downgrade` is 12 declarative lines, see above). 38 lines per module. One concern: drop and recreate one table. No branches, no nesting, no boolean parameters, no data clumps. Names match the revision. `ruff` and `mypy` pass. The module docstring states that the usage rows are not restored.
+
+### Containing entity: `apps/api/tests/test_budget_ledger_drop_migration.py`
+
+No smell found. Two helpers and two tests. The tests did not change in this pass.
+
+### Containing entity: `apps/api/app/models/discovery/__init__.py`
+
+No smell found. One import and one `__all__` entry were removed.
+
+### Containing entity: `apps/api/tests/test_discovery_models.py`
+
+No smell in the removed code. The module was already 464 lines and holds several concerns. It is outside this chapter's scope, so it is `observed` and not changed.
+
+### Data-design gate
+
+Mode: design pass, because the chapter has no design note, then the review scan of the diff. Numbers: not stated in the chapter.
+
+| # | rule | evidence | class | fix (cost) | action |
+| --- | --- | --- | --- | --- | --- |
+| 1 | DD32 | `20261229_drop_budget_ledger.py` drops the table. `downgrade()` recreates it empty. `scripts/start.sh:15` runs `alembic upgrade head` on every boot and never downgrades. A rollback to a build from before R1 would run code that writes to a missing table. | operability | The release runbook names the rollback step: run `alembic downgrade 20261229_excerpt_key_width` before such a build starts. Cost: one manual step. | observed |
+| 2 | DD6 | `scripts/start.sh:15` runs the upgrade on every start. `alembic/env.py` takes no lock. `op.drop_table` has no `if_exists`. When two starts run at once, the second drop fails, and `set -e` stops that start. This race exists for every migration. | operability | An advisory lock around the upgrade (cost: a boot waits for the lock), or `if_exists=True` on the drop (cost: a missing table passes without an error). | observed (outside `touches`) |
+| 3 | DD32 | The drop discards the usage rows. The downgrade restores an empty table only. | integrity: no code reads the table; no budget code is left in `apps/api/app` or `apps/api/scripts` | None. The owner approved the drop (N-33). The chief records the row count before the release. | observed |
+
+Checked, clean: DD6 for the table writers (the current build has no writer, so it cannot reach the dropped table; the rollback case is finding 1). DD8 (the code removal shipped in R1, and the table drop is a later release). DD7, DD9 and DD10: no document write, change feed or pinned version in this change.
+
+No finding has the action `apply`, so this gate added no happy-path or negative-path test.
 
 ## Git workflow
 
