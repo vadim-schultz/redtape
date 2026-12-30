@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import json
-import re
 from collections.abc import Iterator
 from typing import Protocol
 
 from discovery_ingest.client.errors import DiscoveryMachineApiError
 from discovery_ingest.client.items_api import ItemsAPI
 from discovery_ingest.extract.llm.errors import LlmAuthError, LlmInvalidOutput, LlmQuotaExceeded, LlmRequestError
+from discovery_ingest.items.answers import Names, parse_names
+from discovery_ingest.items.grouping import group_names
 from discovery_ingest.items.models import (
-    MAX_NAME_LENGTH,
     NamingReport,
     RegistryItemIn,
     RegistryKeyRead,
@@ -28,10 +27,6 @@ ANSWER_TRIES = 2
 """An unreadable answer is asked again once; a second unreadable answer skips the batch."""
 _AUTH_STATUSES = frozenset({401, 403})
 """Statuses that refuse the machine key itself; the run stops on them, as on a quota error."""
-_NOT_NAME = re.compile(r"[^a-zäöüß0-9]+")
-_JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
-Names = dict[int, str | None]
-"""The name of each title of a batch, by its 1-based position; ``None`` names no item."""
 
 
 class NamingModel(Protocol):
@@ -109,32 +104,6 @@ def _answer_names(model: NamingModel, system: str, user: str) -> Names | None:
         return None
 
 
-def parse_names(text: str) -> Names | None:
-    """Return the name of each numbered title in the JSON object of ``text``, or ``None`` when it holds none."""
-    data = _json_object(text)
-    if data is None:
-        return None
-    return {int(number): _clean(value) for number, value in data.items() if number.isdigit()}
-
-
-def _json_object(text: str) -> dict[str, object] | None:
-    """Return the first JSON object in ``text`` with string keys, or ``None`` when there is none."""
-    found = _JSON_OBJECT.search(text)
-    try:
-        data: object = json.loads(found[0]) if found is not None else None
-    except ValueError:
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def _clean(value: object) -> str | None:
-    """Return the name with its whitespace collapsed and its length capped, or ``None`` for a null or empty answer."""
-    if not isinstance(value, str):
-        return None
-    name = " ".join(value.split())[:MAX_NAME_LENGTH]
-    return None if not name or name.lower() == "null" else name
-
-
 def _name_batch(
     api: ItemsAPI, kind: ItemKind, names: Names | None, batch: list[RegistryKeyRead], report: NamingReport
 ) -> None:
@@ -142,7 +111,7 @@ def _name_batch(
     if names is None:
         report.batches_failed += 1
         return
-    items, unnamed = _group(kind, names, batch)
+    items, unnamed = group_names(kind, names, batch)
     try:
         response = api.put(RegistryPutRequest(items=items, unnamed_keys=unnamed))
     except DiscoveryMachineApiError as err:
@@ -151,25 +120,6 @@ def _name_batch(
         report.batches_failed += 1
         return
     _count(report, items, unnamed, response)
-
-
-def _group(kind: ItemKind, names: Names, batch: list[RegistryKeyRead]) -> tuple[list[RegistryItemIn], list[str]]:
-    """Give keys named alike one item, and return the items with the keys that no name fits."""
-    groups: dict[str, tuple[str, list[str]]] = {}
-    unnamed: list[str] = []
-    for position, key in enumerate(batch, 1):
-        name = names.get(position)
-        if name is None:
-            unnamed.append(key.key)
-            continue
-        _, keys = groups.setdefault(_comparable(name), (name, []))
-        keys.append(key.key)
-    return [RegistryItemIn(name=name, item_kind=kind, keys=keys) for name, keys in groups.values()], unnamed
-
-
-def _comparable(name: str) -> str:
-    """Return the form in which two names count as the same item: lower case, letters and digits only."""
-    return _NOT_NAME.sub(" ", name.lower()).strip()
 
 
 def _count(
