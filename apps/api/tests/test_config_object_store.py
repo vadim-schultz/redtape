@@ -11,6 +11,7 @@ from app.shared.object_store import (
     ObjectStore,
     ObjectStoreUnavailableError,
 )
+from app.shared.object_store.errors import ObjectContentInvalidError
 from app.shared.object_store.http import object_store_exception_handlers
 from app.shared.object_store.provider import build_object_store, require_object_store
 from litestar import Litestar, get
@@ -97,9 +98,13 @@ def test_the_object_store_dependency_injects_none_when_storage_is_not_configured
         assert client.get("/injected").json() == {"unconfigured": True}
 
 
-def test_only_unavailable_and_missing_blobs_are_mapped_to_503() -> None:
-    """A store outage and a missing blob both answer 503 (D-43); the two stay distinct errors."""
-    assert set(object_store_exception_handlers) == {ObjectStoreUnavailableError, ObjectNotFoundError}
+def test_only_unavailable_missing_and_invalid_blobs_are_mapped_to_503() -> None:
+    """A store outage, a missing blob (D-43) and an invalid blob (D-54) answer 503; the errors stay distinct."""
+    assert set(object_store_exception_handlers) == {
+        ObjectStoreUnavailableError,
+        ObjectNotFoundError,
+        ObjectContentInvalidError,
+    }
     assert not issubclass(ObjectNotFoundError, ObjectStoreUnavailableError)
 
 
