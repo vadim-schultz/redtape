@@ -91,3 +91,7 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   N2 is not merged. N3, C2, N4 and R1 wait on it.
 - 2026-12-29 (N2 audit): the remote Postgres connections came from the S12 documents backfill, not from N2. The N2
   implementer pushed nothing, opened no pull request, read no `probe.env` and connected to no production host.
+- 2026-12-29 to 2026-12-30 (S12 gate passed): excerpts, documents, dry runs and verify all exited 0. Verify reports no
+  missing blob, hash mismatch or unpointed row on any column. A read-only sample of 25 rows per column matched the
+  inline text. R1 still waits on N2, N3, N4, C2 and the rest of its dependencies; the S12 condition is met. Details are
+  in `.plans/static-content-offload/run-ledger.md` on `main` (commit `a10bf401`).
