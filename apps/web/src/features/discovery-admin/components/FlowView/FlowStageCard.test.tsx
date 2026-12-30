@@ -2,8 +2,11 @@ import { screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "../../../../test/renderWithProviders";
-import { FLOW_STAGE_STATES, type FlowStageState } from "../../types";
-import type { FlowCard } from "../../utils/flowModel";
+import {
+  FLOW_STAGE_STATES,
+  type FlowStage,
+  type FlowStageState,
+} from "../../types";
 import FlowStageCard from "./FlowStageCard";
 import { finishedRun, flowStage } from "./flowFixture";
 
@@ -21,17 +24,15 @@ const STATE_LABELS: Record<FlowStageState, string> = {
 
 beforeEach(() => window.localStorage.setItem("locale", "en"));
 
-function cardWith(
+function stageWith(
   state: FlowStageState,
   lastRun = finishedRun("queue_empty"),
-): FlowCard {
-  return {
-    stage: flowStage("render", "Render", {
-      state,
-      ready: 12,
-      last_run: lastRun,
-    }),
-  };
+): FlowStage {
+  return flowStage("render", "Render", {
+    state,
+    ready: 12,
+    last_run: lastRun,
+  });
 }
 
 it.each(FLOW_STAGE_STATES)(
@@ -39,7 +40,7 @@ it.each(FLOW_STAGE_STATES)(
   (state) => {
     renderWithProviders(
       <FlowStageCard
-        card={cardWith(state)}
+        stage={stageWith(state)}
         selected={false}
         onSelect={vi.fn()}
       />,
@@ -52,9 +53,7 @@ it.each(FLOW_STAGE_STATES)(
 it("a stage with no run shows no run recorded", () => {
   renderWithProviders(
     <FlowStageCard
-      card={{
-        stage: flowStage("embed", "Embed", { state: "overdue" }),
-      }}
+      stage={flowStage("embed", "Embed", { state: "overdue" })}
       selected={false}
       onSelect={vi.fn()}
     />,
@@ -67,9 +66,7 @@ it("a stage with no run shows no run recorded", () => {
 it("the card reports its ready work and its failures in 24 h", () => {
   renderWithProviders(
     <FlowStageCard
-      card={{
-        stage: flowStage("render", "Render", { ready: 12, failed_24h: 3 }),
-      }}
+      stage={flowStage("render", "Render", { ready: 12, failed_24h: 3 })}
       selected={false}
       onSelect={vi.fn()}
     />,
@@ -82,11 +79,9 @@ it("the card reports its ready work and its failures in 24 h", () => {
 it("a stage with tasks shows its task count", () => {
   renderWithProviders(
     <FlowStageCard
-      card={{
-        stage: flowStage("render", "Render", {
-          tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
-        }),
-      }}
+      stage={flowStage("render", "Render", {
+        tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
+      })}
       selected={false}
       onSelect={vi.fn()}
     />,
@@ -98,9 +93,7 @@ it("a stage with tasks shows its task count", () => {
 it("a queue stage with no task counts shows no task count", () => {
   renderWithProviders(
     <FlowStageCard
-      card={{
-        stage: flowStage("seed", "Seed", { tasks: null }),
-      }}
+      stage={flowStage("seed", "Seed", { tasks: null })}
       selected={false}
       onSelect={vi.fn()}
     />,
@@ -113,7 +106,7 @@ it("selecting the stage name reports its id and marks the card as pressed", asyn
   const onSelect = vi.fn();
   const { user } = renderWithProviders(
     <FlowStageCard
-      card={cardWith("flowing")}
+      stage={stageWith("flowing")}
       selected={false}
       onSelect={onSelect}
     />,
@@ -126,7 +119,7 @@ it("selecting the stage name reports its id and marks the card as pressed", asyn
 
 it("a selected card is announced as pressed", () => {
   renderWithProviders(
-    <FlowStageCard card={cardWith("flowing")} selected onSelect={vi.fn()} />,
+    <FlowStageCard stage={stageWith("flowing")} selected onSelect={vi.fn()} />,
   );
 
   expect(screen.getByRole("button", { name: "Render" })).toHaveAttribute(

@@ -3,7 +3,6 @@ import { beforeEach, expect, it } from "vitest";
 
 import { renderWithProviders } from "../../../../test/renderWithProviders";
 import type { FlowFailure } from "../../types";
-import type { FlowCard } from "../../utils/flowModel";
 import FlowDetailPanel from "./FlowDetailPanel";
 import { finishedRun, flowFixture, flowStage } from "./flowFixture";
 
@@ -12,7 +11,7 @@ beforeEach(() => window.localStorage.setItem("locale", "en"));
 const renderOne = flowFixture().stages[1];
 
 it("with no stage selected the panel asks for a selection and names nothing", () => {
-  renderWithProviders(<FlowDetailPanel card={null} />);
+  renderWithProviders(<FlowDetailPanel stage={null} />);
 
   expect(
     screen.getByText(
@@ -33,13 +32,11 @@ const failure: FlowFailure = {
 };
 
 it("the detail lists the task counts and the recent failures of a stage with tasks", () => {
-  const card: FlowCard = {
-    stage: flowStage("render", "Render", {
-      tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
-      recent_failures: [failure],
-    }),
-  };
-  renderWithProviders(<FlowDetailPanel card={card} />);
+  const stage = flowStage("render", "Render", {
+    tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
+    recent_failures: [failure],
+  });
+  renderWithProviders(<FlowDetailPanel stage={stage} />);
 
   const region = screen.getByRole("region", { name: "Render" });
   expect(
@@ -51,8 +48,7 @@ it("the detail lists the task counts and the recent failures of a stage with tas
 });
 
 it("a queue stage with no task counts shows no task table", () => {
-  const card: FlowCard = { stage: renderOne };
-  renderWithProviders(<FlowDetailPanel card={card} />);
+  renderWithProviders(<FlowDetailPanel stage={renderOne} />);
 
   const region = screen.getByRole("region", { name: "Render" });
   expect(
@@ -62,10 +58,11 @@ it("a queue stage with no task counts shows no task table", () => {
 });
 
 it("the detail shows the status and the finish time of the stage's last run", () => {
-  const card: FlowCard = {
-    stage: { ...renderOne, last_run: finishedRun("time_budget") },
-  };
-  renderWithProviders(<FlowDetailPanel card={card} />);
+  renderWithProviders(
+    <FlowDetailPanel
+      stage={{ ...renderOne, last_run: finishedRun("time_budget") }}
+    />,
+  );
 
   const region = screen.getByRole("region", { name: "Render" });
   expect(region).toHaveTextContent("Status: Succeeded");
@@ -73,10 +70,11 @@ it("the detail shows the status and the finish time of the stage's last run", ()
 });
 
 it("a stage with no last run shows no status line", () => {
-  const card: FlowCard = {
-    stage: flowStage("llm", "Extract (LLM)", { state: "dead" }),
-  };
-  renderWithProviders(<FlowDetailPanel card={card} />);
+  renderWithProviders(
+    <FlowDetailPanel
+      stage={flowStage("llm", "Extract (LLM)", { state: "dead" })}
+    />,
+  );
 
   expect(screen.queryByText(/^Status:/)).not.toBeInTheDocument();
 });
