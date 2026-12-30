@@ -8,13 +8,10 @@ from dataclasses import dataclass
 from operator import attrgetter
 from pathlib import Path
 
-from discovery_ingest.items.models import EntryRead
+from discovery_ingest.linking.entry_pages import entries_of, read_entry_pages
 from discovery_ingest.linking.key_file import KeyRow, refuse_existing, write_key
 from discovery_ingest.linking.ports import CandidateSource, EntriesSource
 from discovery_ingest.linking.retrieval import Candidate
-
-ENTRY_PAGE = 1000
-"""The entries asked for per page; the largest page the API serves."""
 
 
 class KeySampleError(ValueError):
@@ -48,7 +45,7 @@ class SamplePorts:
 
 def collect_entries(source: EntriesSource) -> list[WeightedEntry]:
     """Return every entry text of ``source``, sorted by the hash of the text so that one seed draws the same rows."""
-    found = sorted(_all_entries(source), key=attrgetter("text_sha256"))
+    found = sorted(entries_of(read_entry_pages(source)), key=attrgetter("text_sha256"))
     return [WeightedEntry(entry.text, entry.service_count) for entry in found]
 
 
@@ -72,18 +69,6 @@ def sample_key(spec: SampleSpec, entries: Sequence[WeightedEntry], candidates: C
     rows = _key_rows(texts, candidates.candidates_for(texts))
     write_key(spec.out, rows)
     return len(rows)
-
-
-def _all_entries(source: EntriesSource) -> list[EntryRead]:
-    """Return the entries of every page, following the cursor until the last page."""
-    found: list[EntryRead] = []
-    cursor: str | None = None
-    while True:
-        page = source.entries_page(cursor=cursor, limit=ENTRY_PAGE)
-        found.extend(page.entries)
-        if page.next_cursor is None:
-            return found
-        cursor = page.next_cursor
 
 
 def _key_rows(texts: Sequence[str], offered: Sequence[Sequence[Candidate]]) -> list[KeyRow]:

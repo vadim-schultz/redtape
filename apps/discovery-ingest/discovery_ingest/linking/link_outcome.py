@@ -48,6 +48,14 @@ class Tally:
             self.decided += 1
         self.links += decision.link_count
 
+    def gone_entry(self) -> None:
+        """Count an entry whose text has no row any more; the run goes on."""
+        self.gone += 1
+
+    def failed_entry(self) -> None:
+        """Count an entry whose decision the API refused for a reason other than gone or approval."""
+        self.failed += 1
+
     def report(self, stop_reason: str) -> LinkReport:
         """Return the report of the counts so far, with the reason the run stopped."""
         return LinkReport(
@@ -76,8 +84,8 @@ def _refused(refused: DiscoveryMachineApiError, tally: Tally) -> None:
     """Dispatch a refused write: 404 means the text is gone, 409 stops the run, any other status counts as failed."""
     match refused.status_code:
         case 404:
-            tally.gone += 1
+            tally.gone_entry()
         case 409:
             raise ApprovalChanged(refused.detail)
         case _:
-            tally.failed += 1
+            tally.failed_entry()

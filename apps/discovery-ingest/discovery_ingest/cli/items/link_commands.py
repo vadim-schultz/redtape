@@ -12,6 +12,7 @@ from discovery_ingest.cli.errors import EXIT_FAILED, fail, handles_api_errors
 from discovery_ingest.cli.items.commands import items_app
 from discovery_ingest.cli.items.wiring import link_models, link_settings, registry_documents
 from discovery_ingest.extract.llm.start_pacer import StartPacer
+from discovery_ingest.items.models import EntryRead
 from discovery_ingest.linking.chat import CloudflareChat
 from discovery_ingest.linking.embedding import link_text_embedder
 from discovery_ingest.linking.entry_pages import entries_of, read_entry_pages
@@ -46,16 +47,28 @@ def items_link(
     setup = build_link_setup(ctx)
     pages = read_entry_pages(setup.items)
     approved = pages[0].approved_linker_version
-    outcome = approval_outcome(approved, setup.ports.linker_version)
-    if outcome == "unset":
-        typer.echo("skipped: no approved linker version")
-        return
-    if outcome == "differs":
-        fail(
-            f"items link refused: the approved linker version {approved} is not {setup.ports.linker_version}",
-            EXIT_FAILED,
-        )
-    report = run_link(entries_of(pages), setup.ports, max_entries=max_entries)
+    match approval_outcome(approved, setup.ports.linker_version):
+        case "unset":
+            _skip_without_approval()
+        case "differs":
+            _refuse_other_version(approved, setup.ports.linker_version)
+        case "approved":
+            _run_and_report(entries_of(pages), setup.ports, max_entries)
+
+
+def _skip_without_approval() -> None:
+    """Say that nothing is approved, so nothing is decided; the command exits 0."""
+    typer.echo("skipped: no approved linker version")
+
+
+def _refuse_other_version(approved: str | None, current: str) -> None:
+    """Exit 1 before any model call: the approved version is another one than this code."""
+    fail(f"items link refused: the approved linker version {approved} is not {current}", EXIT_FAILED)
+
+
+def _run_and_report(entries: list[EntryRead], ports: LinkPorts, max_entries: int | None) -> None:
+    """Run the loop over ``entries``, print its report, and exit 1 when it stopped on an error."""
+    report = run_link(entries, ports, max_entries=max_entries)
     typer.echo(report.model_dump_json())
     if report.stop_reason not in COMPLETE_STOPS:
         raise typer.Exit(EXIT_FAILED)
