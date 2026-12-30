@@ -25,8 +25,9 @@ def _key(code: str, serial: int) -> str:
 class FakeRegistry:
     """The machine items routes: one page of keys, and a PUT that echoes its counts."""
 
-    def __init__(self, keys: Sequence[RegistryKeyRead]) -> None:
+    def __init__(self, keys: Sequence[RegistryKeyRead], put_statuses: Sequence[int] = ()) -> None:
         self._keys = list(keys)
+        self._put_statuses = list(put_statuses)
         self.puts: list[dict[str, Any]] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -37,6 +38,9 @@ class FakeRegistry:
         if request.method == "PUT" and request.url.path == ITEMS_PATH:
             body = json.loads(request.content.decode())
             self.puts.append(body)
+            status = self._put_statuses.pop(0) if self._put_statuses else 200
+            if status != 200:
+                return httpx.Response(status, text="refused")
             return httpx.Response(200, json=_put_answer(body))
         return httpx.Response(404, text=f"unexpected {request.method} {request.url.path}")
 
@@ -135,6 +139,33 @@ def test_items_name_sends_nothing_for_a_key_without_a_kind() -> None:
 
     assert (model.calls, registry.puts) == (0, [])
     assert (report.keys_seen, report.keys_without_kind, report.items_sent) == (2, 2, 0)
+
+
+def test_a_refused_put_is_counted_and_the_run_goes_on() -> None:
+    """Happy path: a server error on one batch's PUT counts that batch as failed, and the next batch still goes in."""
+    registry = FakeRegistry(
+        [_title(_key("001", 1), "Personalausweis beantragen"), _title(_key("014", 2), "Geburt anzeigen")],
+        put_statuses=[500],
+    )
+    model = FakeModel([json.dumps({"1": "Personalausweis"}), json.dumps({"1": "Geburt melden"})])
+
+    report = _run(registry, model)
+
+    assert (report.batches_failed, report.items_sent, len(registry.puts)) == (1, 1, 2)
+
+
+def test_an_auth_refusal_of_a_put_stops_the_run() -> None:
+    """Negative path: a 403 on a PUT means the machine key is refused, so the run stops at once with its report."""
+    registry = FakeRegistry(
+        [_title(_key("001", 1), "Personalausweis beantragen"), _title(_key("014", 2), "Geburt anzeigen")],
+        put_statuses=[403],
+    )
+    model = FakeModel([json.dumps({"1": "Personalausweis"}), json.dumps({"1": "Geburt melden"})])
+
+    with pytest.raises(RunStopped) as stopped:
+        _run(registry, model)
+
+    assert (model.calls, len(registry.puts), stopped.value.report.batches_failed) == (1, 1, 0)
 
 
 def test_items_name_skips_an_unreadable_batch_and_stops_on_quota() -> None:
