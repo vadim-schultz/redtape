@@ -51,7 +51,7 @@ The chief of staff runs every step, from the repository root. No implementer run
    that `systemctl --user is-active redtape-s12-backfill` does not print `active`. The merge redeploys the API.
    Confirm too that the offload run ledger records S12 as passed (N-20). N2 removes the budget ledger, which
    `apps/api/scripts/backfill_common.py` uses.
-5. Tell the user what the merge does: it deploys the API, drops the `discovery_budget_ledger` table, and lets
+5. Tell the user what the merge does: it deploys the API, keeps the `discovery_budget_ledger` table (N6 drops it in its own release, N-33), and lets
    every enabled schedule run with no cap. `llm` then claims every translation task
    (N-30).
    Ask for a go-ahead for the merge, for disabling the weekly catalogue

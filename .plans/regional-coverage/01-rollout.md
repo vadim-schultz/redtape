@@ -1,6 +1,6 @@
 # Regional coverage - rollout
 
-Three releases ship the code. Four live chapters load and publish the data.
+Four releases ship the code: R1, the N6 release (N-33), R2 and R3. Four live chapters load and publish the data.
 
 The loop branch is `feat/regional-coverage`. The release branch is `main`. The host is GitHub. The local gate is
 `./ci.sh`, run from the repository root. After each release, the loop branch stays. Work for the next release starts
@@ -29,6 +29,7 @@ Prerequisites:
 | C2 | [All states](chapters/C2-all-states.md) | N2 | 3 | `apps/discovery-ingest/`, `apps/api/app/features/discovery/`, `apps/api/tests/`, `apps/api/scripts/print_jurisdiction_id.py`, `.github/workflows/discovery-catalogue.yml`, `docs/operations/`, `docs/discovery/government-data-sources.md` |
 | N4 | [Retire Azure Translator](chapters/N4-retire-azure-translator.md) | N3, C2 | 4 | `apps/discovery-ingest/`, `apps/api/`, `apps/web/src/test/contract/openapi.schemas.json`, `.github/workflows/`, `docs/operations/`, `docs/document-journey/`, `render.yaml`, `.plans/features-layering/inventory.md` |
 | R1 | [Release 1](chapters/R1-release.md) | N1, N2, N3, N4, N5, C2, D0, L1 | 5 | none |
+| N6 | [Drop budget ledger table](chapters/N6-drop-budget-ledger.md) | R1 | 5a | `apps/api/alembic/versions/`, `apps/api/app/models/discovery/`, `apps/api/tests/` |
 | D1 | [Registry and entries](chapters/D1-registry-entries.md) | R1 | 6 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
 | D2 | [Linking worker](chapters/D2-linking-worker.md) | D1 | 7 | `apps/discovery-ingest/`, `apps/api/app/features/items/`, `apps/api/tests/`, `docs/`, `.plans/regional-coverage/probes/linking/`, `apps/api/app/schema/items/`, `apps/api/app/config.py`, `apps/api/.env.example`, `apps/api/scripts/export_machine_contract.py`, `apps/web/src/test/contract/openapi.schemas.json`, `.plans/features-layering/inventory.md` |
 | D3a | [Page API](chapters/D3a-page-api.md) | D2 | 8 | `apps/api/`, `apps/discovery-ingest/`, `apps/web/src/test/contract/openapi.schemas.json`, `docs/`, `.plans/features-layering/inventory.md` |
@@ -58,6 +59,7 @@ starts.
 | 2 | N2 | One chapter. |
 | 3 | N3, C2 | N3 owns the web app. C2 owns the crawler, the discovery feature and the catalogue workflow. |
 | 4 to 13 | N4, R1, D1, D2, D3a, D3b, D4a, D4b, R2, L2 (in this order) | One chapter each. |
+| 5a | N6 | Runs alone, after R1 is live. It is its own release (N-33), so it does not wait for the release that holds D1 to D4b. |
 | 14 | L3, E1, E3 | L3 and E1 change no file. E3 owns `docs/discovery/`. |
 | 15 to 18 | E2, X1, R3, L4 (in this order) | One chapter each. |
 
@@ -72,6 +74,7 @@ starts.
 7. N4 - Retire Azure Translator
 8. L1 - Providers and baseline
 9. R1 - Release 1
+9a. N6 - Drop budget ledger table (its own release, after R1 is live)
 10. D1 - Registry and entries
 11. D2 - Linking worker
 12. D3a - Page API

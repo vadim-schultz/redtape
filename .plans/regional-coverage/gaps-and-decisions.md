@@ -35,6 +35,9 @@
 | N-29 | Azure Translator is retired. Cloudflare Workers AI translates. | Owner, 2026-12-29. | N4, L1, R1 |
 | N-30 | The `llm` engine claims every translation task. The lanes and the upgrade sweep go. | With `TRANSLATION_ENGINE=llm` the scheduled run of 2026-12-29 found ready tasks and claimed none. Planner decision. | N5 |
 | N-31 | The Supabase spend cap stays on. No chapter waits for it. It replaces the "cap off" part of N-1. | Owner, 2026-12-29. With the cap on, the database turns read-only past the included 8 GB; the owner was told. | L1, R1, L2 |
+| N-32 | N2 and N3 ship in the same release, R1. N2 is never deployed alone. | Owner, 2026-12-30. The admin flow page reads the `allotments` field that N2 removes. | N2, N3, R1 |
+| N-33 | The budget ledger table is dropped in its own release after R1 is live (chapter N6). N2 removes all code that uses the table and keeps the table. | Owner, 2026-12-30, option A (two releases). A rolling deploy can leave an old instance that writes to the table while the new one drops it. This replaces the accepted overlap risk. | N2, N6, R1 |
+| N-34 | The removal of the budget routes is accepted. Nothing in this repository calls them. | Owner, 2026-12-30. The owner states that nothing calls the removed routes. | N2 |
 
 ## Open
 

@@ -15,6 +15,7 @@ Each chapter file is one unit of work. The [rollout](../01-rollout.md) gives the
 | C2 | All states | N2 | C2-all-states.md |
 | N4 | Retire Azure Translator | N3, C2 | N4-retire-azure-translator.md |
 | R1 | Release 1 | N1, N2, N3, N4, N5, C2, D0, L1 | R1-release.md |
+| N6 | Drop budget ledger table | R1 | N6-drop-budget-ledger.md |
 | D1 | Registry and entries | R1 | D1-registry-entries.md |
 | D2 | Linking worker | D1 | D2-linking-worker.md |
 | D3a | Page API | D2 | D3a-page-api.md |
@@ -39,6 +40,7 @@ N1 -> N2 -> N3 -------> N4 ----------> R1
              \-> C2 --/
 D0 ----------------------------------> R1
 L1 ----------------------------------> R1
+R1 -> N6 (its own release, N-33)
 R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
 R2 -> E3 ------------------------------------------> R3
 L2 -> E2 -------------------------------------> X1
