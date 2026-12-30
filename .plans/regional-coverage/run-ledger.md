@@ -1,6 +1,6 @@
 # Regional coverage - run ledger
 
-Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated into the loop branch. R1 is next.
+Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated. R1 is released (PR #488, `70f0194f`). N6 is next.
 
 ## Chapter status
 
@@ -14,7 +14,7 @@ Chapters N1, N2, N3, N4, N5, C2, D0 and L1 are integrated into the loop branch. 
 | N3 | integrated (merge bd5f0f44; chapter head b6594c35) | bd5f0f44 | `./ci.sh` @ b6594c35 exit 0 (log `n3/gate-fix.log`); loop `./ci.sh` @ bd5f0f44 exit 0 (log `loop/gate-n3-merge.log`) | not run (policy) | none (integrated locally) |
 | C2 | integrated (merge 7f415bfe; chapter head a201bd3f) | 7f415bfe | `./ci.sh` @ a201bd3f exit 0 (API 2808 passed, ingest 2679 passed); loop `./ci.sh` @ 7f415bfe exit 0 (log `loop/gate-c2-merge.log`) | not run (policy) | none (integrated locally) |
 | N4 | integrated (merge c3cf2ce8; chapter head f38c8c68) | c3cf2ce8 | `./ci.sh` @ f38c8c68 exit 0 (API 2810 passed, ingest 2590 passed); loop `./ci.sh` @ c3cf2ce8 exit 0 (log `loop/gate-n4-merge.log`) | not run (policy) | none (integrated locally) |
-| R1 | in progress: the release PR into `main` is the next step | none | pending the gate on the ledger head | not run | none |
+| R1 | done (2026-12-30; released) | 70f0194f (merge of PR #488; loop head 95b708d8) | `./ci.sh` @ 95b708d8 exit 0 (API 2810 passed, web 1108 passed, ingest 2590 passed; log `loop/gate-r1-head.log`) | passed on the first run, all checks (`pr488-checks.log`) | #488, merged with `--merge` |
 | D1 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D2 | pending | none | not run | not run (policy) | none (integrated locally) |
 | D3a | pending | none | not run | not run (policy) | none (integrated locally) |
@@ -123,3 +123,15 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   change to `StateTarget.external_id`). (4) No command removes state rows by prefix (trigger: a rollback after production
   state rows exist). (5) No reconcile of state-row counts (observed).
 - 2026-12-30 (N4 started): `feat/regional-coverage-n4` at `7f415bfe`, in `/mnt/projects/redtape-wt/regional-coverage-n4`.
+- 2026-12-30 (R1 released): PR #488 merged into `main` as `70f0194f`, with `--merge`. Before the merge, the operator
+  defaults of the chapter were applied under the standing instruction to continue with defaults: the catalogue
+  workflow is `disabled_manually` (N-12), and `DISCOVERY_LLM_SCHEDULE` and `PIPELINE_ORCHESTRATOR` are `paused` (O-2).
+  Their old values were `enabled`. The other schedules are unchanged, and they now run with no spend cap (N-31: the
+  Supabase spend cap stays on). After the merge, `/health` returns 200, and the removed route `/machine/budgets` returns
+  404, so the new code is serving. The owner still confirms the deploy on the Render dashboard; this was not done here.
+  R1 adds no migration. The Alembic head is `20261229_excerpt_key_width`, as before.
+- Carried to later: the C2 data-design risks (open items, not owner decisions); N6 drops the budget ledger table in its
+  own release (N-33). The owner's go-ahead for that drop is recorded.
+- 2026-12-30 (N6, before the drop): read-only probe `n6/ro_defs.sh` (named probe, session read-only). Production
+  Alembic head `20261229_excerpt_key_width`. Table `discovery_budget_ledger` exists, with 78 rows. The drop removes these
+  rows, as the owner approved.
