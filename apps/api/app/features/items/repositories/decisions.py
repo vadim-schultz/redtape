@@ -52,13 +52,7 @@ class DecisionRepository:
         return row, self._link_count(text_sha256)
 
     def _upsert_decision(self, draft: DecisionDraft) -> None:
-        values = {
-            "text_sha256": draft.text_sha256,
-            "linker_version": draft.linker_version,
-            "candidates_sha256": draft.candidates_sha256,
-            "outcome": draft.outcome,
-            "attempts": draft.attempts,
-        }
+        values = _decision_values(draft)
         stmt = pg_insert(EntryDecision).values(**values)
         stmt = stmt.on_conflict_do_update(
             index_elements=[EntryDecision.text_sha256],
@@ -68,19 +62,33 @@ class DecisionRepository:
 
     def _replace_links(self, draft: DecisionDraft) -> None:
         self._session.execute(delete(EntryLink).where(EntryLink.text_sha256 == draft.text_sha256))
-        if not draft.links:
-            return
-        rows = [
-            {
-                "text_sha256": draft.text_sha256,
-                "document_id": link.document_id,
-                "finder_model": link.finder_model,
-                "confirmer_model": link.confirmer_model,
-            }
-            for link in draft.links
-        ]
-        self._session.execute(insert(EntryLink), rows)
+        if draft.links:
+            self._session.execute(insert(EntryLink), _link_rows(draft))
 
     def _link_count(self, text_sha256: str) -> int:
         stmt = select(func.count()).select_from(EntryLink).where(EntryLink.text_sha256 == text_sha256)
         return int(self._session.scalar(stmt) or 0)
+
+
+def _decision_values(draft: DecisionDraft) -> dict[str, str | int]:
+    """Return the columns of the decision row of ``draft``."""
+    return {
+        "text_sha256": draft.text_sha256,
+        "linker_version": draft.linker_version,
+        "candidates_sha256": draft.candidates_sha256,
+        "outcome": draft.outcome,
+        "attempts": draft.attempts,
+    }
+
+
+def _link_rows(draft: DecisionDraft) -> list[dict[str, str | UUID]]:
+    """Return the link rows of ``draft``, one for each linked document."""
+    return [
+        {
+            "text_sha256": draft.text_sha256,
+            "document_id": link.document_id,
+            "finder_model": link.finder_model,
+            "confirmer_model": link.confirmer_model,
+        }
+        for link in draft.links
+    ]
