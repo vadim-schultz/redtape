@@ -16,6 +16,9 @@ SCHEDULED_JOBS = REPO_ROOT / "docs/operations/scheduled-jobs.md"
 DEPLOYMENT_CHECKLIST = REPO_ROOT / "docs/operations/deployment-checklist.md"
 TRANSLATION_RUNBOOK = REPO_ROOT / "docs/operations/translation-engines.md"
 TRANSLATE_WORKFLOW = REPO_ROOT / ".github/workflows/discovery-translate.yml"
+OPERATIONS_DOCS = REPO_ROOT / "docs/operations"
+DOCUMENT_JOURNEY = REPO_ROOT / "docs/document-journey/README.md"
+RETIRED_TRANSLATION = re.compile(r"azure|TRANSLATION_TAIL", re.IGNORECASE)
 INGEST_PACKAGE = REPO_ROOT / "apps/discovery-ingest/discovery_ingest"
 TRANSLATION_NAME = re.compile(r"^(AZURE_|TRANSLATION_|CLAUDE_TRANSLATE_)")
 REMOVED_ADMIN_PATHS = (
@@ -259,3 +262,24 @@ def test_translate_workflow_never_hardcodes_a_model_without_the_fallback() -> No
     for expression in expressions:
         assert "vars." in expression
         assert not expression.startswith("${{ vars.DISCOVERY_LLM_MODEL")
+
+
+def test_the_translation_runbook_names_llm_as_the_default_engine() -> None:
+    """docs · the translation runbook names llm as the default engine in its variable table and its engine table."""
+    text = TRANSLATION_RUNBOOK.read_text(encoding="utf-8")
+    variable = re.search(r"^\| `TRANSLATION_ENGINE` \| `([^`]+)` \|", text, re.MULTILINE)
+
+    assert variable is not None and variable.group(1) == "llm"
+    assert re.search(r"^\| `llm` \(default\) \|", text, re.MULTILINE) is not None
+
+
+def test_the_operations_docs_name_no_azure_or_tail_setting() -> None:
+    """docs · no operations page and no row of the document journey names Azure or a tail setting."""
+    pages = [*sorted(OPERATIONS_DOCS.rglob("*.md")), DOCUMENT_JOURNEY]
+    offenders = [
+        str(path.relative_to(REPO_ROOT))
+        for path in pages
+        if RETIRED_TRANSLATION.search(path.read_text(encoding="utf-8"))
+    ]
+
+    assert offenders == []
