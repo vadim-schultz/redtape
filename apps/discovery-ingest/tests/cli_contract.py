@@ -286,7 +286,8 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--report", "path", default=Path("~/redtape-probes/regional-coverage/linking/gate-report.json")),
         ),
     ),
+    CommandSpec("items", "link", (_opt("--max-entries", "custom"),)),
 )
 
-assert len(COMMANDS) == 31, "the contract documents exactly thirty-one commands"
+assert len(COMMANDS) == 32, "the contract documents exactly thirty-two commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)
