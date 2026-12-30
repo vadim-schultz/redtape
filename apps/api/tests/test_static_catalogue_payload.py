@@ -69,8 +69,8 @@ def _row(db_session: Session) -> CatalogueService:
 def _state(row: CatalogueService) -> tuple[object, ...]:
     return (
         row.title_i18n,
-        row.description_i18n,
-        row.raw_payload,
+        row.description_storage_key,
+        row.description_sha256,
         row.steckbrief_key,
         row.raw_payload_storage_key,
         row.raw_payload_sha256,

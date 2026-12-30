@@ -204,7 +204,7 @@ MENTION_COLUMNS = {"condition", "is_optional", "category_codes"}
 
 
 def test_staging_edges_upgrade_adds_labels_columns_and_edge_table() -> None:
-    """Head carries the two new enum labels, the mention columns and the edge table."""
+    """Head carries the two new enum labels, the mention columns that S14 keeps and the edge table."""
     with _fresh_database() as database_url:
         result = _run_alembic(database_url, "upgrade", "head")
         assert result.returncode == 0, result.stdout + result.stderr
@@ -212,7 +212,9 @@ def test_staging_edges_upgrade_adds_labels_columns_and_edge_table() -> None:
         assert "llm_extract" in _enum_labels(database_url, "discovery_task_kind")
         assert "issued" in _enum_labels(database_url, "discovery_mention_role")
         assert _enum_labels(database_url, "discovery_edge_basis") == ["explicit", "derived_single_issued"]
-        assert _column_names(database_url, "discovery_candidate_mention") >= MENTION_COLUMNS
+        head_columns = _column_names(database_url, "discovery_candidate_mention")
+        assert head_columns >= MENTION_COLUMNS - {"condition"}
+        assert "condition" not in head_columns
 
 
 def test_staging_edges_downgrade_drops_the_additions_but_keeps_enum_labels() -> None:

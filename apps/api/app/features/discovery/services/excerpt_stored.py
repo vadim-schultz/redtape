@@ -73,17 +73,37 @@ def bundled_excerpts(reader: ExcerptBundleReader, mentions: Sequence[BundledMent
     return _excerpts_of(reader.texts, mentions)
 
 
+def bundled_entries(reader: ExcerptBundleReader, mentions: Sequence[BundledMention]) -> list[BundleText]:
+    """Return the excerpt and the condition of each mention, for a reader that shows text (D-21: a store failure gives empty)."""
+    return _entries_of(reader.texts, mentions)
+
+
 def required_excerpts(reader: ExcerptBundleReader, mentions: Sequence[BundledMention]) -> list[str]:
     """Return the excerpt of each mention for a write that decides from it: a store failure raises instead."""
-    return _excerpts_of(reader.required_texts, mentions)
+    return [text.excerpt for text in _entries_of(reader.required_texts, mentions)]
 
 
 def _excerpts_of(
     read: Callable[[StaticContentPointer], Mapping[str, BundleText]], mentions: Sequence[BundledMention]
 ) -> list[str]:
-    """Return the excerpt of each mention, aligned with ``mentions``; a bundle that several mentions share is read once."""
+    """Return the excerpt of each mention, aligned with ``mentions``."""
+    return [text.excerpt for text in _entries_of(read, mentions)]
+
+
+def _entries_of(
+    read: Callable[[StaticContentPointer], Mapping[str, BundleText]], mentions: Sequence[BundledMention]
+) -> list[BundleText]:
+    """Return the stored text of each mention, aligned with ``mentions``; a bundle that several mentions share is read once."""
     cache: dict[str, Mapping[str, BundleText]] = {}
-    return [excerpt_of(_texts_once(read, cache, mention.pointer), mention.key) for mention in mentions]
+    return [_entry_of(_texts_once(read, cache, mention.pointer), mention.key) for mention in mentions]
+
+
+def _entry_of(texts: Mapping[str, BundleText], key: str) -> BundleText:
+    """Return the stored text under ``key``, or an empty excerpt with no condition when the bundle holds none."""
+    return texts.get(key, _NO_TEXT)
+
+
+_NO_TEXT: Final = BundleText("", None)
 
 
 def _texts_once(

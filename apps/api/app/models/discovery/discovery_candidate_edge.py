@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String, UniqueConstraint, Uuid
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,10 +43,7 @@ class DiscoveryCandidateEdge(CreatedAtMixin, Base):
     catalogue_service_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("catalogue_service.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    condition: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_optional: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    # Nullable from S14 slice 2: writers stop filling it; slice 1 drops it (the excerpt lives in the bundle).
-    excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
     basis: Mapped[DiscoveryEdgeBasis] = mapped_column(
         SAEnum(DiscoveryEdgeBasis, name="discovery_edge_basis", native_enum=True, values_callable=enum_values),
         nullable=False,

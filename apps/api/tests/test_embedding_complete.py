@@ -19,7 +19,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from embedding_support import MODEL, NOW, claimed_by, committed_world, current_hash, make_key, queued, unit_vector
-from search_support import search_store
+from search_support import blob_text, search_store
 
 
 def _complete(session: Session, key: ApiKey, *items: EmbeddingCompleteItem) -> list[EmbeddingItemResult]:
@@ -81,7 +81,7 @@ def test_a_later_text_replaces_the_stored_vector_of_the_same_target(db_session: 
     row = db_session.get(CandidateSearchText, (candidate.id, "de"))
     assert row is not None
     row.content_hash = "second"
-    EmbeddingEnqueuer(db_session, MODEL).enqueue(candidate.id, BuiltText("de", row.text, "second"))
+    EmbeddingEnqueuer(db_session, MODEL).enqueue(candidate.id, BuiltText("de", blob_text(row), "second"))
     (second,) = [t for t in db_session.scalars(select(EmbeddingTask)) if t.status is WorkTaskStatus.PENDING]
     claimed_by(db_session, second, key)
 

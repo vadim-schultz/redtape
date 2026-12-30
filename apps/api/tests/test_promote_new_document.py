@@ -22,13 +22,13 @@ from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, SuggestionStatus
 from app.models.suggestion_event import EventType
 from app.schema.suggestion.payload import NewDocumentPayload
-from app.shared.object_store import InMemoryObjectStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from scripts.seed_taxonomy import seed_canonical_taxonomy
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from search_support import description_texts, search_store
 from suggestion_support import compose_suggestion_service
 
 
@@ -48,7 +48,7 @@ def taxonomy_service(db_session: Session) -> TaxonomyService:
 
 @pytest.fixture
 def document_promotion(db_session: Session, taxonomy_service: TaxonomyService) -> DocumentPromotion:
-    return DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
+    return DocumentPromotion(DocumentRepository(db_session), object_store=search_store())
 
 
 @pytest.fixture
@@ -112,7 +112,7 @@ def test_approving_a_new_document_suggestion_creates_a_document_with_its_fields(
     document = _document_by_slug(db_session, jurisdiction, "residency-permit")
     assert document is not None
     assert document.title_i18n == {"en": "Residency permit"}
-    assert document.description_i18n == {"en": "How to register."}
+    assert description_texts(document) == {"en": "How to register."}
     assert document.official_url == "https://example.gov/residency"
 
 
@@ -224,6 +224,7 @@ def test_a_rejected_suggestion_never_creates_a_document(
 @pytest.fixture
 def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
     monkeypatch.setattr("app.main.provide_session", lambda: db_session)
+    monkeypatch.setattr("app.shared.object_store.provider.get_object_store", search_store)
     app = create_app()
     with TestClient(app) as test_client:
         yield test_client

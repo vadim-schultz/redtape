@@ -97,8 +97,9 @@ def test_the_object_store_dependency_injects_none_when_storage_is_not_configured
         assert client.get("/injected").json() == {"unconfigured": True}
 
 
-def test_only_availability_errors_are_mapped_to_503() -> None:
-    assert set(object_store_exception_handlers) == {ObjectStoreUnavailableError}
+def test_only_unavailable_and_missing_blobs_are_mapped_to_503() -> None:
+    """A store outage and a missing blob both answer 503 (D-43); the two stay distinct errors."""
+    assert set(object_store_exception_handlers) == {ObjectStoreUnavailableError, ObjectNotFoundError}
     assert not issubclass(ObjectNotFoundError, ObjectStoreUnavailableError)
 
 

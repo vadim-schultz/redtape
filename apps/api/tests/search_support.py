@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
-from excerpt_bundle_support import write_bundle
+from excerpt_bundle_support import remember_text, write_bundle
 
 
 def make_candidate(session: Session, title: str = "Kindergeldantrag") -> DiscoveryDocumentCandidate:
@@ -48,7 +48,6 @@ def make_mention(
         candidate_id=candidate.id,
         catalogue_service_id=catalogue.id,
         role=DiscoveryMentionRole.REQUIRED,
-        excerpt=excerpt,
         source_field=f"details[{uuid.uuid4().hex[:6]}]",
         extractor="test",
         extractor_version="1",
@@ -56,6 +55,7 @@ def make_mention(
     )
     session.add(mention)
     session.flush()
+    remember_text(mention.id, excerpt)
     write_bundle(search_store(), session, candidate)
     return mention
 

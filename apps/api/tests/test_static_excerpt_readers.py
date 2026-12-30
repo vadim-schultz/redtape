@@ -16,7 +16,7 @@ from app.features.search.repositories.search import SearchTextBlob
 from app.features.search.services.search import SearchTextService
 from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.services.units import CandidateUnits
-from app.models.discovery import DiscoveryCandidateEdge, DiscoveryCandidateMention, DiscoveryDocumentCandidate
+from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.resolution import DocumentMember
 from app.models.search import CANONICAL_LOCALE, CandidateSearchText
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
@@ -24,7 +24,7 @@ from app.shared.object_store import provider as object_store_provider
 from app.shared.static_content import StaticContentPointer, StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
@@ -43,7 +43,6 @@ PARENT_TITLE = "Antrag"
 REQUIRED_TITLE = "Meldebescheinigung"
 BUNDLE_MENTION_TEXT = "Bitte bringen Sie Ihren Personalausweis mit."
 BUNDLE_EDGE_TEXT = "Zum Antrag bringen Sie die Meldebescheinigung mit."
-STALE_ROW_TEXT = "Veralteter Text aus der Zeile."
 
 
 class _ReadDownStore(InMemoryObjectStore):
@@ -79,13 +78,6 @@ def _candidate(db_session: Session, key: str) -> DiscoveryDocumentCandidate:
     return db_session.query(DiscoveryDocumentCandidate).filter(DiscoveryDocumentCandidate.key == key).one()
 
 
-def _overwrite_rows(db_session: Session) -> None:
-    """Replace the excerpt of every mention and edge row, so a reader that takes the row text shows the stale text."""
-    db_session.execute(update(DiscoveryCandidateMention).values(excerpt=STALE_ROW_TEXT))
-    db_session.execute(update(DiscoveryCandidateEdge).values(excerpt=STALE_ROW_TEXT))
-    db_session.flush()
-
-
 def _detail(api: TestClient[Litestar], candidate_id: object) -> dict[str, Any]:
     """Return the public detail of one candidate, which carries its card and both neighbour lists."""
     response = api.get(f"{CANDIDATE_URL}/{candidate_id}")
@@ -102,7 +94,6 @@ def test_best_mention_excerpt_reads_from_bundle(
     key = _issue_key(db_session)
     catalogue = _catalogue(db_session)
     _post_mentions(client, key, _mention_item(catalogue, excerpt=BUNDLE_MENTION_TEXT))
-    _overwrite_rows(db_session)
 
     body = _detail(client, _candidate(db_session, "personalausweis").id)
 
@@ -142,7 +133,6 @@ def test_link_reader_takes_edge_excerpt_from_bundle(
         _mention_item(catalogue, title_i18n={"de": REQUIRED_TITLE}, source_field="details[1]"),
     )
     _post_edges(client, key, _edge_item(catalogue, PARENT_TITLE, REQUIRED_TITLE))
-    _overwrite_rows(db_session)
 
     body = _detail(client, _candidate(db_session, "antrag").id)
 
@@ -206,7 +196,6 @@ def test_translation_source_takes_excerpt_from_bundle(
     key = _issue_key(db_session)
     catalogue = _catalogue(db_session)
     _post_mentions(client, key, _mention_item(catalogue, excerpt=BUNDLE_MENTION_TEXT))
-    _overwrite_rows(db_session)
     candidate = _candidate(db_session, "personalausweis")
 
     unit = CandidateUnits(SourceRepository(db_session), store).units_for([candidate.id])[candidate.id]
@@ -248,7 +237,6 @@ def test_member_excerpts_read_from_bundle(db_session: Session) -> None:
     document = summarisable_document(db_session)
     store = InMemoryObjectStore()
     _seed_members(db_session, store, document.id)
-    _overwrite_rows(db_session)
 
     excerpts = member_excerpts(DocumentRepository(db_session), ExcerptBundleReader(store), [document.id])[document.id]
 
@@ -268,7 +256,6 @@ def test_summary_packet_reads_excerpts_from_bundle(db_session: Session) -> None:
     document = summarisable_document(db_session)
     store = InMemoryObjectStore()
     _seed_members(db_session, store, document.id)
-    _overwrite_rows(db_session)
     queue = ResolutionQueue(db_session, make_resolver(), clock=fixed_clock(), object_store=store)
 
     assert queue.enqueue_summary(document.id)

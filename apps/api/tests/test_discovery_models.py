@@ -47,7 +47,6 @@ def _catalogue_service(session: Session, *, external_id: str = "svc-1") -> Catal
         external_id=external_id,
         jurisdiction_id=jurisdiction.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={"id": external_id},
         pipeline_stage="T0",
     )
     session.add(row)
@@ -62,7 +61,6 @@ def test_catalogue_service_unique_source_external_id_rejects_duplicate(db_sessio
         external_id=first.external_id,
         jurisdiction_id=first.jurisdiction_id,
         title_i18n={"de": "Other"},
-        raw_payload={},
         pipeline_stage="T0",
     )
     db_session.add(duplicate)
@@ -137,7 +135,6 @@ def test_pipeline_stage_check_rejects_t9(db_session: Session) -> None:
         external_id="bad-stage",
         jurisdiction_id=jurisdiction.id,
         title_i18n={"en": "x"},
-        raw_payload={},
         pipeline_stage="T9",
     )
     db_session.add(row)
@@ -166,7 +163,6 @@ def _mention(
         candidate_id=candidate.id,
         catalogue_service_id=catalogue.id,
         role=role,
-        excerpt="Bitte Personalausweis mitbringen",
         source_field=source_field,
         extractor="pvog_payload",
         extractor_version="1",
@@ -336,7 +332,6 @@ def test_deleting_an_artifact_nulls_the_task_and_mention_references(db_session: 
         candidate_id=candidate.id,
         catalogue_service_id=catalogue.id,
         role=DiscoveryMentionRole.REQUIRED,
-        excerpt="Pass",
         source_field="html",
         artifact_id=artifact.id,
         extractor="x",
@@ -392,7 +387,7 @@ def test_mention_condition_and_code_columns_default_to_none(db_session: Session)
     db_session.expire_all()
     stored = db_session.get(DiscoveryCandidateMention, mention.id)
 
-    assert (stored.condition, stored.is_optional, stored.category_codes) == (None, None, None)
+    assert (stored.is_optional, stored.category_codes) == (None, None)
 
 
 def _edge(
@@ -402,7 +397,6 @@ def _edge(
         parent_candidate_id=parent.id,
         required_candidate_id=required.id,
         catalogue_service_id=catalogue.id,
-        excerpt="Personalausweis, Meldebescheinigung",
         basis=DiscoveryEdgeBasis.EXPLICIT,
         extractor="llm",
         extractor_version="1",
@@ -425,7 +419,7 @@ def test_edge_is_stored_with_optional_condition_unset(db_session: Session) -> No
     stored = db_session.get(DiscoveryCandidateEdge, edge.id)
 
     assert stored.basis is DiscoveryEdgeBasis.EXPLICIT
-    assert (stored.condition, stored.is_optional) == (None, None)
+    assert stored.is_optional is None
 
 
 def test_edge_unique_per_parent_required_and_procedure(db_session: Session) -> None:

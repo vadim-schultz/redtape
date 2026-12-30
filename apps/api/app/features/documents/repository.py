@@ -297,7 +297,6 @@ def _lifted_statement(document_id: UUID, ends: _LiftEnds) -> Select:
             far_member.document_id,
             Edge.id,
             Edge.created_at,
-            Edge.condition,
             Edge.is_optional,
             Edge.basis,
             Edge.parent_candidate_id,
@@ -324,7 +323,6 @@ class _LiftRow(NamedTuple):
     document_id: UUID
     id: UUID
     created_at: datetime
-    condition: str | None
     is_optional: bool | None
     basis: DiscoveryEdgeBasis
     parent_candidate_id: UUID
@@ -344,7 +342,6 @@ def _lifted_ref(row: _LiftRow) -> LiftedEdgeRef:
         far_document_id=row.document_id,
         edge_id=row.id,
         created_at=row.created_at,
-        condition=row.condition,
         is_optional=row.is_optional,
         basis=row.basis,
         procedure_title_i18n=row.title_i18n,

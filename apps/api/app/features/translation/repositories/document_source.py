@@ -3,24 +3,31 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.documents.services.static_text import StaticTextReader
 from app.features.translation.domain.unit import TranslationUnit
 from app.models.document import Document
+
+
+class DescriptionReader(Protocol):
+    """Read the description map of a document through its pointer; the service that owns the blobs supplies it."""
+
+    def description_of(self, document: Document) -> dict[str, str]:
+        """Return the description map that ``document`` serves."""
 
 
 class DocumentSourceRepository(SessionRepository):
     """Read the German unit of documents whose summary was stored by synthesis (rung 2)."""
 
-    def __init__(self, session: Session, texts: StaticTextReader | None = None) -> None:
-        """Bind the repository to ``session`` and to the reader of the description blobs (``None``: no store)."""
+    def __init__(self, session: Session, texts: DescriptionReader) -> None:
+        """Bind the repository to ``session`` and to the reader of the description blobs."""
         super().__init__(session)
-        self._texts = StaticTextReader(None) if texts is None else texts
+        self._texts = texts
 
     def summary_units(self, document_ids: Sequence[UUID]) -> dict[UUID, TranslationUnit]:
         """Return the unit of every document in ``document_ids`` with a stored summary; the others are absent.

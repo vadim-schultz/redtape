@@ -1,56 +1,29 @@
-"""Backfill the search text blob of each candidate whose search text row has no pointer (S5).
+"""Refuse to backfill the search text blob of each candidate and locale (S5, dropped by S14).
 
-The search rebuild in ``backfill_search`` writes a blob only when the text hash changes, so rows whose hash is
-unchanged keep no pointer. This walk points those rows at a blob of their stored text, per locale.
+The inline ``candidate_search_text.text`` column that this walk seeded from is dropped, so no blob can be written from it.
 """
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import Sequence
 from typing import Final
 
-from app.features.search.services.search import SEARCH_TEXT_KIND
 from app.models.search import CandidateSearchText
-from app.shared.static_content import StaticContentStore
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from scripts.backfill_common import ColumnSource, PointerColumns, run_cli
+from scripts.backfill_common import ColumnSource, PointerColumns, dropped_source, run_cli
 
-DESCRIPTION: Final = "Backfill the search text blob of each candidate and locale that has no pointer (S5)."
+DESCRIPTION: Final = "Backfill the search text blob of each candidate and locale (S5); refused after S14."
 
-
-def _write_candidate(session: Session, blobs: StaticContentStore, candidate_id: uuid.UUID) -> None:
-    """Put the stored text of each locale of ``candidate_id`` that has no pointer, then point its row at it."""
-    rows = session.scalars(
-        select(CandidateSearchText)
-        .where(
-            CandidateSearchText.candidate_id == candidate_id,
-            CandidateSearchText.text_storage_key.is_(None),
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
-    for row in rows:
-        pointer = blobs.put_json(SEARCH_TEXT_KIND, f"{row.candidate_id}/{row.locale}", {"text": row.text})
-        row.text_storage_key = pointer.storage_key
-        row.text_content_sha256 = pointer.content_sha256
-        row.text_size_bytes = pointer.size_bytes
-
-
-SOURCE = ColumnSource(
-    name="candidate_search_text.text",
-    id_column=CandidateSearchText.candidate_id,
-    pending=CandidateSearchText.text_storage_key.is_(None),
-    pointer=PointerColumns(CandidateSearchText.text_storage_key, CandidateSearchText.text_content_sha256),
-    writer=_write_candidate,
+SOURCE: Final = dropped_source(
+    "candidate_search_text.text",
+    CandidateSearchText.candidate_id,
+    PointerColumns(CandidateSearchText.text_storage_key, CandidateSearchText.text_content_sha256),
 )
 SOURCES: Final[tuple[ColumnSource, ...]] = (SOURCE,)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Backfill the search text blobs and print one line."""
+    """Refuse the run with the dropped-source reason on stderr, or walk the sources if none is dropped."""
     return run_cli(argv, DESCRIPTION, SOURCES)
 
 

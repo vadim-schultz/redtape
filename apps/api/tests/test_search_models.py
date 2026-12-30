@@ -43,7 +43,6 @@ def _search_text(candidate: DiscoveryDocumentCandidate, body: str = "Kindergeld 
     return CandidateSearchText(
         candidate_id=candidate.id,
         locale=CANONICAL_LOCALE,
-        text=body,
         tsv_native=func.to_tsvector("german", body),
         tsv_simple=func.to_tsvector("simple", body),
         content_hash=HASH,

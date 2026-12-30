@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from embedding_support import make_key
-from excerpt_bundle_support import write_bundle
+from excerpt_bundle_support import remember_text, write_bundle
 from features.resolution.controllers.support import make_queue, new_key_id
 from features.resolution.repositories.support import (
     assign,
@@ -55,18 +55,17 @@ def _add_member(session: Session, document: Document, excerpt: str) -> Discovery
     service = make_service(session, jurisdiction)
     member = make_candidate(session, jurisdiction)
     assign(session, member, document, make_run(session))
-    session.add(
-        DiscoveryCandidateMention(
-            candidate_id=member.id,
-            catalogue_service_id=service.id,
-            role=DiscoveryMentionRole.REQUIRED,
-            excerpt=excerpt,
-            source_field=f"field-{uuid.uuid4().hex}",
-            extractor="llm",
-            extractor_version="1",
-        )
+    mention = DiscoveryCandidateMention(
+        candidate_id=member.id,
+        catalogue_service_id=service.id,
+        role=DiscoveryMentionRole.REQUIRED,
+        source_field=f"field-{uuid.uuid4().hex}",
+        extractor="llm",
+        extractor_version="1",
     )
+    session.add(mention)
     session.flush()
+    remember_text(mention.id, excerpt)
     write_bundle(search_store(), session, member)
     return member
 

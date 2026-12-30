@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from search_support import BundleServingStore, make_candidate, make_mention, open_tasks
 
 _ROW_SQL = sql_text(
-    "SELECT text, text_storage_key, text_content_sha256, text_size_bytes, "
+    "SELECT text_storage_key, text_content_sha256, text_size_bytes, "
     "tsv_native::text, tsv_simple::text, content_hash "
     "FROM candidate_search_text WHERE candidate_id = :candidate_id AND locale = 'de'"
 )
@@ -80,10 +80,6 @@ def test_search_refresh_writes_blob_and_tsv_and_embed_reads_text(db_session: Ses
         {"text": text, "candidate_id": candidate.id},
     )
     assert tsv_matches is True
-    db_session.execute(
-        sql_text("UPDATE candidate_search_text SET text = 'column is not read' WHERE candidate_id = :candidate_id"),
-        {"candidate_id": candidate.id},
-    )
     repository = EmbeddingRepository(db_session, store)
     assert repository.texts_for(open_tasks(db_session))[(candidate.id, "de")].text == text
     assert repository.locked_text(candidate.id, "de").text == text

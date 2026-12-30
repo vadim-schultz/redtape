@@ -26,7 +26,6 @@ def catalogue_row(session: Session) -> CatalogueService:
         external_id=uuid.uuid4().hex,
         jurisdiction_id=jurisdiction.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={},
         pipeline_stage="T0",
     )
     session.add(row)

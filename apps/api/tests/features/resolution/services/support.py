@@ -27,6 +27,7 @@ from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from excerpt_bundle_support import remember_text
 from features.resolution.repositories.support import EMBEDDING_MODEL
 
 POLICY: Final = ResolutionPolicy(
@@ -116,18 +117,17 @@ def make_mentions(
 ) -> None:
     """Insert ``count`` mentions of ``candidate`` in ``service``, one for each distinct source field."""
     for index in range(count):
-        session.add(
-            DiscoveryCandidateMention(
-                candidate_id=candidate.id,
-                catalogue_service_id=service.id,
-                role=DiscoveryMentionRole.REQUIRED,
-                excerpt="Reisepass",
-                source_field=f"field-{index}",
-                extractor="llm",
-                extractor_version="1",
-            )
+        added = DiscoveryCandidateMention(
+            candidate_id=candidate.id,
+            catalogue_service_id=service.id,
+            role=DiscoveryMentionRole.REQUIRED,
+            source_field=f"field-{index}",
+            extractor="llm",
+            extractor_version="1",
         )
-    session.flush()
+        session.add(added)
+        session.flush()
+        remember_text(added.id, "Reisepass")
 
 
 def membership_of(session: Session, candidate_id: uuid.UUID) -> DocumentMember:
