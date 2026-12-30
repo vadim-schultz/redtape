@@ -20,7 +20,7 @@ Translation engine cost binds before storage at ten times. The Azure F0 quota wa
 | --- | --- | --- | --- |
 | Source record per catalogue row | `catalogue_service.raw_payload` | Blob. Keep `steckbrief_key` | S2 |
 | Source description | `catalogue_service.description_i18n` | Blob. Keep `title_i18n` | S2 |
-| Summary text (`kurztext`, `description_i18n`) | `discovery_claim.payload`, metadata claims | Blob. Keep kind, entity, confidence | S3 |
+| Summary text (`kurztext`, `description_i18n`) | `discovery_claim.payload`, metadata claims | Blob. Keep kind, entity, confidence. The column stays for `new_document` and `new_requirement`, which S3 keeps inline (D-41) | S3 |
 | Resolution evidence and LLM verdict | `resolution_decision.evidence`, `.adjudication` | Blob per decision. Keep scores and ids | S4 |
 | Search text | `candidate_search_text.text` | Blob. Keep `tsv_native`, `tsv_simple`, `content_hash` | S5 |
 | Excerpts and conditions | `discovery_candidate_mention.excerpt`, `discovery_candidate_edge.excerpt`, `condition` | One bundle per candidate | S6 |
