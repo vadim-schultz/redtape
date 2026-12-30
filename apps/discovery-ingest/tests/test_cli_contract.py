@@ -60,7 +60,7 @@ def _argv_without(spec: CommandSpec, skipped_flag: str) -> list[str]:
     return argv
 
 
-def test_the_help_lists_sixteen_groups_and_thirty_two_commands(capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_help_lists_sixteen_groups_and_thirty_four_commands(capsys: pytest.CaptureFixture[str]) -> None:
     """cli · the help lists no budget group; sixteen groups hold thirty-four commands."""
     assert run_cli(["--help"]) == 0
     assert "budget" not in capsys.readouterr().out
@@ -73,7 +73,7 @@ def test_the_budget_group_is_an_unknown_command(capsys: pytest.CaptureFixture[st
     assert "No such command 'budget'" in capsys.readouterr().err
 
 
-def test_the_command_set_is_exactly_the_thirty_two_documented_commands() -> None:
+def test_the_command_set_is_exactly_the_thirty_four_documented_commands() -> None:
     assert [spec.path for spec in describe()] == [spec.path for spec in COMMANDS]
     assert len(describe()) == 34
 

@@ -273,6 +273,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("pipeline", "plan"),
     CommandSpec("pipeline", "run"),
     CommandSpec("items", "name", (_opt("--max-keys", "custom"),)),
+    CommandSpec("items", "apply-private", (_opt("--file", "path", required=True),)),
     CommandSpec(
         "items",
         "sample-key",
@@ -290,7 +291,6 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec(
         "items", "propose-private", (_opt("--out", "path", required=True), _opt("--top", "custom", default=500))
     ),
-    CommandSpec("items", "apply-private", (_opt("--file", "path", required=True),)),
 )
 
 assert len(COMMANDS) == 34, "the contract documents exactly thirty-four commands"
