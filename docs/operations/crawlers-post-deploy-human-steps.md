@@ -60,8 +60,8 @@ Never paste a secret, a token or an access key into the repository, a commit or 
   Every step must pass, including the unauthenticated GET of the presigned URL. Record the run ID and the recommended
   checksum variant. The code ships `when_required`; if only `when_supported` passes, ask for the default to be changed.
   If the presigned GET fails, stop and ask for the plan to be revised: chapters 14 and 16 change.
-- [ ] **The former budget route answers 404** (same `X-API-Key` header). It confirms migration
-  `20261229_drop_budget_ledger` ran.
+- [ ] **The former budget route answers 404** (same `X-API-Key` header). It confirms that the deployed API no longer
+  serves the budget routes. The budget ledger table stays until its own release (N6).
 
 ## 3. Database steps (Supabase SQL editor)
 
