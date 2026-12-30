@@ -72,7 +72,7 @@ def test_the_daily_job_runs_the_orchestrator_as_one_command_with_the_flag_in_its
     assert not any("python -m discovery_ingest pipeline plan" in run for run in runs)
 
 
-def test_the_daily_job_takes_the_translate_environment_for_the_azure_secrets() -> None:
+def test_the_daily_job_takes_the_translate_environment_for_the_translation_secrets() -> None:
     assert _job()["environment"] == "discovery-translate"
 
 

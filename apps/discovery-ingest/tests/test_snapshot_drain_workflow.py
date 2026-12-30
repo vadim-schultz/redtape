@@ -61,16 +61,21 @@ def test_it_drains_snapshot_pages_five_at_a_time_and_checks_the_queue_first(job:
     assert "tee snapshot-drain-report.json" in drain["run"]
 
 
-def test_the_azure_secrets_reach_only_this_job_and_are_never_echoed(job: dict[str, Any]) -> None:
-    """workflow · the snapshot job reads the Azure key and region from secrets; no step prints them."""
+def test_the_workers_ai_secrets_reach_the_snapshot_job_and_are_never_echoed(job: dict[str, Any]) -> None:
+    """workflow · the snapshot job reads the Workers AI account and token from secrets when the engine is unset or llm."""
     env = job["env"]
 
-    assert "secrets.AZURE_TRANSLATOR_KEY" in env["AZURE_TRANSLATOR_KEY"]
-    assert "secrets.AZURE_TRANSLATOR_REGION" in env["AZURE_TRANSLATOR_REGION"]
-    assert "'azure-translator'" in env["AZURE_TRANSLATOR_KEY"]
+    assert (
+        env["CLOUDFLARE_ACCOUNT_ID"]
+        == "${{ (vars.TRANSLATION_ENGINE || 'llm') == 'llm' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}"
+    )
+    assert (
+        env["CLOUDFLARE_AI_API_TOKEN"]
+        == "${{ (vars.TRANSLATION_ENGINE || 'llm') == 'llm' && secrets.CLOUDFLARE_AI_API_TOKEN || '' }}"
+    )
     assert job["environment"] == "discovery-translate"
     for step in job["steps"]:
-        assert not re.search(r"echo[^\n]*\$\{?AZURE_TRANSLATOR_KEY", str(step.get("run", "")))
+        assert not re.search(r"echo[^\n]*\$\{?CLOUDFLARE_AI_API_TOKEN", str(step.get("run", "")))
 
 
 def test_the_report_goes_to_the_job_summary_and_the_job_fails_only_when_the_drain_did_not_succeed(

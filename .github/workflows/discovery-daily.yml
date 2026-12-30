@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     # The run's own ceiling (RUN_CEILING_SECONDS, 3300 s) is set below this. The job timeout is the backstop.
     timeout-minutes: 60
-    # The Azure translator secrets are in this environment, as in discovery-translate.yml.
+    # The translation secrets are in this environment, as in discovery-translate.yml.
     environment: discovery-translate
     env:
       PIPELINE_ORCHESTRATOR: ${{ vars.PIPELINE_ORCHESTRATOR }}
@@ -39,9 +39,6 @@ jobs:
       TRANSLATION_MODEL: ${{ vars.TRANSLATION_LLM_MODEL || vars.DISCOVERY_LLM_MODEL }}
       TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'llm' }}
       TRANSLATION_GLOSSARY_MODE: ${{ vars.TRANSLATION_GLOSSARY_MODE || 'strict' }}
-      AZURE_TRANSLATOR_KEY: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_KEY || '' }}
-      AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}
-      AZURE_TRANSLATOR_ENDPOINT: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
