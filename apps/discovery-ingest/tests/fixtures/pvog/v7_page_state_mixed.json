@@ -1,0 +1,13 @@
+{
+  "serviceDescriptions": {
+    "content": [
+      {"id": "LB-FED-1", "title": "Bundesleistung", "leikakeys": ["99000000000001"], "arsFederalstate": ["00"]},
+      {"id": "LB-BY-1", "title": "Bayern eins", "leikakeys": ["99001040001000"], "arsFederalstate": ["09"]},
+      {"id": "LB-BY-2", "title": "Bayern zwei", "leikakeys": ["99001040001000"], "arsFederalstate": ["09"]},
+      {"id": "LB-NW-1", "title": "Nordrhein-Westfalen", "leikakeys": ["99001040001001"], "arsFederalstate": ["05"]},
+      {"id": "LB-TWO-1", "title": "Zwei Länder", "leikakeys": ["99001040001002"], "arsFederalstate": ["09", "05"]},
+      {"id": "LB-NONE-1", "title": "Ohne Land", "leikakeys": ["99001040001003"]}
+    ],
+    "last": true
+  }
+}
