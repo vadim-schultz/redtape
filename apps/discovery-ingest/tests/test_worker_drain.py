@@ -12,7 +12,9 @@ from typing import Any
 
 import httpx
 import pytest
+import typer
 from discovery_ingest.cli import main
+from discovery_ingest.cli.options import task_kinds
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.schemas import WORKER_DEFAULT_TASK_KINDS, TaskEnqueueRequest
 from discovery_ingest.worker.drain import run_worker_drain
@@ -20,7 +22,6 @@ from discovery_ingest.worker.policy import DrainPolicy
 from pydantic import SecretStr
 
 from capture_fakes import FakeCamera, shot
-from crosswalk_fakes import VOCABULARY
 from drain_deps_for import deps_for
 from render_fakes import FakeApi, robots_fetcher, task_json
 from run_stub import run_response
@@ -409,8 +410,8 @@ def _claim_bodies_handler(bodies: list[dict[str, object]]) -> Any:
 @pytest.mark.parametrize(
     ("flags", "expected"),
     [
-        ([], ["fetch_url", "enrich_metadata", "harvest_payload"]),
-        (["--kinds", "fetch_url,harvest_payload"], ["fetch_url", "harvest_payload"]),
+        ([], ["fetch_url", "enrich_metadata"]),
+        (["--kinds", "fetch_url,enrich_metadata"], ["fetch_url", "enrich_metadata"]),
     ],
 )
 def test_worker_drain_sends_the_configured_kinds_when_claiming(
@@ -595,55 +596,16 @@ def test_worker_drain_keeps_remaining_unknown_when_the_summary_fails(
     assert (finishes[0]["status"], finishes[0]["remaining_count"]) == ("succeeded", None)
 
 
-def test_worker_drain_dispatches_harvest_payload_and_counts_it_completed(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], _env: None
-) -> None:
-    """worker drain · dispatches harvest_payload and counts it completed."""
-    mentions: list[dict[str, Any]] = []
-    claimed = {
-        "id": str(TASK_ID),
-        "catalogue_service_id": str(CATALOGUE_ID),
-        "kind": "harvest_payload",
-        "target_url": TARGET_URL,
-        "status": "claimed",
-        "priority": 50,
-        "lease_expires_at": datetime.now(UTC).isoformat(),
-    }
-    payload = {
-        "details": [{"code": "14", "links": [{"title": "Antrag", "uri": "https://f.example/a"}], "filled": True}]
-    }
+def test_the_default_drain_kinds_hold_no_harvest_payload() -> None:
+    """Negative path (D1): no default drain claims harvest_payload, so no drain claims or fails a leftover harvest task."""
+    assert "harvest_payload" not in WORKER_DEFAULT_TASK_KINDS
+    assert "harvest_payload" not in DrainPolicy().kinds
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/taxonomy"):
-            return httpx.Response(200, json=VOCABULARY)
-        stub = run_response(request)
-        path = request.url.path
-        if stub is not None:
-            return stub
-        if path.endswith("/tasks/claim"):
-            return httpx.Response(200, json={"items": [claimed]})
-        if path.endswith("/tasks/summary"):
-            return httpx.Response(
-                200, json=dict(pending_ready=0, pending_delayed=0, claimed=0, claimed_stale=0, completed=1, failed=0)
-            )
-        if path.endswith(f"/catalogue/{CATALOGUE_ID}"):
-            row = {"id": str(CATALOGUE_ID), "source": "pvog", "title_i18n": {"de": "L"}, "raw_payload": payload}
-            return httpx.Response(200, json=row)
-        if path.endswith("/candidates/mentions"):
-            mentions.extend(json.loads(request.content.decode())["items"])
-            return httpx.Response(200, json={"candidates_created": 1, "mentions_created": 1, "mentions_updated": 0})
-        if path.endswith("/complete"):
-            return httpx.Response(200, json={"id": str(TASK_ID), "status": "completed"})
-        return httpx.Response(404, text=f"unexpected {path}")
 
-    _patch_httpx_client(monkeypatch, httpx.MockTransport(handler))
-
-    exit_code = main(["worker", "drain", "--kinds", "harvest_payload"])
-
-    report = json.loads(capsys.readouterr().out)
-    assert exit_code == 0
-    assert (report["claimed"], report["completed"], report["failed"]) == (1, 1, 0)
-    assert [(m["role"], m["official_url"]) for m in mentions] == [("form", "https://f.example/a")]
+def test_worker_drain_refuses_the_retired_harvest_kind() -> None:
+    """Negative path (D1): --kinds naming the retired harvest_payload is a usage error, before any claim."""
+    with pytest.raises(typer.BadParameter):
+        task_kinds("harvest_payload")
 
 
 def _capture_api() -> FakeApi:

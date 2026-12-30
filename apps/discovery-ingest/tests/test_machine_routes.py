@@ -18,6 +18,7 @@ from discovery_ingest.candidate_sources import SourceQuery
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.edges import EdgeItem
 from discovery_ingest.embedding_models import EmbeddingCompleteItem
+from discovery_ingest.items.models import RegistryPutRequest
 from discovery_ingest.mentions import MentionItem
 from discovery_ingest.pvog.category_mapping import CrosswalkError
 from discovery_ingest.schemas import (
@@ -86,6 +87,13 @@ def _upload() -> ArtifactUpload:
 
 ROUTES: list[tuple[str, Call, str, str]] = [
     ("runs.start", lambda c: c.runs.start(), "POST", "/runs"),
+    ("items.keys_page", lambda c: c.items.keys_page(cursor=None, limit=200), "GET", "/items/keys"),
+    (
+        "items.put",
+        lambda c: c.items.put(RegistryPutRequest(items=[], unnamed_keys=[])),
+        "PUT",
+        "/items",
+    ),
     (
         "runs.finish",
         lambda c: c.runs.finish(

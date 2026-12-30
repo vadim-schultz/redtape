@@ -1259,6 +1259,20 @@
           }
         ]
       },
+      "entries": {
+        "maxLength": 1000,
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueEntryIn"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "external_id": {
         "maxLength": 200,
         "minLength": 1,
@@ -1285,6 +1299,19 @@
       },
       "source": {
         "$ref": "#/components/schemas/DiscoverySource"
+      },
+      "source_paths": {
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/SourcePathIn"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "title_i18n": {
         "items": {
@@ -1437,6 +1464,48 @@
       "skipped_count"
     ],
     "title": "CatalogueEmitResponse",
+    "type": "object"
+  },
+  "CatalogueEntryIn": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "entry_kind": {
+        "enum": [
+          "requirement",
+          "form"
+        ],
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 10000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "entry_kind",
+      "text"
+    ],
+    "title": "CatalogueEntryIn",
     "type": "object"
   },
   "CatalogueMachineRead": {
@@ -4095,6 +4164,175 @@
     "title": "PvogSourcePath",
     "type": "object"
   },
+  "RegistryItemIn": {
+    "properties": {
+      "item_kind": {
+        "enum": [
+          "document",
+          "task"
+        ],
+        "type": "string"
+      },
+      "keys": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "item_kind",
+      "name"
+    ],
+    "title": "RegistryItemIn",
+    "type": "object"
+  },
+  "RegistryItemRead": {
+    "properties": {
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "item_kind": {
+        "enum": [
+          "document",
+          "task"
+        ],
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "item_kind",
+      "name"
+    ],
+    "title": "RegistryItemRead",
+    "type": "object"
+  },
+  "RegistryKeyRead": {
+    "properties": {
+      "key": {
+        "pattern": "^[0-9]{14}$",
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "title"
+    ],
+    "title": "RegistryKeyRead",
+    "type": "object"
+  },
+  "RegistryKeysResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/RegistryKeyRead"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "RegistryKeysResponse",
+    "type": "object"
+  },
+  "RegistryListResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/RegistryItemRead"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "RegistryListResponse",
+    "type": "object"
+  },
+  "RegistryPutRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/RegistryItemIn"
+        },
+        "maxItems": 500,
+        "type": "array"
+      },
+      "unnamed_keys": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      }
+    },
+    "required": [],
+    "title": "RegistryPutRequest",
+    "type": "object"
+  },
+  "RegistryPutResponse": {
+    "properties": {
+      "conflicts": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "created": {
+        "type": "integer"
+      },
+      "existing": {
+        "type": "integer"
+      },
+      "keys_assigned": {
+        "type": "integer"
+      },
+      "keys_unnamed": {
+        "type": "integer"
+      },
+      "refused": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "conflicts",
+      "created",
+      "existing",
+      "keys_assigned",
+      "keys_unnamed",
+      "refused"
+    ],
+    "title": "RegistryPutResponse",
+    "type": "object"
+  },
   "RequirementRead": {
     "properties": {
       "id": {
@@ -4821,6 +5059,24 @@
       "locales"
     ],
     "title": "SnapshotSummaryResponse",
+    "type": "object"
+  },
+  "SourcePathIn": {
+    "properties": {
+      "leaf_code": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "parent_code": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "leaf_code",
+      "parent_code"
+    ],
+    "title": "SourcePathIn",
     "type": "object"
   },
   "StaleFetchRead": {

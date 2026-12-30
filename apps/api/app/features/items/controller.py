@@ -1,0 +1,46 @@
+"""HTTP handlers of the item registry: a machine writes items and keys, and reads the registry and the undecided keys."""
+
+from __future__ import annotations
+
+from litestar import Controller, get, put
+from litestar.params import Parameter
+from litestar.status_codes import HTTP_200_OK
+
+from app.features.discovery.controllers.guards import require_discovery_machine
+from app.features.items.services.registry import RegistryService
+from app.schema.items.machine import (
+    RegistryKeysResponse,
+    RegistryListResponse,
+    RegistryPutRequest,
+    RegistryPutResponse,
+)
+
+DEFAULT_KEY_PAGE = 200
+MAX_KEY_PAGE = 1000
+
+
+class ItemsMachineController(Controller):
+    """Write registry items and their keys, and read the registry and the keys that still need a name."""
+
+    path = "/"
+    guards = [require_discovery_machine]
+
+    @put("/", sync_to_thread=True, status_code=HTTP_200_OK)
+    def put_items(self, registry_service: RegistryService, data: RegistryPutRequest) -> RegistryPutResponse:
+        """Store the items and the keys of the request; a repeat of the request changes nothing."""
+        return registry_service.put_items(data)
+
+    @get("/registry", sync_to_thread=True, status_code=HTTP_200_OK)
+    def list_registry(self, registry_service: RegistryService) -> RegistryListResponse:
+        """Return every registry item."""
+        return registry_service.list_registry()
+
+    @get("/keys", sync_to_thread=True, status_code=HTTP_200_OK)
+    def list_keys(
+        self,
+        registry_service: RegistryService,
+        cursor: str | None = Parameter(query="cursor", default=None, max_length=14),
+        limit: int = Parameter(query="limit", default=DEFAULT_KEY_PAGE, ge=1, le=MAX_KEY_PAGE),
+    ) -> RegistryKeysResponse:
+        """Return one page of service keys with no naming decision, in key order."""
+        return registry_service.list_keys(cursor=cursor, limit=limit)

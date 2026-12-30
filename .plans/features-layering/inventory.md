@@ -211,6 +211,22 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `fair_selection/repositories/audit.py` | repository | `fair_selection/repositories/audit.py`, `fair_selection/domain/audit_report.py` | F03 | 100 | no |
 | `fair_selection/domain/pipelines.py` | domain | `fair_selection/domain/pipelines.py` | F03 | 23 | no |
 | `fair_selection/domain/state_machine.py` | domain | `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` | F03 | 109 | yes |
+| `items/__init__.py` | init | `items/__init__.py` | D1 | 1 | no |
+| `items/controller.py` | controller | `items/controller.py` | D1 | 46 | no |
+| `items/dependencies.py` | dependencies | `items/dependencies.py` | D1 | 48 | no |
+| `items/domain/__init__.py` | init | `items/domain/__init__.py` | D1 | 1 | no |
+| `items/domain/entries.py` | domain | `items/domain/entries.py` | D1 | 27 | no |
+| `items/domain/keys.py` | domain | `items/domain/keys.py` | D1 | 31 | no |
+| `items/domain/names.py` | domain | `items/domain/names.py` | D1 | 57 | no |
+| `items/domain/registry_plan.py` | domain | `items/domain/registry_plan.py` | D1 | 75 | no |
+| `items/repositories/__init__.py` | init | `items/repositories/__init__.py` | D1 | 1 | no |
+| `items/repositories/entries.py` | repository | `items/repositories/entries.py` | D1 | 46 | no |
+| `items/repositories/keys.py` | repository | `items/repositories/keys.py` | D1 | 70 | no |
+| `items/repositories/registry.py` | repository | `items/repositories/registry.py` | D1 | 78 | no |
+| `items/router.py` | router | `items/router.py` | D1 | 18 | no |
+| `items/services/__init__.py` | init | `items/services/__init__.py` | D1 | 1 | no |
+| `items/services/entries.py` | service | `items/services/entries.py` | D1 | 63 | no |
+| `items/services/registry.py` | service | `items/services/registry.py` | D1 | 76 | no |
 | `locales/__init__.py` | init | `locales/__init__.py` | F01 | 1 | no |
 | `locales/controller.py` | controller | `locales/controller.py` | F01 | 27 | no |
 | `locales/dependencies.py` | dependencies | `locales/dependencies.py` | F01 | 25 | no |

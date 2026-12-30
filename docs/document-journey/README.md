@@ -30,8 +30,8 @@ The diagrams and the word "will" describe the target. The
 | --- | --- | --- | --- |
 | 1 Crawl | none | federal scope only (`apps/discovery-ingest/discovery_ingest/operations/catalogue.py`) | states: C2 |
 | 2 Store | none | `catalogue_service`, `external_id` `pvog:leika:{key}` or `pvog:lb:{id}` | state ids: C2 |
-| 3 Name items | `@cf/openai/gpt-oss-120b` | not built (a probe only) | D1 |
-| 4 Store entries | none | not built. A later task runs the harvester (`apps/discovery-ingest/discovery_ingest/harvest/`), which writes candidates | D1 |
+| 3 Name items | `@cf/openai/gpt-oss-120b` | built: `python -m discovery_ingest items name` names the undecided service keys and puts the items through `PUT /items` | D1 |
+| 4 Store entries | none | built with the crawl: each PVOG row stores its entries (`service_requirement`, kinds `requirement` and `form`) and its complete paths (`pvog_paths`). No harvest task runs | D1 |
 | 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | not built | D2 |
 | Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | not built | D2 |
 | 6 Describe | `@cf/openai/gpt-oss-120b` | not built | D3a |
@@ -40,7 +40,7 @@ The diagrams and the word "will" describe the target. The
 | 9 Page | none when a user reads it | no item page. Item routes (`apps/api/app/features/items/`) not built | D3a, D3b |
 
 GovData rows also go to `catalogue_service`. This README follows the PVOG rows,
-because only they are harvested today.
+because only their rows carry entries today.
 
 ## Flow
 
@@ -94,22 +94,20 @@ item and no page. There are three cases:
 2. **Not decided.** No linker version is approved, or the model reply was
    invalid. The text has no decision, or an `invalid` one. A later run will ask
    again. It will ask at most 3 times for an invalid reply.
-3. **Dropped before storage.** Such a line will reach no page. Today the
-   harvester (`apps/discovery-ingest/discovery_ingest/harvest/noise.py`, and
-   `text.py` in the same folder) drops these lines:
-   - A line that is shorter than 3 or longer than 200 characters.
-   - A line that ends with `.` or `:`. The harvester first removes a final `.`
-     from a list item, so the `.` rule affects only paragraph lines.
-   - A stock phrase, for example "siehe unten".
-   - The heading of a nested list.
-   - All text outside the lists, when the required-documents text has a list.
+3. **Dropped before storage.** Such a line will reach no page. The PVOG crawl drops
+   only a fragment that is blank or a stock phrase in `STOP_LIST`, for example
+   "siehe unten" (`apps/discovery-ingest/discovery_ingest/harvest/noise.py`). It keeps
+   every other fragment, whatever its length or ending, and keeps one copy of a
+   fragment that repeats within one module. The mapper cuts one text at 10,000
+   characters and sends at most 1,000 entries of a row
+   (`apps/discovery-ingest/discovery_ingest/pvog/mapping.py`).
 
-   D1 will decide what to keep and will state it here.
-
-Case 3 has a cost. The harvester loses "mindestens ein Identitätsnachweis:" and
-"wenn die Mutter ledig ist:". Without the first heading, a choice of identity
-papers reads like a list of duties. Without the second, a condition disappears.
-The `condition` column must hold such text, and D1 will state how.
+   The `condition` of an entry holds the text that frames it. A leaf of a nested list
+   takes the own text of its enclosing item, for example "eID-Mittel zur
+   Identifizierung". A top-level list takes the paragraph before it when that ends with
+   `:`, without the colon, for example "mindestens ein Identitätsnachweis". Otherwise the
+   `condition` is empty. Without the condition, a choice of identity papers reads like a
+   list of duties.
 
 ## A general word never becomes a page
 

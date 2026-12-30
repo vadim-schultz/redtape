@@ -61,6 +61,11 @@ def _required(part: _T | None) -> _T:
     return part
 
 
+def _public() -> ColumnElement[bool]:
+    """Hide a registry item from the public routes; D3a relaxes this under ``DOCUMENTS_SOURCE`` (D1)."""
+    return Document.origin != DocumentOrigin.REGISTRY
+
+
 def _visible() -> list[ColumnElement[bool]]:
     """Hide a tombstoned document, and a resolved document with no member; a suggestion stays listed as before.
 
@@ -536,7 +541,7 @@ class DocumentRepository:
                 selectinload(Document.outgoing_requirements).selectinload(DocumentRequirement.required_document),
                 selectinload(Document.categories),
             )
-            .where(Document.id == document_id)
+            .where(Document.id == document_id, _public())
         )
         return self._session.scalar(stmt)
 
@@ -565,7 +570,7 @@ class DocumentRepository:
 
     def is_live(self, document_id: UUID) -> bool:
         """Return whether ``document_id`` names a document that is not tombstoned."""
-        stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None))
+        stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None), _public())
         return self._session.scalar(stmt) is not None
 
     def member_rows(self, document_id: UUID) -> list[tuple[DocumentMember, Candidate]]:

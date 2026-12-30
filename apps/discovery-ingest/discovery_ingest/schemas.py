@@ -11,8 +11,31 @@ from pydantic import BaseModel, Field
 DiscoverySource = Literal["govdata", "pvog", "fim", "leika", "manual"]
 
 
+EntryKind = Literal["requirement", "form"]
+
+
+class CatalogueEntry(BaseModel):
+    """One required paper or form of a catalogue row, with its German text (D1)."""
+
+    entry_kind: EntryKind
+    text: str = Field(min_length=1, max_length=10000)
+    condition: str | None = None
+    url: str | None = None
+
+
+class SourcePath(BaseModel):
+    """One complete life-situation path of a PVOG record (D1)."""
+
+    parent_code: str = Field(min_length=1)
+    leaf_code: str = Field(min_length=1)
+
+
 class CatalogueBatchItem(BaseModel):
-    """One catalogue row for ``POST /catalogue/batch``."""
+    """One catalogue row for ``POST /catalogue/batch``.
+
+    ``entries`` and ``source_paths`` are null when the source cannot supply them, and the stored values stay. A list
+    replaces the stored one, and an empty list clears it.
+    """
 
     source: DiscoverySource
     external_id: str = Field(min_length=1, max_length=200)
@@ -21,6 +44,8 @@ class CatalogueBatchItem(BaseModel):
     description_i18n: dict[str, str] | None = None
     portal_url: str | None = Field(default=None, max_length=500)
     raw_payload: dict[str, object] = Field(default_factory=dict)
+    entries: list[CatalogueEntry] | None = Field(default=None, max_length=1000)
+    source_paths: list[SourcePath] | None = None
 
 
 class CatalogueBatchRequest(BaseModel):
@@ -91,9 +116,9 @@ BROWSER_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("render_page", "capture_scr
 """Kinds that spend Cloudflare browser time; never in the default kinds."""
 LLM_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("llm_extract",)
 """Kinds that spend Workers AI neurons; never in the default kinds."""
-WORKER_DEFAULT_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = (*LEGACY_TASK_KINDS, "harvest_payload")
-RETIRED_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("extract_page",)
-"""Kinds the enum keeps for historical rows; no drain claims them (the extract stage was removed)."""
+WORKER_DEFAULT_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = LEGACY_TASK_KINDS
+RETIRED_TASK_KINDS: tuple[DiscoveryTaskKind, ...] = ("extract_page", "harvest_payload")
+"""Kinds the enum keeps for historical rows; no drain claims them (the extract and harvest stages were removed)."""
 
 
 def is_task_kind(value: str) -> TypeGuard[DiscoveryTaskKind]:

@@ -19,10 +19,7 @@ from app.models.discovery import (
 
 FIM_PORTAL_BASE_URL = "https://fimportal.de"
 ENRICH_METADATA_PRIORITY = 200
-HARVEST_PAYLOAD_PRIORITY = 50
 FIM_ENRICH_SOURCES = frozenset({DiscoverySource.GOVDATA, DiscoverySource.PVOG})
-# Keep equal to EXTRACTOR_VERSION in apps/discovery-ingest/discovery_ingest/harvest/pvog.py; a bump re-harvests.
-PVOG_HARVESTER_VERSION = "1"
 # pvog/targets.py writes state rows as pvog:{state}:lb:{id}; a state row gets no FIM task.
 PVOG_STATE_EXTERNAL_ID = re.compile(r"^pvog:\d{2}:lb:")
 SourceRecord = Callable[[CatalogueService], Mapping[str, object]]
@@ -63,25 +60,9 @@ def _fim_enrich_spec(service: CatalogueService, record: RecordRead) -> FanoutTas
     )
 
 
-def _has_details(record: Mapping[str, object]) -> bool:
-    details = record.get("details")
-    return isinstance(details, list) and len(details) > 0
-
-
-def _harvest_spec(service: CatalogueService, record: RecordRead) -> FanoutTaskSpec | None:
-    if service.source != DiscoverySource.PVOG or not _has_details(record()):
-        return None
-    return FanoutTaskSpec(
-        kind=DiscoveryTaskKind.HARVEST_PAYLOAD,
-        target_url=service.portal_url or f"pvog-payload:{service.external_id}",
-        priority=HARVEST_PAYLOAD_PRIORITY,
-        input_key=f"pvog-payload@{PVOG_HARVESTER_VERSION}",
-    )
-
-
 FanoutRule = Callable[[CatalogueService, RecordRead], FanoutTaskSpec | None]
 
-FANOUT_RULES: tuple[FanoutRule, ...] = (_fim_enrich_spec, _harvest_spec)
+FANOUT_RULES: tuple[FanoutRule, ...] = (_fim_enrich_spec,)
 
 
 def fanout_specs_for_service(service: CatalogueService, source_record: SourceRecord) -> list[FanoutTaskSpec]:

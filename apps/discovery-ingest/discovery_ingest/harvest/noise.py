@@ -1,4 +1,4 @@
-"""The one place that decides whether a harvested fragment is a document name."""
+"""The one place that decides whether a harvested fragment is a document name, or a placeholder with no content."""
 
 from __future__ import annotations
 
@@ -13,3 +13,8 @@ def is_noise(item: str) -> bool:
     if not MIN_LENGTH <= len(item) <= MAX_LENGTH:
         return True
     return item.endswith(SENTENCE_ENDINGS) or item.casefold() in STOP_LIST
+
+
+def is_placeholder(text: str) -> bool:
+    """Return whether ``text`` carries no entry: it is blank, or a stop-list phrase. Length and form do not count."""
+    return not text.strip() or text.casefold() in STOP_LIST

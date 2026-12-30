@@ -60,11 +60,11 @@ def _argv_without(spec: CommandSpec, skipped_flag: str) -> list[str]:
     return argv
 
 
-def test_the_help_lists_fifteen_groups_and_twenty_eight_commands(capsys: pytest.CaptureFixture[str]) -> None:
-    """cli · the help lists no budget group; fifteen groups hold twenty-eight commands."""
+def test_the_help_lists_sixteen_groups_and_twenty_nine_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    """cli · the help lists no budget group; sixteen groups hold twenty-nine commands."""
     assert run_cli(["--help"]) == 0
     assert "budget" not in capsys.readouterr().out
-    assert len(groups()) == 15 and len(describe()) == 28
+    assert len(groups()) == 16 and len(describe()) == 29
 
 
 def test_the_budget_group_is_an_unknown_command(capsys: pytest.CaptureFixture[str]) -> None:
@@ -73,12 +73,12 @@ def test_the_budget_group_is_an_unknown_command(capsys: pytest.CaptureFixture[st
     assert "No such command 'budget'" in capsys.readouterr().err
 
 
-def test_the_command_set_is_exactly_the_twenty_eight_documented_commands() -> None:
+def test_the_command_set_is_exactly_the_twenty_nine_documented_commands() -> None:
     assert [spec.path for spec in describe()] == [spec.path for spec in COMMANDS]
-    assert len(describe()) == 28
+    assert len(describe()) == 29
 
 
-def test_the_root_registers_the_fifteen_groups_in_order() -> None:
+def test_the_root_registers_the_sixteen_groups_in_order() -> None:
     assert groups() == list(GROUPS)
 
 
@@ -106,7 +106,7 @@ def test_defaults_match_the_contract() -> None:
 
 def test_kinds_default_is_the_worker_default_kinds() -> None:
     kinds = _option(("worker", "drain"), "--kinds").default
-    assert kinds == "fetch_url,enrich_metadata,harvest_payload"
+    assert kinds == "fetch_url,enrich_metadata"
 
 
 @pytest.mark.parametrize(

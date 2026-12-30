@@ -21,6 +21,7 @@ from discovery_ingest.cli.errors import HELP_OPTIONS, show_help_without_subcomma
 from discovery_ingest.cli.fim import fim_app
 from discovery_ingest.cli.govdata import govdata_app
 from discovery_ingest.cli.i18n import i18n_app
+from discovery_ingest.cli.items import items_app
 from discovery_ingest.cli.leika import leika_app
 from discovery_ingest.cli.llm import llm_app
 from discovery_ingest.cli.pipeline import pipeline_app
@@ -53,6 +54,7 @@ app.add_typer(embed_app, name="embed")
 app.add_typer(translate_app, name="translate")
 app.add_typer(i18n_app, name="i18n")
 app.add_typer(pipeline_app, name="pipeline")
+app.add_typer(items_app, name="items")
 
 
 @app.callback(invoke_without_command=True)
