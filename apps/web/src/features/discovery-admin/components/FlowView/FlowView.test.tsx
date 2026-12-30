@@ -73,11 +73,54 @@ it("selecting a card opens its detail with the queue numbers", async () => {
   expect(within(detail).getByText("Failed in 24 h: 3")).toBeVisible();
 });
 
-it("the view names the headroom that is unused while work waits", () => {
-  stubViewport(false);
-  renderWithProviders(<FlowView flow={flowFixture()} readAt={READ_AT} />);
+/** The allotment and headroom fields an older API sent. The page must ignore them. */
+const LEGACY_FIELDS = {
+  allotments: [
+    {
+      resource: "browser_seconds" as const,
+      period: "2026-11-19",
+      exhausted: false,
+      used: 244,
+      cap: 570,
+      spent_by_stage: { worker_drain: 244 },
+    },
+  ],
+  unused_headroom: [
+    { resource: "neurons" as const, stage: "card_translation" },
+  ],
+};
 
-  expect(screen.getByRole("note")).toHaveTextContent("AI neurons");
+it("a flow response without allotment fields renders the stages and the detail", async () => {
+  stubViewport(false);
+  const { user } = renderWithProviders(
+    <FlowView flow={flowFixture()} readAt={READ_AT} />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Render" }));
+
+  const detail = screen.getByRole("region", { name: "Render" });
+  expect(within(detail).getByText("Ready: 12")).toBeVisible();
+  expect(within(detail).getByText("Stop reason: time budget")).toBeVisible();
+});
+
+it("allotment fields in a response draw no meter, no note and no spend", async () => {
+  stubViewport(false);
+  const flow = { ...flowFixture(), ...LEGACY_FIELDS };
+  const { user } = renderWithProviders(
+    <FlowView flow={flow} readAt={READ_AT} />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Render" }));
+
+  expect(
+    screen.queryByRole("group", { name: "Allotments" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  expect(screen.queryByText("Spend in the last 24 h")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("This stage draws on no free allotment."),
+  ).not.toBeInTheDocument();
 });
 
 it("a flow that cannot be laid out shows an error instead of a graph", () => {
