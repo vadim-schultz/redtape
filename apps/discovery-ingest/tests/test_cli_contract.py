@@ -106,7 +106,7 @@ def test_defaults_match_the_contract() -> None:
 
 def test_kinds_default_is_the_worker_default_kinds() -> None:
     kinds = _option(("worker", "drain"), "--kinds").default
-    assert kinds == "fetch_url,enrich_metadata,harvest_payload"
+    assert kinds == "fetch_url,enrich_metadata"
 
 
 @pytest.mark.parametrize(

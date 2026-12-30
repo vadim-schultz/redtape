@@ -43,7 +43,7 @@ STAGES: tuple[StageSpec, ...] = (
     StageSpec(
         id="seed",
         command=("worker", "drain"),
-        flags=("--max-tasks", "50", "--max-batches", "20", "--kinds", "fetch_url,enrich_metadata,harvest_payload"),
+        flags=("--max-tasks", "50", "--max-batches", "20", "--kinds", "fetch_url,enrich_metadata"),
     ),
     StageSpec(
         id="render",
