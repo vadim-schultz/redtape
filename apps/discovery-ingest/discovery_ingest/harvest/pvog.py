@@ -44,7 +44,7 @@ def _leaf_code(raw_payload: dict[str, object]) -> str | None:
     """Return the stashed Lebenslage code itself, or ``None`` when the payload has none.
 
     Reads ``raw_payload["_personal_matter_code"]`` (stashed by
-    :func:`discovery_ingest.pvog.client.map_pvog_record`).
+    :func:`discovery_ingest.pvog.mapping.map_pvog_record`).
     """
     code = raw_payload.get("_personal_matter_code")
     return code if isinstance(code, str) else None

@@ -8,9 +8,11 @@ from pathlib import Path
 
 import httpx
 import pytest
-from discovery_ingest.pvog.client import PvogClient, PvogStash, _build_v7_url, map_pvog_record
+from discovery_ingest.pvog.client import PvogClient, _build_v7_url
 from discovery_ingest.pvog.errors import PvogClientError, PvogMappingError
+from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
 from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
+from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import CatalogueBatchItem
 
 from crosswalk_fakes import CROSSWALK
@@ -31,7 +33,7 @@ def _map(
 ) -> CatalogueBatchItem:
     """Map ``record`` stamped with the served mapping version, as the catalogue run does."""
     stash = PvogStash(CROSSWALK.artifact_version, personal_matter_code, personal_matter_path)
-    return map_pvog_record(record, jurisdiction_id=jurisdiction_id, stash=stash)
+    return map_pvog_record(record, target=FederalTarget(jurisdiction_id), stash=stash)
 
 
 def _load_fixture(name: str) -> dict[str, object]:
@@ -291,7 +293,7 @@ def test_map_pvog_record_stamps_the_mapping_version_it_is_given_on_a_stored_path
     )
 
     stash = PvogStash("category-contract-v2", "1180100", path)
-    item = map_pvog_record(PvogRecord.model_validate(row), jurisdiction_id=FEDERAL_JURISDICTION, stash=stash)
+    item = map_pvog_record(PvogRecord.model_validate(row), target=FederalTarget(FEDERAL_JURISDICTION), stash=stash)
 
     assert item.raw_payload["_pvog_category_mapping_version"] == "category-contract-v2"
 

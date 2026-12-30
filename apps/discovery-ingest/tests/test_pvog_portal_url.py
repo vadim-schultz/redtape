@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import uuid
 
-from discovery_ingest.pvog.client import PvogStash, map_pvog_record
+from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
 from discovery_ingest.pvog.models import PvogRecord
+from discovery_ingest.pvog.targets import FederalTarget
 
 JURISDICTION = uuid.UUID("11111111-1111-1111-1111-111111111101")
 GOOD_URL = "https://service.example.de/online"
@@ -32,7 +33,7 @@ def test_map_pvog_record_omits_a_portal_url_when_every_link_is_too_long() -> Non
 
     item = map_pvog_record(
         PvogRecord.model_validate(row),
-        jurisdiction_id=JURISDICTION,
+        target=FederalTarget(JURISDICTION),
         stash=PvogStash("category-contract-v1"),
     )
 

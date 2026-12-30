@@ -168,6 +168,9 @@ class PvogRecord(WireModel):
     source_portals: Annotated[list[PvogLink], BeforeValidator(dicts_only)] = Field(
         default_factory=list, alias="sourcePortals"
     )
+    ars_federal_states: Annotated[list[LenientText], BeforeValidator(list_or_empty)] = Field(
+        default_factory=list, alias="arsFederalstate"
+    )
     title_raw: LenientText = Field(default=None, alias="title")
     name_raw: LenientText = Field(default=None, alias="name")
     leistungsname: LenientText = None
@@ -214,6 +217,11 @@ class PvogRecord(WireModel):
     def leika_key(self) -> str | None:
         """Return the first non-blank LeiKa key from ``leikakeys``, then ``leikaIds``."""
         return first_present(*self.leika_keys, *self.leika_ids)
+
+    @property
+    def federal_states(self) -> list[str]:
+        """Return the non-blank ``arsFederalstate`` codes of the row, in order; ``["00"]`` is federal."""
+        return [code for code in self.ars_federal_states if code is not None]
 
     @property
     def portal_url(self) -> str | None:
