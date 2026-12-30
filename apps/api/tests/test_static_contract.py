@@ -13,7 +13,6 @@ from test_discovery_staging_migration_retry import (
 
 DROPPED_COLUMNS: dict[str, tuple[str, ...]] = {
     "catalogue_service": ("raw_payload", "description_i18n"),
-    "discovery_claim": ("payload",),
     "resolution_decision": ("evidence", "adjudication"),
     "candidate_search_text": ("text",),
     "discovery_candidate_mention": ("excerpt", "condition"),
@@ -35,7 +34,6 @@ KEPT_COLUMNS: dict[str, tuple[str, ...]] = {
         "description_sha256",
         "description_size_bytes",
     ),
-    "discovery_claim": ("id", "kind", "confidence", "payload_pointer"),
     "resolution_decision": ("id", "raw_score", "confidence", "storage_key", "content_sha256", "size_bytes"),
     "candidate_search_text": (
         "candidate_id",
