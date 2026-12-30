@@ -60,9 +60,7 @@ def registry_item(db_session: Session, country: Jurisdiction) -> Document:
     return row
 
 
-def test_registry_rows_round_trip(
-    db_session: Session, service: CatalogueService, registry_item: Document
-) -> None:
+def test_registry_rows_round_trip(db_session: Session, service: CatalogueService, registry_item: Document) -> None:
     """Happy path: a registry document, a key with an item, a key with no item, an entry, a decision and a link persist."""
     text_hash = _sha(ENTRY_TEXT)
     requirement = ServiceRequirement(
@@ -126,9 +124,7 @@ def test_duplicate_key_position_or_decision_is_refused(
         ServiceRequirement(
             catalogue_service_id=service.id, position=0, entry_kind="form", text="Anderer Text", text_sha256=_sha("x")
         ),
-        EntryDecision(
-            text_sha256=text_hash, linker_version="probe-2", candidates_sha256=_sha("d"), outcome="invalid"
-        ),
+        EntryDecision(text_sha256=text_hash, linker_version="probe-2", candidates_sha256=_sha("d"), outcome="invalid"),
     ]
     for row in duplicates:
         with pytest.raises(IntegrityError), db_session.begin_nested():
