@@ -266,6 +266,46 @@ def _harvest_tasks(db_session: Session, service: CatalogueService) -> list[Disco
     )
 
 
+def test_a_null_stored_key_takes_the_key_from_the_record_and_still_enriches(
+    db_session: Session, country: Jurisdiction
+) -> None:
+    """Happy path (D-45): a row whose stored steckbrief key is NULL reads its record and still enriches."""
+    service = _govdata_service(db_session, country, raw_payload={"fim_id": FIM_STECKBRIEF_KEY})
+    service.steckbrief_key = None
+    db_session.flush()
+
+    specs = fanout_specs_for_service(service, _reader(db_session))
+
+    assert [spec.target_url for spec in specs] == [STECKBRIEF_URL.format(key=FIM_STECKBRIEF_KEY)]
+
+
+def test_a_null_stored_key_and_no_key_in_the_record_enqueue_nothing(db_session: Session, country: Jurisdiction) -> None:
+    """Negative path (D-45): a NULL stored key with no key in the record gives no enrich task."""
+    service = _govdata_service(db_session, country, raw_payload={"ozgid": "no-fim"})
+    service.steckbrief_key = None
+    db_session.flush()
+
+    assert fanout_specs_for_service(service, _reader(db_session)) == []
+
+
+def test_one_fanout_call_reads_the_record_at_most_once(db_session: Session, country: Jurisdiction) -> None:
+    """Negative path (D-44): a PVOG row with a NULL key and details reads its record once, not once per rule."""
+    service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS, "fim_id": FIM_STECKBRIEF_KEY})
+    service.steckbrief_key = None
+    db_session.flush()
+    reader = _reader(db_session)
+    reads: list[CatalogueService] = []
+
+    def counting(row: CatalogueService) -> Mapping[str, object]:
+        reads.append(row)
+        return reader(row)
+
+    specs = fanout_specs_for_service(service, counting)
+
+    assert len(reads) == 1
+    assert {spec.kind for spec in specs} == {DiscoveryTaskKind.ENRICH_METADATA, DiscoveryTaskKind.HARVEST_PAYLOAD}
+
+
 def test_pvog_row_whose_record_blob_is_missing_fails_closed(db_session: Session, country: Jurisdiction) -> None:
     """Negative path: a pointer whose blob is gone raises, and the fanout enqueues no harvest task (S14)."""
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
