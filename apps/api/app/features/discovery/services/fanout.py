@@ -40,10 +40,14 @@ def _is_pvog_state_row(service: CatalogueService) -> bool:
     return service.source == DiscoverySource.PVOG and PVOG_STATE_EXTERNAL_ID.match(service.external_id) is not None
 
 
-def _fim_enrich_spec(service: CatalogueService) -> FanoutTaskSpec | None:
+def _enrich_key(service: CatalogueService) -> str | None:
     if service.source not in FIM_ENRICH_SOURCES or _is_pvog_state_row(service):
         return None
-    key = service.steckbrief_key or steckbrief_key(service.raw_payload)
+    return service.steckbrief_key or steckbrief_key(service.raw_payload)
+
+
+def _fim_enrich_spec(service: CatalogueService) -> FanoutTaskSpec | None:
+    key = _enrich_key(service)
     if key is None:
         return None
     return FanoutTaskSpec(
