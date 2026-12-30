@@ -38,3 +38,17 @@ def test_map_pvog_record_omits_a_portal_url_when_every_link_is_too_long() -> Non
 
     assert item.portal_url is None
     assert item.raw_payload["onlineServiceLinks"] == row["onlineServiceLinks"]
+
+
+def test_portal_url_skips_a_placeholder_host_and_takes_the_next_link() -> None:
+    """PVOG portal URL · happy: a placeholder link whose host has no dot is skipped, and the next link is the portal URL."""
+    record = PvogRecord.model_validate(_row("http://portal/deeplink", GOOD_URL))
+
+    assert record.portal_url == GOOD_URL
+
+
+def test_portal_url_is_none_when_every_link_is_a_placeholder() -> None:
+    """PVOG portal URL · negative: a dotless host, a scheme other than http or https and a private address give no portal URL."""
+    record = PvogRecord.model_validate(_row("http://Nein", "ftp://files.example.de", "http://10.0.0.1"))
+
+    assert record.portal_url is None
