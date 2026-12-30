@@ -99,3 +99,10 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   missing blob, hash mismatch or unpointed row on any column. A read-only sample of 25 rows per column matched the
   inline text. R1 still waits on N2, N3, N4, C2 and the rest of its dependencies; the S12 condition is met. Details are
   in `.plans/static-content-offload/run-ledger.md` on `main` (commit `a10bf401`).
+- 2026-12-30 (N2 integrated): the chapter branch at `ab144e5e` was merged into the loop with `--no-ff` as `b61c6a32`.
+  Local gate: `./ci.sh @ b61c6a32` exit 0 (log `loop/gate-n2-merge.log`).
+- 2026-12-30 (main merged): `origin/main` at `a334fde2` (the S12a widening) was merged as `0facb17a`, so the release
+  pull request will not revert the migration that production runs. Local gate: `./ci.sh @ 0facb17a` exit 0 (API 2798
+  passed, 29 skipped, 8 xfailed; ingest 2649 passed; log `loop/gate-main-merge.log`).
+- 2026-12-30: N3 (`feat/regional-coverage-n3`) and C2 (`feat/regional-coverage-c2`) started from `0facb17a`, in
+  `/mnt/projects/redtape-wt/regional-coverage-n3` and `-c2`. N4 waits for both.
