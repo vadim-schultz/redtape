@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -21,6 +22,8 @@ HARVEST_PAYLOAD_PRIORITY = 50
 FIM_ENRICH_SOURCES = frozenset({DiscoverySource.GOVDATA, DiscoverySource.PVOG})
 # Keep equal to EXTRACTOR_VERSION in apps/discovery-ingest/discovery_ingest/harvest/pvog.py; a bump re-harvests.
 PVOG_HARVESTER_VERSION = "1"
+# pvog/targets.py writes state rows as pvog:{state}:lb:{id}; a state row gets no FIM task.
+PVOG_STATE_EXTERNAL_ID = re.compile(r"^pvog:\d{2}:lb:")
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,8 +36,12 @@ class FanoutTaskSpec:
     input_key: str | None = None
 
 
+def _is_pvog_state_row(service: CatalogueService) -> bool:
+    return service.source == DiscoverySource.PVOG and PVOG_STATE_EXTERNAL_ID.match(service.external_id) is not None
+
+
 def _fim_enrich_spec(service: CatalogueService) -> FanoutTaskSpec | None:
-    if service.source not in FIM_ENRICH_SOURCES:
+    if service.source not in FIM_ENRICH_SOURCES or _is_pvog_state_row(service):
         return None
     key = service.steckbrief_key or steckbrief_key(service.raw_payload)
     if key is None:
