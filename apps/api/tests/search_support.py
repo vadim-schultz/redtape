@@ -6,6 +6,8 @@ import uuid
 
 import pytest
 from app.config import settings
+from app.features.documents.services.static_text import StaticTextReader
+from app.features.search.repositories.search import SearchTextBlob
 from app.features.search.services.search import SearchTextService
 from app.models.discovery import (
     CatalogueService,
@@ -13,14 +15,16 @@ from app.models.discovery import (
     DiscoveryDocumentCandidate,
     DiscoveryMentionRole,
 )
-from app.models.search import CandidateEmbedding, EmbeddingTask
-from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError
+from app.models.document import Document
+from app.models.search import CandidateEmbedding, CandidateSearchText, EmbeddingTask
+from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError, ObjectStore
 from app.shared.object_store import provider as object_store_provider
+from app.shared.static_content import StaticContentPointer, StaticContentStore
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
-from excerpt_bundle_support import write_bundle
+from excerpt_bundle_support import remember_text, write_bundle
 
 
 def make_candidate(session: Session, title: str = "Kindergeldantrag") -> DiscoveryDocumentCandidate:
@@ -44,7 +48,6 @@ def make_mention(
         candidate_id=candidate.id,
         catalogue_service_id=catalogue.id,
         role=DiscoveryMentionRole.REQUIRED,
-        excerpt=excerpt,
         source_field=f"details[{uuid.uuid4().hex[:6]}]",
         extractor="test",
         extractor_version="1",
@@ -52,6 +55,7 @@ def make_mention(
     )
     session.add(mention)
     session.flush()
+    remember_text(mention.id, excerpt)
     write_bundle(search_store(), session, candidate)
     return mention
 
@@ -114,3 +118,21 @@ def embed(session: Session, candidate: DiscoveryDocumentCandidate, text_hash: st
         )
     )
     session.flush()
+
+
+def description_texts(document: Document) -> dict[str, str]:
+    """Return the description map that ``document`` serves, read through its pointer from the shared search store."""
+    return StaticTextReader(search_store()).description_of(document)
+
+
+def blob_text(row: CandidateSearchText, store: ObjectStore | None = None) -> str:
+    """Return the text that the blob of a search row holds; the row keeps no text column (S14).
+
+    Reads the shared search store unless ``store`` names the store the test wrote to.
+    """
+    assert row.text_storage_key is not None
+    assert row.text_content_sha256 is not None
+    assert row.text_size_bytes is not None
+    pointer = StaticContentPointer(row.text_storage_key, row.text_content_sha256, row.text_size_bytes)
+    blobs = StaticContentStore(search_store() if store is None else store)
+    return SearchTextBlob.model_validate_json(blobs.get_bytes(pointer)).text

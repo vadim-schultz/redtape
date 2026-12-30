@@ -215,4 +215,4 @@ def test_concurrent_catalogue_insert_integrity_error_recovers_to_update(
     assert created_again is False
     assert result_row.id == row.id
     assert result_row.title_i18n["de"] == "Neu"
-    assert result_row.raw_payload == {"v": 2}
+    assert upserts.source_record(result_row) == {"v": 2}

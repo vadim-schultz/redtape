@@ -71,8 +71,8 @@ def _insert_raw(session: Session, jurisdiction: Jurisdiction, slug: str, officia
     doc_id = uuid.uuid4()
     session.execute(
         sa.text(
-            "INSERT INTO document (id, jurisdiction_id, slug, title_i18n, description_i18n, official_url) "
-            "VALUES (:id, :jid, :slug, '{}'::jsonb, '{}'::jsonb, :url)"
+            "INSERT INTO document (id, jurisdiction_id, slug, title_i18n, official_url) "
+            "VALUES (:id, :jid, :slug, '{}'::jsonb, :url)"
         ),
         {"id": doc_id, "jid": jurisdiction.id, "slug": slug, "url": official_url},
     )

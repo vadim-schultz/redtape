@@ -96,7 +96,6 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
         jurisdiction_id=municipality_id,
         slug="target-doc",
         title_i18n={"de": "Ziel-Dokument", "en": "Target Document"},
-        description_i18n={"de": "Beschreibung", "en": "Description"},
         official_url=None,
     )
     req1 = Document(
@@ -104,7 +103,6 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
         jurisdiction_id=municipality_id,
         slug="req-1",
         title_i18n={"de": "Anforderung 1", "en": "Requirement 1"},
-        description_i18n={"de": "Req 1", "en": "Req 1"},
         official_url=None,
     )
     req2 = Document(
@@ -112,7 +110,6 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
         jurisdiction_id=municipality_id,
         slug="req-2",
         title_i18n={"de": "Anforderung 2", "en": "Requirement 2"},
-        description_i18n={"de": "Req 2", "en": "Req 2"},
         official_url=None,
     )
     session.add_all([target, req1, req2])
@@ -126,7 +123,6 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
             required_document_id=req1_id,
             jurisdiction_id=municipality_id,
             source="canonical",
-            notes_i18n={"de": "Notiz 1", "en": "Note 1"},
         ),
         DocumentRequirement(
             id=uuid.uuid5(ns, "edge:req2"),
@@ -134,7 +130,6 @@ def test_jurisdiction_path_is_root_to_leaf(db_session) -> None:
             required_document_id=req2_id,
             jurisdiction_id=municipality_id,
             source="canonical",
-            notes_i18n=None,
         ),
     ]
     session.add_all(edges)

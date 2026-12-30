@@ -82,7 +82,7 @@ def format_report(report: BackfillReport) -> str:
     lines = [
         f"processed={report.processed} written={totals.written} unchanged={totals.unchanged} "
         f"skipped_empty={totals.skipped_empty} enqueued={totals.enqueued}",
-        f"search_text rows={lengths.rows} length p50={lengths.p50} p95={lengths.p95} chars",
+        f"search_text rows={lengths.rows} length p50={lengths.p50} p95={lengths.p95} bytes",
         f"stopped={report.stopped.value} last_id={report.last_id}; resume with --after {report.last_id}",
     ]
     return "\n".join(lines)

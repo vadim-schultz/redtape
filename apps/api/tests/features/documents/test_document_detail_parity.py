@@ -8,6 +8,7 @@ scene fixtures come from this folder's conftest.
 from __future__ import annotations
 
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import store_description_texts
 from app.models.document import Document
 from app.models.resolution import DocumentAlias, DocumentGroup, DocumentOrigin
 from litestar import Litestar
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
+from search_support import search_store
 
 DOCUMENTS = "/api/v1/documents"
 CANDIDATES = "/api/v1/candidates"
@@ -52,11 +54,11 @@ def test_memberless_document_detail_uses_its_own_row(
             jurisdiction_id=scene.jurisdiction.id,
             slug="memberless",
             title_i18n={"de": "Eigener Titel"},
-            description_i18n={"de": "Eigener Text"},
             origin=DocumentOrigin.RESOLVED,
         ),
         category_scores={HOME: 0.7},
     )
+    store_description_texts(search_store(), document, {"de": "Eigener Text"})
     db_session.flush()
 
     response = client.get(f"{DOCUMENTS}/{document.id}")

@@ -9,12 +9,14 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.translation.domain.plan import Classification, classify
 from app.features.translation.domain.priority import first_priority, retranslation_priority
 from app.features.translation.domain.subject import Subject
 from app.features.translation.repositories.document_source import DocumentSourceRepository
 from app.features.translation.repositories.document_translation import DocumentTranslationRepository
 from app.features.translation.repositories.task import TaskRepository
+from app.shared.object_store import ObjectStore
 
 DOCUMENT_CONFIDENCE: Final = 0.0
 """The rank of a document summary: it has no confidence of its own, so it ranks behind every scored first translation."""
@@ -28,10 +30,12 @@ _PRIORITY: Final[Mapping[Classification, Callable[[float], int]]] = {
 class DocumentEnqueuer:
     """Queue the summary translation of a document into the target locales; a repeat with nothing changed writes nothing."""
 
-    def __init__(self, session: Session, locales: Sequence[str] | None = None) -> None:
-        """Bind the enqueuer to ``session`` and the target ``locales`` (the configured ones by default)."""
+    def __init__(
+        self, session: Session, locales: Sequence[str] | None = None, *, object_store: ObjectStore | None = None
+    ) -> None:
+        """Bind the enqueuer to ``session``, the target ``locales`` (the configured ones by default) and the blob store."""
         self._locales = tuple(settings.translation_target_locale_codes if locales is None else locales)
-        self._source = DocumentSourceRepository(session)
+        self._source = DocumentSourceRepository(session, StaticTextReader(object_store))
         self._index = DocumentTranslationRepository(session)
         self._tasks = TaskRepository(session)
 

@@ -24,7 +24,6 @@ def _scored_mention(session: Session, page: CatalogueService, confidence: float)
             candidate_id=candidate.id,
             catalogue_service_id=page.id,
             role=DiscoveryMentionRole.REQUIRED,
-            excerpt="Bitte bringen Sie Ihren Personalausweis mit.",
             source_field="details[0]",
             extractor="pvog_payload",
             extractor_version="1",

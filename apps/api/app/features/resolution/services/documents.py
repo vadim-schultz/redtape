@@ -12,6 +12,7 @@ from app.features.candidates.domain.roles import role_rank_column
 from app.features.discovery.domain.excerpt_bundle import BundledMention, bundle_pointer, mention_key
 from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
 from app.features.documents.services.promotion import store_description_texts
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.resolution.services.identity import CandidateIdentity
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention
 from app.models.discovery.discovery_document_candidate import DiscoveryDocumentCandidate
@@ -97,9 +98,8 @@ def write_summary(object_store: ObjectStore | None, document: Document, summary:
     """
     if document.summary_input_hash == summary.input_hash:
         return False
-    store_description_texts(
-        object_store, document, {**(document.description_i18n or {}), CANONICAL_LOCALE: summary.text}
-    )
+    texts = StaticTextReader(object_store).description_of(document)
+    store_description_texts(object_store, document, {**texts, CANONICAL_LOCALE: summary.text})
     document.summary_origin = summary.origin
     document.summary_input_hash = summary.input_hash
     return True

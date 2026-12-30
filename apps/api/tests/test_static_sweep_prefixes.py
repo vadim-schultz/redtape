@@ -164,3 +164,27 @@ def test_an_unreferenced_discovery_artifact_row_key_is_kept(db_session: Session)
     plan = plan_orphans(listing, collect_references(db_session, POINTER_SOURCES), now=NOW, grace=GRACE)
 
     assert plan.orphans == ()
+
+
+DERIVED_SOURCES = {
+    "document_description",
+    "document_requirement_notes",
+    "candidate_search_text",
+    "discovery_document_candidate",
+}
+"""The sources whose blobs cannot be rebuilt from the database or the source, so the backup copies them (D-36)."""
+
+
+def test_the_four_derived_sources_are_not_refetchable_so_the_backup_copies_them() -> None:
+    """Happy path (D-36): the document, notes, search-text and excerpt-bundle sources are non-refetchable."""
+    non_refetchable = {source.name for source in POINTER_SOURCES if not source.refetchable}
+
+    assert non_refetchable >= DERIVED_SOURCES
+
+
+def test_the_translation_sources_stay_refetchable_and_are_left_out_of_the_backup() -> None:
+    """Negative path (D-36): the translation sources stay refetchable, so the backup does not copy them."""
+    refetchable = {source.name for source in POINTER_SOURCES if source.refetchable}
+
+    assert {"candidate_translation", "snapshot_translation"} <= refetchable
+    assert not DERIVED_SOURCES & refetchable

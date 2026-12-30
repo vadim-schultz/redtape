@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+from app.features.discovery.services.catalogue_upsert import stored_raw_payload_pointer
 from app.models.discovery import CatalogueService, DiscoveryCandidateMention, DiscoverySource
+from app.shared.object_store import ObjectStore
+from app.shared.static_content import StaticContentStore
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
@@ -21,8 +24,11 @@ MENTION = sa.table(
 )
 
 
-def load_mention_leaves(session: Session) -> list[MentionLeaf]:
-    """Return every PVOG mention with its stored leaf, its catalogue row's source path and its category fields."""
+def load_mention_leaves(session: Session, store: ObjectStore | None) -> list[MentionLeaf]:
+    """Return every PVOG mention with its stored leaf, its catalogue row's source path and its category fields.
+
+    The source path sits in the source record that S2 moved into the row's blob, so each row is read through its pointer.
+    """
     mention = DiscoveryCandidateMention
     stmt = (
         select(
@@ -30,12 +36,22 @@ def load_mention_leaves(session: Session) -> list[MentionLeaf]:
             mention.pvog_leaf_code,
             mention.category_codes,
             mention.direct_category_confidence,
-            CatalogueService.raw_payload["_pvog_source_path"].label("source_path"),
+            CatalogueService,
         )
         .join(CatalogueService, CatalogueService.id == mention.catalogue_service_id)
         .where(CatalogueService.source == DiscoverySource.PVOG)
     )
-    return [_leaf_row(row) for row in session.execute(stmt)]
+    blobs = StaticContentStore(store)
+    return [_leaf_row(row, blobs) for row in session.execute(stmt)]
+
+
+def _source_path(catalogue: CatalogueService, blobs: StaticContentStore) -> object:
+    """Return the ``_pvog_source_path`` of the row's source record, or ``None`` when the row has no record pointer yet."""
+    pointer = stored_raw_payload_pointer(catalogue)
+    if pointer is None:
+        return None
+    record = blobs.get_json(pointer)
+    return record.get("_pvog_source_path") if isinstance(record, dict) else None
 
 
 def write_updates(session: Session, updates: Sequence[MentionUpdate]) -> int:
@@ -71,13 +87,13 @@ def _codes_or_none(codes: tuple[str, ...] | None) -> list[str] | None:
     return None if codes is None else list(codes)
 
 
-def _leaf_row(row: sa.Row) -> MentionLeaf:
-    """Map one selected row onto a :class:`MentionLeaf`, reading its source path from the catalogue payload."""
+def _leaf_row(row: sa.Row, blobs: StaticContentStore) -> MentionLeaf:
+    """Map one selected row onto a :class:`MentionLeaf`, reading its source path from the catalogue row's record."""
     codes = None if row.category_codes is None else tuple(row.category_codes)
     return MentionLeaf(
         row.id,
         row.pvog_leaf_code,
         codes,
         row.direct_category_confidence,
-        path_from_payload(row.source_path),
+        path_from_payload(_source_path(row.CatalogueService, blobs)),
     )

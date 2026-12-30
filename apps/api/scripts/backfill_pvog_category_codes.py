@@ -14,6 +14,8 @@ from dataclasses import asdict, dataclass
 from uuid import UUID
 
 from app.db import SessionLocal
+from app.shared.object_store import ObjectStore
+from app.shared.object_store.provider import get_object_store
 from app.shared.taxonomy.contract_loader import load_contract
 from sqlalchemy.orm import Session
 
@@ -63,9 +65,9 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def plan_backfill(session: Session, *, crosswalk: PvogCrosswalk) -> BackfillPlan:
-    """Plan the backfill over the stored PVOG mentions; it reads the mentions and writes nothing."""
-    return plan_updates(load_mention_leaves(session), crosswalk)
+def plan_backfill(session: Session, *, crosswalk: PvogCrosswalk, store: ObjectStore | None) -> BackfillPlan:
+    """Plan the backfill over the stored PVOG mentions; it reads the mentions and their source records, and writes nothing."""
+    return plan_updates(load_mention_leaves(session, store), crosswalk)
 
 
 def preview_backfill(plan: BackfillPlan) -> BackfillReport:
@@ -126,7 +128,7 @@ def main() -> None:
     """Plan the backfill against the configured database, apply it only when asked, and print the counts as JSON."""
     args = build_parser().parse_args()
     with SessionLocal() as session:
-        plan = plan_backfill(session, crosswalk=load_crosswalk())
+        plan = plan_backfill(session, crosswalk=load_crosswalk(), store=get_object_store())
         report = apply_backfill(session, plan) if args.apply else preview_backfill(plan)
     print(json.dumps(asdict(report), default=str, sort_keys=True))
 

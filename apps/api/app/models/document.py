@@ -73,7 +73,6 @@ class Document(Base):
     )
     slug: Mapped[str] = mapped_column(String(200), nullable=False)
     title_i18n: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    description_i18n: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     official_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Wider than official_url: re-encoding in normalize_url can lengthen a 500-character URL.
     normalized_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
@@ -103,7 +102,7 @@ class Document(Base):
     summary_origin: Mapped[str | None] = mapped_column(String(50), nullable=True)
     # The hash of the excerpts the stored summary was written from; a changed packet queues a new summary.
     summary_input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    # Pointer to the description blob (S7). The description_i18n column keeps the same text (dual write).
+    # Pointer to the description blob (S7).
     description_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     description_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -172,8 +171,7 @@ class DocumentRequirement(Base):
         index=True,
     )
     source: Mapped[str] = mapped_column(String(50), nullable=False, server_default=text("'canonical'"))
-    notes_i18n: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    # Pointer to the notes blob (S7). The notes_i18n column keeps the same text (dual write).
+    # Pointer to the notes blob (S7).
     notes_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     notes_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     notes_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)

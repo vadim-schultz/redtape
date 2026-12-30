@@ -32,13 +32,23 @@ def put_text_map(store: StaticContentStore, kind: str, row_id: UUID, texts: dict
 
 
 def store_description_texts(object_store: ObjectStore | None, document: Document, texts: dict[str, str]) -> None:
-    """Put the description map ``texts`` of ``document`` as a blob, then point its columns at the blob and set the text.
+    """Put the description map ``texts`` of ``document`` as a blob, then point its pointer columns at the blob.
 
-    The put runs first, so a store outage raises before any column changes.
+    The put runs first, so a store outage raises before any column changes. The inline column is not written.
     """
     pointer = put_text_map(StaticContentStore(object_store), DESCRIPTION_KIND, document.id, texts)
-    document.description_i18n = texts
     document.set_description_pointer(pointer)
+
+
+def store_notes_texts(
+    object_store: ObjectStore | None, requirement: DocumentRequirement, texts: dict[str, str]
+) -> None:
+    """Put the notes map ``texts`` of ``requirement`` as a blob, then point its pointer columns at the blob.
+
+    Same order as `store_description_texts`: the put runs first, so an outage raises before any column changes.
+    """
+    pointer = put_text_map(StaticContentStore(object_store), NOTES_KIND, requirement.id, texts)
+    requirement.set_notes_pointer(pointer)
 
 
 @runtime_checkable
@@ -126,17 +136,15 @@ class DocumentPromotion:
         self, parent_id: UUID, required_id: UUID, jurisdiction_id: UUID, notes_i18n: dict[str, str] | None
     ) -> DocumentRequirement:
         """Build and persist a `DocumentRequirement`; the notes blob is put before the edge row."""
-        store = StaticContentStore(self._object_store)
         requirement = DocumentRequirement(
             id=uuid4(),
             parent_document_id=parent_id,
             required_document_id=required_id,
             jurisdiction_id=jurisdiction_id,
             source=COMMUNITY_SOURCE,
-            notes_i18n=notes_i18n,
         )
         if notes_i18n is not None:
-            requirement.set_notes_pointer(put_text_map(store, NOTES_KIND, requirement.id, notes_i18n))
+            store_notes_texts(self._object_store, requirement, notes_i18n)
         return self._repo.add_requirement(requirement)
 
     def jurisdiction_of_document(self, document_id: UUID) -> UUID | None:
@@ -192,6 +200,5 @@ class DocumentPromotion:
             jurisdiction_id=jurisdiction_id,
             slug=slug,
             title_i18n=payload.title_i18n,
-            description_i18n=payload.description_i18n or {},
             official_url=payload.official_url,
         )

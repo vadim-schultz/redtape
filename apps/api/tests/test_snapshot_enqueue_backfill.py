@@ -55,7 +55,6 @@ def _mention_on(session: Session, catalogue: CatalogueService, score: float) -> 
             candidate_id=candidate.id,
             catalogue_service_id=catalogue.id,
             role=DiscoveryMentionRole.REQUIRED,
-            excerpt="Bitte bringen Sie den Ausweis mit.",
             source_field=f"details[{uuid.uuid4().hex[:6]}]",
             extractor="test",
             extractor_version="1",

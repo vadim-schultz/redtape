@@ -13,6 +13,7 @@ from pvog_backfill_support import (
     BIRTH_PARENT,
     CROSSWALK,
     MAPPED_LEAF,
+    RECORDS,
     REVIEW_LEAF,
     apply_run,
     dry_run,
@@ -193,7 +194,7 @@ def test_rerun_is_idempotent(db_session: Session) -> None:
 def test_write_updates_a_mention_whose_leaf_is_unchanged(db_session: Session) -> None:
     """Happy path, guard: a planned update writes its codes while the mention stores the leaf it was planned from."""
     mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
-    plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
+    plan = plan_updates(load_mention_leaves(db_session, RECORDS), CROSSWALK)
 
     written = write_updates(db_session, plan.updates)
 
@@ -204,7 +205,7 @@ def test_write_updates_a_mention_whose_leaf_is_unchanged(db_session: Session) ->
 def test_write_skips_a_mention_whose_leaf_changed_after_planning(db_session: Session) -> None:
     """Negative path: a planned update writes nothing once a re-harvest stores another leaf on the mention."""
     mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
-    plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
+    plan = plan_updates(load_mention_leaves(db_session, RECORDS), CROSSWALK)
     mapped.pvog_leaf_code = REVIEW_LEAF.leaf_code
     db_session.flush()
 
@@ -217,7 +218,7 @@ def test_write_skips_a_mention_whose_leaf_changed_after_planning(db_session: Ses
 def test_write_skips_a_mention_whose_codes_changed_after_planning(db_session: Session) -> None:
     """Negative path, data-design DD12: a planned update writes nothing once a re-harvest stores other codes on the mention."""
     mapped = planted_mention(db_session, MAPPED_LEAF.leaf_code)
-    plan = plan_updates(load_mention_leaves(db_session), CROSSWALK)
+    plan = plan_updates(load_mention_leaves(db_session, RECORDS), CROSSWALK)
     mapped.category_codes = ["family-and-relationships"]
     db_session.flush()
 

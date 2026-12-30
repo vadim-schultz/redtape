@@ -27,7 +27,6 @@ def _document(
         jurisdiction_id=jurisdiction_id,
         slug=slug,
         title_i18n={"de": slug},
-        description_i18n={"de": ""},
         categories=categories,
     )
     session.add(document)

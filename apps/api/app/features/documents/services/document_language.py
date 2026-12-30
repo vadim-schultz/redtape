@@ -8,11 +8,14 @@ from pydantic import JsonValue
 
 from app.features.documents.domain.card import members_complete, response_locale, text_in
 from app.features.documents.services.document_page import DocumentPage
+from app.features.documents.services.static_text import StaticTextReader
 from app.models.document import Document
 from app.schema.candidate import CandidateCard
 
 
-def language_of(document: Document, page: DocumentPage, members: Sequence[CandidateCard]) -> str:
+def language_of(
+    document: Document, page: DocumentPage, members: Sequence[CandidateCard], texts: StaticTextReader
+) -> str:
     """Return the language of the response of ``document``, decided once from its own texts, its companions and its members.
 
     A memberless document decides on its own description too, because its card shows that text. A document with members
@@ -21,7 +24,7 @@ def language_of(document: Document, page: DocumentPage, members: Sequence[Candid
     code = page.locale.code
     own: list[str | None] = [text_in(document.title_i18n, code)]
     if not members:
-        own.append(text_in(document.description_i18n, code))
+        own.append(text_in(texts.description_of(document), code))
     return response_locale(
         code,
         texts=[*own, *_companions_of(document, page, code)],

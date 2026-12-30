@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from discovery_support import _jurisdiction
+from excerpt_bundle_support import remember_text
 
 
 class Row(NamedTuple):
@@ -52,7 +53,6 @@ def procedures(session: Session, count: int) -> list[CatalogueService]:
             external_id=f"svc-{index}-{uuid.uuid4().hex[:8]}",
             jurisdiction_id=jurisdiction.id,
             title_i18n={"de": "Leistung"},
-            raw_payload={},
             pipeline_stage="T0",
         )
         for index in range(count)
@@ -72,21 +72,20 @@ def candidate(session: Session, procedure: CatalogueService, key: str) -> Discov
 
 def mention(session: Session, owner: DiscoveryDocumentCandidate, procedure: CatalogueService, row: Row) -> None:
     """Add one mention of ``owner`` in ``procedure`` carrying the codes and extractor of ``row``."""
-    session.add(
-        DiscoveryCandidateMention(
-            candidate_id=owner.id,
-            catalogue_service_id=procedure.id,
-            role=DiscoveryMentionRole.REQUIRED,
-            excerpt="Bitte mitbringen",
-            source_field=f"details[{uuid.uuid4().hex[:8]}]",
-            extractor=row.extractor,
-            extractor_version="1",
-            category_codes=row.categories,
-            direct_category_confidence=row.category_confidence,
-            pvog_leaf_code=row.leaf_code,
-        )
+    added = DiscoveryCandidateMention(
+        candidate_id=owner.id,
+        catalogue_service_id=procedure.id,
+        role=DiscoveryMentionRole.REQUIRED,
+        source_field=f"details[{uuid.uuid4().hex[:8]}]",
+        extractor=row.extractor,
+        extractor_version="1",
+        category_codes=row.categories,
+        direct_category_confidence=row.category_confidence,
+        pvog_leaf_code=row.leaf_code,
     )
+    session.add(added)
     session.flush()
+    remember_text(added.id, "Bitte mitbringen")
 
 
 def mentioned(
@@ -100,18 +99,17 @@ def mentioned(
 def edge(session: Session, parent: DiscoveryDocumentCandidate, required: DiscoveryDocumentCandidate) -> None:
     """Add an edge ``parent requires required`` stated by a fresh procedure."""
     stated_in = procedures(session, 1)[0]
-    session.add(
-        DiscoveryCandidateEdge(
-            parent_candidate_id=parent.id,
-            required_candidate_id=required.id,
-            catalogue_service_id=stated_in.id,
-            excerpt="Personalausweis",
-            basis=DiscoveryEdgeBasis.EXPLICIT,
-            extractor="llm",
-            extractor_version="1",
-        )
+    added = DiscoveryCandidateEdge(
+        parent_candidate_id=parent.id,
+        required_candidate_id=required.id,
+        catalogue_service_id=stated_in.id,
+        basis=DiscoveryEdgeBasis.EXPLICIT,
+        extractor="llm",
+        extractor_version="1",
     )
+    session.add(added)
     session.flush()
+    remember_text(added.id, "Personalausweis")
 
 
 def artifact(session: Session, procedure: CatalogueService, kind: DiscoveryArtifactKind) -> None:

@@ -24,6 +24,7 @@ from app.models.fair_selection_state import FairSelectionState
 from app.models.search import EmbeddingTask, WorkTaskStatus
 from sqlalchemy.orm import Session
 
+from search_query_world import search_pointer
 from search_support import make_candidate
 
 
@@ -325,7 +326,8 @@ class TestPhaseTransition:
             for locale in locales:
                 built = _built(f"content in {locale}", locale=locale)
                 # The transition check counts candidates and locales from candidate_search_text
-                search_text.upsert_search_text(candidate.id, built)
+                pointer = search_pointer(candidate.id, locale, built.text)
+                search_text.upsert_search_text(candidate.id, built, pointer)
                 enqueuer.enqueue(candidate.id, built)
 
         db_session.flush()
