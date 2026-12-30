@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -16,6 +16,7 @@ from app.features.auth.repository import ApiKeyRepository
 from app.features.auth.services.api_keys import ApiKeyService
 from app.features.discovery.domain.steckbrief_key import steckbrief_key
 from app.features.discovery.repositories import DiscoveryRepository
+from app.features.discovery.services.catalogue_upsert import PAYLOAD_KIND, CatalogueUpsertService
 from app.features.discovery.services.fanout import apply_fanout_for_service, fanout_specs_for_service
 from app.main import create_app
 from app.models.discovery import (
@@ -28,13 +29,16 @@ from app.models.discovery import (
     DiscoveryTaskStatus,
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError
+from app.shared.object_store import provider as object_store_provider
+from app.shared.static_content import StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from machine_support import serve_object_store
-
+_STORE = InMemoryObjectStore()
+"""The store that holds the source records of this module; keys are content-addressed, so tests share it."""
 BATCH_URL = "/api/v1/discovery/machine/catalogue/batch"
 FIM_STECKBRIEF_KEY = "01234567890123"
 STECKBRIEF_URL = "https://fimportal.de/api/v1/leistung-steckbriefe/{key}"
@@ -51,7 +55,7 @@ def _keep_open(session: Session) -> Iterator[Session]:
 @pytest.fixture
 def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
     monkeypatch.setattr(settings, "discovery_machine_opt_in", True)
-    serve_object_store(monkeypatch)
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: _STORE)
     monkeypatch.setattr(guard_session_module, "SessionLocal", lambda: _keep_open(db_session))
     monkeypatch.setattr("app.main.provide_session", lambda: db_session)
     app = create_app()
@@ -71,6 +75,23 @@ def country(db_session: Session) -> Jurisdiction:
     return jurisdiction
 
 
+def _add_with_record(db_session: Session, row: CatalogueService, raw_payload: dict[str, object]) -> CatalogueService:
+    """Insert ``row``, then put ``raw_payload`` as its source record and point its pointer columns at it (S14)."""
+    db_session.add(row)
+    db_session.flush()
+    pointer = StaticContentStore(_STORE).put_json(PAYLOAD_KIND, str(row.id), raw_payload)
+    row.raw_payload_storage_key = pointer.storage_key
+    row.raw_payload_sha256 = pointer.content_sha256
+    row.raw_payload_size_bytes = pointer.size_bytes
+    db_session.flush()
+    return row
+
+
+def _reader(db_session: Session) -> Callable[[CatalogueService], Mapping[str, object]]:
+    """Return the source-record reader the machine injects: the upsert service over the test store."""
+    return CatalogueUpsertService(DiscoveryRepository(db_session), _STORE).source_record
+
+
 def _govdata_service(
     db_session: Session,
     country: Jurisdiction,
@@ -84,12 +105,10 @@ def _govdata_service(
         jurisdiction_id=country.id,
         title_i18n={"de": "Leistung"},
         portal_url="https://example.gov/service",
-        raw_payload=raw_payload,
+        steckbrief_key=steckbrief_key(raw_payload),
         pipeline_stage="T0",
     )
-    db_session.add(row)
-    db_session.flush()
-    return row
+    return _add_with_record(db_session, row, raw_payload)
 
 
 def _issue_key(db_session: Session) -> str:
@@ -121,13 +140,13 @@ def test_fanout_enqueues_enrich_metadata_when_raw_payload_contains_fim_id(
     service = _govdata_service(db_session, country, raw_payload={"fim_id": FIM_STECKBRIEF_KEY})
     repo = DiscoveryRepository(db_session)
 
-    specs = fanout_specs_for_service(service)
+    specs = fanout_specs_for_service(service, _reader(db_session))
     assert len(specs) == 1
     assert specs[0].kind == DiscoveryTaskKind.ENRICH_METADATA
     assert specs[0].target_url.endswith(FIM_STECKBRIEF_KEY)
     assert specs[0].priority > 100
 
-    tasks = apply_fanout_for_service(repo, service)
+    tasks = apply_fanout_for_service(repo, service, _reader(db_session))
     assert len(tasks) == 1
     assert tasks[0].kind == DiscoveryTaskKind.ENRICH_METADATA
     assert tasks[0].status == DiscoveryTaskStatus.PENDING
@@ -152,8 +171,8 @@ def test_fanout_does_not_duplicate_pending_enrich_task_on_re_upsert(
     service = _govdata_service(db_session, country, raw_payload={"fim_id": FIM_STECKBRIEF_KEY})
     repo = DiscoveryRepository(db_session)
 
-    first = apply_fanout_for_service(repo, service)
-    second = apply_fanout_for_service(repo, service)
+    first = apply_fanout_for_service(repo, service, _reader(db_session))
+    second = apply_fanout_for_service(repo, service, _reader(db_session))
 
     assert len(first) == 1
     assert second == []
@@ -175,8 +194,8 @@ def test_fanout_skips_enrich_when_fim_id_missing(db_session: Session, country: J
     service = _govdata_service(db_session, country, raw_payload={"ozgid": "no-fim"})
     repo = DiscoveryRepository(db_session)
 
-    assert fanout_specs_for_service(service) == []
-    assert apply_fanout_for_service(repo, service) == []
+    assert fanout_specs_for_service(service, _reader(db_session)) == []
+    assert apply_fanout_for_service(repo, service, _reader(db_session)) == []
 
 
 def test_batch_upsert_integration_creates_fetch_and_enrich_tasks(
@@ -228,12 +247,10 @@ def _pvog_service(
         jurisdiction_id=country.id,
         title_i18n={"de": "Leistung"},
         portal_url=portal_url,
-        raw_payload=raw_payload,
+        steckbrief_key=steckbrief_key(raw_payload),
         pipeline_stage="T0",
     )
-    db_session.add(row)
-    db_session.flush()
-    return row
+    return _add_with_record(db_session, row, raw_payload)
 
 
 def _harvest_tasks(db_session: Session, service: CatalogueService) -> list[DiscoveryTask]:
@@ -249,6 +266,28 @@ def _harvest_tasks(db_session: Session, service: CatalogueService) -> list[Disco
     )
 
 
+def test_pvog_row_whose_record_blob_is_missing_fails_closed(db_session: Session, country: Jurisdiction) -> None:
+    """Negative path: a pointer whose blob is gone raises, and the fanout enqueues no harvest task (S14)."""
+    service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
+    assert service.raw_payload_storage_key is not None
+    _STORE.delete(service.raw_payload_storage_key)
+
+    with pytest.raises(ObjectNotFoundError):
+        apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session))
+
+    assert _harvest_tasks(db_session, service) == []
+
+
+def test_pvog_row_without_a_record_pointer_enqueues_no_harvest_task(db_session: Session, country: Jurisdiction) -> None:
+    """Negative path: a row with no pointer has an empty record, so no harvest task is enqueued (S14)."""
+    service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
+    service.raw_payload_storage_key = service.raw_payload_sha256 = service.raw_payload_size_bytes = None
+    db_session.flush()
+
+    assert apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session)) == []
+    assert _harvest_tasks(db_session, service) == []
+
+
 def test_pvog_row_with_details_enqueues_a_harvest_task_with_a_versioned_input_key(
     db_session: Session,
     country: Jurisdiction,
@@ -256,12 +295,12 @@ def test_pvog_row_with_details_enqueues_a_harvest_task_with_a_versioned_input_ke
     """pvog row with details · enqueues a harvest task with a versioned input key."""
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
 
-    specs = fanout_specs_for_service(service)
+    specs = fanout_specs_for_service(service, _reader(db_session))
     assert [(s.kind, s.target_url, s.priority, s.input_key) for s in specs] == [
         (DiscoveryTaskKind.HARVEST_PAYLOAD, PVOG_PORTAL_URL, 50, f"pvog-payload@{fanout_module.PVOG_HARVESTER_VERSION}")
     ]
 
-    tasks = apply_fanout_for_service(DiscoveryRepository(db_session), service)
+    tasks = apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session))
     assert [(t.kind, t.status, t.input_key) for t in tasks] == [
         (DiscoveryTaskKind.HARVEST_PAYLOAD, DiscoveryTaskStatus.PENDING, specs[0].input_key)
     ]
@@ -274,7 +313,7 @@ def test_pvog_row_without_a_portal_url_still_gets_a_harvest_task_keyed_by_its_ex
     """pvog row without a portal url · still gets a harvest task keyed by its external id."""
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS}, portal_url=None)
 
-    specs = fanout_specs_for_service(service)
+    specs = fanout_specs_for_service(service, _reader(db_session))
 
     assert [s.target_url for s in specs] == ["pvog-payload:pvog:leika:99001040001000"]
 
@@ -284,11 +323,11 @@ def test_govdata_row_and_pvog_row_without_details_enqueue_none(db_session: Sessi
     govdata = _govdata_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
     repo = DiscoveryRepository(db_session)
 
-    assert fanout_specs_for_service(govdata) == []
+    assert fanout_specs_for_service(govdata, _reader(db_session)) == []
     for payload in ({}, {"details": []}, {"details": "broken"}, {"details": None}):
         service = _pvog_service(db_session, country, raw_payload=payload)
-        assert fanout_specs_for_service(service) == []
-        assert apply_fanout_for_service(repo, service) == []
+        assert fanout_specs_for_service(service, _reader(db_session)) == []
+        assert apply_fanout_for_service(repo, service, _reader(db_session)) == []
         db_session.delete(service)
         db_session.flush()
 
@@ -302,10 +341,10 @@ def test_re_fanout_is_idempotent_for_the_same_version_and_creates_a_task_for_a_n
     service = _pvog_service(db_session, country, raw_payload={"details": PVOG_DETAILS})
     repo = DiscoveryRepository(db_session)
 
-    first = apply_fanout_for_service(repo, service)
-    again = apply_fanout_for_service(repo, service)
+    first = apply_fanout_for_service(repo, service, _reader(db_session))
+    again = apply_fanout_for_service(repo, service, _reader(db_session))
     monkeypatch.setattr(fanout_module, "PVOG_HARVESTER_VERSION", "next")
-    bumped = apply_fanout_for_service(repo, service)
+    bumped = apply_fanout_for_service(repo, service, _reader(db_session))
 
     assert (len(first), again) == (1, [])
     assert [t.input_key for t in bumped] == ["pvog-payload@next"]
@@ -353,12 +392,12 @@ def test_govdata_row_with_a_leika_key_enqueues_an_enrich_task_for_that_steckbrie
     """govdata row with leika_key · enqueues an enrich task for that steckbrief url."""
     service = _govdata_service(db_session, country, raw_payload={"leika_key": "99096049001001"})
 
-    specs = fanout_specs_for_service(service)
+    specs = fanout_specs_for_service(service, _reader(db_session))
 
     assert [(s.kind, s.target_url, s.priority) for s in specs] == [
         (DiscoveryTaskKind.ENRICH_METADATA, STECKBRIEF_URL.format(key="99096049001001"), 200)
     ]
-    tasks = apply_fanout_for_service(DiscoveryRepository(db_session), service)
+    tasks = apply_fanout_for_service(DiscoveryRepository(db_session), service, _reader(db_session))
     assert [(t.kind, t.target_url) for t in tasks] == [(DiscoveryTaskKind.ENRICH_METADATA, specs[0].target_url)]
 
 
@@ -370,7 +409,7 @@ def test_pvog_row_with_leikakeys_enqueues_an_enrich_task_for_the_first_key(
     payload = {"details": PVOG_DETAILS, "leikakeys": ["99155004000000", "99111011017000"]}
     service = _pvog_service(db_session, country, raw_payload=payload)
 
-    specs = fanout_specs_for_service(service)
+    specs = fanout_specs_for_service(service, _reader(db_session))
 
     enrich = [s for s in specs if s.kind == DiscoveryTaskKind.ENRICH_METADATA]
     assert [(s.target_url, s.priority, s.input_key) for s in enrich] == [
@@ -384,7 +423,9 @@ def test_fim_id_takes_precedence_over_leika_key_in_the_enrich_task(db_session: S
     payload = {"fim_id": FIM_STECKBRIEF_KEY, "leika_key": "99096049001001"}
     service = _govdata_service(db_session, country, raw_payload=payload)
 
-    assert [s.target_url for s in fanout_specs_for_service(service)] == [STECKBRIEF_URL.format(key=FIM_STECKBRIEF_KEY)]
+    assert [s.target_url for s in fanout_specs_for_service(service, _reader(db_session))] == [
+        STECKBRIEF_URL.format(key=FIM_STECKBRIEF_KEY)
+    ]
 
 
 @pytest.mark.parametrize(
@@ -402,8 +443,8 @@ def test_malformed_or_missing_keys_enqueue_nothing(
     pvog = _pvog_service(db_session, country, raw_payload=payload)
 
     for service in (govdata, pvog):
-        assert fanout_specs_for_service(service) == []
-        assert apply_fanout_for_service(repo, service) == []
+        assert fanout_specs_for_service(service, _reader(db_session)) == []
+        assert apply_fanout_for_service(repo, service, _reader(db_session)) == []
 
 
 def test_re_fanout_of_a_leika_key_row_is_idempotent(db_session: Session, country: Jurisdiction) -> None:
@@ -411,8 +452,8 @@ def test_re_fanout_of_a_leika_key_row_is_idempotent(db_session: Session, country
     service = _govdata_service(db_session, country, raw_payload={"leika_key": "99096049001001"})
     repo = DiscoveryRepository(db_session)
 
-    first = apply_fanout_for_service(repo, service)
-    again = apply_fanout_for_service(repo, service)
+    first = apply_fanout_for_service(repo, service, _reader(db_session))
+    again = apply_fanout_for_service(repo, service, _reader(db_session))
 
     assert (len(first), again) == (1, [])
 
@@ -458,8 +499,12 @@ def test_pvog_state_row_gets_no_enrich_task(db_session: Session, country: Jurisd
     service = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, external_id=STATE_ROW_ID)
     repo = DiscoveryRepository(db_session)
 
-    assert [s.kind for s in fanout_specs_for_service(service)] == [DiscoveryTaskKind.HARVEST_PAYLOAD]
-    assert [t.kind for t in apply_fanout_for_service(repo, service)] == [DiscoveryTaskKind.HARVEST_PAYLOAD]
+    assert [s.kind for s in fanout_specs_for_service(service, _reader(db_session))] == [
+        DiscoveryTaskKind.HARVEST_PAYLOAD
+    ]
+    assert [t.kind for t in apply_fanout_for_service(repo, service, _reader(db_session))] == [
+        DiscoveryTaskKind.HARVEST_PAYLOAD
+    ]
 
 
 @pytest.mark.parametrize("external_id", [FEDERAL_ROW_ID, "pvog:lb:LB-1"])
@@ -471,7 +516,11 @@ def test_pvog_federal_row_ids_still_get_an_enrich_task(
     """pvog federal row id · still gets an enrich task for its first leika key."""
     service = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, external_id=external_id)
 
-    enrich = [s.target_url for s in fanout_specs_for_service(service) if s.kind == DiscoveryTaskKind.ENRICH_METADATA]
+    enrich = [
+        s.target_url
+        for s in fanout_specs_for_service(service, _reader(db_session))
+        if s.kind == DiscoveryTaskKind.ENRICH_METADATA
+    ]
     assert enrich == [STECKBRIEF_URL.format(key="99155004000000")]
 
 
@@ -482,7 +531,7 @@ def test_batch_upsert_of_a_state_row_leaves_the_federal_row_with_the_same_leika_
 ) -> None:
     """batch upsert · of a state row leaves the federal row with the same leika key unchanged (I5)."""
     federal = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, portal_url=FEDERAL_PORTAL_URL)
-    apply_fanout_for_service(DiscoveryRepository(db_session), federal)
+    apply_fanout_for_service(DiscoveryRepository(db_session), federal, _reader(db_session))
     federal_tasks = sorted(str(t.id) for t in _tasks_of(db_session, federal.id))
 
     response = client.post(

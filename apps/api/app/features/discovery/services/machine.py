@@ -194,5 +194,5 @@ class DiscoveryMachineService:
         row, _created = self._catalogue_upserts.upsert(item)
         self._repo.record_event(catalogue_upserted_event(row))
         task = self._queue.enqueue_for_service(row)
-        apply_fanout_for_service(self._repo, row)
+        apply_fanout_for_service(self._repo, row, self._catalogue_upserts.source_record)
         return batch_item_result(row, task)

@@ -56,10 +56,14 @@ class CatalogueUpsertService:
         return row, True
 
     def source_record(self, row: CatalogueService) -> dict[str, object]:
-        """Return the row's source record: the blob behind its pointer, or the column for a row without one."""
+        """Return the row's source record from the blob behind its pointer; a row without a pointer has ``{}``.
+
+        A pointer whose blob is missing raises ``ObjectNotFoundError``, and an unconfigured store raises
+        ``ObjectStoreUnavailableError``, so a caller never decides from an empty record (S14).
+        """
         pointer = stored_raw_payload_pointer(row)
         if pointer is None:
-            return row.raw_payload
+            return {}
         return _JSON_OBJECT.validate_python(StaticContentStore(self._object_store).get_json(pointer))
 
     def _find(self, item: CatalogueBatchItem) -> CatalogueService | None:

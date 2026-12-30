@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from app.features.discovery.domain.excerpt_bundle import BundleText
 from app.models.discovery import (
     CatalogueService,
     DiscoveryCandidateMention,
@@ -19,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
+from excerpt_bundle_support import stored_texts_of
 from test_discovery_machine_api import _issue_key, client  # noqa: F401
 
 MENTIONS_URL = "/api/v1/discovery/machine/candidates/mentions"
@@ -75,7 +77,7 @@ def test_mentions_batch_is_idempotent(client: TestClient[Litestar], db_session: 
     assert replay.json() == {"candidates_created": 0, "mentions_created": 0, "mentions_updated": 1, "unknown_codes": 0}
     assert _count(db_session, DiscoveryDocumentCandidate) == 1
     mention = db_session.scalars(select(DiscoveryCandidateMention)).one()
-    assert (mention.excerpt, mention.extractor_version) == ("Neuer Text", "2")
+    assert ({text.excerpt for text in _stored_texts(db_session)}, mention.extractor_version) == ({"Neuer Text"}, "2")
 
 
 def test_two_services_mentioning_one_title_share_one_candidate(
@@ -234,6 +236,13 @@ def _only_mention(db_session: Session) -> DiscoveryCandidateMention:
     return db_session.scalars(select(DiscoveryCandidateMention)).one()
 
 
+def _stored_texts(db_session: Session) -> list[BundleText]:
+    """Return the texts of the one candidate's bundle, read through its pointer (S14)."""
+    db_session.expire_all()
+    candidate = db_session.scalars(select(DiscoveryDocumentCandidate)).one()
+    return list(stored_texts_of(candidate).values())
+
+
 def test_mention_items_store_condition_optional_flag_and_codes(
     client: TestClient[Litestar],  # noqa: F811
     db_session: Session,
@@ -247,7 +256,10 @@ def test_mention_items_store_condition_optional_flag_and_codes(
     assert response.status_code == 200
     mention = _only_mention(db_session)
     assert mention.role is DiscoveryMentionRole.ISSUED
-    assert (mention.condition, mention.is_optional) == ("bei Zuzug aus dem Ausland", True)
+    assert ({text.condition for text in _stored_texts(db_session)}, mention.is_optional) == (
+        {"bei Zuzug aus dem Ausland"},
+        True,
+    )
     assert mention.category_codes == ["home-and-housing", "moving-house", "birth-and-parenthood"]
 
 
@@ -289,7 +301,10 @@ def test_a_reposted_llm_mention_updates_in_place_instead_of_adding_a_row(
 
     assert replay.json()["mentions_updated"] == 1
     mention = _only_mention(db_session)
-    assert (mention.condition, mention.category_codes) == (None, ["moving-house", "birth-and-parenthood"])
+    assert ({text.condition for text in _stored_texts(db_session)}, mention.category_codes) == (
+        {None},
+        ["moving-house", "birth-and-parenthood"],
+    )
 
 
 def test_items_without_the_new_fields_behave_exactly_as_before(
@@ -308,8 +323,8 @@ def test_items_without_the_new_fields_behave_exactly_as_before(
         "unknown_codes": 0,
     }
     mention = _only_mention(db_session)
-    assert (mention.condition, mention.is_optional, mention.category_codes) == (
-        None,
+    assert ({text.condition for text in _stored_texts(db_session)}, mention.is_optional, mention.category_codes) == (
+        {None},
         None,
         None,
     )

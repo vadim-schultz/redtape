@@ -67,6 +67,7 @@ def test_backfill_reports_text_length_percentiles_of_the_rows(db_session: Sessio
     assert report.lengths.rows == 3
     assert 0 < report.lengths.p50 <= report.lengths.p95
     assert "p50" in format_report(report) and "written=3" in format_report(report)
+    assert "length p50=" in format_report(report) and format_report(report).splitlines()[1].endswith(" bytes")
 
 
 def test_backfill_works_in_small_batches_and_resumes_after_an_id(db_session: Session) -> None:

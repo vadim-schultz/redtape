@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from discovery_support import _auth, _catalogue, client  # noqa: F401
+from excerpt_bundle_support import stored_texts_of
 from machine_support import serve_object_store
 from test_discovery_machine_api import _issue_key
 
@@ -87,7 +88,12 @@ def test_edge_batch_creates_edges_between_existing_candidates_and_reports_counts
     assert len(edges) == 2
     assert {e.basis for e in edges.values()} == {DiscoveryEdgeBasis.EXPLICIT, DiscoveryEdgeBasis.DERIVED_SINGLE_ISSUED}
     explicit = next(e for e in edges.values() if e.basis is DiscoveryEdgeBasis.EXPLICIT)
-    assert (explicit.condition, explicit.is_optional) == ("bei Zuzug", True)
+    parent = db_session.get(DiscoveryDocumentCandidate, explicit.parent_candidate_id)
+    assert parent is not None
+    assert ("bei Zuzug" in {text.condition for text in stored_texts_of(parent).values()}, explicit.is_optional) == (
+        True,
+        True,
+    )
 
 
 def test_an_edge_with_an_unknown_endpoint_is_skipped_with_a_reason_and_does_not_fail_the_batch(
@@ -156,7 +162,12 @@ def test_a_replayed_edge_updates_in_place(
     assert replay.json() == {"edges_created": 0, "edges_updated": 1, "edges_skipped": 0, "skipped": []}
     db_session.expire_all()
     edge = db_session.scalars(select(DiscoveryCandidateEdge)).one()
-    assert (edge.condition, edge.excerpt, edge.extractor_version) == (None, "Neu", "2")
+    parent = db_session.get(DiscoveryDocumentCandidate, edge.parent_candidate_id)
+    assert parent is not None
+    assert ({(text.excerpt, text.condition) for text in stored_texts_of(parent).values()}, edge.extractor_version) == (
+        {("Neu", None)},
+        "2",
+    )
 
 
 def test_a_batch_with_an_unknown_catalogue_row_is_rejected_whole(
