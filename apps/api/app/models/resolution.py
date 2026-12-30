@@ -103,7 +103,7 @@ class ResolutionRun(CreatedAtMixin, Base):
 
 
 class ResolutionDecision(CreatedAtMixin, Base):
-    """Append-only record of what one run decided for one candidate, with its evidence and any adjudication."""
+    """Append-only record of what one run decided for one candidate; the evidence and adjudication live in its blob."""
 
     __tablename__ = "resolution_decision"
     __table_args__ = (UniqueConstraint("run_id", "candidate_id", name="uq_resolution_decision_run_candidate"),)
@@ -119,8 +119,6 @@ class ResolutionDecision(CreatedAtMixin, Base):
     )
     raw_score: Mapped[float] = mapped_column(Float, nullable=False)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
-    evidence: Mapped[dict[str, JsonValue]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    adjudication: Mapped[dict[str, JsonValue] | None] = mapped_column(JSONB, nullable=True)
     storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)

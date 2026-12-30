@@ -24,7 +24,7 @@ from app.shared.object_store import ObjectStore
 from sqlalchemy.orm import Session
 
 from discovery_support import _jurisdiction
-from excerpt_bundle_support import write_bundle
+from excerpt_bundle_support import remember_text, write_bundle
 
 BASE_TIME = datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
 HOUSING, MOVING = "home-and-housing", "moving-house"
@@ -51,7 +51,6 @@ class Scene:
             jurisdiction_id=self.jurisdiction.id,
             title_i18n={"de": title},
             portal_url=portal_url,
-            raw_payload={},
             pipeline_stage="T0",
         )
         return self._add(row)
@@ -84,7 +83,6 @@ class Scene:
             candidate_id=owner.id,
             catalogue_service_id=procedure.id,
             role=role,
-            excerpt=excerpt,
             source_field=f"details[{uuid.uuid4().hex[:8]}]",
             extractor=extractor,
             extractor_version="1",
@@ -93,6 +91,7 @@ class Scene:
             created_at=_at(days_old),
         )
         added = self._add(row)
+        remember_text(added.id, excerpt)
         self._write_bundles(owner)
         return added
 
@@ -111,15 +110,14 @@ class Scene:
             parent_candidate_id=parent.id,
             required_candidate_id=required.id,
             catalogue_service_id=(procedure or self.procedure()).id,
-            condition=condition,
             is_optional=is_optional,
-            excerpt=excerpt,
             basis=DiscoveryEdgeBasis.EXPLICIT,
             extractor="llm",
             extractor_version="1",
             created_at=_at(days_old),
         )
         added = self._add(row)
+        remember_text(added.id, excerpt, condition)
         self._write_bundles(parent, required)
         return added
 

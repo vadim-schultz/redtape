@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
-from excerpt_bundle_support import write_bundle
+from excerpt_bundle_support import remember_text, write_bundle
 from translation_read_support import URL, StoreSlot, count_queries, translated
 
 TURKISH = {"locale": "tr", "source": "mt", "stale": False}
@@ -72,7 +72,7 @@ def test_stale_is_true_after_the_german_description_changes(
 ) -> None:
     owner = translated(search_scene, store_slot)
     fresh = _item(read_client.get(URL, params={"locale": "tr"}).json(), owner.key)
-    search_scene.session.scalars(select(DiscoveryCandidateMention)).one().excerpt = "Neuer Hinweis"
+    remember_text(search_scene.session.scalars(select(DiscoveryCandidateMention)).one().id, "Neuer Hinweis")
     search_scene.session.flush()
     write_bundle(store_slot.memory, search_scene.session, owner)
 

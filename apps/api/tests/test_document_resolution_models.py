@@ -100,8 +100,6 @@ def test_resolution_rows_round_trip(db_session: Session) -> None:
         outcome=ResolutionOutcome.CREATED,
         raw_score=0.1,
         confidence=0.4,
-        evidence={"alias_hit": False},
-        adjudication=None,
     )
     task = ResolutionTask(
         candidate_id=candidate.id,
@@ -148,11 +146,7 @@ def test_resolution_rows_round_trip(db_session: Session) -> None:
     )
     stored_decision = db_session.get(ResolutionDecision, decision.id)
     assert stored_decision is not None
-    assert (stored_decision.outcome, stored_decision.raw_score, stored_decision.evidence) == (
-        ResolutionOutcome.CREATED,
-        0.1,
-        {"alias_hit": False},
-    )
+    assert (stored_decision.outcome, stored_decision.raw_score) == (ResolutionOutcome.CREATED, 0.1)
     stored_task = db_session.get(ResolutionTask, task.id)
     assert stored_task is not None
     assert (stored_task.kind, stored_task.status, stored_task.attempt_count) == (
@@ -288,7 +282,6 @@ def _decision(run: ResolutionRun, candidate: DiscoveryDocumentCandidate) -> Reso
         outcome=ResolutionOutcome.CREATED,
         raw_score=0.1,
         confidence=0.4,
-        evidence={},
     )
 
 

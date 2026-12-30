@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from app.features.documents.services.promotion import store_description_texts, store_notes_texts
 from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.document import Document, DocumentRequirement
 from app.models.resolution import DocumentGroup
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
+from search_support import search_store
 from translation_support import stored_row, unit_hash
 
 DOCUMENTS = "/api/v1/documents"
@@ -44,7 +46,7 @@ def test_neighbour_serves_english_when_title_description_and_procedure_title_are
     procedure.title_i18n = {"de": "Fernleistung", "en": "Remote service"}
     own_document, far_document = _linked_documents(db_session, scene, procedure)
     far_document.title_i18n = {"de": "Fernes Verfahren", "en": "Far procedure"}
-    far_document.description_i18n = {"de": "Beschreibung", "en": "Description"}
+    store_description_texts(search_store(), far_document, {"de": "Beschreibung", "en": "Description"})
     db_session.flush()
 
     detail = client.get(f"{DOCUMENTS}/{own_document.id}", headers={"Accept-Language": "en"}).json()
@@ -66,7 +68,7 @@ def test_neighbour_serves_german_for_all_three_when_any_text_lacks_english(
     procedure.title_i18n = {"de": "Fernleistung"}
     own_document, far_document = _linked_documents(db_session, scene, procedure)
     far_document.title_i18n = {"de": "Fernes Verfahren", "en": "Far procedure"}
-    far_document.description_i18n = {"de": "Beschreibung", "en": "Description"}
+    store_description_texts(search_store(), far_document, {"de": "Beschreibung", "en": "Description"})
     db_session.flush()
 
     detail = client.get(f"{DOCUMENTS}/{own_document.id}", headers={"Accept-Language": "en"}).json()
@@ -105,14 +107,14 @@ def _member_document(
 def _requirement_note(session: Session, scene: Scene, parent: Document, notes: dict[str, str]) -> None:
     """Make ``parent`` require a memberless document in the scene's jurisdiction, with ``notes`` on the edge."""
     required = resolved_document(session, scene, "fuehrungszeugnis")
-    session.add(
-        DocumentRequirement(
-            parent_document_id=parent.id,
-            required_document_id=required.id,
-            jurisdiction_id=scene.jurisdiction.id,
-            notes_i18n=notes,
-        )
+    requirement = DocumentRequirement(
+        parent_document_id=parent.id,
+        required_document_id=required.id,
+        jurisdiction_id=scene.jurisdiction.id,
     )
+    session.add(requirement)
+    session.flush()
+    store_notes_texts(search_store(), requirement, notes)
     session.flush()
 
 
@@ -190,7 +192,7 @@ def _memberless_document(
     """Return a document with no member, so its card shows its own title and description."""
     document = resolved_document(session, scene, "suchtitel")
     document.title_i18n = title
-    document.description_i18n = description
+    store_description_texts(search_store(), document, description)
     session.flush()
     return document
 

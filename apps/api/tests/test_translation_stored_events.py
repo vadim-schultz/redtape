@@ -20,7 +20,7 @@ from app.shared.object_store import InMemoryObjectStore, ObjectStore, ObjectStor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from search_support import BundleServingStore
+from search_support import BundleServingStore, blob_text
 from translation_support import NOW, claimed_by, complete_item, make_key, queued_task, unit_candidate
 
 PAYLOAD_TITLE = "Child benefit application"
@@ -61,12 +61,12 @@ def _claimed(session: Session) -> tuple[UUID, TranslationTask, ApiKey]:
     return candidate.id, task, key
 
 
-def _search_text(session: Session, candidate_id: UUID, locale: str) -> str | None:
-    """Return the search text of ``locale``, or ``None`` when the row does not exist, past the session cache."""
+def _search_text(session: Session, candidate_id: UUID, locale: str, store: ObjectStore | None = None) -> str | None:
+    """Return the search text of ``locale`` from its blob in ``store``, or ``None`` when the row does not exist (S14)."""
     session.flush()
     session.expire_all()
     row = session.get(CandidateSearchText, (candidate_id, locale))
-    return None if row is None else row.text
+    return None if row is None else blob_text(row, store)
 
 
 def _complete(
@@ -85,11 +85,12 @@ def _complete(
 
 def test_subscriber_write_succeeds_and_the_search_row_is_current(db_session: Session) -> None:
     candidate = unit_candidate(db_session)
-    subscriber = refresh_search_text_on_stored(db_session, InMemoryObjectStore())
+    store = InMemoryObjectStore()
+    subscriber = refresh_search_text_on_stored(db_session, store)
 
     TranslationStoredEvents(db_session, (subscriber,)).publish(candidate.id, "en", _payload())
 
-    text = _search_text(db_session, candidate.id, "en")
+    text = _search_text(db_session, candidate.id, "en", store)
     assert text is not None
     assert PAYLOAD_TITLE in text
 

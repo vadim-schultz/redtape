@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from search_support import BundleServingStore, make_candidate, make_mention, open_tasks
 
 _ROW_SQL = sql_text(
-    "SELECT text, text_storage_key, text_content_sha256, text_size_bytes, "
+    "SELECT text_storage_key, text_content_sha256, text_size_bytes, "
     "tsv_native::text, tsv_simple::text, content_hash "
     "FROM candidate_search_text WHERE candidate_id = :candidate_id AND locale = 'de'"
 )
@@ -63,29 +63,26 @@ def test_search_refresh_writes_blob_and_tsv_and_embed_reads_text(db_session: Ses
 
     row = _row(db_session, candidate.id)
     blob = store.get(row.text_storage_key)
+    text = json.loads(blob)["text"]
     assert result.status is RefreshStatus.WRITTEN
     assert row.text_storage_key == f"search/v1/{candidate.id}/de/{row.text_content_sha256}.json"
     assert row.text_content_sha256 == hashlib.sha256(blob).hexdigest()
     assert (row.text_size_bytes, json.loads(blob), row.content_hash) == (
         len(blob),
-        {"text": row.text},
-        content_hash(row.text),
+        {"text": text},
+        content_hash(text),
     )
     tsv_matches = db_session.scalar(
         sql_text(
             "SELECT to_tsvector('simple', unaccent(:text))::text = tsv_simple::text "
             "FROM candidate_search_text WHERE candidate_id = :candidate_id AND locale = 'de'"
         ),
-        {"text": row.text, "candidate_id": candidate.id},
+        {"text": text, "candidate_id": candidate.id},
     )
     assert tsv_matches is True
-    db_session.execute(
-        sql_text("UPDATE candidate_search_text SET text = 'column is not read' WHERE candidate_id = :candidate_id"),
-        {"candidate_id": candidate.id},
-    )
     repository = EmbeddingRepository(db_session, store)
-    assert repository.texts_for(open_tasks(db_session))[(candidate.id, "de")].text == row.text
-    assert repository.locked_text(candidate.id, "de").text == row.text
+    assert repository.texts_for(open_tasks(db_session))[(candidate.id, "de")].text == text
+    assert repository.locked_text(candidate.id, "de").text == text
 
 
 def test_unchanged_content_hash_makes_no_put(db_session: Session) -> None:

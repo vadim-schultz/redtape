@@ -29,7 +29,6 @@ def new_mention(candidate: DiscoveryDocumentCandidate, prepared: PreparedMention
         catalogue_service_id=item.catalogue_service_id,
         role=item.role,
         source_field=item.source_field,
-        excerpt=item.excerpt,
         artifact_id=item.artifact_id,
         extractor=item.extractor,
         extractor_version=item.extractor_version,
@@ -41,7 +40,6 @@ def new_mention(candidate: DiscoveryDocumentCandidate, prepared: PreparedMention
 def refresh_mention(mention: DiscoveryCandidateMention, prepared: PreparedMention) -> None:
     """Overwrite what a re-run may change; the artifact is kept when the item names none."""
     item = prepared.item
-    mention.excerpt = item.excerpt
     mention.extractor = item.extractor
     mention.extractor_version = item.extractor_version
     mention.artifact_id = item.artifact_id or mention.artifact_id
@@ -51,7 +49,6 @@ def refresh_mention(mention: DiscoveryCandidateMention, prepared: PreparedMentio
 
 
 def _apply_conditions(mention: DiscoveryCandidateMention, prepared: PreparedMention) -> None:
-    mention.condition = prepared.item.condition
     mention.is_optional = prepared.item.is_optional
     mention.category_codes = prepared.codes.category_codes
     mention.direct_category_confidence = prepared.item.direct_category_confidence

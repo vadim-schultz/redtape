@@ -6,13 +6,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_excerpts
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_entries
 from app.features.documents.domain.card import MemberTranslation, members_complete, response_locale
 from app.features.documents.domain.neighbours import LiftedEdge, LiftedEdgeRef, merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader, listed_title
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
+from app.features.documents.services.static_text import StaticTextReader
 from app.models.document import Document
 from app.schema.document.members import DocumentMemberListResponse, DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
@@ -46,18 +47,21 @@ class DocumentService:
         members: DocumentMemberReader | None = None,
         *,
         excerpts: ExcerptBundleReader | None = None,
+        texts: StaticTextReader | None = None,
     ) -> None:
-        """Bind the service to its repository, the card assembler, the member reader and the bundles of the neighbours.
+        """Bind the service to its repository, the card assembler, the member reader, the bundles and the text blobs.
 
         Without a ``members`` reader a detail carries its standing fields and no member cards, sources or captures.
-        Without ``excerpts`` the neighbours carry empty excerpts, as an unconfigured store gives.
+        Without ``excerpts`` the neighbours carry empty excerpts, as an unconfigured store gives. Without ``texts`` a
+        description or notes pointer raises, because no store is configured.
         """
         self._repo = repository
         self._cards = cards
         self._members = members
         self._excerpts = ExcerptBundleReader(None) if excerpts is None else excerpts
-        self._reader = DocumentReadMapper()
-        self._links = DocumentLinkMapper()
+        self._texts = StaticTextReader(None) if texts is None else texts
+        self._reader = DocumentReadMapper(self._texts)
+        self._links = DocumentLinkMapper(self._texts)
 
     def get_document_detail(
         self,
@@ -124,8 +128,8 @@ class DocumentService:
         )
 
     def _lifted(self, refs: list[LiftedEdgeRef]) -> list[LiftedEdge]:
-        """Return the lifted edges of ``refs``, each excerpt read from the bundle of its near candidate."""
-        texts = bundled_excerpts(self._excerpts, [ref.bundled for ref in refs])
+        """Return the lifted edges of ``refs``, each excerpt and condition read from the bundle of its near candidate."""
+        texts = bundled_entries(self._excerpts, [ref.bundled for ref in refs])
         return [ref.lifted(text) for ref, text in zip(refs, texts, strict=True)]
 
     def _neighbours(

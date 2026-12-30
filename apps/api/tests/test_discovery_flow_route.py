@@ -76,7 +76,6 @@ def _catalogue(session: Session) -> CatalogueService:
         external_id=f"svc-{uuid.uuid4().hex[:8]}",
         jurisdiction_id=country.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={},
         pipeline_stage="T0",
     )
     session.add(row)

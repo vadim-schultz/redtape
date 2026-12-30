@@ -338,7 +338,7 @@ class ResolutionQueue:
         complete_task(task)
         if written:
             self._session.flush()
-            DocumentEnqueuer(self._session).enqueue_document(document.id)
+            DocumentEnqueuer(self._session, object_store=self._object_store).enqueue_document(document.id)
         return ResolutionItemResult(task_id=task.id, outcome=ResolutionVerdictOutcome.APPLIED)
 
     def _summary_document(self, task: ResolutionTask) -> Document | None:

@@ -1,9 +1,10 @@
-"""What the backfill scripts share: the stop reasons, the pointer columns and the resumable row walk."""
+"""What the backfill scripts share: the stop reasons, the pointer columns, the refusal and the resumable row walk."""
 
 from __future__ import annotations
 
 import argparse
 import enum
+import sys
 import uuid
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from app.db import SessionLocal
 from app.shared.object_store import ObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store.provider import get_object_store
 from app.shared.static_content import StaticContentStore
-from sqlalchemy import Select, distinct, func, select
+from sqlalchemy import Select, distinct, false, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -21,6 +22,17 @@ EXIT_FINISHED = 0
 """Exit status of a run whose walks all finished."""
 EXIT_STOPPED = 2
 """Exit status of a run in which a walk stopped early: the row limit or the store unavailable."""
+EXIT_REFUSED = 3
+"""Exit status of a run refused before any write: a source whose inline column the S14 contract dropped."""
+
+
+class StaticSourceDroppedError(RuntimeError):
+    """The inline column of a moved source is dropped by the S14 contract, so no blob can be seeded from it."""
+
+    def __init__(self, source: str) -> None:
+        """Name the dropped source in the message."""
+        super().__init__(f"{source}: the inline column is dropped by S14; the backfill refuses and writes nothing")
+        self.source = source
 
 
 class StopReason(enum.StrEnum):
@@ -45,13 +57,34 @@ class PointerColumns:
 
 @dataclass(frozen=True, slots=True)
 class ColumnSource:
-    """One moved column: the rows that still lack its pointer, the id that pages them, its pointer and its writer."""
+    """One moved column: the rows that still lack its pointer, the id that pages them, its pointer and its writer.
+
+    A dropped source has no inline column left: no row is pending, and every walk over it refuses.
+    """
 
     name: str
     id_column: InstrumentedAttribute[uuid.UUID] | ColumnElement[uuid.UUID]
     pending: ColumnElement[bool]
     pointer: PointerColumns
     writer: RowWriter
+    dropped: bool = False
+
+
+def _refuse_write(session: Session, blobs: StaticContentStore, row_id: uuid.UUID) -> None:
+    """Refuse to write a row of a dropped source: its inline value no longer exists to back up."""
+    raise StaticSourceDroppedError("a row writer of a dropped source")
+
+
+def dropped_source(
+    name: str, id_column: InstrumentedAttribute[uuid.UUID] | ColumnElement[uuid.UUID], pointer: PointerColumns
+) -> ColumnSource:
+    """Return the source of a moved column whose inline column the S14 contract dropped.
+
+    The source keeps its pointer, so verify still resolves the pointers, and it reports no pending row.
+    """
+    return ColumnSource(
+        name=name, id_column=id_column, pending=false(), pointer=pointer, writer=_refuse_write, dropped=True
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +142,12 @@ def walk_source(
     store: ObjectStore | None,
     options: WalkOptions,
 ) -> WalkReport:
-    """Write the blob and pointer of each pending row of ``source`` after ``options.after``, one batch at a time."""
+    """Write the blob and pointer of each pending row of ``source`` after ``options.after``, one batch at a time.
+
+    A dropped source raises :class:`StaticSourceDroppedError` before any count or write.
+    """
+    if source.dropped:
+        raise StaticSourceDroppedError(source.name)
     if options.dry_run:
         return WalkReport(source.name, pending=pending_count(session, source), last_id=options.after)
     walk = _Walk(session, source, StaticContentStore(store))
@@ -194,13 +232,26 @@ def _walk_and_print(session: Session, sources: Sequence[ColumnSource], options: 
     return reports
 
 
+def refuse_dropped(sources: Iterable[ColumnSource]) -> None:
+    """Raise :class:`StaticSourceDroppedError` for the first dropped source, before any walk opens a session."""
+    for source in sources:
+        if source.dropped:
+            raise StaticSourceDroppedError(source.name)
+
+
 def run_cli(argv: Sequence[str] | None, description: str, sources: Sequence[ColumnSource]) -> int:
     """Walk each source of one script in order, print one line per source, and return the exit status.
 
     The status is :data:`EXIT_STOPPED` when any walk stopped early, so a scheduler sees the stop
-    without reading the ``stopped=`` field.
+    without reading the ``stopped=`` field. A script with a dropped source is refused before it opens
+    a session, so a dry run refuses too: the status is :data:`EXIT_REFUSED` and the reason goes to stderr.
     """
     options = parse_options(argv, description)
+    try:
+        refuse_dropped(sources)
+    except StaticSourceDroppedError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
     with SessionLocal() as session:
         reports = _walk_and_print(session, sources, options)
     return exit_status(report.stopped for report in reports)

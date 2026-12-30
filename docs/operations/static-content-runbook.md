@@ -174,6 +174,13 @@ of the backfill exits `0` and the reader check of step 8 passes.
 Stop when the verify output differs from the recorded output of step 7. Run the backfill and the verify again before you
 deploy R2.
 
+After R2 deploys, the backfill scripts for the dropped columns exit `3` and write nothing. Each names the dropped
+column on stderr. Only `scripts.backfill_static_claims` still walks rows, because its column is kept.
+
+**Downgrade.** A downgrade past the contract revision re-creates each dropped column empty. The bytes stay in R2, and
+the pointer columns keep their values. The inline columns do not refill from R2, so an older release reads empty
+columns until someone restores them. Take a downgrade past R2 only with that in mind.
+
 ## Reclaim (S15)
 
 **Not yet shipped.** Deleting rows does not shrink the disk. Postgres keeps the freed space in the table files until the

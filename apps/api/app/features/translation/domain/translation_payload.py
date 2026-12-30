@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import json
-import uuid
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.features.translation.domain.errors import TranslationObjectInvalidError
 from app.models.translation import TranslationSource
-
-KEY_PREFIX: Final = "translations/v1"
 
 
 class TranslationPayload(BaseModel):
@@ -51,8 +48,3 @@ class StoredObject:
     key: str
     content_sha256: str
     size_bytes: int
-
-
-def object_key(candidate_id: uuid.UUID, payload: TranslationPayload, content_sha256: str) -> str:
-    """Return the content-addressed key of ``payload`` (whose bytes hash to ``content_sha256``) for ``candidate_id``."""
-    return f"{KEY_PREFIX}/{candidate_id}/{payload.locale}/{payload.unit}/{content_sha256}.json"

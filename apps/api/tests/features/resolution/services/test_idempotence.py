@@ -172,7 +172,6 @@ def test_apply_skips_a_candidate_another_writer_already_claimed(db_session: Sess
             outcome=ResolutionOutcome.JOINED,
             raw_score=1.0,
             confidence=1.0,
-            evidence={},
         )
     )
     db_session.flush()

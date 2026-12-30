@@ -25,6 +25,8 @@ from app.models.resolution import (
 from app.models.search import CANONICAL_LOCALE, EMBEDDING_DIM, CandidateEmbedding
 from sqlalchemy.orm import Session
 
+from excerpt_bundle_support import remember_text
+
 EMBEDDING_MODEL: Final = "test-embed"
 """Model name of every test embedding; the repositories take the model as an argument."""
 TEXT_HASH: Final = "a" * 64
@@ -131,7 +133,6 @@ def make_service(session: Session, jurisdiction: Jurisdiction) -> CatalogueServi
         external_id=uuid.uuid4().hex,
         jurisdiction_id=jurisdiction.id,
         title_i18n={"de": "Leistung"},
-        raw_payload={},
         pipeline_stage="T0",
     )
     session.add(row)
@@ -146,15 +147,14 @@ def make_edge(
     service: CatalogueService,
 ) -> None:
     """Store a requirement edge: ``parent`` requires ``required``, as ``service`` states."""
-    session.add(
-        DiscoveryCandidateEdge(
-            parent_candidate_id=parent.id,
-            required_candidate_id=required.id,
-            catalogue_service_id=service.id,
-            excerpt="Personalausweis",
-            basis=DiscoveryEdgeBasis.EXPLICIT,
-            extractor="llm",
-            extractor_version="1",
-        )
+    added = DiscoveryCandidateEdge(
+        parent_candidate_id=parent.id,
+        required_candidate_id=required.id,
+        catalogue_service_id=service.id,
+        basis=DiscoveryEdgeBasis.EXPLICIT,
+        extractor="llm",
+        extractor_version="1",
     )
+    session.add(added)
     session.flush()
+    remember_text(added.id, "Personalausweis")

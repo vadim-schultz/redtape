@@ -44,9 +44,7 @@ class CatalogueService(TimestampMixin, Base):
         Uuid(as_uuid=True), ForeignKey("jurisdiction.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     title_i18n: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
-    description_i18n: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     portal_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    raw_payload: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     raw_payload_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     raw_payload_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     raw_payload_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)

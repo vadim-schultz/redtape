@@ -5,6 +5,7 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
+from app.features.documents.services.promotion import store_description_texts
 from app.models.discovery import DiscoveryEdgeBasis
 from app.schema.document.neighbours import DocumentNeighbour
 from litestar import Litestar
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
+from search_support import search_store
 
 DOCUMENTS = "/api/v1/documents"
 
@@ -27,7 +29,7 @@ def test_ingress_and_egress_neighbours_carry_the_title_of_their_oldest_edges_pro
     own_document = resolved_document(db_session, scene, "own", [own])
     far_document = resolved_document(db_session, scene, "far", [far])
     far_document.title_i18n = {"de": "far", "en": "Far"}
-    far_document.description_i18n = {"de": "", "en": "Far description"}
+    store_description_texts(search_store(), far_document, {"de": "", "en": "Far description"})
     older = scene.procedure("Aeltere Leistung")
     older.title_i18n = {"de": "Aeltere Leistung", "en": "Older service"}
     newer = scene.procedure("Neuere Leistung")
