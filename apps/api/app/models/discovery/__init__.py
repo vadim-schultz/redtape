@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from app.models.discovery.catalogue_service import CatalogueService
 from app.models.discovery.discovery_artifact import DiscoveryArtifact
-from app.models.discovery.discovery_budget_ledger import DiscoveryBudgetLedger
 from app.models.discovery.discovery_candidate_edge import DiscoveryCandidateEdge
 from app.models.discovery.discovery_candidate_mention import DiscoveryCandidateMention, PvogSourcePathData
 from app.models.discovery.discovery_claim import DiscoveryClaim
@@ -37,7 +36,6 @@ __all__ = [
     "CatalogueService",
     "DiscoveryArtifact",
     "DiscoveryArtifactKind",
-    "DiscoveryBudgetLedger",
     "DiscoveryCandidateEdge",
     "DiscoveryCandidateMention",
     "PvogSourcePathData",
