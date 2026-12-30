@@ -84,8 +84,6 @@ it("an empty flow response shows the empty message", async () => {
         JSON.stringify({
           stages: [],
           edges: [],
-          allotments: [],
-          unused_headroom: [],
         }),
       ),
   );

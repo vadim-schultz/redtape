@@ -16,8 +16,6 @@ const session: AuthSession = {
 const EMPTY_FLOW = {
   stages: [],
   edges: [],
-  allotments: [],
-  unused_headroom: [],
 };
 
 const REMOVED_ADMIN_PATHS = [

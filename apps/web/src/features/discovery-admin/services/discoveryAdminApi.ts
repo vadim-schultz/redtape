@@ -13,7 +13,7 @@ export async function probeDiscoveryAdminAccess(
   return apiRequest<DiscoveryFlowResponse>(FLOW_PATH, auth);
 }
 
-/** The pipeline flow: every stage with its state, the edges, the allotments and the unused headroom. */
+/** The pipeline flow: every stage with its state and the edges between them. */
 export async function fetchDiscoveryFlow(
   auth: AdminAuth,
 ): Promise<DiscoveryFlowResponse> {

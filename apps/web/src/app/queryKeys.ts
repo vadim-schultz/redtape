@@ -132,8 +132,6 @@ export const queryKeys = {
         catalogueId,
         locale,
       ] as const,
-    budgets: (locale: string) =>
-      [...queryKeys.discoveryAdmin.all, "budgets", locale] as const,
     translationCoverage: (locale: string) =>
       [
         ...queryKeys.discoveryAdmin.all,

@@ -31,7 +31,6 @@ function cardWith(
       ready: 12,
       last_run: lastRun,
     }),
-    allotment: null,
   };
 }
 
@@ -55,7 +54,6 @@ it("a stage with no run shows no run recorded", () => {
     <FlowStageCard
       card={{
         stage: flowStage("embed", "Embed", { state: "overdue" }),
-        allotment: null,
       }}
       selected={false}
       onSelect={vi.fn()}
@@ -71,7 +69,6 @@ it("the card reports its ready work and its failures in 24 h", () => {
     <FlowStageCard
       card={{
         stage: flowStage("render", "Render", { ready: 12, failed_24h: 3 }),
-        allotment: null,
       }}
       selected={false}
       onSelect={vi.fn()}
@@ -89,7 +86,6 @@ it("a stage with tasks shows its task count", () => {
         stage: flowStage("render", "Render", {
           tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
         }),
-        allotment: null,
       }}
       selected={false}
       onSelect={vi.fn()}
@@ -104,7 +100,6 @@ it("a queue stage with no task counts shows no task count", () => {
     <FlowStageCard
       card={{
         stage: flowStage("seed", "Seed", { tasks: null }),
-        allotment: null,
       }}
       selected={false}
       onSelect={vi.fn()}

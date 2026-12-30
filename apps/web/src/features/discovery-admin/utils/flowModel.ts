@@ -2,51 +2,16 @@ import {
   layoutGraph,
   type GraphLayout,
 } from "../../../components/data-display/FlowGraph";
-import type {
-  DiscoveryFlowResponse,
-  FlowAllotment,
-  FlowResource,
-  FlowStage,
-} from "../types";
+import type { DiscoveryFlowResponse, FlowStage } from "../types";
 
-/** One stage with the free allotment it draws on, if it draws on one. */
+/** One stage of the flow, as the board and the list show it. */
 export interface FlowCard {
   stage: FlowStage;
-  allotment: FlowAllotment | null;
-}
-
-/**
- * The main allotment of each stage. It mirrors the `allotment` column of the API's `flow/topology.py`, because the
- * response does not carry it. A stage missing here has no allotment.
- */
-export const STAGE_ALLOTMENT: Readonly<Partial<Record<string, FlowResource>>> =
-  {
-    seed: "r2_class_a",
-    render: "browser_seconds",
-    llm: "neurons",
-    capture: "browser_seconds",
-    embed: "neurons",
-    card_translation: "azure_translator_chars",
-    page_translation: "azure_translator_chars",
-  };
-
-/** The allotment a stage draws on, found among the response's allotments. */
-function allotmentOf(
-  stageId: string,
-  allotments: readonly FlowAllotment[],
-): FlowAllotment | null {
-  const resource = STAGE_ALLOTMENT[stageId];
-  return (
-    allotments.find((allotment) => allotment.resource === resource) ?? null
-  );
 }
 
 /** One card per stage, in the order the response lists them. */
 export function flowCards(flow: DiscoveryFlowResponse): FlowCard[] {
-  return flow.stages.map((stage) => ({
-    stage,
-    allotment: allotmentOf(stage.id, flow.allotments),
-  }));
+  return flow.stages.map((stage) => ({ stage }));
 }
 
 /**

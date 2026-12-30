@@ -9,7 +9,6 @@ import type { TranslationLocaleCoverage } from "./translationCoverage";
 import type {
   DiscoverySource,
   DiscoveryTaskKind,
-  FlowResource,
   FlowRunStatus,
   FlowStageState,
 } from "./values";
@@ -53,22 +52,6 @@ export type FlowEdge = {
   manual_only: boolean;
 };
 
-/** One free-tier allotment: its period, whether the period is exhausted, its use, its cap and its spend in 24 h. */
-export type FlowAllotment = {
-  resource: FlowResource;
-  period: string;
-  exhausted: boolean;
-  used: number;
-  cap: number;
-  spent_by_stage: Record<string, number>;
-};
-
-/** A stage with ready work that draws on an allotment with headroom left. */
-export type FlowHeadroom = {
-  resource: FlowResource;
-  stage: string;
-};
-
 /** Candidate totals, plus the catalogue rows that are ready to emit. */
 export type FlowCandidates = {
   total: number;
@@ -103,8 +86,6 @@ export type FlowTranslation = {
 export type DiscoveryFlowResponse = {
   stages: FlowStage[];
   edges: FlowEdge[];
-  allotments: FlowAllotment[];
-  unused_headroom: FlowHeadroom[];
   catalogue: CatalogueSummaryChips;
   candidates: FlowCandidates;
   sources: Record<string, number>;

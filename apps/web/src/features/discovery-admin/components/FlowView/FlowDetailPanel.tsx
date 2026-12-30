@@ -2,15 +2,13 @@ import { Stack, Text } from "@chakra-ui/react";
 
 import SectionCard from "../../../../components/data-display/SectionCard";
 import { useLocale } from "../../../../contexts/LocaleContext";
-import type { FlowAllotment, FlowStage } from "../../types";
+import type { FlowStage } from "../../types";
 import { stageTasksGroup } from "../../utils/flowGroups";
 import { flowStageLabel } from "../../utils/flowLabels";
 import type { FlowCard } from "../../utils/flowModel";
 import { flowStateDescriptionKey } from "../../utils/flowStates";
 import MetricTable from "../coverage/MetricTable";
-import FlowAllotmentMeter from "./FlowAllotmentMeter";
 import FlowRecentFailures from "./FlowRecentFailures";
-import FlowSpendBar from "./FlowSpendBar";
 import FlowStateLabel from "./FlowStateLabel";
 import { RunAge, RunFinished, RunStatus, StopReason } from "./FlowRunLines";
 
@@ -25,34 +23,13 @@ function TaskCountsSection({ stage }: { stage: FlowStage }) {
   return <MetricTable group={stageTasksGroup(stage, stage.tasks, context)} />;
 }
 
-/** The spend of the stage's allotment in the last day, or a note that the stage draws on none. */
-function SpendSection({ allotment }: { allotment: FlowAllotment | null }) {
-  const { t } = useLocale();
-  if (!allotment) {
-    return (
-      <Text fontSize="sm" color="muted">
-        {t("discovery_admin.flow.spend_none")}
-      </Text>
-    );
-  }
-  return (
-    <Stack gap={2}>
-      <Text fontSize="sm" fontWeight="medium">
-        {t("discovery_admin.flow.spend_title")}
-      </Text>
-      <FlowAllotmentMeter allotment={allotment} />
-      <FlowSpendBar allotment={allotment} />
-    </Stack>
-  );
-}
-
-/** The selected stage in full: its state, its queue numbers, its last run and its spend. */
+/** The selected stage in full: its state, its queue numbers and its last run. */
 export default function FlowDetailPanel({ card }: FlowDetailPanelProps) {
   const { t } = useLocale();
   if (!card) {
     return <Text color="muted">{t("discovery_admin.flow.detail_empty")}</Text>;
   }
-  const { stage, allotment } = card;
+  const { stage } = card;
 
   return (
     <SectionCard title={flowStageLabel(stage, t)}>
@@ -71,7 +48,6 @@ export default function FlowDetailPanel({ card }: FlowDetailPanelProps) {
         <StopReason run={stage.last_run} />
         <TaskCountsSection stage={stage} />
         <FlowRecentFailures failures={stage.recent_failures} />
-        <SpendSection allotment={allotment} />
       </Stack>
     </SectionCard>
   );

@@ -38,7 +38,6 @@ it("the detail lists the task counts and the recent failures of a stage with tas
       tasks: { total: 9, pending: 4, claimed: 1, completed: 3, failed: 1 },
       recent_failures: [failure],
     }),
-    allotment: null,
   };
   renderWithProviders(<FlowDetailPanel card={card} />);
 
@@ -52,7 +51,7 @@ it("the detail lists the task counts and the recent failures of a stage with tas
 });
 
 it("a queue stage with no task counts shows no task table", () => {
-  const card: FlowCard = { stage: renderOne, allotment: null };
+  const card: FlowCard = { stage: renderOne };
   renderWithProviders(<FlowDetailPanel card={card} />);
 
   const region = screen.getByRole("region", { name: "Render" });
@@ -65,7 +64,6 @@ it("a queue stage with no task counts shows no task table", () => {
 it("the detail shows the status and the finish time of the stage's last run", () => {
   const card: FlowCard = {
     stage: { ...renderOne, last_run: finishedRun("time_budget") },
-    allotment: null,
   };
   renderWithProviders(<FlowDetailPanel card={card} />);
 
@@ -77,7 +75,6 @@ it("the detail shows the status and the finish time of the stage's last run", ()
 it("a stage with no last run shows no status line", () => {
   const card: FlowCard = {
     stage: flowStage("llm", "Extract (LLM)", { state: "dead" }),
-    allotment: null,
   };
   renderWithProviders(<FlowDetailPanel card={card} />);
 
