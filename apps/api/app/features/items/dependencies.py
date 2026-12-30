@@ -6,10 +6,12 @@ from litestar.di import Provide
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.items.repositories.decisions import DecisionRepository
 from app.features.items.repositories.entries import EntryRepository
 from app.features.items.repositories.entry_list import EntryListRepository
 from app.features.items.repositories.keys import ServiceKeyRepository
 from app.features.items.repositories.registry import RegistryRepository
+from app.features.items.services.decisions import DecisionService
 from app.features.items.services.entries import EntryService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
@@ -40,6 +42,16 @@ def provide_entry_list_service(entry_list_repository: EntryListRepository) -> En
     return EntryListService(entry_list_repository, approved_linker_version=settings.approved_linker_version)
 
 
+def provide_decision_repository(session: Session) -> DecisionRepository:
+    """Bind the decision repository to the request session."""
+    return DecisionRepository(session)
+
+
+def provide_decision_service(decision_repository: DecisionRepository) -> DecisionService:
+    """Build the decision service, with the linker version the API approves at this request."""
+    return DecisionService(decision_repository, approved_linker_version=settings.approved_linker_version)
+
+
 def provide_registry_service(
     registry_repository: RegistryRepository, service_key_repository: ServiceKeyRepository
 ) -> RegistryService:
@@ -60,4 +72,6 @@ items_dependencies = {
     "entry_service": Provide(provide_entry_service, sync_to_thread=False),
     "entry_list_repository": Provide(provide_entry_list_repository, sync_to_thread=False),
     "entry_list_service": Provide(provide_entry_list_service, sync_to_thread=False),
+    "decision_repository": Provide(provide_decision_repository, sync_to_thread=False),
+    "decision_service": Provide(provide_decision_service, sync_to_thread=False),
 }

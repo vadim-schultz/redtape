@@ -27,15 +27,20 @@ class EntryListService:
 def _entries(page: list[tuple[str, str, int]], decisions: dict[str, tuple[EntryDecision, int]]) -> list[EntryRead]:
     """Return one row for each text of ``page``, with the decision stored for it."""
     return [
-        EntryRead(text_sha256=text_hash, text=text, service_count=count, decision=_summary(decisions.get(text_hash)))
+        EntryRead(
+            text_sha256=text_hash, text=text, service_count=count, decision=decision_summary(decisions.get(text_hash))
+        )
         for text_hash, text, count in page
     ]
 
 
-def _summary(decided: tuple[EntryDecision, int] | None) -> EntryDecisionSummary | None:
-    """Return the summary of a stored decision with its link count, or ``None`` when the text has none."""
-    if decided is None:
-        return None
+def decision_summary(decided: tuple[EntryDecision, int] | None) -> EntryDecisionSummary | None:
+    """Return the summary of a stored decision, or ``None`` when the text has none."""
+    return None if decided is None else summary_of(decided)
+
+
+def summary_of(decided: tuple[EntryDecision, int]) -> EntryDecisionSummary:
+    """Return the summary of a stored decision and its link count."""
     row, link_count = decided
     return EntryDecisionSummary(
         linker_version=row.linker_version,

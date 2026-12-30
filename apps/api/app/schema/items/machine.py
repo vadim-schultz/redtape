@@ -102,3 +102,21 @@ class EntriesResponse(BaseModel):
     entries: list[EntryRead]
     approved_linker_version: str | None
     next_cursor: TextSha256 | None
+
+
+class EntryLinkIn(BaseModel):
+    """One item that an entry text links to, with the two models that found and confirmed the link."""
+
+    document_id: UUID
+    finder_model: ModelName
+    confirmer_model: ModelName
+
+
+class EntryDecisionPutRequest(BaseModel):
+    """One decision of an entry text: the linker version, the candidate hash, the outcome and its links."""
+
+    linker_version: LinkerVersion
+    candidates_sha256: TextSha256
+    outcome: DecisionOutcome
+    attempts: int = Field(ge=1, le=3)
+    links: list[EntryLinkIn] = Field(default_factory=list, max_length=100)

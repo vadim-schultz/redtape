@@ -7,10 +7,13 @@ from litestar.params import Parameter
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.discovery.controllers.guards import require_discovery_machine
+from app.features.items.services.decisions import DecisionService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
 from app.schema.items.machine import (
     EntriesResponse,
+    EntryDecisionPutRequest,
+    EntryDecisionSummary,
     RegistryKeysResponse,
     RegistryListResponse,
     RegistryPutRequest,
@@ -58,3 +61,10 @@ class ItemsMachineController(Controller):
     ) -> EntriesResponse:
         """Return one page of distinct entry texts with their decisions, and the approved linker version."""
         return entry_list_service.list_entries(cursor=cursor, limit=limit)
+
+    @put("/entries/{text_sha256:str}/decision", sync_to_thread=True, status_code=HTTP_200_OK)
+    def put_decision(
+        self, decision_service: DecisionService, text_sha256: str, data: EntryDecisionPutRequest
+    ) -> EntryDecisionSummary:
+        """Store the decision of one entry text, from the approved linker version only (I4)."""
+        return decision_service.put_decision(text_sha256, data)
