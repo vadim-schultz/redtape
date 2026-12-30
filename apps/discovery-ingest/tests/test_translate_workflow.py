@@ -19,7 +19,9 @@ SECRETS = {"DISCOVERY_API_URL", "DISCOVERY_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "C
 AZURE_SECRETS = {"AZURE_TRANSLATOR_KEY", "AZURE_TRANSLATOR_REGION", "AZURE_TRANSLATOR_ENDPOINT"}
 # The engine the job runs is the variable, or the default when the variable is unset (chapter 16).
 AZURE_GATE = "(vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator'"
-LLM_GATE = "vars.TRANSLATION_ENGINE == 'llm'"
+WORKFLOW_DIR = PATH.parent
+TRANSLATION_WORKFLOWS = ("discovery-translate.yml", "discovery-daily.yml")
+UNSET_OR_LLM_GATE = "(vars.TRANSLATION_ENGINE || 'llm') == 'llm'"
 
 
 @pytest.fixture(scope="module")
@@ -100,12 +102,27 @@ def test_azure_secrets_are_passed_only_when_the_engine_is_azure_translator(job: 
     assert job["environment"] == "discovery-translate"
 
 
-def test_cloudflare_translation_secrets_are_passed_only_for_the_llm_engine(job: dict[str, Any]) -> None:
-    """workflow · the Workers AI account and token reach the job only when TRANSLATION_ENGINE is llm, never by default."""
-    env = job["env"]
+@pytest.mark.parametrize("name", TRANSLATION_WORKFLOWS)
+def test_the_translate_workflows_pass_cloudflare_secrets_when_the_engine_is_unset(name: str) -> None:
+    """workflow · the Workers AI account and token reach each job that sets them when TRANSLATION_ENGINE is unset or llm."""
+    workflow = yaml.safe_load((WORKFLOW_DIR / name).read_text(encoding="utf-8"))
+    passed = 0
+    for job_spec in workflow["jobs"].values():
+        for var in ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"):
+            value = job_spec.get("env", {}).get(var)
+            if value is None:
+                continue
+            passed += 1
+            allowed = (f"${{{{ secrets.{var} }}}}", f"${{{{ {UNSET_OR_LLM_GATE} && secrets.{var} || '' }}}}")
+            assert value in allowed, (name, var)
+    assert passed >= 2, name
 
-    for name in ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_API_TOKEN"):
-        assert env[name] == f"${{{{ {LLM_GATE} && secrets.{name} || '' }}}}", name
+
+def test_no_workflow_names_an_azure_secret_or_variable() -> None:
+    """workflow · no workflow file names an AZURE_ secret or variable: the Azure engine is retired."""
+    offenders = [path.name for path in sorted(WORKFLOW_DIR.glob("*.yml")) if "AZURE_" in path.read_text(encoding="utf-8")]
+
+    assert offenders == []
 
 
 def test_the_default_engine_expression_is_azure_translator_and_agrees_with_settings(job: dict[str, Any]) -> None:
