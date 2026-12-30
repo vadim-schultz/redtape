@@ -72,7 +72,7 @@ def test_chooser_sends_the_probe_prompt_and_reads_ids() -> None:
 
 def test_system_prompt_is_the_probe_prompt() -> None:
     """Happy path: the prompt in the code is the probe's SYSTEM, copied without change."""
-    assert SYSTEM == _probe_system_prompt()
+    assert _probe_system_prompt() == SYSTEM
 
 
 def test_reply_without_ids_is_retried_once_then_invalid() -> None:
