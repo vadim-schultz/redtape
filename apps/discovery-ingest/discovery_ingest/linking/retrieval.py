@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import heapq
+import itertools
 import math
 import operator
 from array import array
@@ -96,12 +97,15 @@ def nearest(query: Sequence[float], index: Sequence[_Indexed], k: int = NEAREST)
 def merge_candidates(lists: Iterable[Sequence[Candidate]]) -> list[Candidate]:
     """Return each document once, with its best score, ordered by score and then by name."""
     best: dict[UUID, Candidate] = {}
-    for candidates in lists:
-        for candidate in candidates:
-            held = best.get(candidate.document_id)
-            if held is None or candidate.score > held.score:
-                best[candidate.document_id] = candidate
+    for candidate in itertools.chain.from_iterable(lists):
+        _keep_better(best, candidate)
     return sorted(best.values(), key=_rank)
+
+
+def _keep_better(best: dict[UUID, Candidate], candidate: Candidate) -> None:
+    held = best.get(candidate.document_id)
+    if held is None or candidate.score > held.score:
+        best[candidate.document_id] = candidate
 
 
 def _rank(candidate: Candidate) -> tuple[float, str]:
