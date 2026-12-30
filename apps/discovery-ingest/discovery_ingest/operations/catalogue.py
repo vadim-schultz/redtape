@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -123,13 +123,25 @@ def ingest(
     skipped: list[str] = []
     rows_posted = 0
     for batch in source.batches():
-        for message in batch.skipped:
-            if on_skip is not None:
-                on_skip(message)
+        _report_skips(batch.skipped, on_skip)
         skipped.extend(batch.skipped)
-        if batch.items:
-            client.catalogue.upsert_batches(batch.items)
-            rows_posted += len(batch.items)
+        rows_posted += _post_batch(client, batch.items)
     if rows_posted == 0:
         raise NothingToIngest(source.name)
     return IngestResult(source=source.name, rows_posted=rows_posted, rows_skipped=len(skipped), skipped=skipped)
+
+
+def _report_skips(messages: Sequence[str], on_skip: Callable[[str], None] | None) -> None:
+    """Pass each skip message to ``on_skip``, in order, when a callback is set."""
+    if on_skip is None:
+        return
+    for message in messages:
+        on_skip(message)
+
+
+def _post_batch(client: DiscoveryIngestClient, items: list[CatalogueBatchItem]) -> int:
+    """Post one batch when it has rows, and return the number of rows posted."""
+    if not items:
+        return 0
+    client.catalogue.upsert_batches(items)
+    return len(items)
