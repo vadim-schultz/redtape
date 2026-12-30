@@ -45,7 +45,8 @@ class DiscoveryCandidateEdge(CreatedAtMixin, Base):
     )
     condition: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_optional: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    excerpt: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nullable from S14 slice 2: writers stop filling it; slice 1 drops it (the excerpt lives in the bundle).
+    excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
     basis: Mapped[DiscoveryEdgeBasis] = mapped_column(
         SAEnum(DiscoveryEdgeBasis, name="discovery_edge_basis", native_enum=True, values_callable=enum_values),
         nullable=False,

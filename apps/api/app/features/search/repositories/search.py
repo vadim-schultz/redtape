@@ -22,7 +22,7 @@ from app.shared.static_content import StaticContentPointer
 
 @dataclass(frozen=True, slots=True)
 class LengthStats:
-    """How many search texts a locale has and how long the median and the 95th percentile are, in characters."""
+    """How many search texts a locale has and the median and 95th-percentile blob size, in UTF-8 bytes."""
 
     rows: int
     p50: int
@@ -41,17 +41,15 @@ def _vector(config: str, text: str) -> ColumnElement[str]:
 
 
 class PointerColumns(TypedDict):
-    """The three blob pointer columns of a search row; all ``None`` for a row written before the pointer existed."""
+    """The three blob pointer columns of a search row."""
 
-    text_storage_key: str | None
-    text_content_sha256: str | None
-    text_size_bytes: int | None
+    text_storage_key: str
+    text_content_sha256: str
+    text_size_bytes: int
 
 
-def _pointer_values(pointer: StaticContentPointer | None) -> PointerColumns:
-    """Return the three pointer columns; ``None`` leaves them NULL, as rows written before S5 are."""
-    if pointer is None:
-        return {"text_storage_key": None, "text_content_sha256": None, "text_size_bytes": None}
+def _pointer_values(pointer: StaticContentPointer) -> PointerColumns:
+    """Return the three pointer columns that ``pointer`` fills."""
     return {
         "text_storage_key": pointer.storage_key,
         "text_content_sha256": pointer.content_sha256,
@@ -60,11 +58,10 @@ def _pointer_values(pointer: StaticContentPointer | None) -> PointerColumns:
 
 
 def _upsert_statement(
-    candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer | None
+    candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer
 ) -> ReturningInsert[tuple[UUID]]:
     """Return the insert that updates the row only when its content hash differs, and returns the id it wrote."""
     values = {
-        "text": built.text,
         "tsv_native": _vector(TS_CONFIG_BY_LOCALE[built.locale], built.text),
         "tsv_simple": _vector("simple", built.text),
         "content_hash": built.content_hash,
@@ -132,12 +129,10 @@ class SearchTextRepository(SessionRepository):
         )
         return self._session.scalar(stmt)
 
-    def upsert_search_text(
-        self, candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer | None = None
-    ) -> bool:
+    def upsert_search_text(self, candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer) -> bool:
         """Write the row, its tsvectors and its blob pointer; return ``False`` when the hash is unchanged.
 
-        ``pointer=None`` writes the text alone, which is how rows looked before the blob pointer existed.
+        The blob named by ``pointer`` must already be in the object store. The row holds no text column.
         """
         return self._session.execute(_upsert_statement(candidate_id, built, pointer)).first() is not None
 
@@ -149,8 +144,8 @@ class SearchTextRepository(SessionRepository):
         return list(self._session.scalars(stmt))
 
     def text_length_stats(self, locale: str) -> LengthStats:
-        """Return the row count and the p50 and p95 text length of ``locale``."""
-        length = cast(func.length(SearchText.text), Float)
+        """Return the row count and the p50 and p95 blob size of ``locale``, in UTF-8 bytes."""
+        length = cast(SearchText.text_size_bytes, Float)
         stmt = select(
             func.count(),
             func.percentile_cont(0.5).within_group(length),

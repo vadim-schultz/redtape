@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 
 from discovery_support import _catalogue
 from excerpt_bundle_support import write_bundle
-from search_support import BundleServingStore, search_store
+from search_support import BundleServingStore, blob_text, search_store
 from snapshot_machine_support import index_row, queue_page
 from snapshot_machine_support import task_rows as snapshot_task_rows
 from test_discovery_candidates_api import MENTIONS_URL
@@ -97,13 +97,15 @@ def _bundled_candidate(session: Session, store: ObjectStore, excerpt: str = EXCE
     return candidate
 
 
-def _row(session: Session, candidate_id: UUID, locale: str = CANONICAL_LOCALE) -> tuple[str, str]:
-    """Return the text and hash of the search row, read past the session cache."""
+def _row(
+    session: Session, store: InMemoryObjectStore, candidate_id: UUID, locale: str = CANONICAL_LOCALE
+) -> tuple[str, str]:
+    """Return the text, read from its blob, and the hash of the search row, read past the session cache."""
     session.flush()
     session.expire_all()
     row = session.get(CandidateSearchText, (candidate_id, locale))
     assert row is not None
-    return row.text, row.content_hash
+    return blob_text(row, store), row.content_hash
 
 
 def _mention_count(session: Session) -> int:
@@ -147,7 +149,7 @@ def test_refresh_writes_the_row_with_its_excerpt_when_r2_is_up(db_session: Sessi
 
     result = SearchTextService.for_session(db_session, store).refresh(candidate.id)
 
-    text, _ = _row(db_session, candidate.id)
+    text, _ = _row(db_session, store, candidate.id)
     assert result.status is RefreshStatus.WRITTEN
     assert EXCERPT in text
     assert SearchTextService.for_session(db_session, store).refresh(candidate.id).status is RefreshStatus.UNCHANGED
@@ -161,7 +163,7 @@ def test_refresh_fails_closed_and_keeps_the_row_when_r2_is_down(
     store = InMemoryObjectStore()
     candidate = _bundled_candidate(db_session, store)
     SearchTextService.for_session(db_session, store).refresh(candidate.id)
-    before = _row(db_session, candidate.id)
+    before = _row(db_session, store, candidate.id)
     key = _issue_key(db_session)
     catalogue = _catalogue(db_session)
     candidate.title_i18n = {"de": NEW_TITLE}
@@ -169,7 +171,7 @@ def test_refresh_fails_closed_and_keeps_the_row_when_r2_is_down(
 
     with pytest.raises(ObjectStoreUnavailableError):
         SearchTextService.for_session(db_session, _RefusingReadStore()).refresh(candidate.id)
-    assert _row(db_session, candidate.id) == before
+    assert _row(db_session, store, candidate.id) == before
 
     _serve(monkeypatch, _RefusingReadStore())
     mentions_before = _mention_count(db_session)
@@ -185,13 +187,13 @@ def test_refresh_with_r2_down_raises_and_keeps_the_excerpt_in_the_row(db_session
     store = InMemoryObjectStore()
     candidate = _bundled_candidate(db_session, store)
     SearchTextService.for_session(db_session, store).refresh(candidate.id)
-    before = _row(db_session, candidate.id)
+    before = _row(db_session, store, candidate.id)
     assert EXCERPT in before[0]
 
     with pytest.raises(ObjectStoreUnavailableError):
         SearchTextService.for_session(db_session, _RefusingReadStore()).refresh(candidate.id)
 
-    assert _row(db_session, candidate.id) == before
+    assert _row(db_session, store, candidate.id) == before
 
 
 def test_refresh_after_an_outage_writes_the_row_once_r2_is_back(db_session: Session) -> None:
@@ -205,7 +207,7 @@ def test_refresh_after_an_outage_writes_the_row_once_r2_is_back(db_session: Sess
 
     result = SearchTextService.for_session(db_session, store).refresh(candidate.id)
 
-    text, _ = _row(db_session, candidate.id)
+    text, _ = _row(db_session, store, candidate.id)
     assert result.status is RefreshStatus.WRITTEN
     assert NEW_TITLE in text
     assert EXCERPT in text
@@ -214,9 +216,10 @@ def test_refresh_after_an_outage_writes_the_row_once_r2_is_back(db_session: Sess
 def test_the_stored_subscriber_refreshes_the_stored_locale_when_r2_is_up(db_session: Session) -> None:
     candidate = unit_candidate(db_session)
 
-    refresh_search_text_on_stored(db_session, InMemoryObjectStore())(candidate.id, "en", _payload())
+    store = InMemoryObjectStore()
+    refresh_search_text_on_stored(db_session, store)(candidate.id, "en", _payload())
 
-    text, _ = _row(db_session, candidate.id, "en")
+    text, _ = _row(db_session, store, candidate.id, "en")
     assert PAYLOAD_TITLE in text
 
 

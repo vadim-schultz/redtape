@@ -8,7 +8,6 @@ from datetime import datetime
 from typing import NamedTuple, TypeVar
 from uuid import UUID
 
-from pydantic import JsonValue
 from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
@@ -748,20 +747,20 @@ class DocumentRepository:
         )
         return self._session.scalar(stmt) is not None
 
-    def requirement_notes_of(self, document_ids: Sequence[UUID]) -> dict[UUID, list[Mapping[str, JsonValue]]]:
-        """Return the non-empty requirement notes that each document in ``document_ids`` requires, in one query.
+    def requirements_with_notes_of(self, document_ids: Sequence[UUID]) -> dict[UUID, list[DocumentRequirement]]:
+        """Return the requirement edges with a notes pointer that each document in ``document_ids`` requires, in one query.
 
-        A document with no note has no entry.
+        The notes stay in their blobs; the caller reads them through the pointers. A document with no notes has no entry.
         """
         if not document_ids:
             return {}
-        stmt = select(DocumentRequirement.parent_document_id, DocumentRequirement.notes_i18n).where(
-            DocumentRequirement.parent_document_id.in_(document_ids)
+        stmt = select(DocumentRequirement).where(
+            DocumentRequirement.parent_document_id.in_(document_ids),
+            DocumentRequirement.notes_storage_key.is_not(None),
         )
-        grouped: dict[UUID, list[Mapping[str, JsonValue]]] = {}
-        for document_id, notes in self._session.execute(stmt).tuples():
-            if notes:
-                grouped.setdefault(document_id, []).append(notes)
+        grouped: dict[UUID, list[DocumentRequirement]] = {}
+        for edge in self._session.scalars(stmt):
+            grouped.setdefault(edge.parent_document_id, []).append(edge)
         return grouped
 
     def member_translations_in(self, document_ids: Sequence[UUID], code: str) -> dict[UUID, list[MemberTranslation]]:

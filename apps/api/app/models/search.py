@@ -57,7 +57,8 @@ class CandidateSearchText(Base):
 
     candidate_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), _candidate_fk(), primary_key=True)
     locale: Mapped[str] = mapped_column(String(16), primary_key=True)
-    text: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nullable from S14 slice 2: writers stop filling it; slice 1 drops it (the text lives in the blob).
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
     tsv_native: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
     tsv_simple: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)

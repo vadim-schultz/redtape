@@ -6,14 +6,21 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.features.discovery.repositories.base import SessionRepository
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.translation.domain.unit import TranslationUnit
 from app.models.document import Document
 
 
 class DocumentSourceRepository(SessionRepository):
     """Read the German unit of documents whose summary was stored by synthesis (rung 2)."""
+
+    def __init__(self, session: Session, texts: StaticTextReader | None = None) -> None:
+        """Bind the repository to ``session`` and to the reader of the description blobs (``None``: no store)."""
+        super().__init__(session)
+        self._texts = StaticTextReader(None) if texts is None else texts
 
     def summary_units(self, document_ids: Sequence[UUID]) -> dict[UUID, TranslationUnit]:
         """Return the unit of every document in ``document_ids`` with a stored summary; the others are absent.
@@ -22,11 +29,9 @@ class DocumentSourceRepository(SessionRepository):
         """
         if not document_ids:
             return {}
-        stmt = select(Document.id, Document.title_i18n, Document.description_i18n).where(
-            Document.id.in_(document_ids), Document.summary_origin.is_not(None)
-        )
+        stmt = select(Document).where(Document.id.in_(document_ids), Document.summary_origin.is_not(None))
         units = {
-            row.id: TranslationUnit.of_summary(row.title_i18n, row.description_i18n)
-            for row in self._session.execute(stmt)
+            document.id: TranslationUnit.of_summary(document.title_i18n, self._texts.description_of(document))
+            for document in self._session.scalars(stmt)
         }
         return {document_id: unit for document_id, unit in units.items() if unit is not None}

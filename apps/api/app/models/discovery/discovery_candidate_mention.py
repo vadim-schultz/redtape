@@ -58,7 +58,8 @@ class DiscoveryCandidateMention(CreatedAtMixin, Base):
         SAEnum(DiscoveryMentionRole, name="discovery_mention_role", native_enum=True, values_callable=enum_values),
         nullable=False,
     )
-    excerpt: Mapped[str] = mapped_column(Text, nullable=False)
+    # Nullable from S14 slice 2: writers stop filling it; slice 1 drops it (the excerpt lives in the bundle).
+    excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_field: Mapped[str] = mapped_column(String(200), nullable=False)
     artifact_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("discovery_artifact.id", ondelete="SET NULL"), nullable=True

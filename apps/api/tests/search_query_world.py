@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from uuid import UUID
 
 from app.config import Settings
 from app.features.search.domain.hashing import content_hash
@@ -11,8 +12,11 @@ from app.features.search.domain.params import RetrievalParams
 from app.features.search.domain.query_embedder import QueryVector
 from app.features.search.domain.text import BuiltText
 from app.features.search.repositories.search import SearchTextRepository
+from app.features.search.services.search import SEARCH_TEXT_KIND
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.search import EMBEDDING_DIM, CandidateEmbedding
+from app.shared.object_store import InMemoryObjectStore
+from app.shared.static_content import StaticContentPointer, StaticContentStore
 from sqlalchemy.orm import Session
 
 from search_support import make_candidate, make_mention, search_service
@@ -37,9 +41,16 @@ def query_vector() -> QueryVector:
     return (1.0, *([0.0] * (EMBEDDING_DIM - 1)))
 
 
+def search_pointer(candidate_id: UUID, locale: str, text: str) -> StaticContentPointer:
+    """Put the search text as its blob in a throwaway store, as the search refresh does, and return the pointer."""
+    blobs = StaticContentStore(InMemoryObjectStore())
+    return blobs.put_json(SEARCH_TEXT_KIND, f"{candidate_id}/{locale}", {"text": text})
+
+
 def add_text(session: Session, candidate: DiscoveryDocumentCandidate, locale: str, text: str) -> None:
-    """Write the search text of ``candidate`` in ``locale`` with its tsvectors."""
-    SearchTextRepository(session).upsert_search_text(candidate.id, BuiltText(locale, text, content_hash(text)))
+    """Write the search text of ``candidate`` in ``locale`` with its tsvectors and its blob pointer."""
+    pointer = search_pointer(candidate.id, locale, text)
+    SearchTextRepository(session).upsert_search_text(candidate.id, BuiltText(locale, text, content_hash(text)), pointer)
     session.flush()
 
 

@@ -6,6 +6,8 @@ import uuid
 from typing import Final
 
 from app.features.discovery.services.page_reads import ProcedurePageReads
+from app.features.documents.services.promotion import store_description_texts
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.resolution.services.packet import SUMMARY_ORIGIN
 from app.features.translation.repositories.document_source import DocumentSourceRepository
 from app.features.translation.repositories.task import TaskRepository
@@ -124,13 +126,17 @@ def test_rung_0_document_reuses_the_candidate_translation(db_session: Session) -
 
 def _document_unit_hash(session: Session, document: Document) -> str:
     """Return the current source hash of the stored summary of ``document``."""
-    return DocumentSourceRepository(session).summary_units([document.id])[document.id].source_hash
+    return (
+        DocumentSourceRepository(session, StaticTextReader(search_store()))
+        .summary_units([document.id])[document.id]
+        .source_hash
+    )
 
 
 def _document_with_summary(session: Session) -> Document:
     """Return a document whose rung-2 summary is stored, without the enqueue hook, so no task exists yet."""
     document = make_document(session, make_jurisdiction(session))
-    document.description_i18n = {"de": SUMMARY}
+    store_description_texts(search_store(), document, {"de": SUMMARY})
     document.summary_origin = SUMMARY_ORIGIN
     document.summary_input_hash = "b" * 64
     session.flush()
@@ -187,7 +193,7 @@ def test_drain_writes_description_i18n_for_the_locale(db_session: Session) -> No
     assert {result.outcome for result in results} == {TranslationOutcome.STORED}
     db_session.refresh(document)
     for task in claimed:
-        assert document.description_i18n[task.locale] == _translated_text(task.locale)
+        assert StaticTextReader(search_store()).description_of(document)[task.locale] == _translated_text(task.locale)
 
 
 def test_unchanged_summary_enqueues_nothing(db_session: Session) -> None:
@@ -198,7 +204,7 @@ def test_unchanged_summary_enqueues_nothing(db_session: Session) -> None:
     """
     current, changed = _document_with_summary(db_session), _document_with_summary(db_session)
     _mark_translated(db_session, current)
-    enqueuer = DocumentEnqueuer(db_session)
+    enqueuer = DocumentEnqueuer(db_session, object_store=search_store())
 
     assert enqueuer.enqueue_document(current.id) == 0
     assert _document_tasks(db_session) == []
@@ -216,7 +222,7 @@ def test_retirement_deletes_the_pending_task_at_the_settled_hash(db_session: Ses
     The other locales keep their tasks, so only the settled locale changes.
     """
     document = _document_with_summary(db_session)
-    DocumentEnqueuer(db_session).enqueue_document(document.id)
+    DocumentEnqueuer(db_session, object_store=search_store()).enqueue_document(document.id)
     settled_locale, *others = configured_locales()
     (pending,) = _pending_for(db_session, settled_locale)
 
@@ -233,7 +239,7 @@ def test_retirement_keeps_a_pending_task_at_a_newer_hash(db_session: Session) ->
     must keep the newer task, or the new summary would stay untranslated with no task left to drain it.
     """
     document = _document_with_summary(db_session)
-    DocumentEnqueuer(db_session).enqueue_document(document.id)
+    DocumentEnqueuer(db_session, object_store=search_store()).enqueue_document(document.id)
     locale = configured_locales()[0]
     (pending,) = _pending_for(db_session, locale)
 

@@ -146,9 +146,7 @@ def _pointer(storage_key: str | None, digest: str | None, size: int | None) -> S
 def _copy_fields(row: CatalogueService, item: CatalogueBatchItem, pointers: _Pointers) -> None:
     row.jurisdiction_id = item.jurisdiction_id
     row.title_i18n = item.title_i18n
-    row.description_i18n = item.description_i18n
     row.portal_url = item.portal_url
-    row.raw_payload = item.raw_payload
     row.steckbrief_key = steckbrief_key(item.raw_payload)
     (row.raw_payload_storage_key, row.raw_payload_sha256, row.raw_payload_size_bytes) = _pointer_columns(
         pointers.payload

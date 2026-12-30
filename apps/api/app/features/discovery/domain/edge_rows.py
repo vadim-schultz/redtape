@@ -22,8 +22,6 @@ def new_edge(item: CandidateEdgeItem, *, parent_id: UUID, required_id: UUID) -> 
 def refresh_edge(edge: DiscoveryCandidateEdge, item: CandidateEdgeItem) -> None:
     """Overwrite everything a re-run may change; the key columns stay."""
     edge.basis = item.basis
-    edge.condition = item.condition
     edge.is_optional = item.is_optional
-    edge.excerpt = item.excerpt
     edge.extractor = item.extractor
     edge.extractor_version = item.extractor_version

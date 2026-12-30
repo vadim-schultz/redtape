@@ -30,6 +30,8 @@ from scripts.backfill_snapshot_translations import main as snapshot_main
 from scripts.backfill_static_catalogue import DESCRIPTION_SOURCE, RAW_SOURCE
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
 from scripts.backfill_static_documents import NOTES_SOURCE
+from scripts.backfill_static_excerpts import SOURCES as EXCERPT_SOURCES
+from scripts.backfill_static_excerpts import ExcerptSourceDroppedError
 from scripts.backfill_translations import main as translations_main
 from scripts.verify_static_content import ALL_SOURCES, all_ok, verify_all, verify_source
 from sqlalchemy import event, select
@@ -399,7 +401,24 @@ def test_each_backfill_script_exits_zero_when_it_finishes(
     assert "stopped=finished" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)
+EXCERPT_SOURCE = EXCERPT_SOURCES[0]
+"""The excerpt bundle source: its inline sources are dropped by S14, so it has no walk left (see the tests below)."""
+WALKABLE_SOURCES = tuple(source for source in ALL_SOURCES if source is not EXCERPT_SOURCE)
+
+
+def test_excerpt_backfill_refuses_a_candidate_without_bundle(db_session: Session) -> None:
+    """Negative path: after S14 the excerpt backfill cannot seed a bundle, so it stops with no put and no pointer."""
+    SEEDERS[EXCERPT_SOURCE.name](db_session)
+    store = ScriptedStore()
+
+    with pytest.raises(ExcerptSourceDroppedError):
+        walk_source(db_session, EXCERPT_SOURCE, store, WalkOptions())
+
+    assert store.puts == 0
+    assert pending_count(db_session, EXCERPT_SOURCE) == 1
+
+
+@pytest.mark.parametrize("source", WALKABLE_SOURCES, ids=lambda source: source.name)
 def test_each_moved_column_backfills_to_pointers_that_resolve(
     db_session: Session, in_memory_object_store: InMemoryObjectStore, source: ColumnSource
 ) -> None:
@@ -428,7 +447,7 @@ def _captured_sql() -> Iterator[list[str]]:
         event.remove(db_engine, "before_cursor_execute", record)
 
 
-@pytest.mark.parametrize("source", ALL_SOURCES, ids=lambda source: source.name)
+@pytest.mark.parametrize("source", WALKABLE_SOURCES, ids=lambda source: source.name)
 def test_writer_leaves_a_pointer_that_landed_after_selection(db_session: Session, source: ColumnSource) -> None:
     """Negative path: a row that gains its pointer after the walk selected it is not written again, and makes no put."""
     SEEDERS[source.name](db_session)

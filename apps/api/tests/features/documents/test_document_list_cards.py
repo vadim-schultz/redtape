@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 import pytest
 from app.db import engine as db_engine
 from app.features.documents.repository import DocumentRepository
+from app.features.documents.services.promotion import store_description_texts
 from app.main import create_app
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.models.document import Document
@@ -22,6 +23,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from candidates_public_world import HOUSING, Scene
+from search_support import search_store
 
 URL = "/api/v1/documents"
 IDENTITY = "identity-and-documents"
@@ -30,9 +32,10 @@ IDENTITY = "identity-and-documents"
 
 @pytest.fixture
 def client(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient[Litestar]]:
-    """A client with no auth patches: the document list is public."""
+    """A client with no auth patches: the document list is public; its object store is the shared search store."""
     seed_canonical_taxonomy(db_session)
     monkeypatch.setattr("app.main.provide_session", lambda: db_session)
+    monkeypatch.setattr("app.shared.object_store.provider.get_object_store", lambda *_args, **_kwargs: search_store())
     with TestClient(create_app()) as test_client:
         yield test_client
 
@@ -76,7 +79,6 @@ def _document(
         jurisdiction_id=scene.jurisdiction.id,
         slug=slug,
         title_i18n=title or {"de": slug},
-        description_i18n={"de": ""},
         merged_into_id=None if merged_into is None else merged_into.id,
         origin=origin,
         group_id=None if group is None else group.id,
@@ -194,7 +196,6 @@ def _linked(session: Session, scene: Scene, slug: str, code: str) -> Document:
         jurisdiction_id=scene.jurisdiction.id,
         slug=slug,
         title_i18n={"de": slug},
-        description_i18n={"de": ""},
         categories=[category],
         origin=DocumentOrigin.SUGGESTION,
     )
@@ -401,7 +402,6 @@ def test_pages_over_equal_slugs_return_each_document_once(
         jurisdiction_id=other.id,
         slug="same",
         title_i18n={"de": "same"},
-        description_i18n={"de": ""},
         origin=DocumentOrigin.SUGGESTION,
     )
     db_session.add(second)
@@ -432,16 +432,16 @@ def test_suggestion_card_shows_its_own_text_and_links(
 ) -> None:
     """A memberless suggestion shows its own title and its category link; no candidate stands behind it (partner)."""
     category = db_session.scalars(select(Category).where(Category.code == IDENTITY)).one()
-    db_session.add(
-        Document(
-            jurisdiction_id=scene.jurisdiction.id,
-            slug="suchtitel",
-            title_i18n={"de": "Suchtitel"},
-            description_i18n={"de": "Kurzbeschreibung"},
-            categories=[category],
-            origin=DocumentOrigin.SUGGESTION,
-        )
+    document = Document(
+        jurisdiction_id=scene.jurisdiction.id,
+        slug="suchtitel",
+        title_i18n={"de": "Suchtitel"},
+        categories=[category],
+        origin=DocumentOrigin.SUGGESTION,
     )
+    db_session.add(document)
+    db_session.flush()
+    store_description_texts(search_store(), document, {"de": "Kurzbeschreibung"})
     db_session.flush()
 
     card = client.get(URL).json()["items"][0]

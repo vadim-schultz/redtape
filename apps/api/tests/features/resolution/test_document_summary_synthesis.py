@@ -29,7 +29,7 @@ from features.resolution.repositories.support import (
     make_run,
     make_service,
 )
-from search_support import search_store
+from search_support import description_texts, search_store
 
 EXCERPTS: Final = (
     "Der Antrag auf einen Reisepass kostet 45 Euro.",
@@ -105,7 +105,7 @@ def test_synthesis_stores_summary_with_origin_and_input_hash(db_session: Session
 
     db_session.refresh(document)
     assert (answer.outcome, answer.reason) == ("applied", None)
-    assert document.description_i18n["de"] == SUMMARY
+    assert description_texts(document)["de"] == SUMMARY
     assert (document.summary_origin, document.summary_input_hash) == (packet.SUMMARY_ORIGIN, item.input_hash)
     assert item.input_hash == packet.build_summary_packet(item.excerpts).input_hash
 
@@ -127,7 +127,7 @@ def test_summary_with_an_invented_number_is_rejected_and_falls_back(db_session: 
     assert (answer.outcome, answer.reason) == ("applied", None)
     assert task is not None and task.status == WorkTaskStatus.FAILED
     assert task.last_error == "blocked: invented number 90"
-    assert (document.description_i18n, document.summary_origin, document.summary_input_hash) == ({}, None, None)
+    assert (description_texts(document), document.summary_origin, document.summary_input_hash) == ({}, None, None)
 
 
 def test_changed_inputs_resummarise(db_session: Session) -> None:
@@ -156,12 +156,12 @@ def test_unchanged_inputs_do_not_resummarise(db_session: Session) -> None:
     (item,) = queue.claim_summaries(key_id, limit=1).items
     queue.complete_summaries(key_id, [_summary_result(item.task_id, SUMMARY)])
     db_session.refresh(document)
-    before = (document.description_i18n, document.summary_origin, document.summary_input_hash)
+    before = (description_texts(document), document.summary_origin, document.summary_input_hash)
 
     assert not queue.enqueue_summary(document.id)
 
     db_session.refresh(document)
-    assert (document.description_i18n, document.summary_origin, document.summary_input_hash) == before
+    assert (description_texts(document), document.summary_origin, document.summary_input_hash) == before
     assert (
         len(db_session.scalars(select(ResolutionTask).where(ResolutionTask.kind == ResolutionTaskKind.SUMMARY)).all())
         == 1
@@ -182,7 +182,7 @@ def test_blocked_summary_stays_blocked_and_a_second_result_is_rejected(db_sessio
     db_session.refresh(document)
     assert (second.outcome, second.reason) == ("rejected", "task is not claimed by this key")
     assert task is not None and task.status == WorkTaskStatus.FAILED
-    assert document.description_i18n == {}
+    assert description_texts(document) == {}
     assert not queue.enqueue_summary(document.id)
 
 
@@ -200,7 +200,7 @@ def test_stale_input_hash_writes_nothing(db_session: Session) -> None:
     db_session.refresh(document)
     assert (answer.outcome, answer.reason) == ("rejected", "stale input hash")
     assert task is not None and task.status == WorkTaskStatus.CLAIMED
-    assert (document.description_i18n, document.summary_origin, document.summary_input_hash) == ({}, None, None)
+    assert (description_texts(document), document.summary_origin, document.summary_input_hash) == ({}, None, None)
 
 
 def test_packet_keeps_at_most_eight_distinct_excerpts_of_300_characters() -> None:

@@ -19,7 +19,7 @@ from search_locale_support import (
     payload,
     search_text_row,
 )
-from search_support import make_candidate, search_service, search_store
+from search_support import blob_text, make_candidate, search_service, search_store
 from translation_support import claimed_by, complete_item, make_key, queued_task
 
 
@@ -32,7 +32,7 @@ def test_refresh_locale_builds_turkish_text_and_the_turkish_tsvector_matches_an_
 
     row = search_text_row(db_session, candidate, "tr")
     assert row is not None
-    assert (result.status, row.text) == (RefreshStatus.WRITTEN, f"{TURKISH_TITLE} {TURKISH_DESCRIPTION}")
+    assert (result.status, blob_text(row)) == (RefreshStatus.WRITTEN, f"{TURKISH_TITLE} {TURKISH_DESCRIPTION}")
     assert keyword_hits(db_session, "kimlik", "tr") == [candidate.id]
     assert keyword_hits(db_session, "kimlik", "en") == []
 

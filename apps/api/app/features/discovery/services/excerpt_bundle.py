@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import select
 
@@ -15,7 +16,7 @@ from app.features.discovery.domain.excerpt_bundle import (
     merged,
 )
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.excerpt_stored import stored_texts
+from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, stored_texts
 from app.features.discovery.services.excerpt_targets import edge_targets, mention_targets
 from app.models.discovery import DiscoveryDocumentCandidate
 from app.schema.discovery.candidate_edges import CandidateEdgesRequest
@@ -31,6 +32,7 @@ class ExcerptBundleWriter:
         """Bind the writer to ``repository`` and ``object_store``; raise ``ObjectStoreUnavailableError`` when it is ``None``."""
         self._repo = repository
         self._blobs = StaticContentStore(object_store)
+        self._reader = ExcerptBundleReader(object_store)
 
     def put_for_mentions(self, body: CandidateMentionsRequest) -> list[PendingBundle]:
         """Put the bundles that ``body`` changes; call before the mention rows are written."""
@@ -69,7 +71,11 @@ class ExcerptBundleWriter:
 
     def _put(self, target: BundleTarget) -> PendingBundle:
         """Put the bundle of ``target``: its stored excerpts merged with the request's, under its content hash."""
-        texts = merged(stored_texts(self._repo, target.candidate_id), target.texts)
+        texts = merged(stored_texts(self._reader, self._existing(target.candidate_id)), target.texts)
         entity = f"{target.jurisdiction_id}/{target.key}"
         pointer = self._blobs.put_json(EXCERPT_BUNDLE_KIND, entity, bundle_body(texts))
         return PendingBundle(target.jurisdiction_id, target.key, pointer)
+
+    def _existing(self, candidate_id: UUID | None) -> DiscoveryDocumentCandidate | None:
+        """Return the candidate row of ``candidate_id``, or ``None`` for a target that has no row yet."""
+        return None if candidate_id is None else self._repo.session.get(DiscoveryDocumentCandidate, candidate_id)

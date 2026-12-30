@@ -15,6 +15,7 @@ from app.features.discovery.services.excerpt_stored import (
     bundled_excerpts,
     required_excerpts,
 )
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.translation.domain.subject import Subject, SubjectKey
 from app.features.translation.domain.unit import TranslationUnit
 from app.features.translation.repositories.document_source import DocumentSourceRepository
@@ -76,7 +77,7 @@ class SubjectUnits:
     def __init__(self, session: Session, object_store: ObjectStore | None) -> None:
         """Bind the readers to ``session`` and the candidate bundles in ``object_store``."""
         self._candidates = CandidateUnits(SourceRepository(session), object_store)
-        self._documents = DocumentSourceRepository(session)
+        self._documents = DocumentSourceRepository(session, StaticTextReader(object_store))
 
     def units_of(self, tasks: Sequence[TranslationTask]) -> dict[SubjectKey, TranslationUnit]:
         """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""

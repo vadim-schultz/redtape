@@ -25,6 +25,7 @@ from app.features.documents.services.document_related import DocumentRelatedServ
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
+from app.features.documents.services.static_text import StaticTextReader
 from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS
 from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
@@ -88,11 +89,17 @@ def provide_document_cards(
     )
 
 
+def provide_static_text_reader(object_store: InjectedObjectStore) -> StaticTextReader:
+    """Build the reader of the description and notes blobs on the request's object store (S14, D-40)."""
+    return StaticTextReader(object_store)
+
+
 def provide_document_member_reader(
     document_repository: DocumentRepository,
     member_candidate_repository: PublicCandidateRepository,
     taxonomy_service: TaxonomyService,
     object_store: InjectedObjectStore,
+    static_texts: StaticTextReader,
 ) -> DocumentMemberReader:
     """Build the member reader on the document rows, the candidate reads, the card context, the bundles and the source rule."""
     reads = MemberReads(
@@ -102,7 +109,7 @@ def provide_document_member_reader(
         screenshot_limit=settings.screenshot_keep_per_page,
         excerpts=ExcerptBundleReader(object_store),
     )
-    return DocumentMemberReader(document_repository, reads)
+    return DocumentMemberReader(document_repository, reads, static_texts)
 
 
 def provide_document_service(
@@ -110,10 +117,15 @@ def provide_document_service(
     document_cards: DocumentCardAssembler,
     document_members: DocumentMemberReader,
     object_store: InjectedObjectStore,
+    static_texts: StaticTextReader,
 ) -> DocumentService:
-    """Build the document detail service on the repository, the card assembler, the member reader and the bundles."""
+    """Build the document detail service on the repository, the card assembler, the member reader, the bundles and the blobs."""
     return DocumentService(
-        document_repository, document_cards, document_members, excerpts=ExcerptBundleReader(object_store)
+        document_repository,
+        document_cards,
+        document_members,
+        excerpts=ExcerptBundleReader(object_store),
+        texts=static_texts,
     )
 
 
@@ -164,6 +176,7 @@ router_dependencies = {
     "document_repository": Provide(provide_document_repository, sync_to_thread=False),
     "member_candidate_repository": Provide(provide_member_candidate_repository, sync_to_thread=False),
     "document_cards": Provide(provide_document_cards, sync_to_thread=False),
+    "static_texts": Provide(provide_static_text_reader, sync_to_thread=False),
     "document_members": Provide(provide_document_member_reader, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
     "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),

@@ -6,9 +6,6 @@ import uuid
 from collections.abc import Sequence
 from typing import Final
 
-from app.features.discovery.domain.excerpt_bundle import EXCERPT_BUNDLE_KIND, bundle_body
-from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services.excerpt_stored import stored_texts
 from app.models.discovery import DiscoveryCandidateEdge, DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.shared.static_content import StaticContentStore
 from sqlalchemy import exists, or_
@@ -20,15 +17,21 @@ from scripts.backfill_common import ColumnSource, PointerColumns, run_cli
 DESCRIPTION: Final = "Backfill the excerpt bundle of each candidate that has mentions or edges (S6)."
 
 
+class ExcerptSourceDroppedError(RuntimeError):
+    """The inline excerpt columns that this backfill seeds from are dropped by the S14 contract."""
+
+
 def _write_bundle(session: Session, blobs: StaticContentStore, candidate_id: uuid.UUID) -> None:
-    """Put the excerpts of ``candidate_id`` as one bundle, then point the candidate at it."""
+    """Refuse to seed a bundle: S14 dropped the inline excerpt columns this backfill read, so no source is left.
+
+    A candidate without a bundle keeps its pointer NULL and is reported, never given an empty bundle.
+    """
     candidate = session.get(DiscoveryDocumentCandidate, candidate_id, with_for_update=True, populate_existing=True)
     if candidate is None or candidate.excerpt_bundle_storage_key is not None:
         return
-    texts = stored_texts(DiscoveryRepository(session), candidate.id)
-    entity = f"{candidate.jurisdiction_id}/{candidate.key}"
-    pointer = blobs.put_json(EXCERPT_BUNDLE_KIND, entity, bundle_body(texts))
-    candidate.set_excerpt_bundle_pointer(pointer)
+    raise ExcerptSourceDroppedError(
+        f"candidate {candidate_id} has no excerpt bundle and no inline source is left (S14)"
+    )
 
 
 def _has_excerpts() -> ColumnElement[bool]:

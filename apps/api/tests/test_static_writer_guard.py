@@ -71,7 +71,6 @@ WRITE_UNITS: tuple[WriteUnit, ...] = (
         module="features/discovery/services/catalogue_upsert.py",
         routes=("POST /catalogue/batch",),
         owner="S2",
-        columns=("description_i18n", "raw_payload"),
     ),
     WriteUnit(
         module="features/discovery/services/claim.py",
@@ -83,19 +82,16 @@ WRITE_UNITS: tuple[WriteUnit, ...] = (
         module="features/discovery/services/mention_rows.py",
         routes=("POST /candidates/mentions",),
         owner="S6",
-        columns=("condition", "excerpt"),
     ),
     WriteUnit(
         module="features/discovery/domain/edge_rows.py",
         routes=("POST /candidates/edges",),
         owner="S6",
-        columns=("condition", "excerpt"),
     ),
     WriteUnit(
         module="features/search/repositories/search.py",
         routes=("POST /embeddings/complete",),
         owner="S5",
-        columns=("text",),
     ),
     WriteUnit(
         module="features/documents/services/promotion.py",
@@ -105,7 +101,6 @@ WRITE_UNITS: tuple[WriteUnit, ...] = (
             "POST /resolution/summary/complete",
         ),
         owner="S7",
-        columns=("description_i18n", "notes_i18n"),
     ),
     WriteUnit(
         module="features/resolution/services/decisions.py",

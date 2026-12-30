@@ -12,6 +12,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_page_reader import member_excerpts
 from app.features.resolution.services.queue import ResolutionQueue
 from app.features.search.domain.results import RefreshTotals
+from app.features.search.repositories.search import SearchTextBlob
 from app.features.search.services.search import SearchTextService
 from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.services.units import CandidateUnits
@@ -20,6 +21,7 @@ from app.models.resolution import DocumentMember
 from app.models.search import CANONICAL_LOCALE, CandidateSearchText
 from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from app.shared.object_store import provider as object_store_provider
+from app.shared.static_content import StaticContentPointer, StaticContentStore
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select, update
@@ -176,11 +178,13 @@ def _has_bundle(db_session: Session, candidate_id: UUID) -> bool:
     return candidate.excerpt_bundle_storage_key is not None
 
 
-def _search_text(db_session: Session, candidate_id: UUID) -> str:
-    """Return the canonical-locale search text of the candidate."""
+def _search_text(store: InMemoryObjectStore, db_session: Session, candidate_id: UUID) -> str:
+    """Return the canonical-locale search text of the candidate, read from the blob its pointer names."""
     row = db_session.get(CandidateSearchText, (candidate_id, CANONICAL_LOCALE))
     assert row is not None
-    return row.text
+    assert row.text_storage_key is not None
+    pointer = StaticContentPointer(row.text_storage_key, row.text_content_sha256, row.text_size_bytes)
+    return SearchTextBlob.model_validate_json(StaticContentStore(store).get_bytes(pointer)).text
 
 
 def _seed_members(db_session: Session, store: InMemoryObjectStore, document_id: UUID) -> None:
@@ -304,7 +308,7 @@ def test_search_refresh_reads_the_new_bundle_after_record_mentions(
 
     assert response.status_code == 200
     assert bundled_at_refresh == [True]
-    assert BUNDLE_MENTION_TEXT in _search_text(db_session, candidate.id)
+    assert BUNDLE_MENTION_TEXT in _search_text(store, db_session, candidate.id)
 
 
 def test_unavailable_store_on_read_refuses_the_mention_write_with_no_task(
