@@ -154,8 +154,8 @@ The summary route accepts repeated `?kinds=` and returns `pending_ready`, `pendi
 | `time_budget` | `--time-budget-seconds` reached after a batch | yes |
 | `browser_quota` | Cloudflare answered 429 other than its rate limit | yes |
 | `storage_unavailable` | The artifact routes answered 503 (store unset or refused the call) | yes |
-| `llm_quota` | The provider's quota is used up: the Workers AI daily allocation, or the Azure free quota (`403001`) | yes |
-| `rate_limited` | `translate drain`, `--unit snapshot`: Azure answered 429 again after two waits; the batch's tasks are released without an attempt | yes |
+| `llm_quota` | The provider's quota is used up: the Workers AI daily allocation | yes |
+| `rate_limited` | `translate drain`, `--unit snapshot`: the provider answered 429 again after two waits; the batch's tasks are released without an attempt | yes |
 | `error` | A rejected Cloudflare token (401 or 403, browser or Workers AI) or an API failure | no, exit 1 |
 
 The values `db_limit`, `llm_budget` and `browser_budget` are no longer reported: no code produces them. The API keeps

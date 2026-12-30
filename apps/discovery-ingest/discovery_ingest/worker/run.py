@@ -21,7 +21,11 @@ _MAX_ERROR_DETAIL = 1000
 
 
 def _spend(report: DrainReport) -> dict[str, float]:
-    """Return the browser seconds, neurons and Azure characters the drain used, by the spend resource names."""
+    """Return the browser seconds, neurons and characters the drain used, by the spend resource names.
+
+    The key ``azure_translator_chars`` keeps its name: the API's spend contract names it. Every registered drain engine
+    bills in neurons or subscription tokens, so the value is zero.
+    """
     return {
         "browser_seconds": report.browser_seconds_used,
         "neurons": report.neurons_used,

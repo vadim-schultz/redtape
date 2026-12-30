@@ -1,5 +1,5 @@
-"""translate drain --unit snapshot and translate summary --unit snapshot: the bounds, the Azure settings, the counts, and the
-characters the real adapter reports as billed."""
+"""translate drain --unit snapshot and translate summary --unit snapshot: the bounds, the Workers AI settings, the counts,
+and the neurons the real adapter reports as billed."""
 
 from __future__ import annotations
 
@@ -7,16 +7,24 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 from discovery_ingest.cli import main
 
-from azure_transport import KEY as AZURE_KEY
-from azure_transport import REGION, faithful_answer
+from llm_transport import ACCOUNT_ID, TOKEN, success
 from snapshot_fakes import SnapshotApi, page_html, snapshot_task
 from translate_fakes import API_KEY
 
 EXIT_USAGE = 2
 EXIT_SKIP = 3
+PAGE_NEURONS = 1234.0
+
+
+def _answer(request: httpx.Request) -> httpx.Response:
+    """Answer each unit of the prompt as itself behind a locale tag, and report the neurons the answer used."""
+    units = json.loads(json.loads(request.content)["messages"][-1]["content"])["units"]
+    body = {"units": [{"key": unit["key"], "title": f"[xx] {unit['title']}", "description": ""} for unit in units]}
+    return success(body, {"prompt_tokens": 100, "completion_tokens": 60, "neurons": PAGE_NEURONS})
 
 
 @pytest.fixture(autouse=True)
@@ -24,26 +32,26 @@ def _env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DISCOVERY_API_URL", "https://redtape.test")
     monkeypatch.setenv("DISCOVERY_API_KEY", API_KEY)
-    monkeypatch.setenv("AZURE_TRANSLATOR_KEY", AZURE_KEY)
-    monkeypatch.setenv("AZURE_TRANSLATOR_REGION", REGION)
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", ACCOUNT_ID)
+    monkeypatch.setenv("CLOUDFLARE_AI_API_TOKEN", TOKEN)
+    monkeypatch.setenv("TRANSLATION_ENGINE", "llm")
+    monkeypatch.setenv("LLM_MODEL", "@cf/qwen/qwen3-30b-a3b-fp8")
     monkeypatch.setattr("discovery_ingest.operations.snapshot_drain.SNAPSHOT_MIN_INTERVAL_SECONDS", 0.0)
     yield
 
 
-def test_a_snapshot_drain_translates_with_no_document_share_or_daily_pace(
+def test_a_snapshot_drain_translates_every_page_and_calls_no_budget_route(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """translate drain · a zero share and a pace of one character stop no page: neither setting is read."""
-    monkeypatch.setenv("AZURE_DOCUMENT_BUDGET_SHARE", "0")
-    monkeypatch.setenv("AZURE_DAILY_CHAR_PACE", "1")
+    """translate drain · the page drain translates each ready page and calls no budget route."""
     api = SnapshotApi([snapshot_task(0, "en")], {0: page_html()})
-    api.install(monkeypatch, lambda request: faithful_answer(request, metered=1234.0))
+    api.install(monkeypatch, _answer)
 
     code = main(["translate", "drain", "--unit", "snapshot", "--max-tasks", "5", "--max-batches", "2"])
 
     report = json.loads(capsys.readouterr().out)
     assert code == 0
-    assert (report["completed"], report["characters_used"], report["stop_reason"]) == (1, 1234, "queue_empty")
+    assert (report["completed"], report["neurons_used"], report["stop_reason"]) == (1, PAGE_NEURONS, "queue_empty")
     assert not any("/budgets" in path for path in api.paths)
 
 
@@ -61,19 +69,19 @@ def test_drain_unit_snapshot_refuses_more_than_five_pages_a_claim_before_any_req
     assert api.paths == []
 
 
-def test_drain_unit_snapshot_without_azure_credentials_exits_2_naming_only_the_variable(
+def test_drain_unit_snapshot_without_cloudflare_credentials_exits_2_naming_only_the_variable(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """translate drain · a missing Azure key exits 2 before any request, naming the variable and never its value."""
-    monkeypatch.delenv("AZURE_TRANSLATOR_KEY")
+    """translate drain · a missing Workers AI token exits 2 before any request, naming the variable and never its value."""
+    monkeypatch.delenv("CLOUDFLARE_AI_API_TOKEN")
     api = SnapshotApi([snapshot_task(0)], {0: page_html()})
     api.install(monkeypatch)
 
     code = main(["translate", "drain", "--unit", "snapshot", "--max-tasks", "5"])
 
     captured = capsys.readouterr()
-    assert code == EXIT_USAGE and "AZURE_TRANSLATOR_KEY" in captured.err
-    assert AZURE_KEY not in captured.out + captured.err and api.paths == []
+    assert code == EXIT_USAGE and "CLOUDFLARE_AI_API_TOKEN" in captured.err
+    assert TOKEN not in captured.out + captured.err and api.paths == []
 
 
 def test_drain_an_unknown_unit_is_a_usage_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -109,18 +117,18 @@ def test_summary_unit_snapshot_require_pending_exits_3_when_no_page_is_ready(
     assert "nothing to translate" in capsys.readouterr().err
 
 
-def test_drain_unit_snapshot_settles_the_characters_azure_billed_through_the_real_adapter(
+def test_drain_unit_snapshot_settles_the_neurons_workers_ai_bills_through_the_real_adapter(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """translate drain · the real Azure adapter's billed characters (X-metered-usage) are the characters settled; no key printed."""
+    """translate drain · the real Workers AI adapter's neurons are the neurons settled; no token is printed."""
     api = SnapshotApi([snapshot_task(0, "en")], {0: page_html()})
-    api.install(monkeypatch, lambda request: faithful_answer(request, metered=1234.0))
+    api.install(monkeypatch, _answer)
 
     code = main(["translate", "drain", "--unit", "snapshot", "--max-tasks", "5", "--max-batches", "2"])
 
     out = capsys.readouterr().out
     report = json.loads(out)
     assert code == 0
-    assert (report["completed"], report["characters_used"], report["stop_reason"]) == (1, 1234, "queue_empty")
-    assert api.posted()[0]["engine"] == "azure-translator"
-    assert AZURE_KEY not in out and API_KEY not in out
+    assert (report["completed"], report["neurons_used"], report["characters_used"]) == (1, PAGE_NEURONS, 0)
+    assert api.posted()[0]["engine"] == "llm"
+    assert TOKEN not in out and API_KEY not in out

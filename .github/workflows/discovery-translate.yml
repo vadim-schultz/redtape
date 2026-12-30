@@ -38,18 +38,15 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.DISCOVERY_TRANSLATE_SCHEDULE == 'enabled'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # The engine is TRANSLATION_ENGINE, and azure-translator when it is unset (chapter 16). Each engine's secrets reach the
-    # job only when that engine runs: the Workers AI pair for llm (the rollback), the Azure trio for azure-translator.
+    # The engine is TRANSLATION_ENGINE, and llm when it is unset. The Workers AI pair reaches the job when the engine is
+    # llm or unset.
     environment: discovery-translate
     env:
       DISCOVERY_API_URL: ${{ secrets.DISCOVERY_API_URL }}
       DISCOVERY_API_KEY: ${{ secrets.DISCOVERY_API_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.TRANSLATION_ENGINE == 'llm' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
-      CLOUDFLARE_AI_API_TOKEN: ${{ vars.TRANSLATION_ENGINE == 'llm' && secrets.CLOUDFLARE_AI_API_TOKEN || '' }}
-      AZURE_TRANSLATOR_KEY: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_KEY || '' }}
-      AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}
-      AZURE_TRANSLATOR_ENDPOINT: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
-      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ (vars.TRANSLATION_ENGINE || 'llm') == 'llm' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+      CLOUDFLARE_AI_API_TOKEN: ${{ (vars.TRANSLATION_ENGINE || 'llm') == 'llm' && secrets.CLOUDFLARE_AI_API_TOKEN || '' }}
+      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'llm' }}
       # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
       LLM_MODEL: ${{ vars.TRANSLATION_LLM_MODEL || vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
       # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
@@ -74,18 +71,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .
-
-      - name: Check the Azure Translator secrets
-        if: env.TRANSLATION_ENGINE == 'azure-translator'
-        run: |
-          # A secret that is not set fails the job here, naming the secret but never its value. A silent skip would hide
-          # a misconfigured engine.
-          for name in AZURE_TRANSLATOR_KEY AZURE_TRANSLATOR_REGION; do
-            if [ -z "${!name}" ]; then
-              echo "::error::TRANSLATION_ENGINE is azure-translator, but the ${name} secret is not set in the discovery-translate environment"
-              exit 1
-            fi
-          done
 
       - name: Wait for Render API health
         run: |
@@ -134,7 +119,7 @@ jobs:
           # error (a rejected token, an API failure) sets succeeded to false.
           python -c "import json,sys; sys.exit(0 if json.load(open('drain-report.json')).get('succeeded') else 1)"
 
-  # Snapshot pages (azure-translation chapter 11). The job runs after the card drain, in the same discovery-pipeline group,
+  # Snapshot pages (chapter 11). The job runs after the card drain, in the same discovery-pipeline group,
   # and only when the repository variable SNAPSHOT_TRANSLATE_SCHEDULE is "enabled". It is off by default, and it stays off
   # until the operator has inspected one manual run.
   snapshot-drain:
@@ -144,17 +129,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     # The engine is TRANSLATION_ENGINE, as for the card job: page translations take the engine the cards take (chapter C8).
-    # Each engine's secrets reach the job only when that engine runs.
+    # The Workers AI pair reaches the job when the engine is llm or unset.
     environment: discovery-translate
     env:
       DISCOVERY_API_URL: ${{ secrets.DISCOVERY_API_URL }}
       DISCOVERY_API_KEY: ${{ secrets.DISCOVERY_API_KEY }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.TRANSLATION_ENGINE == 'llm' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
-      CLOUDFLARE_AI_API_TOKEN: ${{ vars.TRANSLATION_ENGINE == 'llm' && secrets.CLOUDFLARE_AI_API_TOKEN || '' }}
-      AZURE_TRANSLATOR_KEY: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_KEY || '' }}
-      AZURE_TRANSLATOR_REGION: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_REGION || '' }}
-      AZURE_TRANSLATOR_ENDPOINT: ${{ (vars.TRANSLATION_ENGINE || 'azure-translator') == 'azure-translator' && secrets.AZURE_TRANSLATOR_ENDPOINT || 'https://api.cognitive.microsofttranslator.com' }}
-      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'azure-translator' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ (vars.TRANSLATION_ENGINE || 'llm') == 'llm' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
+      CLOUDFLARE_AI_API_TOKEN: ${{ (vars.TRANSLATION_ENGINE || 'llm') == 'llm' && secrets.CLOUDFLARE_AI_API_TOKEN || '' }}
+      TRANSLATION_ENGINE: ${{ vars.TRANSLATION_ENGINE || 'llm' }}
       # The Workers AI model of the llm engine, for cards and pages. Must be a live model id (Qwen 30B is deprecated).
       LLM_MODEL: ${{ vars.TRANSLATION_LLM_MODEL || vars.DISCOVERY_LLM_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast' }}
       # A page answer takes about 60 s, which the 60 s client default cut off. 240 s covers a 4,000-token answer.
@@ -177,17 +159,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .
-
-      - name: Check the Azure Translator secrets
-        if: env.TRANSLATION_ENGINE == 'azure-translator'
-        run: |
-          # A secret that is not set fails the job here, naming the secret but never its value.
-          for name in AZURE_TRANSLATOR_KEY AZURE_TRANSLATOR_REGION; do
-            if [ -z "${!name}" ]; then
-              echo "::error::the ${name} secret is not set in the discovery-translate environment"
-              exit 1
-            fi
-          done
 
       - name: Wait for Render API health
         run: |

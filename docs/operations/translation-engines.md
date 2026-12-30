@@ -1,14 +1,13 @@
-# Translation engines: Azure AI Translator, usage and rollback
+# Translation engines: Workers AI, usage and engine choice
 
-This runbook covers the translation pipeline on `azure-translator`, the default engine. Three things use it directly: the
+This runbook covers the translation pipeline on `llm`, the default engine: Cloudflare Workers AI. Three things use it directly: the
 card drain (`translate drain`, title and description of each candidate), the snapshot drain (`translate drain --unit
 snapshot`, the text of each procedure page) and the interface strings (`i18n translate-ui`). The document unit and the
 evidence text share the queue of the card drain, so the same engine setting applies to them. See
 [Inline text and the document unit](#inline-text-and-the-document-unit). The figures below are for the default
 configuration.
 
-Provider quotas and billing alerts are the only spend stop. No drain holds a character, token or neuron budget; each one
-reports what it used.
+Provider quotas and billing alerts are the only spend stop. No drain holds a neuron or token budget; each one reports what it used.
 
 Related: [scheduled-jobs.md](scheduled-jobs.md) (the workflows and their schedules), [gha-budget.md](gha-budget.md)
 (spend and Actions minutes), [deployment-checklist.md](deployment-checklist.md) (the cap table), [locales.md](locales.md)
@@ -16,30 +15,27 @@ Related: [scheduled-jobs.md](scheduled-jobs.md) (the workflows and their schedul
 
 ## Engines
 
-`TRANSLATION_ENGINE` selects the engine for the card drain and for `translate-ui`. Unset means `azure-translator`. The
-name must be a registered engine. An unknown name fails at load: the CLI exits 2 and lists the registered names.
+`TRANSLATION_ENGINE` selects the engine for the card drain, the snapshot drain and `translate-ui`. Unset means `llm`:
+`TRANSLATION_ENGINE=llm` is the default. The name must be a registered engine. An unknown name fails at load: the CLI
+exits 2 and lists the registered names.
 
 | `TRANSLATION_ENGINE` | Provider | Usage unit | Use |
 | --- | --- | --- | --- |
-| `azure-translator` (default) | Azure AI Translator, NMT, API version `2026-06-06` | characters | Cards and interface strings |
-| `llm` | Cloudflare Workers AI. The model is `TRANSLATION_LLM_MODEL` in the workflow. Production: `@cf/mistralai/mistral-small-3.1-24b-instruct` (owner-confirmed 2026-12-14). Without an explicit `LLM_MODEL`, the code uses the same model | neurons | Rollback |
+| `llm` (default) | Cloudflare Workers AI. The model is `TRANSLATION_LLM_MODEL` in the workflow. Production: `@cf/mistralai/mistral-small-3.1-24b-instruct` (owner-confirmed 2026-12-14). Without an explicit `LLM_MODEL`, the code uses the same model | neurons | Cards, pages and interface strings |
+| `claude-code` | The Claude Code CLI and its login on the machine that runs the drain. The model is `CLAUDE_TRANSLATE_MODEL` | subscription tokens | Set by hand only. The default workflow does not set it |
 
-The snapshot drain takes the engine `TRANSLATION_ENGINE` names, as the card drain does (chapter C8). `claude-code` is
-also registered in the code. This runbook does not cover it.
+The snapshot drain takes the engine `TRANSLATION_ENGINE` names, as the card drain does (chapter C8). The engine caps the
+calls in flight: `llm` runs one at a time, `claude-code` runs up to four (`--concurrency`).
 
 ## Secrets and variables
 
 Secrets are GitHub Actions secrets. The translate jobs run in the `discovery-translate` environment and read them there.
-Never commit a value. The workflow checks that a required secret is set and names it when it is not, but never prints
-its value.
+Never commit a value. No step prints a value.
 
 | Secret | Used by | Notes |
 | --- | --- | --- |
 | `DISCOVERY_API_URL` | every translate job | API host root, without a path |
 | `DISCOVERY_API_KEY` | every translate job | The machine key |
-| `AZURE_TRANSLATOR_KEY` | `azure-translator` and the snapshot job | Required |
-| `AZURE_TRANSLATOR_REGION` | `azure-translator` and the snapshot job | Required: the region of the Translator resource |
-| `AZURE_TRANSLATOR_ENDPOINT` | `azure-translator` and the snapshot job | Optional. Unset means the global host `https://api.cognitive.microsofttranslator.com` |
 | `CLOUDFLARE_ACCOUNT_ID` | `llm` only | |
 | `CLOUDFLARE_AI_API_TOKEN` | `llm` only | A token with only the Workers AI permission |
 
@@ -47,10 +43,8 @@ GitHub variables (Settings, Secrets and variables, Actions, Variables):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `TRANSLATION_ENGINE` | `azure-translator` | The card drain and `translate-ui` engine. Set `llm` to roll back |
+| `TRANSLATION_ENGINE` | `llm` | The card drain, snapshot drain and `translate-ui` engine. Set `claude-code` to run it by hand |
 | `TRANSLATION_GLOSSARY_MODE` | `strict` | `strict` or `advisory`. Set it from the probe's `recommended_glossary_mode` (see Probe) |
-| `TRANSLATION_TAIL_LOCALES` | unset (none) | Target locales whose lower-priority card translations go to Workers AI (`llm`). Empty routes nothing there. See Tail routing |
-| `TRANSLATION_TAIL_PRIORITY_MIN` | `600` | The lowest first-translation priority (0 to 1000) the tail takes. Priority 599 and below stays on Azure |
 | `DISCOVERY_LLM_MODEL` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | The Workers AI model of the `llm` engine, for cards and pages (the workflow's `LLM_MODEL`). It must be a live model id: the Qwen 30B model is deprecated. The workflow also fixes `LLM_REQUEST_TIMEOUT_SECONDS` to `240`, because a page answer takes about 60 s. It is also the fallback for `TRANSLATION_LLM_MODEL` |
 | `TRANSLATION_LLM_MODEL` | Unset: `DISCOVERY_LLM_MODEL`, then a hard-coded llama default | The Workers AI model of the `llm` engine for the translate workflow only (its `LLM_MODEL` in both jobs). Categorisation does not read it. Production value: `@cf/mistralai/mistral-small-3.1-24b-instruct`. The owner confirmed it on 2026-12-14, and it is served on the account. The chief ran no probe (D-18, D-22) |
 | `DISCOVERY_TRANSLATE_SCHEDULE` | unset | `enabled` turns on the daily card drain. Manual dispatch works either way |
@@ -63,27 +57,17 @@ API variables on Render (`redtape-api`, set in the dashboard, never in `render.y
 | `TRANSLATION_TARGET_LOCALES` | `en tr ru uk pl ro` | The target locales of cards and snapshots: the embedding set minus `de`. A test holds it equal to the worker default. Empty switches translation off |
 | `TRANSLATION_UNIT_RECIPE_VERSION` | `v1` | Bump it only when the card unit is built differently: every card translation then turns stale |
 
-The worker reads the same names from a local `.env` file in `apps/discovery-ingest`, copied from `apps/discovery-ingest/.env.example`. The Azure key, region,
-endpoint and API version (`AZURE_TRANSLATOR_API_VERSION`, default `2026-06-06`) are read there too, and the request shape
-is written for that version only: the v3.0 API is not compatible. `TRANSLATION_MODEL` overrides the model of `llm` only.
-`CLAUDE_TRANSLATE_MODEL` is read only by the `claude-code` engine, which this runbook does not cover.
+The worker reads the same names from a local `.env` file in `apps/discovery-ingest`, copied from `apps/discovery-ingest/.env.example`. `TRANSLATION_MODEL` overrides the model of `llm` only.
+`CLAUDE_TRANSLATE_MODEL` is read only by the `claude-code` engine, .
 
-## Characters, provider limits and cost figures
+## Usage and provider limits
 
-- Each target locale counts separately: a 3,000-character text sent to three targets is 9,000 characters. The drain
-  reports `characters_used` from Azure's `X-metered-usage` header.
-- The free F0 tier gives 2,000,000 characters a month and limits characters a minute. The adapter sends at most 28,000
-  characters in any 60 seconds (`CHARACTERS_PER_MINUTE`) and paces requests to that window, so the per-minute limit sets
-  a drain's pace.
-- Azure answers `403001` when the free quota is used up. The drain then stops `llm_quota` and releases its open tasks
-  without consuming an attempt.
-- Throttling (HTTP 429, codes 429000 to 429002) is a rate limit: the request waits (its `Retry-After` when Azure sends
-  one, otherwise 2 s, then 4 s) and is sent again, at most twice. If it is still throttled, the batch's tasks are
-  released without an attempt and the drain stops `rate_limited`. Azure documents no `Retry-After` header.
-- The adapter sends at most 500 inputs and 28,000 characters in one request, and holds the characters it sends in any 60
-  seconds at or below 28,000. The free tier enforces 33,300 a minute; the headroom covers requests in flight. Calls are at
-  least one second apart. A single text over 28,000 characters is refused before anything is sent. Text is sent as
-  `plain`: the snapshot unit goes as a list of blocks, not as markup.
+- Each target locale is translated separately, so the neurons of a card or a page grow with the number of target
+  locales. The drain reports the neurons its calls used in `neurons_used`.
+- The Workers AI daily allocation is the provider's limit. When it is used up, the drain stops `llm_quota` and releases
+  its open tasks without consuming an attempt. A later run claims them again.
+- `claude-code` reports the tokens its calls used in `tokens_used`. Its limit is the subscription of the machine that runs
+  the drain.
 
 Size figures, to estimate the backlog. The rows assume five target locales:
 
@@ -95,8 +79,7 @@ Size figures, to estimate the backlog. The rows assume five target locales:
 | One candidate card in 5 locales | about 2,000 characters | title plus description (cut at 300) × 5 |
 
 The target list has six locales, `en` included. For six locales, a median page is about 25,800 characters and a card about
-2,400 characters. To translate more than the F0 quota, move the Translator resource to the S1 tier and set a billing
-alert.
+2,400 characters.
 
 ## Inline text and the document unit
 
@@ -147,22 +130,20 @@ the German text's SHA-256 (L4b). The ledger records no evidence drain yet. P1 ru
 The probe is the live check of the engine on reviewed text. Until its report is recorded in the run ledger,
 `TRANSLATION_GLOSSARY_MODE` stays at `strict`.
 
-1. Record the data-processing and region decision (see Data processing and region) in the run ledger first.
-2. Export the key in the shell only. Do not put it in a file that Git can see.
-3. Keep the reviewed sample of about 20 German card units outside the repository, and pass it with `--units`. The
-   repository holds no copy, and the command refuses to run without a file.
-4. From `apps/discovery-ingest`:
+1. Record the data-processing decision (see Data processing) in the run ledger first.
+2. Export `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` in the shell only. Do not put them in a file that Git can see.
+3. From `apps/discovery-ingest`, with `DISCOVERY_API_URL` exported, run the probe for one locale:
 
    ```bash
-   .venv/bin/python -m discovery_ingest translate probe --engine azure-translator --units <sample.json> --report <report.json>
+   .venv/bin/python -m discovery_ingest translate probe --engine llm --locale tr --sample 50
    ```
 
-   The probe translates the whole sample into every target locale through the production adapter and stores nothing. It
-   has no usage cap, so the sample size sets the spend.
-5. Read the report. For each locale it gives the share of valid units, glossary findings, placeholder and token survival,
-   and the billed and estimated characters. It also says whether HTML tags are billed, what the throttle answers were, and
-   `recommended_glossary_mode`, which is `strict` only when every locale reaches 90% valid units.
-6. Record the report and the glossary mode in the run ledger. Then set `TRANSLATION_GLOSSARY_MODE` to match.
+   The probe reads the public candidate list, translates a fixed sample through the production adapter and writes the
+   sheet to `translation-probe/<engine>-<locale>.csv`. It stores nothing. The sample size sets the spend.
+4. Read the report. For each locale it gives the share of valid units, glossary findings, placeholder and token survival,
+   and the usage the engine reported. It also says whether the probe stopped early, and `recommended_glossary_mode`,
+   which is `strict` only when the locale reaches 90% valid units.
+5. Record the report and the glossary mode in the run ledger. Then set `TRANSLATION_GLOSSARY_MODE` to match.
 
 `TRANSLATION_GLOSSARY_MODE` decides whether a glossary miss on a card fails the card (`strict`) or is logged while the card
 is posted (`advisory`). Interface strings stay strict. Documents follow the cards' setting for now.
@@ -185,29 +166,14 @@ cd apps/api
   printed.
 - Record the counts of each run in the run ledger.
 
-## Tail routing to Workers AI
-
-The card queue is split by priority. A first translation ranks by confidence, so 0 is the best and 1000 the lowest. The
-Azure lane takes everything except the tail. The tail is the first translations of the `TRANSLATION_TAIL_LOCALES` at or
-above `TRANSLATION_TAIL_PRIORITY_MIN`, and only `translate drain --engine llm` claims them. Re-translations and upgrades
-stay on Azure.
-
-- `TRANSLATION_TAIL_LOCALES` is empty by default, so nothing reaches Workers AI. Set it only for a locale whose
-  `translate probe --engine llm` valid share is 90% or more, and record the share in the run ledger first. Each value
-  must also be a target locale, or the API refuses to start.
-- `translate drain --engine llm` claims only the tail. `--priority-min` and `--priority-max` narrow the band for one run.
-- An Azure translation of a unit supersedes a tail row. To queue those upgrades, run
-  `.venv/bin/python -m scripts.upgrade_tail_translations --limit 200` from `apps/api`. It queues only while no Azure task
-  is ready, never replaces a human translation, and a re-run changes nothing.
-
 ## Snapshot schedule
 
 The `snapshot-drain` job of `discovery-translate.yml` runs after the card drain, in the same `discovery-pipeline` group. It
 claims at most five pages a claim, 1,000 claims, within 18,000 seconds. It skips without failing when no page is ready.
 
 - The job runs only when `SNAPSHOT_TRANSLATE_SCHEDULE` is `enabled`, including on manual dispatch.
-- Before enabling it, run one drain by hand from a laptop, with `DISCOVERY_API_URL`, `DISCOVERY_API_KEY` and the Azure
-  variables exported in the shell. Inspect the result on the coverage page, then set the variable:
+- Before enabling it, run one drain by hand from a laptop, with `DISCOVERY_API_URL`, `DISCOVERY_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`
+  and `CLOUDFLARE_AI_API_TOKEN` exported in the shell. Inspect the result on the coverage page, then set the variable:
 
   ```bash
   cd apps/discovery-ingest
@@ -221,55 +187,30 @@ claims at most five pages a claim, 1,000 claims, within 18,000 seconds. It skips
 
 ## Rollback
 
-1. Set the repository variable `TRANSLATION_ENGINE` so that `TRANSLATION_ENGINE=llm`. The card drain and `translate-ui`
-   then use Workers AI again. `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN` must be set as secrets. Setting the variable back to `azure-translator`, or deleting it, returns to Azure.
-2. The snapshot job follows `TRANSLATION_ENGINE` too, so the variable above moves pages to Workers AI as well. To stop
-   snapshot translation altogether, set `SNAPSHOT_TRANSLATE_SCHEDULE` to any value other than `enabled`, or delete it.
-3. On F0, Azure stops the free quota at 2,000,000 characters a month and answers `403001`. The drain then stops
-   `llm_quota` and releases its tasks without consuming an attempt. Roll back to `llm` as above, or wait for the quota to
-   reset.
+The default engine is `llm`. To run a drain on another registered engine, set `TRANSLATION_ENGINE` to its name. Setting
+the variable back to `llm`, or deleting it, returns to Workers AI.
 
-O4 is open until the first month of operation is seen: the day on which Azure resets the F0 quota is not confirmed. A
-`403001` stops the drains `llm_quota` until Azure's own quota resets. Record the outcome of the first month in the run
-ledger.
+1. Set the repository variable `TRANSLATION_ENGINE`. The card drain and `translate-ui` use that engine. The snapshot job
+   follows it too.
+2. To stop snapshot translation altogether, set `SNAPSHOT_TRANSLATE_SCHEDULE` to any value other than `enabled`, or delete it.
+3. When the Workers AI daily allocation is used up, the drain stops `llm_quota` and releases its tasks without consuming an
+   attempt. A later run claims them again.
 
-## Data processing and region
+## Data processing
 
-The text sent to Azure is public procedure page text, and the candidate card titles and descriptions derived from it. Before
-the probe, the operator records these three things in the run ledger:
-
-- The endpoint. The default is the global host. A custom-domain endpoint pinned to an EU region is the operator's choice,
-  set in `AZURE_TRANSLATOR_ENDPOINT`.
-- The region of the Translator resource, set in `AZURE_TRANSLATOR_REGION`.
-- The data-processing terms under which the pages are sent, and the date of the decision.
+The text sent to the engine is public procedure page text, and the candidate card titles and descriptions derived from it.
+Before the probe, the operator records the data-processing terms under which the text is sent, and the date of the
+decision, in the run ledger.
 
 ## First production steps (operator)
 
-1. Confirm the O4 decision (the quota reset) and the O5 decision (data processing) are recorded.
+1. Confirm that the data-processing decision (see Data processing) is recorded in the run ledger.
 2. On Render, set `TRANSLATION_TARGET_LOCALES` to `en tr ru uk pl ro` if it differs.
-3. Confirm the GitHub secrets and the `TRANSLATION_ENGINE` variable are present.
+3. Confirm the Workers AI secrets are set in the `discovery-translate` environment.
 4. For each of `tr ru uk pl ro`, accept the strings by name and date in the manifest and run `enable_locale.py`. The script
    needs migration `20261112_locale_machine_flag` applied to the target database. See [locales.md](locales.md).
 5. Run `backfill_translations.py` for cards, then `backfill_snapshot_translations.py`, as described in Backfill order.
 6. Set `SNAPSHOT_TRANSLATE_SCHEDULE=enabled` after one inspected manual snapshot drain (see Snapshot schedule).
 7. Check the flow page (`/admin/discovery/flow`, its Translation coverage section and the per-locale figures of its `translation` field) and the
-   usage metrics of the Azure resource for two runs, and record them in the run ledger.
+   usage of the Workers AI account for two runs, and record them in the run ledger.
 
-## Production record
-
-The values below are the ones the production API reported. Each row is dated in UTC.
-
-| Date (UTC) | Item | Value |
-| --- | --- | --- |
-| 2026-12-01 11:30 | `TRANSLATION_TARGET_LOCALES` on the `redtape-api` Render service | `en tr ru uk pl ro`. The owner set it. |
-| 2026-12-01 11:30 | Azure cap, `azure_translator_chars`, period `2026-12` | 1,900,000 characters. This is the approved value and the default. |
-| 2026-12-01 11:30 | Azure use at the check | 1,898,775 characters. 1,225 characters remain for the month. |
-| 2026-12-01 11:30 | Translation summary at the check | Six locales listed. `tr` and `uk` have no pending cards. `en`, `ru`, `pl` and `ro` each have about 1,050 pending cards. |
-
-The six locales are configured. The new locales do not translate yet, for two reasons:
-
-- The Azure allowance for December is used, so the Azure path has no characters left this month. The ledger resets on
-  the first day of January (UTC).
-- The Workers AI `llm` engine is the path after Azure (OPEN-2). Its snapshot path failed in the bounded run
-  46631726173: it made no `llm` calls. The run ledger records the open defect (C8). Until that is fixed, the pending cards
-  of `en`, `ru`, `pl` and `ro` wait for the Azure allowance of the next month.

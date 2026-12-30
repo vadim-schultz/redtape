@@ -1,8 +1,8 @@
 """``translate drain`` and ``translate summary``: drain the translation queue of one unit, count it.
 
 ``--unit card`` (the default) drains the card queue with TRANSLATION_ENGINE, or with ``--engine``, and may bound the
-claim to a priority band. ``--unit snapshot`` drains the procedure-page queue on azure-translator, up to five pages a
-claim; it takes neither ``--engine`` nor a band.
+claim to a priority band. ``--unit snapshot`` drains the procedure-page queue with TRANSLATION_ENGINE, up to five pages
+a claim; it takes neither ``--engine`` nor a band.
 """
 
 from __future__ import annotations
@@ -121,10 +121,7 @@ def translate_drain(
         str | None,
         typer.Option(
             "--engine",
-            help=(
-                "Card unit only: the engine that translates and claims these cards (default TRANSLATION_ENGINE). "
-                "llm claims only the tail locales from its priority band up"
-            ),
+            help="Card unit only: the engine that translates and claims these cards (default TRANSLATION_ENGINE)",
         ),
     ] = None,
     priority_min: Annotated[
@@ -136,7 +133,7 @@ def translate_drain(
         typer.Option("--priority-max", help="Card unit only: highest claim priority this drain takes, inclusive"),
     ] = None,
 ) -> None:
-    """Claim translation tasks of one unit and translate them: cards with TRANSLATION_ENGINE, pages on azure-translator."""
+    """Claim translation tasks of one unit and translate them with TRANSLATION_ENGINE, or with ``--engine`` for cards."""
     try:
         if unit == "snapshot":
             _refuse_card_flags(engine, priority_min, priority_max)

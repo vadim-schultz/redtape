@@ -35,7 +35,7 @@ The diagrams and the word "will" describe the target. The
 | 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | not built | D2 |
 | Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | not built | D2 |
 | 6 Describe | `@cf/openai/gpt-oss-120b` | not built | D3a |
-| 7 Translate | Cloudflare Workers AI. The plan names no model | item pages do not exist. The translate drain still defaults to `azure-translator`, which N4 will retire | D4 |
+| 7 Translate | Cloudflare Workers AI. The plan names no model | item pages do not exist. The translate drain defaults to `llm`, Workers AI (N4) | D4 |
 | 8 Search | `EMBEDDING_MODEL`, default `@cf/qwen/qwen3-embedding-0.6b` | searches the old documents only | D4 |
 | 9 Page | none when a user reads it | no item page. Item routes (`apps/api/app/features/items/`) not built | D3a, D3b |
 

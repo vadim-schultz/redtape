@@ -47,5 +47,5 @@ services:
       # Without all five the API still boots and artifact routes answer 503.
       #
       # Translation (optional; set in the Render dashboard, not here): TRANSLATION_TARGET_LOCALES (default
-      # "en tr ru uk pl ro") and TRANSLATION_UNIT_RECIPE_VERSION (default v1). The Azure key and region are GitHub
+      # "en tr ru uk pl ro") and TRANSLATION_UNIT_RECIPE_VERSION (default v1). The Workers AI secrets are GitHub
       # secrets, not Render variables. See docs/operations/translation-engines.md.

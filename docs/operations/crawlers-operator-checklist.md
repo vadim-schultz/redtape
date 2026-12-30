@@ -36,7 +36,7 @@ Provider quotas and billing alerts are the only spend stop: the drains and probe
 | S18 | [ ] | | Run the browser drain on a laptop (optional) | nothing |
 | S19 | [ ] | | Keep Cloudflare on the Workers Paid plan, set billing notifications | the first R2 upload |
 | S20 | [ ] | | Compare Actions usage monthly | monthly |
-| S21 | [ ] | | Set billing alerts with Cloudflare and Azure; the API has no spend cap | the first R2 upload |
+| S21 | [ ] | | Set billing alerts with Cloudflare; the API has no spend cap | the first R2 upload |
 
 The suite's release checklist in [`run-ledger.md`](../../.plans/crawlers/run-ledger.md) is complete only when S1 to S6,
 S10, S12 to S17 and S19 to S21 are recorded with dates and run IDs. S18 is optional.

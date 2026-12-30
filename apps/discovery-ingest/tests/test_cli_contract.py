@@ -177,7 +177,7 @@ def test_help_exits_0_for_every_command(spec: CommandSpec, capsys: pytest.Captur
     [
         ["llm", "probe", "--fixture", "page.html", "--max-neurons", "900"],
         ["browser", "probe", "--max-browser-seconds", "240"],
-        ["translate", "probe", "--engine", "azure-translator", "--max-usage", "10"],
+        ["translate", "probe", "--engine", "llm", "--max-usage", "10"],
     ],
     ids=lambda argv: argv[0],
 )

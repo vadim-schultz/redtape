@@ -55,13 +55,12 @@ gh variable set DISCOVERY_EMBED_SCHEDULE --body enabled
 
 **No-go:** `pending_ready` is above 0 after the third run. Run again by hand; do not set the schedule.
 
-## Step 3: Card translation (S4 and S6, chapter 6)
+## Step 3: Card translation (S4, chapter 6)
 
-**Go only when all three hold:**
+**Go only when both hold:**
 
 1. Chapter 6 is merged (run ledger, 2026-11-15). Done.
-2. The Azure F0 reset date is read from the Azure portal (S6). The 2026-11-13 anchor is the operator's count. The monthly rule that follows from it is inferred, not confirmed.
-3. `TRANSLATION_TAIL_LOCALES` is empty, as D14 requires, unless a locale has passed its probe (chapter 7).
+2. Translation runs on Workers AI, so no provider reset date gates the run.
 
 ```bash
 gh variable set DISCOVERY_TRANSLATE_SCHEDULE --body enabled
@@ -139,9 +138,8 @@ twice the quick-action figure. **No-go** otherwise. The local Chromium fallback 
 | S1 Read Actions usage | Account owner | Closed by D17. Not a constraint |
 | S2 LLM schedule (step 1) | Repository owner | Open |
 | S3 Embedding schedule (step 2) | Repository owner | Open |
-| S4 Translate schedule (step 3) | Repository owner | Open, after chapter 6 and S6 |
+| S4 Translate schedule (step 3) | Repository owner | Open, after chapter 6 |
 | S5 Cloudflare tokens | Account owner | Tokens exist (crawlers checklist S15 and S16) |
-| S6 Azure reset date (step 3) | Repository owner, in the Azure portal | Anchor 2026-11-13 from the operator; portal not confirmed |
 | S7 Activation variables (steps 5 and 6) | Repository owner | Open. Retired variables after the release PR merges |
 
 The retired extract variables are deleted after the release PR merges; their workflow is gone.

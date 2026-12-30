@@ -104,7 +104,39 @@ Expected: the `grep` prints only the engine pattern in `i18n/manifest.py`. `./ci
 
 ## Refactor report
 
-_<WHAT THE REFACTOR PASS CHANGED, OR "no refactor needed" WITH THE REASON>_
+Each work item had a red commit, then a green commit. The narrow suite ran after each refactor step, and the full
+ingest suite ran after items 1 and 2. The Azure engine went as N-29 decided: the owner's decision on 2026-12-29. No other
+decision was used.
+
+| Containing entity | Smell found | Evidence | Refactoring applied |
+| --- | --- | --- | --- |
+| `cli/translate/commands.py` (module) | Engine-specific arm in the probe command | `_locales` exempted one engine from `--locale`; `translate_probe_command` routed two engines | Removal of the Azure arm, `_azure_probe`, `AZURE_ENGINE`, `--units`, `--report`. `_locales` is `_locale`: one guard, one locale. Each function has at most two decisions |
+| `operations/translate_probe.py` | Dead code | `AzureProbeRequest`, `translate_azure_probe`, `AZURE_PROBE_MIN_INTERVAL_SECONDS` had no caller | Removal |
+| `translation/settings.py` | Stale comment | The default's comment called `llm` a rollback | Comment rewritten |
+| `cli/translate/queue.py` (`translate_drain` help and docstring) | False text: the `--engine` help said llm claims only the tail locales, which N5 removed. The docstring named the Azure snapshot engine | N5 commit `aa04a27d` | Help and docstring rewritten. No other change: the command keeps two decisions |
+| `worker/run.py` `_spend` | Key named after the removed engine | `azure_translator_chars` | Kept. The API spend contract names it. Docstring explains the zero value |
+| `tests/snapshot_fakes.py`, `tests/test_snapshot_drain.py` | Test double named after Azure | `ScriptedAzure` | Renamed `ScriptedPageEngine`. The fake keeps its behaviour |
+| `tests/test_snapshot_drain_cli.py` | Tests of the Azure adapter's wire | `faithful_answer`, `metered` header | Moved to the Workers AI transport. Assertions name `neurons_used` |
+| `tests/test_i18n_cli.py` | Azure tests duplicate the Workers AI tests | Quota stop, rejection and rerun are covered by Workers AI tests | Four Azure tests and their helpers removed. The machine-text plural test covered a path that no engine reaches |
+| `tests/test_translate_group.py` | Azure engine built only to read a flag | `EngineRun(azure_engine(...)).repairs` | Local declaration `_DeclaresNoRepair` |
+| `tests/test_translate_workflow.py` | Dead code after the precheck test went | `_run_step` and the `runner` fixture had no callers | Removal, with `os` and `subprocess` imports |
+| `tests/test_translate_workflow.py`, `test_snapshot_drain_workflow.py` | Duplicate gate assertions per workflow | Cloudflare gate asserted in two places | One parametrized test over the two workflows |
+| `tests/test_discovery_operations_runbook.py` | Doc assertions that repeated removed text | Needles `translate probe --engine azure-translator`, `403001`, `O5`; a synthetic `AZURE_` name | Needles now `translate probe --engine llm` and `llm_quota`. `O5` removed. The synthetic name is `TRANSLATION_UNDOCUMENTED` |
+
+Smells I checked and did not change:
+
+- `meter_for_engine`, named in the work item, does not exist on this branch. The probe command was checked instead.
+- `EngineRun.characters`, the `characters` value of `UsageUnit`, and the machine-text branch of `i18n/translate_ui.py` remain.
+  The branch is reached only by a character-billed engine, and no registered engine is one now. `translate_ui.py` is not in
+  this chapter's edit list, and the `characters_used` field is part of the API contract. See the observed items.
+- The `card_tail` pipeline stage stays. It is not Azure, and it is outside the edit list.
+
+Observed, not changed (the implementer's findings, not owner decisions):
+
+- Machine-text path with no producer. Trigger: a registered engine that bills in characters. Affected: `apps/discovery-ingest/discovery_ingest/i18n/machine_text.py` and `translate_ui._translator_for`. Follow-up: remove the path together with `characters_used` when the API contract changes.
+- API spend key `azure_translator_chars` (`apps/api/app/schema/discovery/machine.py`, `worker/run.py`). Trigger: a change to the spend contract. Renaming it needs a contract version.
+- `card_tail` stage and `tail_locales` in `operations/pipeline/reader.py`. `cli/pipeline/ports.py` passes no tail locales, so the stage is always omitted. Trigger: the pipeline plan changes.
+- `docs/planning/directions/i18n-localization/README.md` still names Azure. It is outside this chapter's `touches`.
 
 ## Git workflow
 

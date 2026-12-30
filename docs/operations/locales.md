@@ -1,8 +1,7 @@
 # Interface locales: translate, review, enable
 
 The interface speaks seven languages: `de` (source), `en`, `tr`, `ru`, `uk`, `pl` and `ro`. `de` and `en` are
-written by hand. The other five are machine-translated by the engine that `TRANSLATION_ENGINE` selects (Azure AI Translator
-by default; see [translation-engines.md](translation-engines.md)), then either reviewed by a native speaker or accepted by an
+written by hand. The other five are machine-translated by the engine that `TRANSLATION_ENGINE` selects (Cloudflare Workers AI by default; see [translation-engines.md](translation-engines.md)), then either reviewed by a native speaker or accepted by an
 operator, and only then enabled. A locale that is not enabled is never served, even when its strings are in the
 database.
 
@@ -73,8 +72,7 @@ The frozen category contract (`category_contract_v1.json`) is never edited: it k
 
 ## Translate a locale
 
-Run from `apps/discovery-ingest` with the machine API key, the credentials of the engine that `TRANSLATION_ENGINE` selects (the
-Azure key and region by default, or the Workers AI token for `llm`) and the proxy settings of your environment (see
+Run from `apps/discovery-ingest` with the machine API key, the credentials of the engine that `TRANSLATION_ENGINE` selects (the Workers AI token for `llm`, the default) and the proxy settings of your environment (see
 [local-development.md](local-development.md)):
 
 ```bash
@@ -92,8 +90,7 @@ The command:
    asks once more for the strings that failed, and leaves the ones that still fail out of the files;
 5. writes each finished batch whole, then `review.json` with `status: machine`.
 
-The command holds no spend cap. The run's report shows `characters_used` for `azure-translator` (the default) and
-`neurons` for `llm`. Provider quotas and billing alerts are the only spend stop.
+The command holds no spend cap. The run's report shows `neurons` for `llm`, the default. Provider quotas and billing alerts are the only spend stop.
 
 Exit codes: `0` done, `1` some strings were rejected (the JSON report lists each key with its problems), `2`
 usage or setup error, `3` stopped early (provider quota). Run the command again to continue: strings already in
@@ -132,7 +129,7 @@ as the reviewer, and the model's output is never recorded as reviewed by the mod
 
 `model` and `command_version` stay as the generation run wrote them on both paths. `reviewed_by` and `accepted_by`
 must name a person. The honesty test in `apps/discovery-ingest` refuses a translation engine or model name there
-(`azure-translator`, `llm`, `claude…`, `qwen…`), so CI fails on such a manifest.
+(for example `llm`, `claude…`, `qwen…`), so CI fails on such a manifest.
 
 ### Native review (`reviewed`)
 
