@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable
 
 import httpx
+from pydantic import JsonValue
 
 from discovery_ingest.extract.llm.classify import json_payload
 from discovery_ingest.extract.llm.errors import LlmInvalidOutput, LlmRequestError
@@ -45,10 +46,14 @@ class CloudflareChat:
             try:
                 return call()
             except LlmRequestError as err:
-                if not err.retryable:
-                    raise
-                self._pause(PAUSE_SECONDS * attempt)
+                self._pause_before_retry(err, attempt)
         return call()
+
+    def _pause_before_retry(self, err: LlmRequestError, attempt: int) -> None:
+        """Raise ``err`` unless it is retryable; a retryable failure waits one step longer after each try."""
+        if not err.retryable:
+            raise err
+        self._pause(PAUSE_SECONDS * attempt)
 
 
 def _chat_body(model: str, system: str, user: str, max_tokens: int) -> Body:
@@ -63,12 +68,17 @@ def _chat_body(model: str, system: str, user: str, max_tokens: int) -> Body:
 
 def _content(response: httpx.Response) -> str:
     """Return ``message.content`` of the first choice, or ``""`` when the model wrote none."""
+    message = _first_choice(response).get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    return content if isinstance(content, str) else ""
+
+
+def _first_choice(response: httpx.Response) -> dict[str, JsonValue]:
+    """Return the first choice of a chat answer; raise :class:`LlmInvalidOutput` when the answer has none."""
     payload = json_payload(response)
     if payload is None:
         raise LlmInvalidOutput("the chat answer has no JSON body")
     choices = payload.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
         raise LlmInvalidOutput("the chat answer has no choices")
-    message = choices[0].get("message")
-    content = message.get("content") if isinstance(message, dict) else None
-    return content if isinstance(content, str) else ""
+    return choices[0]

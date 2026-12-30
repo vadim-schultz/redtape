@@ -33,9 +33,8 @@ def _numbers(candidate: str) -> list[int] | None:
 
 
 def _as_number(value: object) -> int | None:
-    """Return ``value`` as an integer when it is one, or a string of digits; ``None`` otherwise."""
-    if isinstance(value, bool):
+    """Return ``value`` as a number when it is a whole number or a string of digits, else ``None``."""
+    if isinstance(value, bool) or not isinstance(value, int | str):
         return None
-    if isinstance(value, int):
-        return value
-    return int(value) if isinstance(value, str) and value.isdigit() else None
+    text = str(value)
+    return int(text) if text.isdigit() else None
