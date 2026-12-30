@@ -29,16 +29,33 @@ _TWO_DIGITS = re.compile(r"\d{2}")
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Look up the REGION ids of the target and print them; exit 1 when a state code has no row."""
+    """Print the REGION id of the target; exit 1, with nothing on stdout, when a state code has no row."""
     target = _parser().parse_args(argv).target
-    codes = STATE_CODES if target == ALL else (target,)
+    codes = _codes_of(target)
     with SessionLocal() as session:
         found = _region_ids(session, codes)
     missing = [code for code in codes if code not in found]
     if missing:
-        print(f"print_jurisdiction_id: no REGION row for state code {', '.join(missing)}", file=sys.stderr)
-        sys.exit(1)
-    print(json.dumps({code: str(found[code]) for code in codes}) if target == ALL else str(found[target]))
+        _fail_missing(missing)
+    print(_render(target, found))
+
+
+def _codes_of(target: str) -> tuple[str, ...]:
+    """Return the state codes a target names: the sixteen for ``all``, else the one code."""
+    return STATE_CODES if target == ALL else (target,)
+
+
+def _fail_missing(missing: Sequence[str]) -> None:
+    """Name the state codes that have no REGION row on stderr, and exit 1."""
+    print(f"print_jurisdiction_id: no REGION row for state code {', '.join(missing)}", file=sys.stderr)
+    sys.exit(1)
+
+
+def _render(target: str, found: dict[str, uuid.UUID]) -> str:
+    """Return the stdout text: the one id, or the JSON map from state code to id for ``all``."""
+    if target == ALL:
+        return json.dumps({code: str(found[code]) for code in STATE_CODES})
+    return str(found[target])
 
 
 def _parser() -> argparse.ArgumentParser:
