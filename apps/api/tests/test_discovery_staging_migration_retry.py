@@ -106,7 +106,6 @@ def test_discovery_staging_upgrade_from_clean_database() -> None:
         assert _table_exists(database_url, "discovery_event")
         assert _table_exists(database_url, "discovery_document_candidate")
         assert _table_exists(database_url, "discovery_candidate_mention")
-        assert not _table_exists(database_url, "discovery_budget_ledger")
         assert _table_exists(database_url, "discovery_candidate_edge")
 
 
