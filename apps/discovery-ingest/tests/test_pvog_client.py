@@ -355,3 +355,18 @@ def test_pvog_client_keeps_the_http_status_message() -> None:
 
     with pytest.raises(PvogClientError, match="PVOG Suchdienst HTTP 404"):
         client.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
+
+
+def test_pvog_client_sends_an_http_500_once() -> None:
+    """PvogClient · guard: an HTTP 500 is a status error, so it is sent once and never retried."""
+    sends: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sends.append(str(request.url))
+        return httpx.Response(500)
+
+    client = PvogClient(BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+
+    with pytest.raises(PvogClientError, match="PVOG Suchdienst HTTP 500"):
+        client.fetch_personal_matter_vocabulary(ars=FEDERAL_ARS)
+    assert len(sends) == 1
