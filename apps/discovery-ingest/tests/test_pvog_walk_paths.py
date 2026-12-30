@@ -6,7 +6,7 @@ import uuid
 
 import httpx
 from discovery_ingest.catalogue_scope import FEDERAL_ARS
-from discovery_ingest.pvog.client import PvogClient, _build_v7_url
+from discovery_ingest.pvog.client import PvogClient, V7Query, _build_v7_url
 from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
 from discovery_ingest.pvog.models import PvogRecord
 from discovery_ingest.pvog.targets import FederalTarget
@@ -34,9 +34,7 @@ SHARED_PAGE = {"serviceDescriptions": {"content": [{"id": "SHARED-1", "title": "
 
 def _url(personal_matter: str, *, facades: bool) -> str:
     """Return the v7 URL of one bootstrap or first-page search request for the federal scope."""
-    return _build_v7_url(
-        BASE, FEDERAL_ARS, personal_matter=personal_matter, facades=facades, page=None if facades else 0
-    )
+    return _build_v7_url(BASE, FEDERAL_ARS, V7Query(personal_matter, facades=facades, page=None if facades else 0))
 
 
 def _client() -> PvogClient:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import TypeVar
 from urllib.parse import urlencode
 
@@ -77,7 +78,7 @@ class PvogClient:
         """Yield the rows of every search page of one Lebenslage code, until the last page or the page cap."""
         page_index = 0
         while meter.may_fetch():
-            url = _build_v7_url(self._base_url, ars, personal_matter=code, facades=False, page=page_index)
+            url = _build_v7_url(self._base_url, ars, V7Query(code, facades=False, page=page_index))
             page = self._fetch_page(url, PvogPage)
             meter.record_page()
             records, is_last = page.records_and_last
@@ -104,26 +105,27 @@ def _keep_row(
         kept.attach_source_path(path)
 
 
+@dataclass(frozen=True, slots=True)
+class V7Query:
+    """The query of one v7 search: its personal matter, whether facades are asked, and its page when paging."""
+
+    personal_matter: str
+    facades: bool
+    page: int | None = None
+
+
 def _bootstrap_url(base_url: str, ars: str) -> str:
     """Return the facades bootstrap URL of the Lebenslagen tree for ``ars``."""
-    return _build_v7_url(base_url, ars, personal_matter=BOOTSTRAP_PERSONAL_MATTER, facades=True)
+    return _build_v7_url(base_url, ars, V7Query(BOOTSTRAP_PERSONAL_MATTER, facades=True))
 
 
-def _build_v7_url(
-    base_url: str,
-    ars: str,
-    *,
-    personal_matter: str,
-    facades: bool,
-    page: int | None = None,
-) -> str:
+def _build_v7_url(base_url: str, ars: str, query: V7Query) -> str:
     """Build a v7 servicedescriptions search URL with stable query parameter order."""
     params: list[tuple[str, str]] = [
-        ("personalMatters", personal_matter),
-        ("facades", "true" if facades else "false"),
+        ("personalMatters", query.personal_matter),
+        ("facades", "true" if query.facades else "false"),
         ("size", str(V7_PAGE_SIZE)),
     ]
-    if page is not None:
-        params.append(("page", str(page)))
-    query = urlencode(params)
-    return f"{base_url.rstrip('/')}/v7/servicedescriptions/{ars}?{query}"
+    if query.page is not None:
+        params.append(("page", str(query.page)))
+    return f"{base_url.rstrip('/')}/v7/servicedescriptions/{ars}?{urlencode(params)}"

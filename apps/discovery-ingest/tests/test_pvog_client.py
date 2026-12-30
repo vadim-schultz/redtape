@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from discovery_ingest.pvog.client import PvogClient, _build_v7_url
+from discovery_ingest.pvog.client import PvogClient, V7Query, _build_v7_url
 from discovery_ingest.pvog.errors import PvogClientError, PvogMappingError
 from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
 from discovery_ingest.pvog.meter import CrawlMeter
@@ -52,22 +52,11 @@ def _fixture_transport(pages: dict[str, Path]) -> httpx.MockTransport:
 
 
 def _bootstrap_url() -> str:
-    return _build_v7_url(
-        BASE,
-        FEDERAL_ARS,
-        personal_matter="Geburt",
-        facades=True,
-    )
+    return _build_v7_url(BASE, FEDERAL_ARS, V7Query("Geburt", facades=True))
 
 
 def _search_url(code: str, page: int = 0) -> str:
-    return _build_v7_url(
-        BASE,
-        FEDERAL_ARS,
-        personal_matter=code,
-        facades=False,
-        page=page,
-    )
+    return _build_v7_url(BASE, FEDERAL_ARS, V7Query(code, facades=False, page=page))
 
 
 def test_personal_matter_codes_from_facades_leaf_only_sorted() -> None:

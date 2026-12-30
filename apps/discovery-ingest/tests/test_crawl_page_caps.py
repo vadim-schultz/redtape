@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 from discovery_ingest.govdata.ckan import GovDataCkanClient
-from discovery_ingest.pvog.client import PvogClient, _build_v7_url
+from discovery_ingest.pvog.client import PvogClient, V7Query, _build_v7_url
 from discovery_ingest.pvog.meter import CrawlMeter
 
 from pvog_pacing import NO_PAUSE
@@ -105,7 +105,7 @@ def test_pvog_client_zero_max_pages_fetches_nothing() -> None:
 
 def test_pvog_client_one_max_page_is_spent_by_the_bootstrap_page() -> None:
     """PvogClient · a page cap of one is used up by the bootstrap page, so no search page is fetched."""
-    bootstrap_url = _build_v7_url(PVOG_BASE, FEDERAL_ARS, personal_matter="Geburt", facades=True)
+    bootstrap_url = _build_v7_url(PVOG_BASE, FEDERAL_ARS, V7Query("Geburt", facades=True))
     bootstrap_body = json.loads((PVOG_FIXTURES / "facades_personal_matters.json").read_text(encoding="utf-8"))
     requested: list[str] = []
 

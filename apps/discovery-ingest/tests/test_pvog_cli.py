@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 from discovery_ingest.cli import main
-from discovery_ingest.pvog.client import _build_v7_url
+from discovery_ingest.pvog.client import V7Query, _build_v7_url
 
 from crosswalk_fakes import VOCABULARY
 
@@ -29,11 +29,11 @@ def _no_request_pause(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _bootstrap_url() -> str:
-    return _build_v7_url(PVOG_BASE, FEDERAL_ARS, personal_matter="Geburt", facades=True)
+    return _build_v7_url(PVOG_BASE, FEDERAL_ARS, V7Query("Geburt", facades=True))
 
 
 def _search_url(code: str, page: int = 0) -> str:
-    return _build_v7_url(PVOG_BASE, FEDERAL_ARS, personal_matter=code, facades=False, page=page)
+    return _build_v7_url(PVOG_BASE, FEDERAL_ARS, V7Query(code, facades=False, page=page))
 
 
 def _patch_httpx_client(monkeypatch: pytest.MonkeyPatch, transport: httpx.MockTransport) -> None:

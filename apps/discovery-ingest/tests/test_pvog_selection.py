@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 from discovery_ingest.cli import main
-from discovery_ingest.pvog.client import _build_v7_url
+from discovery_ingest.pvog.client import V7Query, _build_v7_url
 
 from crosswalk_fakes import VOCABULARY
 
@@ -24,7 +24,7 @@ FEDERAL_ROW = {"id": "LB-DE-1", "title": "Bund", "leikakeys": ["99000000000001"]
 
 def _url(personal_matter: str, *, facades: bool, page: int | None = None) -> str:
     """Return the v7 URL of one bootstrap or search request for the Bavarian ARS."""
-    return _build_v7_url(PVOG_BASE, BY_ARS, personal_matter=personal_matter, facades=facades, page=page)
+    return _build_v7_url(PVOG_BASE, BY_ARS, V7Query(personal_matter, facades=facades, page=page))
 
 
 def _run(
