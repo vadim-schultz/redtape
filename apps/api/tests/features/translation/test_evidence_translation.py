@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from candidates_public_world import Scene
 from search_support import search_store
-from translation_support import stored_row, unit_hash
+from translation_support import english_row_with_blob
 
 URL = "/api/v1/candidates"
 GERMAN_TITLE = "Kindergeldantrag"
@@ -95,9 +95,7 @@ def _first_source(client: TestClient[Litestar], candidate_id: UUID, locale: str)
 
 def _english_neighbour_row(session: Session, needed: DiscoveryDocumentCandidate) -> None:
     """Give the candidate ``needed`` a complete English card pair, so the neighbour is served in English when its evidence is."""
-    row = stored_row(session, needed, "en", unit_hash(session, needed))
-    row.title, row.description = ENGLISH_NEEDED_TITLE, ENGLISH_NEEDED_DESCRIPTION
-    session.flush()
+    english_row_with_blob(session, needed, ENGLISH_NEEDED_TITLE, ENGLISH_NEEDED_DESCRIPTION)
 
 
 def test_source_excerpt_is_served_in_the_request_locale(

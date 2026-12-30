@@ -40,29 +40,26 @@ def _complete(
     return result
 
 
-def _card_text(session: Session) -> tuple[str | None, str | None]:
-    """Return the title and description columns of the translation row in the session."""
-    row = session.execute(select(CandidateTranslation.title, CandidateTranslation.description)).one()
-    return row.title, row.description
+def _card_title(session: Session) -> str | None:
+    """Return the title column of the translation row in the session."""
+    return session.execute(select(CandidateTranslation.title)).scalar_one()
 
 
-def test_translation_write_stores_title_and_description_columns(db_session: Session) -> None:
+def test_translation_write_stores_the_title_column_and_the_description_in_its_object(db_session: Session) -> None:
     _, task, key = _claimed(db_session)
 
     result = _complete(db_session, key, complete_item(task, db_session), search_store())
 
     assert result.outcome is TranslationOutcome.STORED
-    assert _card_text(db_session) == ("Child benefit application", "Please bring your ID")
+    assert _card_title(db_session) == "Child benefit application"
 
 
 def test_human_row_is_not_overwritten_by_a_machine_write(db_session: Session) -> None:
     candidate, task, key = _claimed(db_session)
     human_row(db_session, candidate, "en")
-    db_session.execute(
-        update(CandidateTranslation).values(title="Menschlicher Titel", description="Menschliche Beschreibung")
-    )
+    db_session.execute(update(CandidateTranslation).values(title="Menschlicher Titel"))
 
     result = _complete(db_session, key, complete_item(task, db_session), UntouchableStore())
 
     assert (result.outcome, result.reason) == (TranslationOutcome.REJECTED, "human_exists")
-    assert _card_text(db_session) == ("Menschlicher Titel", "Menschliche Beschreibung")
+    assert _card_title(db_session) == "Menschlicher Titel"

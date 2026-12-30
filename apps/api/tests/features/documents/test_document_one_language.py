@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from candidates_public_world import Scene
 from features.documents.support import resolved_document
 from search_support import search_store
-from translation_support import stored_row, unit_hash
+from translation_support import english_row_with_blob
 
 DOCUMENTS = "/api/v1/documents"
 SENTENCE_EXCERPT = "Bitte bringen Sie Ihren Personalausweis und eine Geburtsurkunde mit."
@@ -83,10 +83,8 @@ def test_neighbour_serves_german_for_all_three_when_any_text_lacks_english(
 
 
 def _store_english(session: Session, candidate: DiscoveryDocumentCandidate, title: str = ENGLISH_TITLE) -> None:
-    """Add the English index row of ``candidate`` with ``title`` and the English description."""
-    row = stored_row(session, candidate, "en", unit_hash(session, candidate))
-    row.title, row.description = title, ENGLISH_DESCRIPTION
-    session.flush()
+    """Add the English index row of ``candidate`` with ``title``; the English description is in its object."""
+    english_row_with_blob(session, candidate, title, ENGLISH_DESCRIPTION)
 
 
 def _member_document(
