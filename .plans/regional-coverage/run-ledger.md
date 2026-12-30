@@ -106,3 +106,20 @@ Baseline, read-only, 2026-12-29 11:09Z (`~/redtape-probes/regional-coverage/L1/b
   passed, 29 skipped, 8 xfailed; ingest 2649 passed; log `loop/gate-main-merge.log`).
 - 2026-12-30: N3 (`feat/regional-coverage-n3`) and C2 (`feat/regional-coverage-c2`) started from `0facb17a`, in
   `/mnt/projects/redtape-wt/regional-coverage-n3` and `-c2`. N4 waits for both.
+- 2026-12-30 (N3 integrated): `feat/regional-coverage-n3` at `b6594c35` was merged as `bd5f0f44`. Chapter gate
+  `./ci.sh @ b6594c35` exit 0 (log `n3/gate-fix.log`). Loop gate `./ci.sh @ bd5f0f44` exit 0 (`loop/gate-n3-merge.log`).
+  Integration fix, outside the N3 touches: the extraction link check exempts the deleted `nearsStorageCap.ts`
+  (`apps/api/tests/test_extraction_docs_structure.py`, `_REMOVED_SOURCES`). The chief of staff chose this under the
+  standing instruction to use defaults. Deviation: the first N3 red commit `455ae7e3` does not type-check (TypeScript),
+  against the TDD rule. It was not rewritten.
+- 2026-12-30 (C2 integrated): `feat/regional-coverage-c2` at `a201bd3f` was merged as `7f415bfe`. Chapter gate
+  `./ci.sh @ a201bd3f` exit 0 (API 2808 passed; ingest 2679 passed; log `c2/gate.log`). Loop gate `./ci.sh @ 7f415bfe`
+  exit 0 (`loop/gate-c2-merge.log`). Behaviour change: one PVOG client serves every state of a run, so the 1 s spacing
+  also applies between states.
+- 2026-12-30 (C2 open risks, implementer's findings, not owner decisions): (1) a failed chunk leaves earlier chunks
+  posted; a keyed upsert makes a rerun idempotent (trigger: a rerun leaves rows missing). (2) Federal and state rows for
+  one service are separate by design, invariant I5 (trigger: a catalogue view shows one service twice). (3) The PVOG
+  external id format is read by the API fanout and written by discovery-ingest, with no shared contract (trigger: any
+  change to `StateTarget.external_id`). (4) No command removes state rows by prefix (trigger: a rollback after production
+  state rows exist). (5) No reconcile of state-row counts (observed).
+- 2026-12-30 (N4 started): `feat/regional-coverage-n4` at `7f415bfe`, in `/mnt/projects/redtape-wt/regional-coverage-n4`.
