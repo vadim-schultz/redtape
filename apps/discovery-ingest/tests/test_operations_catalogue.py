@@ -19,6 +19,7 @@ from discovery_ingest.operations.catalogue import (
 )
 from discovery_ingest.operations.pvog_source import PvogSource, PvogSourceSettings
 from discovery_ingest.pvog.errors import PvogClientError
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogPage, PvogRecord
 from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import CatalogueBatchItem
@@ -81,7 +82,7 @@ class FakePvog:
         self._records = records
         self._fail = fail
 
-    def iter_records(self, *, ars: str, max_pages: int | None) -> Iterator[tuple[str, PvogRecord]]:
+    def iter_records(self, *, ars: str, meter: CrawlMeter) -> Iterator[tuple[str, PvogRecord]]:
         yield from self._records
         if self._fail:
             raise PvogClientError("PVOG Suchdienst HTTP 500")

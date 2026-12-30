@@ -10,6 +10,7 @@ import httpx
 import pytest
 from discovery_ingest.govdata.ckan import GovDataCkanClient
 from discovery_ingest.pvog.client import PvogClient, _build_v7_url
+from discovery_ingest.pvog.meter import CrawlMeter
 
 from pvog_pacing import NO_PAUSE
 
@@ -98,7 +99,7 @@ def test_pvog_client_zero_max_pages_fetches_nothing() -> None:
 
     client = PvogClient(PVOG_BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
-    assert list(client.iter_records(ars=FEDERAL_ARS, max_pages=0)) == []
+    assert list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=0))) == []
     assert requested == []
 
 
@@ -116,5 +117,5 @@ def test_pvog_client_one_max_page_is_spent_by_the_bootstrap_page() -> None:
 
     client = PvogClient(PVOG_BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
 
-    assert list(client.iter_records(ars=FEDERAL_ARS, max_pages=1)) == []
+    assert list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=1))) == []
     assert requested == [bootstrap_url]

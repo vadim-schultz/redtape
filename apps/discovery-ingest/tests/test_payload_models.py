@@ -30,6 +30,7 @@ from discovery_ingest.leika.client import FixtureStammtextSource, LeikaClientErr
 from discovery_ingest.pvog.client import PvogClient
 from discovery_ingest.pvog.errors import PvogClientError, PvogMappingError
 from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogRecord
 from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import RETIRED_TASK_KINDS, TASK_KINDS, WORKER_DEFAULT_TASK_KINDS, CatalogueBatchItem
@@ -377,7 +378,7 @@ def test_iter_records_max_pages_zero_one_two_none(max_pages: int | None, expecte
         },
     )
 
-    assert len(list(client.iter_records(ars=FEDERAL_ARS, max_pages=max_pages))) == expected_rows
+    assert len(list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=max_pages)))) == expected_rows
 
 
 # --- 6. Negative paths ---------------------------------------------------------------------------------------------

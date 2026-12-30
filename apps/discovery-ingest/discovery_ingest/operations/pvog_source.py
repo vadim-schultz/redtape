@@ -9,6 +9,7 @@ from typing import Protocol
 from discovery_ingest.operations.catalogue import SourceBatch
 from discovery_ingest.pvog.errors import PvogMappingError
 from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogRecord
 from discovery_ingest.pvog.targets import RowTarget
 from discovery_ingest.schemas import CatalogueBatchItem
@@ -25,8 +26,8 @@ class PvogSourceSettings:
 class PvogRecordWalk(Protocol):
     """The PVOG Suchdienst row walk, yielding ``(personal_matter_code, record)``."""
 
-    def iter_records(self, *, ars: str, max_pages: int | None) -> Iterator[tuple[str, PvogRecord]]:
-        """Yield the rows of ``ars`` under the page cap."""
+    def iter_records(self, *, ars: str, meter: CrawlMeter) -> Iterator[tuple[str, PvogRecord]]:
+        """Yield the rows of ``ars``, counting every page on ``meter``."""
         ...
 
 
@@ -36,10 +37,11 @@ class PvogSource:
     name = "PVOG"
 
     def __init__(self, walk: PvogRecordWalk, target: RowTarget, settings: PvogSourceSettings) -> None:
-        """Keep the row walk, the scope whose rows are kept, and the settings of the run."""
+        """Keep the row walk, the scope whose rows are kept, and the settings of the run; the meter starts empty."""
         self._walk = walk
         self._target = target
         self._settings = settings
+        self.meter = CrawlMeter(settings.max_pages)
 
     def batches(self) -> Iterator[SourceBatch]:
         """Walk the scope's ARS, drop the rows the scope refuses, and yield the mapped rows as one batch.
@@ -48,7 +50,7 @@ class PvogSource:
         """
         items: list[CatalogueBatchItem] = []
         skipped: list[str] = []
-        for code, row in self._walk.iter_records(ars=self._target.ars, max_pages=self._settings.max_pages):
+        for code, row in self._walk.iter_records(ars=self._target.ars, meter=self.meter):
             if not self._target.keeps(row):
                 continue
             try:

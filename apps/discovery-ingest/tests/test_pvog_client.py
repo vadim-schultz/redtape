@@ -11,6 +11,7 @@ import pytest
 from discovery_ingest.pvog.client import PvogClient, _build_v7_url
 from discovery_ingest.pvog.errors import PvogClientError, PvogMappingError
 from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
 from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import CatalogueBatchItem
@@ -128,7 +129,7 @@ def test_pvog_client_stops_at_max_pages_budget() -> None:
     }
     client = PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=_fixture_transport(pages)))
 
-    records = list(client.iter_records(ars=FEDERAL_ARS, max_pages=2))
+    records = list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=2)))
 
     assert len(records) == 1
     assert records[0][1].raw["id"] == "PAGE-ROW-001"

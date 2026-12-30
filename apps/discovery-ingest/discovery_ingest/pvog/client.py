@@ -10,7 +10,7 @@ import httpx
 from pydantic import BaseModel
 
 from discovery_ingest.catalogue_scope import FEDERAL_ARS
-from discovery_ingest.page_budget import PageBudget
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogBootstrap, PvogPage, PvogRecord, PvogSourcePath
 from discovery_ingest.pvog.transport import Pacing, PvogTransport
 
@@ -37,26 +37,24 @@ class PvogClient:
         self,
         *,
         ars: str = FEDERAL_ARS,
-        max_pages: int | None = None,
+        meter: CrawlMeter | None = None,
     ) -> Iterator[tuple[str, PvogRecord]]:
         """Yield ``(personal_matter_code, record)`` from the v7 Lebenslagen tree walk and paginated search.
 
-        ``max_pages`` caps every GET, the bootstrap page included.
+        ``meter`` counts every GET, the bootstrap page included, and stops the walk at its page cap.
         """
-        budget = PageBudget(max_pages=max_pages)
-        bootstrap = self._fetch_bootstrap(ars, budget)
+        crawl = CrawlMeter() if meter is None else meter
+        bootstrap = self._fetch_bootstrap(ars, crawl)
         if bootstrap is None:
             return
-        yield from self._collect_rows(ars, bootstrap, budget).values()
+        yield from self._collect_rows(ars, bootstrap, crawl).values()
 
-    def _collect_rows(
-        self, ars: str, bootstrap: PvogBootstrap, budget: PageBudget
-    ) -> dict[str, tuple[str, PvogRecord]]:
+    def _collect_rows(self, ars: str, bootstrap: PvogBootstrap, meter: CrawlMeter) -> dict[str, tuple[str, PvogRecord]]:
         """Walk every leaf code and keep each row once, under its first code, with the path of every code it was under."""
         paths = bootstrap.leaf_paths()
         rows: dict[str, tuple[str, PvogRecord]] = {}
         for code in bootstrap.leaf_codes():
-            for record in self._leaf_records(ars, code, budget):
+            for record in self._leaf_records(ars, code, meter):
                 _keep_row(rows, code, record, paths)
         return rows
 
@@ -67,21 +65,21 @@ class PvogClient:
         """
         return self._fetch_page(_bootstrap_url(self._base_url, ars), PvogBootstrap).leaf_codes()
 
-    def _fetch_bootstrap(self, ars: str, budget: PageBudget) -> PvogBootstrap | None:
-        """Fetch the facades bootstrap page, or return ``None`` when the page cap allows no fetch."""
-        if budget.exhausted:
+    def _fetch_bootstrap(self, ars: str, meter: CrawlMeter) -> PvogBootstrap | None:
+        """Fetch the facades bootstrap page, or return ``None`` when the page cap refuses it."""
+        if not meter.may_fetch():
             return None
         bootstrap = self._fetch_page(_bootstrap_url(self._base_url, ars), PvogBootstrap)
-        budget.spend_page()
+        meter.record_page()
         return bootstrap
 
-    def _leaf_records(self, ars: str, code: str, budget: PageBudget) -> Iterator[PvogRecord]:
+    def _leaf_records(self, ars: str, code: str, meter: CrawlMeter) -> Iterator[PvogRecord]:
         """Yield the rows of every search page of one Lebenslage code, until the last page or the page cap."""
         page_index = 0
-        while not budget.exhausted:
+        while meter.may_fetch():
             url = _build_v7_url(self._base_url, ars, personal_matter=code, facades=False, page=page_index)
             page = self._fetch_page(url, PvogPage)
-            budget.spend_page()
+            meter.record_page()
             records, is_last = page.records_and_last
             yield from records
             if is_last or not records:
