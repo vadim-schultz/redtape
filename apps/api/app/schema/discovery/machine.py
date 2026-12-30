@@ -23,8 +23,28 @@ from app.schema.discovery.emit import EmitCounts, EmitOutcome
 from app.schema.locale.keys import LocaleKeyedMap
 
 
+class CatalogueEntryIn(BaseModel):
+    """One entry of a catalogue row: a required paper or a form, with its German text (D1)."""
+
+    entry_kind: Literal["requirement", "form"]
+    text: str = Field(min_length=1, max_length=10000)
+    condition: str | None = None
+    url: str | None = None
+
+
+class SourcePathIn(BaseModel):
+    """One complete life-situation path of a PVOG record (D1)."""
+
+    parent_code: str = Field(min_length=1)
+    leaf_code: str = Field(min_length=1)
+
+
 class CatalogueBatchItem(BaseModel):
-    """One catalogue row in a machine batch upsert."""
+    """One catalogue row in a machine batch upsert.
+
+    ``entries`` and ``source_paths`` are null when the source cannot supply them, and the stored values stay. A list
+    replaces the stored one, and an empty list clears it (D1).
+    """
 
     source: DiscoverySource
     external_id: str = Field(min_length=1, max_length=200)
@@ -33,6 +53,8 @@ class CatalogueBatchItem(BaseModel):
     description_i18n: LocaleKeyedMap | None = None
     portal_url: str | None = Field(default=None, max_length=500)
     raw_payload: dict[str, object] = Field(default_factory=dict)
+    entries: list[CatalogueEntryIn] | None = Field(default=None, max_length=1000)
+    source_paths: list[SourcePathIn] | None = None
 
 
 class CatalogueBatchRequest(BaseModel):

@@ -1259,6 +1259,20 @@
           }
         ]
       },
+      "entries": {
+        "maxLength": 1000,
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueEntryIn"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "external_id": {
         "maxLength": 200,
         "minLength": 1,
@@ -1285,6 +1299,19 @@
       },
       "source": {
         "$ref": "#/components/schemas/DiscoverySource"
+      },
+      "source_paths": {
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/SourcePathIn"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "title_i18n": {
         "items": {
@@ -1437,6 +1464,48 @@
       "skipped_count"
     ],
     "title": "CatalogueEmitResponse",
+    "type": "object"
+  },
+  "CatalogueEntryIn": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "entry_kind": {
+        "enum": [
+          "requirement",
+          "form"
+        ],
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 10000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "entry_kind",
+      "text"
+    ],
+    "title": "CatalogueEntryIn",
     "type": "object"
   },
   "CatalogueMachineRead": {
@@ -4990,6 +5059,24 @@
       "locales"
     ],
     "title": "SnapshotSummaryResponse",
+    "type": "object"
+  },
+  "SourcePathIn": {
+    "properties": {
+      "leaf_code": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "parent_code": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "leaf_code",
+      "parent_code"
+    ],
+    "title": "SourcePathIn",
     "type": "object"
   },
   "StaleFetchRead": {
