@@ -56,13 +56,13 @@ POINTER_SOURCES: Final[tuple[PointerSource, ...]] = (
         "document_description",
         "document-description/",
         Document.description_storage_key,
-        refetchable=True,
+        refetchable=False,
     ),
     PointerSource(
         "document_requirement_notes",
         "document-notes/",
         DocumentRequirement.notes_storage_key,
-        refetchable=True,
+        refetchable=False,
     ),
     PointerSource(
         "resolution_decision",
@@ -74,13 +74,13 @@ POINTER_SOURCES: Final[tuple[PointerSource, ...]] = (
         "candidate_search_text",
         "search/",
         CandidateSearchText.text_storage_key,
-        refetchable=True,
+        refetchable=False,
     ),
     PointerSource(
         "discovery_document_candidate",
         "excerpt-bundle/",
         DiscoveryDocumentCandidate.excerpt_bundle_storage_key,
-        refetchable=True,
+        refetchable=False,
     ),
 )
 """Every pointer column that holds a storage key today. Each source declares the prefix that its keys carry."""
