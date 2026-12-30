@@ -24,6 +24,14 @@ touches:
   - apps/api/tests/test_static_contract.py
   - apps/api/scripts/static_content_sources.py
   - apps/api/app/features/translation/domain/translation_payload.py
+  - apps/api/app/features/discovery/services/catalogue_upsert.py
+  - apps/api/app/features/discovery/services/
+  - apps/api/app/features/documents/
+  - apps/api/app/features/translation/repositories/document_source.py
+  - apps/api/app/features/translation/services/document_completion.py
+  - apps/api/app/features/search/repositories/search.py
+  - apps/api/app/features/resolution/services/documents.py
+  - apps/api/tests/test_static_writer_guard.py
 execution: chapter-implementer
 isProject: false
 ---
@@ -58,10 +66,14 @@ Alembic runs `upgrade head` on every API boot (`apps/api/scripts/start.sh`). The
 
 **Do not edit:**
 
-- `apps/api/scripts/`, except `static_content_sources.py` for the four flags in D-36 below. S9 owns the scripts. A backfill script that names a dropped column fails its test, so update it only where a test requires it.
+- `apps/api/scripts/`, except `static_content_sources.py` for the four flags in D-36 below. S9 owns the scripts. A backfill script that names a dropped column fails its test, so update it only where a test requires it. `apps/api/scripts/pvog_category_store.py` reads `raw_payload`: change it only if a test requires it, and report it otherwise.
 
 ## Decisions applied
 
+- **D-18 (applies to S14).** S14 removes the expand dual writes, and the strict expected failures that mark them in `apps/api/tests/test_static_writer_guard.py`. After S14, no writer names a dropped column. The writers in scope are the catalogue upsert (`raw_payload`, `description_i18n`), the claim writer (`payload`), the mention and edge row writers (excerpt, condition), the search repository (`text`) and promotion (`description_i18n`, `notes_i18n`).
+- **Readers outside the frontmatter (chief of staff default, under D-18).** The readers that held a fallback on a dropped column also change to read only the pointer. Those are the fanout raw-payload fallback, the excerpt readers (mention and edge excerpt and condition), the document read and repository (`notes_i18n`), document language, the translation document source (`description_i18n`), document completion, and the resolution documents reader. Each reader change has its own happy and negative test.
+- **No pointer after the drop (D-39, chief of staff default).** A row with no pointer fails closed. The reader raises the missing-blob error that the reader already uses, and it never returns an empty string or a placeholder. If a reader has no such error, add a typed error whose message names the pointer column. The S12 verify found zero unpointed rows in every column, so this path should not run in production.
+- **document_links.py (D-40, chief of staff default).** `_in_locale` and `_in_german` read the document description and notes through the pointer. The service receives the static reader through a Litestar DI provider, not a direct import (cross-feature collaborators go through DI). Add a happy-path test (a stored description reads back) and a negative-path test (a missing pointer fails closed).
 - **D-36.** Set `refetchable=False` on the four sources whose inline columns this chapter drops: document description, document notes, search text and excerpt bundle, in `apps/api/scripts/static_content_sources.py`. Accepted default: one copy in R2 until a paid plan.
 - **D-38.** Delete `object_key()` and `KEY_PREFIX` from `apps/api/app/features/translation/domain/translation_payload.py`. A grep on 2026-12-30 found no caller outside that module. Confirm again before you delete.
 - **D-37, deferred (not in S14).** Production read-only count on 2026-12-30: `candidate_translation` has 29,800 rows, and `title` and `description` are non-null on every row. Those inline columns are not dropped here. Modules that name `CandidateTranslation` read the table in several places, including the translation repository's backlog query on `title IS NULL`. Dropping the two columns needs a read-path design first, so a later contract revision owns it. Do not touch `candidate_translation.title` or `candidate_translation.description` in S14.
