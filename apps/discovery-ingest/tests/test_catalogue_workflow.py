@@ -102,3 +102,32 @@ def test_the_refresh_is_off_unless_the_variable_is_set(catalogue: dict[Any, Any]
 
     assert job["env"]["REFRESH_MAX_ROWS"].endswith("|| '0' }}")
     assert not any(re.search(r"--max-rows \d", run) for run in _run_scripts(job))
+
+
+def _pvog_steps(job: dict[str, Any]) -> list[dict[str, Any]]:
+    return [step for step in job["steps"] if PVOG in str(step.get("run", ""))]
+
+
+def test_the_weekly_workflow_crawls_all_states_when_catalogue_states_is_all(catalogue: dict[Any, Any]) -> None:
+    """catalogue workflow · happy: one step runs pvog run --land all when CATALOGUE_STATES is all; the job allows 360 minutes."""
+    job = catalogue["jobs"]["catalogue"]
+    states = [step for step in job["steps"] if "--land all" in str(step.get("run", ""))]
+
+    assert len(states) == 1
+    assert states[0]["if"] == "vars.CATALOGUE_STATES == 'all'"
+    assert states[0]["env"] == {"STATE_JURISDICTION_IDS": "${{ vars.STATE_JURISDICTION_IDS }}"}
+    assert job["timeout-minutes"] == 360
+
+
+def test_an_unset_variable_leaves_only_the_federal_crawl(catalogue: dict[Any, Any]) -> None:
+    """catalogue workflow · negative: exactly one PVOG step has a condition; the federal step has none and no --land; no step passes --max-pages."""
+    job = catalogue["jobs"]["catalogue"]
+    pvog = _pvog_steps(job)
+    conditioned = [step for step in pvog if "if" in step]
+    federal = [step for step in pvog if "if" not in step]
+
+    assert len(conditioned) == 1
+    assert len(federal) == 1
+    assert "--jurisdiction-id" in federal[0]["run"]
+    assert "--land" not in federal[0]["run"]
+    assert not any("max-pages" in step["run"] for step in pvog)
