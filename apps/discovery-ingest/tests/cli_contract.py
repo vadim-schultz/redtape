@@ -87,7 +87,16 @@ COMMANDS: tuple[CommandSpec, ...] = (
             _opt("--max-records", "int"),
         ),
     ),
-    CommandSpec("pvog", "run", (UUID_REQUIRED, _opt("--max-pages", "int"))),
+    CommandSpec(
+        "pvog",
+        "run",
+        (
+            _opt("--jurisdiction-id", "uuid"),
+            _opt("--land", "str"),
+            _opt("--state-ids", "str"),
+            _opt("--max-pages", "int"),
+        ),
+    ),
     CommandSpec("pvog", "vocabulary"),
     CommandSpec("catalogue", "refresh", (_opt("--max-rows", "int", default=0),)),
     CommandSpec(

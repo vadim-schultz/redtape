@@ -27,8 +27,12 @@ from discovery_ingest.govdata.ckan import GovDataCkanClient, GovDataCkanError
 from discovery_ingest.govdata.client import GovDataMappingError, GovDataOzgClient, map_govdata_record
 from discovery_ingest.govdata.models import GovDataRow
 from discovery_ingest.leika.client import FixtureStammtextSource, LeikaClientError
-from discovery_ingest.pvog.client import PvogClient, PvogClientError, PvogMappingError, PvogStash, map_pvog_record
+from discovery_ingest.pvog.client import PvogClient
+from discovery_ingest.pvog.errors import PvogClientError, PvogMappingError
+from discovery_ingest.pvog.mapping import PvogStash, map_pvog_record
+from discovery_ingest.pvog.meter import CrawlMeter
 from discovery_ingest.pvog.models import PvogRecord
+from discovery_ingest.pvog.targets import FederalTarget
 from discovery_ingest.schemas import RETIRED_TASK_KINDS, TASK_KINDS, WORKER_DEFAULT_TASK_KINDS, CatalogueBatchItem
 from discovery_ingest.worker.handler_table import handler_table
 from discovery_ingest.worker.llm_drain import open_llm_drain
@@ -38,6 +42,7 @@ from discovery_ingest.worker.policy import DrainPolicy
 from drain_deps_for import deps_for
 from llm_transport import ACCOUNT_ID, TOKEN
 from llm_worker_fakes import MODEL, SERVICE, ScriptedLlm, resources
+from pvog_pacing import NO_PAUSE
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PVOG = FIXTURES / "pvog"
@@ -54,7 +59,7 @@ def map_pvog(
 ) -> CatalogueBatchItem:
     """Map a raw service row by way of the typed PVOG record, stamped with the served mapping version."""
     stash = PvogStash("category-contract-v1", personal_matter_code)
-    return map_pvog_record(PvogRecord.model_validate(row), jurisdiction_id=jurisdiction_id, stash=stash)
+    return map_pvog_record(PvogRecord.model_validate(row), target=FederalTarget(jurisdiction_id), stash=stash)
 
 
 def map_govdata(row: dict[str, object], **kwargs: object) -> CatalogueBatchItem:
@@ -83,7 +88,7 @@ def _pvog_pages(facades: dict[str, object], pages: dict[str, dict[str, object]])
                 return httpx.Response(200, json=body)
         return httpx.Response(404, text="not found")
 
-    return PvogClient(BASE, http_client=httpx.Client(transport=httpx.MockTransport(handler))), seen
+    return PvogClient(BASE, pacing=NO_PAUSE, http_client=httpx.Client(transport=httpx.MockTransport(handler))), seen
 
 
 def _page(*rows: object, last: object = True) -> dict[str, object]:
@@ -373,7 +378,7 @@ def test_iter_records_max_pages_zero_one_two_none(max_pages: int | None, expecte
         },
     )
 
-    assert len(list(client.iter_records(ars=FEDERAL_ARS, max_pages=max_pages))) == expected_rows
+    assert len(list(client.iter_records(ars=FEDERAL_ARS, meter=CrawlMeter(max_pages=max_pages)))) == expected_rows
 
 
 # --- 6. Negative paths ---------------------------------------------------------------------------------------------
@@ -383,6 +388,7 @@ def test_pvog_page_with_non_object_body_raises_the_client_error() -> None:
     """PvogClient · a JSON array as a search page raises PvogClientError, not ValueError."""
     client = PvogClient(
         BASE,
+        pacing=NO_PAUSE,
         http_client=httpx.Client(
             transport=httpx.MockTransport(lambda r: httpx.Response(200, json=[])),
         ),

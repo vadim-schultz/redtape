@@ -220,10 +220,11 @@ def _pvog_service(
     *,
     raw_payload: dict[str, object],
     portal_url: str | None = PVOG_PORTAL_URL,
+    external_id: str = "pvog:leika:99001040001000",
 ) -> CatalogueService:
     row = CatalogueService(
         source=DiscoverySource.PVOG,
-        external_id="pvog:leika:99001040001000",
+        external_id=external_id,
         jurisdiction_id=country.id,
         title_i18n={"de": "Leistung"},
         portal_url=portal_url,
@@ -414,3 +415,81 @@ def test_re_fanout_of_a_leika_key_row_is_idempotent(db_session: Session, country
     again = apply_fanout_for_service(repo, service)
 
     assert (len(first), again) == (1, [])
+
+
+STATE_ROW_ID = "pvog:09:lb:LB-1"
+FEDERAL_ROW_ID = "pvog:leika:99001040001000"
+FEDERAL_PORTAL_URL = "https://pvog.example.de/leistung/federal"
+STATE_PAYLOAD: dict[str, object] = {"details": PVOG_DETAILS, "leikakeys": ["99155004000000"]}
+
+
+def _state_batch_item(country: Jurisdiction) -> dict[str, object]:
+    return _batch_item(
+        country,
+        source="pvog",
+        external_id=STATE_ROW_ID,
+        portal_url=PVOG_PORTAL_URL,
+        raw_payload=STATE_PAYLOAD,
+    )
+
+
+def _tasks_of(db_session: Session, catalogue_id: uuid.UUID) -> list[DiscoveryTask]:
+    return list(db_session.scalars(select(DiscoveryTask).where(DiscoveryTask.catalogue_service_id == catalogue_id)))
+
+
+def test_batch_upsert_of_a_pvog_state_row_queues_a_page_fetch_and_a_harvest_task(
+    client: TestClient[Litestar],
+    db_session: Session,
+    country: Jurisdiction,
+) -> None:
+    """batch upsert · of a pvog state row queues a page fetch and a harvest task, and nothing else (N-6)."""
+    response = client.post(
+        BATCH_URL, json={"items": [_state_batch_item(country)]}, headers={"X-API-Key": _issue_key(db_session)}
+    )
+
+    assert response.status_code == 201
+    tasks = _tasks_of(db_session, uuid.UUID(response.json()["items"][0]["id"]))
+    assert len(tasks) == 2
+    assert {t.kind for t in tasks} == {DiscoveryTaskKind.FETCH_URL, DiscoveryTaskKind.HARVEST_PAYLOAD}
+
+
+def test_pvog_state_row_gets_no_enrich_task(db_session: Session, country: Jurisdiction) -> None:
+    """pvog state row · gets no enrich task, even when its payload holds a leika key."""
+    service = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, external_id=STATE_ROW_ID)
+    repo = DiscoveryRepository(db_session)
+
+    assert [s.kind for s in fanout_specs_for_service(service)] == [DiscoveryTaskKind.HARVEST_PAYLOAD]
+    assert [t.kind for t in apply_fanout_for_service(repo, service)] == [DiscoveryTaskKind.HARVEST_PAYLOAD]
+
+
+@pytest.mark.parametrize("external_id", [FEDERAL_ROW_ID, "pvog:lb:LB-1"])
+def test_pvog_federal_row_ids_still_get_an_enrich_task(
+    db_session: Session,
+    country: Jurisdiction,
+    external_id: str,
+) -> None:
+    """pvog federal row id · still gets an enrich task for its first leika key."""
+    service = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, external_id=external_id)
+
+    enrich = [s.target_url for s in fanout_specs_for_service(service) if s.kind == DiscoveryTaskKind.ENRICH_METADATA]
+    assert enrich == [STECKBRIEF_URL.format(key="99155004000000")]
+
+
+def test_batch_upsert_of_a_state_row_leaves_the_federal_row_with_the_same_leika_key_unchanged(
+    client: TestClient[Litestar],
+    db_session: Session,
+    country: Jurisdiction,
+) -> None:
+    """batch upsert · of a state row leaves the federal row with the same leika key unchanged (I5)."""
+    federal = _pvog_service(db_session, country, raw_payload=STATE_PAYLOAD, portal_url=FEDERAL_PORTAL_URL)
+    apply_fanout_for_service(DiscoveryRepository(db_session), federal)
+    federal_tasks = sorted(str(t.id) for t in _tasks_of(db_session, federal.id))
+
+    response = client.post(
+        BATCH_URL, json={"items": [_state_batch_item(country)]}, headers={"X-API-Key": _issue_key(db_session)}
+    )
+
+    assert response.status_code == 201
+    db_session.refresh(federal)
+    assert (federal.external_id, federal.portal_url) == (FEDERAL_ROW_ID, FEDERAL_PORTAL_URL)
+    assert sorted(str(t.id) for t in _tasks_of(db_session, federal.id)) == federal_tasks

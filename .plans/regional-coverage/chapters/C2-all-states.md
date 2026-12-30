@@ -338,7 +338,22 @@ exits 0. The last command prints nothing. `CREATE DATABASE` can report that the 
 
 ## Refactor report
 
-_Not filled in. The implementer records each extraction, or "no refactor needed" with the reason, for items 1 to 11._
+Each entry gives the smells found in the containing entity, then the refactoring applied, or the reason that no change was needed. The hash names the commit that holds the change.
+
+1. State table: no change needed. The table is data: one enum and one mapping of sixteen entries, with no branch.
+2. Retry and request spacing: a page walk nested four levels deep, reduced to three (`53e75d11`). The v7 URL builder took five arguments, now three with a `V7Query` value object (`2e443101`).
+3. Unusable portal URL: the link rules sat in `models.py`, moved to `pvog/links.py` (`8db05be3`). The rule functions are guard chains with one return per guard: no change.
+4. Row targets, external ids and paths: the duplicate-row rule moved into `_keep_row` (`690e71fc`), and the record mapping moved to `pvog/mapping.py` (`2d2da5ad`). `map_pvog_record` is 21 lines of field assignments with one concern: no change.
+5. State rows in the source: `PvogSource` moved out of `catalogue.py` (`bb9c1d9d`). `batches` has one loop and one error mapping: no change. `ingest` nested three levels after the move, now split into `_report_skips` and `_post_batch` (`faceec56`).
+6. Report truncation: `CrawlMeter` has three fields and two methods, one concern: no change. The report line held a result-is-None switch, split in item 8 (`cf89f3fe`).
+7. One state: the first `selection.py` branched on the land in a chain. Replaced by the factory in item 8 (`ffc7f14f`). The state-id checks stay in `selection.py` (108 lines, one dataclass and one error type): not split.
+8. All states: `pvog_run` held two try blocks, now `_targets_or_fail` and `_crosswalk_or_fail` (`231ab648`). `run_crawl` took four arguments, now a `CrawlRun` (`cf89f3fe`). The report line split into `failed_report_line` and `posted_report_line` (`cf89f3fe`). The selection is a factory of three variants (`ffc7f14f`).
+9. No FIM task: `_fim_enrich_spec` held three guard exits next to the spec build. The key lookup moved to `_enrich_key` (`f1ead070`). `fanout.py` is 103 lines.
+10. Jurisdiction id: parsing, lookup and output are separate units (`e656ceaf`).
+11. Catalogue workflow: no change needed. The change is YAML, and the step and the job limit carry no logic.
+12. Documentation: text only. No refactor.
+
+Observed, not changed: `pvog/models.py` is 274 lines (259 at the loop head). Its split into a package touches every import of the module, so it is a separate change. `_collect_leaf_paths` in `models.py` (23 lines), `_draft` in `harvest/pvog.py` (15 lines) and `config.py` (118 lines, 112 at the loop head) predate this chapter.
 
 ## Git workflow
 

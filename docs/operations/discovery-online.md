@@ -36,6 +36,25 @@ claims the HTTP kinds (`fetch_url`, `enrich_metadata`, `harvest_payload`) and
 Discovery jobs use **`DISCOVERY_API_URL`** (Render **host root**), **`DISCOVERY_API_KEY`**, and
 **`FEDERAL_JURISDICTION_ID`** only — never `DATABASE_URL`. OpenPLZ (the `openplz` job, run before discovery) uses the database path.
 
+### Sixteen states (PVOG)
+
+The weekly catalogue job ([`discovery-catalogue.yml`](../../.github/workflows/discovery-catalogue.yml)) runs
+`pvog run --land all` after the federal PVOG run. It runs only when the repository variable `CATALOGUE_STATES` is `all`.
+Set these repository variables:
+
+| Variable | Value |
+| --- | --- |
+| `CATALOGUE_STATES` | `all` crawls the sixteen states. Any other value, or no value, runs the federal crawl only. |
+| `STATE_JURISDICTION_IDS` | A JSON object from the state code to the jurisdiction id, for example `{"01": "<uuid>", …, "16": "<uuid>"}`. |
+
+Print the value from the production database. Run `python -m scripts.print_jurisdiction_id all` in `apps/api` with the
+production `DATABASE_URL`, and copy the printed line into the variable.
+
+Check the run in the job log. Each state prints one line, `pvog run: scope=<land> status=ok … truncated=false`. A
+`status=failed` line names a state that did not finish. To run that state again, see
+[PVOG Suchdienst](../../apps/discovery-ingest/README.md#pvog-suchdienst) in the ingest README. A `truncated=true` line
+means that a page cap stopped the walk. The job limit is 360 minutes.
+
 ## Bounded drain, run reports, and queue metrics
 
 `worker drain` is always bounded. It stops on the first of: an empty queue, the batch limit, the
@@ -74,7 +93,7 @@ cannot handle.
 | Kind | Network | What the worker does | In the default kinds |
 | --- | --- | --- | --- |
 | `fetch_url` | yes | Polite GET of the portal URL: robots.txt, 1 s per-host interval, up to five redirects, 5 MiB cap, no private addresses. Logs the attempt. A 200 `text/html` page whose final URL is not a login URL enqueues `render_page` | yes |
-| `enrich_metadata` | yes | Reads the FIM steckbrief for a GovData or PVOG row that carries a LeiKa key | yes |
+| `enrich_metadata` | yes | Reads the FIM steckbrief for a GovData or PVOG row that carries a LeiKa key, except a PVOG state row | yes |
 | `harvest_payload` | no | Reads the stored PVOG payload and posts document mentions (roles `required` and `form`) | yes |
 | `render_page` | Cloudflare | Renders the page and stores the DOM as an `html_snapshot` artifact | no |
 | `capture_screenshot` | Cloudflare | Stores a full-page JPEG as a `screenshot` artifact | no |
