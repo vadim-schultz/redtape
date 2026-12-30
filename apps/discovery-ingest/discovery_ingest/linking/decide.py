@@ -47,15 +47,20 @@ def decision_body(verdict: Verdict, key: DecisionKey, prior: EntryDecisionRead |
         candidates_sha256=key.candidates_sha256,
         outcome=verdict.outcome,
         attempts=attempts_after(prior, key),
-        links=[
-            EntryLinkOut(
-                document_id=candidate.document_id,
-                finder_model=verdict.finder_model,
-                confirmer_model=verdict.confirmer_model,
-            )
-            for candidate in verdict.links
-        ],
+        links=_links(verdict),
     )
+
+
+def _links(verdict: Verdict) -> list[EntryLinkOut]:
+    """Return one link per chosen candidate, each with the names of the two models."""
+    return [
+        EntryLinkOut(
+            document_id=candidate.document_id,
+            finder_model=verdict.finder_model,
+            confirmer_model=verdict.confirmer_model,
+        )
+        for candidate in verdict.links
+    ]
 
 
 def _linked_numbers(entry: str, names: list[str], models: LinkModels) -> tuple[int, ...] | None:
