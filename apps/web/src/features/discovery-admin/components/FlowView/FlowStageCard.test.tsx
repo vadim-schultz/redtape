@@ -12,7 +12,7 @@ import { finishedRun, flowStage } from "./flowFixture";
 
 const STATE_LABELS: Record<FlowStageState, string> = {
   dead: "Dead",
-  budget_stopped: "Budget stopped",
+  budget_stopped: "Quota stopped",
   throttled: "Throttled",
   blocked: "Blocked",
   starved: "Starved",

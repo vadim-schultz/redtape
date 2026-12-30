@@ -14,9 +14,7 @@ it("with no stage selected the panel asks for a selection and names nothing", ()
   renderWithProviders(<FlowDetailPanel stage={null} />);
 
   expect(
-    screen.getByText(
-      "Select a stage to see its last run, its failures and its spend.",
-    ),
+    screen.getByText("Select a stage to see its last run and its failures."),
   ).toBeVisible();
   expect(screen.queryByRole("region")).not.toBeInTheDocument();
 });
