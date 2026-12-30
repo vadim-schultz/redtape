@@ -7,8 +7,10 @@ from litestar.params import Parameter
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.discovery.controllers.guards import require_discovery_machine
+from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
 from app.schema.items.machine import (
+    EntriesResponse,
     RegistryKeysResponse,
     RegistryListResponse,
     RegistryPutRequest,
@@ -17,6 +19,8 @@ from app.schema.items.machine import (
 
 DEFAULT_KEY_PAGE = 200
 MAX_KEY_PAGE = 1000
+DEFAULT_ENTRY_PAGE = 200
+MAX_ENTRY_PAGE = 1000
 
 
 class ItemsMachineController(Controller):
@@ -44,3 +48,13 @@ class ItemsMachineController(Controller):
     ) -> RegistryKeysResponse:
         """Return one page of service keys with no naming decision, in key order."""
         return registry_service.list_keys(cursor=cursor, limit=limit)
+
+    @get("/entries", sync_to_thread=True, status_code=HTTP_200_OK)
+    def list_entries(
+        self,
+        entry_list_service: EntryListService,
+        cursor: str | None = Parameter(query="cursor", default=None, max_length=64),
+        limit: int = Parameter(query="limit", default=DEFAULT_ENTRY_PAGE, ge=1, le=MAX_ENTRY_PAGE),
+    ) -> EntriesResponse:
+        """Return one page of distinct entry texts with their decisions, and the approved linker version."""
+        return entry_list_service.list_entries(cursor=cursor, limit=limit)

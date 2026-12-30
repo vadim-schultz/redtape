@@ -221,11 +221,13 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/domain/registry_plan.py` | domain | `items/domain/registry_plan.py` | D1 | 75 | no |
 | `items/repositories/__init__.py` | init | `items/repositories/__init__.py` | D1 | 1 | no |
 | `items/repositories/entries.py` | repository | `items/repositories/entries.py` | D1 | 46 | no |
+| `items/repositories/entry_list.py` | repository | `items/repositories/entry_list.py` | D2 | 51 | no |
 | `items/repositories/keys.py` | repository | `items/repositories/keys.py` | D1 | 70 | no |
 | `items/repositories/registry.py` | repository | `items/repositories/registry.py` | D1 | 78 | no |
 | `items/router.py` | router | `items/router.py` | D1 | 18 | no |
 | `items/services/__init__.py` | init | `items/services/__init__.py` | D1 | 1 | no |
 | `items/services/entries.py` | service | `items/services/entries.py` | D1 | 63 | no |
+| `items/services/entry_list.py` | service | `items/services/entry_list.py` | D2 | 46 | no |
 | `items/services/registry.py` | service | `items/services/registry.py` | D1 | 76 | no |
 | `locales/__init__.py` | init | `locales/__init__.py` | F01 | 1 | no |
 | `locales/controller.py` | controller | `locales/controller.py` | F01 | 27 | no |

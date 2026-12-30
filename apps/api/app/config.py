@@ -51,6 +51,10 @@ class Settings(BaseSettings):
         default=False,
         description="Enable discovery machine routes in dev when the admin allowlist is empty.",
     )
+    approved_linker_version: str | None = Field(
+        default=None,
+        description="The one linker version that may store a link decision (I4). Unset: no decision is stored.",
+    )
 
     object_store_endpoint_url: str | None = Field(
         default=None,
