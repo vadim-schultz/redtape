@@ -15,6 +15,7 @@ from app.features.items.repositories.description import DescriptionRepository
 from app.features.items.repositories.entries import EntryRepository
 from app.features.items.repositories.entry_list import EntryListRepository
 from app.features.items.repositories.item_page import ItemPageRepository
+from app.features.items.repositories.item_page_uses import ItemUseRepository
 from app.features.items.repositories.keys import ServiceKeyRepository
 from app.features.items.repositories.registry import RegistryRepository
 from app.features.items.services.decisions import DecisionService
@@ -104,8 +105,8 @@ def provide_description_writer(object_store: InjectedObjectStore) -> Description
 
 
 def provide_item_page_service(session: Session) -> ItemPageService:
-    """Build the item page service on the request session, for the page of a registry document."""
-    return ItemPageService(ItemPageRepository(session))
+    """Build the item page service on the request session: the page repository and the use repository."""
+    return ItemPageService(ItemPageRepository(session), ItemUseRepository(session))
 
 
 def provide_description_service(
