@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, bundled_entries
 from app.features.documents.domain.card import MemberTranslation, members_complete, response_locale
+from app.features.documents.domain.item_page_port import ItemPagePort
 from app.features.documents.domain.neighbours import LiftedEdge, LiftedEdgeRef, merge_neighbours
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
@@ -15,9 +16,11 @@ from app.features.documents.services.document_links import DocumentLinkMapper, D
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
 from app.features.documents.services.static_text import StaticTextReader
 from app.models.document import Document
+from app.models.resolution import DocumentOrigin
 from app.schema.document.members import DocumentMemberListResponse, DocumentMemberRead
 from app.schema.document.neighbours import DocumentNeighbour
 from app.schema.document.read import DocumentDetail
+from app.schema.items.page import UsedForPage
 from app.shared.locale import ResolvedLocale
 
 
@@ -48,18 +51,21 @@ class DocumentService:
         *,
         excerpts: ExcerptBundleReader | None = None,
         texts: StaticTextReader | None = None,
+        items: ItemPagePort | None = None,
     ) -> None:
         """Bind the service to its repository, the card assembler, the member reader, the bundles and the text blobs.
 
         Without a ``members`` reader a detail carries its standing fields and no member cards, sources or captures.
         Without ``excerpts`` the neighbours carry empty excerpts, as an unconfigured store gives. Without ``texts`` a
-        description or notes pointer raises, because no store is configured.
+        description or notes pointer raises, because no store is configured. Without ``items`` a detail carries no
+        item page, and the used-for route answers nothing.
         """
         self._repo = repository
         self._cards = cards
         self._members = members
         self._excerpts = ExcerptBundleReader(None) if excerpts is None else excerpts
         self._texts = StaticTextReader(None) if texts is None else texts
+        self._items = items
         self._reader = DocumentReadMapper(self._texts)
         self._links = DocumentLinkMapper(self._texts)
 
@@ -78,11 +84,23 @@ class DocumentService:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         card = self._cards.detail_card(doc, locale=resolved)
-        detail = self._reader.detail(doc, resolved, self._facts(doc, resolved), card)
+        detail = self._with_item(doc, self._reader.detail(doc, resolved, self._facts(doc, resolved), card))
         if self._members is None:
             return detail
         language = ResolvedLocale(code=card.text_locale, enabled=resolved.enabled)
         return detail.model_copy(update=self._members.fields(doc, language))
+
+    def used_for(self, *, document_id: UUID, offset: int, limit: int) -> UsedForPage | None:
+        """Return one window of the used-for lines of a registry document, or ``None`` for any other document."""
+        if self._items is None:
+            return None
+        return self._items.used_for(document_id, offset=offset, limit=limit)
+
+    def _with_item(self, doc: Document, detail: DocumentDetail) -> DocumentDetail:
+        """Return ``detail`` with the item page of a registry document; every other document carries none."""
+        if self._items is None or doc.origin is not DocumentOrigin.REGISTRY:
+            return detail
+        return detail.model_copy(update={"item": self._items.page(doc.id)})
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""

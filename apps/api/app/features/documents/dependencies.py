@@ -14,6 +14,7 @@ from app.features.candidates.repositories import PublicCandidateRepository
 from app.features.candidates.services.card_context import CardContextBuilder
 from app.features.discovery.services.excerpt_stored import ExcerptBundleReader
 from app.features.documents.controllers.query import provide_document_list_query
+from app.features.documents.domain.item_page_port import ItemPagePort
 from app.features.documents.domain.search_port import DocumentSearchPort
 from app.features.documents.domain.sentence import SentenceWords, is_sentence_fragment
 from app.features.documents.domain.summary_verbs import SUMMARY_FINITE_VERBS
@@ -26,6 +27,7 @@ from app.features.documents.services.document_search import DocumentSearchPlanne
 from app.features.documents.services.documents import DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.services.static_text import StaticTextReader
+from app.features.items.dependencies import provide_item_page_service
 from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS
 from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
@@ -37,6 +39,8 @@ from app.shared.object_store.http import InjectedObjectStore
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
+InjectedItemPage = Annotated[ItemPagePort, Dependency(skip_validation=True)]
+"""The ``item_page`` dependency: the item page reads of a registry document, provided by the items feature."""
 
 
 SENTENCE_WORDS: Final = SentenceWords(finite_verbs=SUMMARY_FINITE_VERBS, clause_openers=CLAUSE_OPENERS)
@@ -118,14 +122,16 @@ def provide_document_service(
     document_members: DocumentMemberReader,
     object_store: InjectedObjectStore,
     static_texts: StaticTextReader,
+    item_page: InjectedItemPage,
 ) -> DocumentService:
-    """Build the document detail service on the repository, the card assembler, the member reader, the bundles and the blobs."""
+    """Build the document detail service on the repository, the card assembler, the member reader, the bundles, the blobs and the item page."""
     return DocumentService(
         document_repository,
         document_cards,
         document_members,
         excerpts=ExcerptBundleReader(object_store),
         texts=static_texts,
+        items=item_page,
     )
 
 
@@ -179,6 +185,7 @@ router_dependencies = {
     "static_texts": Provide(provide_static_text_reader, sync_to_thread=False),
     "document_members": Provide(provide_document_member_reader, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
+    "item_page": Provide(provide_item_page_service, sync_to_thread=False),
     "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),
     "document_promotion": Provide(provide_document_promotion, sync_to_thread=False),
     "document_query": Provide(provide_document_list_query, sync_to_thread=False),
