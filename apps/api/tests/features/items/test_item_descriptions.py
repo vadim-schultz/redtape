@@ -6,7 +6,7 @@ import hashlib
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
@@ -22,6 +22,7 @@ from app.models.resolution import DocumentOrigin
 from app.shared.object_store import InMemoryObjectStore
 from app.shared.object_store import provider as object_store_provider
 from app.shared.static_content import StaticContentStore
+from httpx import Response
 from litestar.testing import TestClient
 from sqlalchemy.orm import Session
 
@@ -278,3 +279,63 @@ def test_due_descriptions_need_a_configured_object_store(
     response = client.get(DUE_URL, headers={"X-API-Key": key})
 
     assert response.status_code == 503
+
+
+MODEL = "@cf/openai/gpt-oss-120b"
+ORIGIN = "item-description-v1"
+
+
+def _put_description(client: TestClient, key: str, document_id: UUID, body: dict[str, object]) -> Response:
+    """Send one ``PUT`` of a description for ``document_id`` with the machine key."""
+    return client.put(f"{ITEMS_URL}/{document_id}/description", json=body, headers={"X-API-Key": key})
+
+
+def test_put_description_stores_the_german_text_hash_and_model(
+    client: TestClient, key: str, db_session: Session, germany: Jurisdiction, store: InMemoryObjectStore
+) -> None:
+    """A description with the current input hash is stored with its hash, its model and its origin; a repeat is unchanged."""
+    item = _item(db_session, germany, "Personalausweis")
+    federal = _service(db_session, store, germany, external_id="pvog:leika:4", key=KEY, text="Bundestext.")
+    _key(db_session, KEY, item)
+    current = _expected_hash("Personalausweis", [federal.description_sha256 or ""])
+    body = {"description": "Der Personalausweis ist ein Ausweis.", "input_hash": current, "model": MODEL}
+
+    first = _put_description(client, key, item.id, body)
+    assert first.status_code == 200
+    assert first.json() == {"status": "stored"}
+    db_session.refresh(item)
+    assert item.summary_input_hash == current
+    assert item.summary_model == MODEL
+    assert item.summary_origin == ORIGIN
+    assert StaticContentStore(store).get_json(item.description_pointer) == {"de": body["description"]}
+
+    second = _put_description(client, key, item.id, body)
+    assert second.json() == {"status": "unchanged"}
+
+
+def test_put_description_with_an_old_hash_is_stale_and_writes_nothing(
+    client: TestClient, key: str, db_session: Session, germany: Jurisdiction, store: InMemoryObjectStore
+) -> None:
+    """A description built from older inputs is stale: nothing is written. A suggestion document answers 404."""
+    item = _item(db_session, germany, "Personalausweis")
+    _service(db_session, store, germany, external_id="pvog:leika:5", key=KEY, text="Bundestext.")
+    _key(db_session, KEY, item)
+    body = {"description": "Veralteter Text.", "input_hash": "0" * 64, "model": MODEL}
+
+    stale = _put_description(client, key, item.id, body)
+
+    assert stale.json() == {"status": "stale"}
+    db_session.refresh(item)
+    assert item.summary_input_hash is None
+    assert item.summary_model is None
+    assert item.description_pointer is None
+
+    suggestion = Document(
+        jurisdiction_id=germany.id,
+        slug=f"suggestion-{uuid4().hex[:12]}",
+        title_i18n={"de": "Vorschlag"},
+        origin=DocumentOrigin.SUGGESTION,
+    )
+    db_session.add(suggestion)
+    db_session.flush()
+    assert _put_description(client, key, suggestion.id, body).status_code == 404
