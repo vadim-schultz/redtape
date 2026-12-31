@@ -9,14 +9,19 @@ from discovery_ingest.items.models import (
     DescriptionPut,
     DescriptionPutResponse,
     DescriptionsDuePage,
+    DueEmbeddingsPage,
+    EmbeddingsPut,
+    EmbeddingsPutResponse,
     EntriesPage,
     EntryDecisionPut,
     EntryDecisionRead,
+    RefreshPageResponse,
     RegistryKeysResponse,
     RegistryListResponse,
     RegistryPutRequest,
     RegistryPutResponse,
 )
+from discovery_ingest.json_types import JsonObject
 
 
 class ItemsAPI:
@@ -64,6 +69,23 @@ class ItemsAPI:
             "PUT",
             f"/items/{document_id}/description",
             json=body.model_dump(mode="json"),
+        )
+
+    def refresh(self, *, cursor: UUID | None, limit: int) -> RefreshPageResponse:
+        """Refresh one page of registry items after ``cursor``, or the first page when it is ``None``."""
+        body: JsonObject = {"cursor": None if cursor is None else str(cursor), "limit": limit}
+        return self._http.request_model(RefreshPageResponse, "POST", "/items/refresh", json=body)
+
+    def embeddings_due(self, *, cursor: str | None, limit: int) -> DueEmbeddingsPage:
+        """Return one page of item texts that have no vector of the configured model, after ``cursor`` or from the start."""
+        return self._http.request_model(
+            DueEmbeddingsPage, "GET", "/items/embeddings/due", params=_page_params(cursor, limit)
+        )
+
+    def put_embeddings(self, body: EmbeddingsPut) -> EmbeddingsPutResponse:
+        """Store one batch of vectors; the API answers stored, stale, or rejected for each one."""
+        return self._http.request_model(
+            EmbeddingsPutResponse, "PUT", "/items/embeddings", json=body.model_dump(mode="json")
         )
 
 

@@ -30,7 +30,7 @@ def _nearest(vector: QueryVector, locale: str, params: RetrievalParams, scope: S
     return rows.order_by(distance).limit(ROWS_PER_CANDIDATE * params.top_n).subquery()
 
 
-def _best_rows(nearest: Subquery, params: RetrievalParams) -> Subquery:
+def best_rows(nearest: Subquery, params: RetrievalParams) -> Subquery:
     """Return the closest row of each candidate within the cut-off, nearest first, at most ``params.top_n``."""
     closest = func.min(nearest.c.dist)
     best = select(nearest.c[CANDIDATE_ID], closest.label("dist")).group_by(nearest.c[CANDIDATE_ID])
@@ -43,5 +43,5 @@ def vector_leg(vector: QueryVector, locale: str, params: RetrievalParams, scope:
 
     The best of a candidate's rows wins; the similarity is ``1 - distance``.
     """
-    top = _best_rows(_nearest(vector, locale, params, scope), params)
+    top = best_rows(_nearest(vector, locale, params, scope), params)
     return ranked_leg(top, (top.c.dist, top.c[CANDIDATE_ID]), 1.0 - top.c.dist)

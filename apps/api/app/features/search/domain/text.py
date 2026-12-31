@@ -75,7 +75,7 @@ def best_excerpts(mentions: Iterable[MentionExcerpt], limit: int = MAX_EXCERPTS)
     return [excerpt for mention in ranked if (excerpt := normalise(mention.excerpt))][:limit]
 
 
-def _assemble(locale: str, parts: Iterable[str]) -> BuiltText | None:
+def assemble(locale: str, parts: Iterable[str]) -> BuiltText | None:
     """Join the non-blank ``parts`` into the capped text of ``locale``, or return ``None`` when nothing is left."""
     text = truncate(" ".join(part for part in parts if part))
     return BuiltText(locale, text, content_hash(text)) if text else None
@@ -84,7 +84,7 @@ def _assemble(locale: str, parts: Iterable[str]) -> BuiltText | None:
 def build(title_i18n: Mapping[str, str], mentions: Sequence[MentionExcerpt], locale: str) -> BuiltText | None:
     """Return the search text of ``locale`` from the title and best excerpts, or ``None`` when there is no text."""
     title = normalise(pick_i18n(title_i18n, ResolvedLocale(locale, set())))
-    return _assemble(locale, (title, *best_excerpts(mentions)))
+    return assemble(locale, (title, *best_excerpts(mentions)))
 
 
 def build_translated(locale: str, title: str, description: str) -> BuiltText | None:
@@ -96,4 +96,4 @@ def build_translated(locale: str, title: str, description: str) -> BuiltText | N
     if locale not in TS_CONFIG_BY_LOCALE or locale == CANONICAL_LOCALE:
         raise UnsupportedSearchLocaleError(locale)
     heading = normalise(title)
-    return _assemble(locale, (heading, normalise(description))) if heading else None
+    return assemble(locale, (heading, normalise(description))) if heading else None

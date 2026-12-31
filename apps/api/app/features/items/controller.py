@@ -14,7 +14,9 @@ from app.features.items.services.description import DescriptionService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.refresh import RefreshService
 from app.features.items.services.registry import RegistryService
+from app.features.search.services.item_embeddings import ItemEmbeddingService
 from app.schema.items.description import DescriptionPutRequest, DescriptionPutResponse, DescriptionsDueResponse
+from app.schema.items.embeddings import DueEmbeddingsResponse, EmbeddingsPutRequest, EmbeddingsPutResponse
 from app.schema.items.machine import (
     EntriesResponse,
     EntryDecisionPutRequest,
@@ -32,6 +34,8 @@ DEFAULT_ENTRY_PAGE = 200
 MAX_ENTRY_PAGE = 1000
 DEFAULT_DESCRIPTION_PAGE = 50
 MAX_DESCRIPTION_PAGE = 200
+DEFAULT_EMBEDDING_PAGE = 50
+MAX_EMBEDDING_PAGE = 200
 
 
 class ItemsMachineController(Controller):
@@ -98,3 +102,20 @@ class ItemsMachineController(Controller):
     ) -> EntryDecisionSummary:
         """Store the decision of one entry text, from the approved linker version only (I4)."""
         return decision_service.put_decision(text_sha256, data)
+
+    @get("/embeddings/due", sync_to_thread=True, status_code=HTTP_200_OK)
+    def list_due_embeddings(
+        self,
+        item_embedding_service: ItemEmbeddingService,
+        cursor: UUID | None = Parameter(query="cursor", default=None),
+        limit: int = Parameter(query="limit", default=DEFAULT_EMBEDDING_PAGE, ge=1, le=MAX_EMBEDDING_PAGE),
+    ) -> DueEmbeddingsResponse:
+        """Return one page of item texts that have no vector of the configured model for their current hash."""
+        return item_embedding_service.due_page(cursor=cursor, limit=limit)
+
+    @put("/embeddings", sync_to_thread=True, status_code=HTTP_200_OK)
+    def put_embeddings(
+        self, item_embedding_service: ItemEmbeddingService, data: EmbeddingsPutRequest
+    ) -> EmbeddingsPutResponse:
+        """Store the vectors of one batch; each answers stored, stale or rejected, and a repeat changes nothing."""
+        return item_embedding_service.put(data)

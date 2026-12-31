@@ -205,7 +205,58 @@ ends with "All CI checks passed!".
 
 ## Refactor report
 
-_To be filled in by the implementer._
+Each entry names the containing unit, the smell it had, and the refactoring that was applied, or `no change needed`.
+Line counts are from the branch head of the Green step.
+
+**Work item 1 (search).**
+
+- `search/repositories/item_search.py`, class `ItemSearchRepository` (102 lines, 2 branch lines). Smell: the search-text
+  column values repeat the candidate values. Applied: `text_columns.py` (`tsvector`, `TextRowValues`,
+  `text_row_values`). The two upserts stay concrete, because a union of two ORM models broke the mypy typing of
+  `pg_insert` and `where`. Kept at 102 lines, with an inventory keep row.
+- Locale title match in `item_keyword.py` and `documents/repository.py`. Applied: `app/shared/i18n_match.py`
+  (`title_in_any_locale`). Not applied: a third copy in `discovery/repositories/candidate_filter.py`. That file is
+  outside this chapter.
+
+**Work item 2 (hybrid search, `items refresh`, `items embed`).**
+
+- `search/repositories/retrieval.py` (module, 145 lines). Smell: the item retrieval classes sat beside the document
+  retrieval. Applied: the item classes moved to `item_retrieval.py` (69 lines). Left: the candidate retrieval, which
+  predates this chapter.
+- `search/repositories/vector.py`, `_best_rows`, duplicated by `item_vector.py`. Applied: renamed to `best_rows` and
+  reused.
+- `search/repositories/item_embeddings.py`, method `due_texts` (one method for the currency predicate, the item id
+  subquery and the row mapping). Applied: `_has_current`, `_due_item_ids` and `_due_text`.
+- `items/controller.py` (121 lines, one class). Smell: a second controller at the feature root breaks I1. Applied: the
+  embedding routes moved into `ItemsMachineController`. Kept at 121 lines, with an inventory keep row.
+- `search/services/item_embeddings.py` (80 lines). `_store` and `_rejection` have two arms each. No change needed.
+- `search/services/item_search.py` (66 lines, one concern). No change needed.
+- Green 2 correction, recorded here as well: two due-list assertions were over-specified. The identity card has an
+  English name, so its `en` text is due too. The assertions now check both locales.
+
+**Work item 3 (workflow).**
+
+- `.github/workflows/discovery-items.yml`, three jobs. Each job repeats the setup steps (checkout, Python 3.12,
+  install, health wait). No change needed: the other discovery workflows keep the same flat job shape, and a composite
+  action would add a shared file outside this chapter.
+
+**Work item 4 (documents).** No refactor, as the chapter says.
+
+**After the data-design review.**
+
+- `search/repositories/item_vector.py` (42 lines, one query). No change needed.
+- `discovery_ingest/items/embed.py`, class `ItemEmbedder` (109 lines, one branch line, five methods). Kept at 109
+  lines: one class with one concern (embed the due texts and post the vectors). Trigger for a split: a second
+  embedding source.
+- `documents/repository.py`, method `search_hits` (now calls `search.prepare` first). No change needed.
+- Deferred, with reasons. Each is a file over 100 lines that D4b grew or touched. A split would change the imports of
+  other modules, so each one is a separate change for the chief to schedule.
+  - `discovery_ingest/items/models.py`: 281 lines and 25 models (221 lines before D4b). Trigger: the next model added to it.
+  - `apps/api/app/models/search.py`: 182 lines, one enum and five ORM models (129 lines before D4b). Trigger: the next model change.
+  - `apps/api/app/features/items/dependencies.py`: 231 lines and no branch lines (204 before D4b). Trigger: the next
+    provider added to it.
+  - `apps/api/app/features/documents/repository.py`: 836 lines and 34 branch lines in the file. Pre-existing. D4b
+    changed one method only. The class-wide audit is out of this chapter.
 
 ## Git workflow
 

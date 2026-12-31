@@ -2306,6 +2306,204 @@
     "type": "object"
    }
   },
+  "items.DueEmbeddingsResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "DueEmbedding": {
+      "description": "One search text that needs a vector: the item, its locale, the text and the hash it was built from.",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "locale": {
+        "title": "Locale",
+        "type": "string"
+       },
+       "text": {
+        "title": "Text",
+        "type": "string"
+       },
+       "text_hash": {
+        "title": "Text Hash",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "locale",
+       "text",
+       "text_hash"
+      ],
+      "title": "DueEmbedding",
+      "type": "object"
+     }
+    },
+    "description": "One page of due texts; ``next_cursor`` is the last item id of the page, or ``None`` on the last page.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/DueEmbedding"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "DueEmbeddingsResponse",
+    "type": "object"
+   }
+  },
+  "items.EmbeddingsPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "EmbeddingVectorIn": {
+      "description": "One vector of a put: the text it was computed from, by item, locale and hash.",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "embedding": {
+        "items": {
+         "type": "number"
+        },
+        "minItems": 1,
+        "title": "Embedding",
+        "type": "array"
+       },
+       "locale": {
+        "maxLength": 16,
+        "minLength": 1,
+        "title": "Locale",
+        "type": "string"
+       },
+       "text_hash": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Text Hash",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "locale",
+       "text_hash",
+       "embedding"
+      ],
+      "title": "EmbeddingVectorIn",
+      "type": "object"
+     }
+    },
+    "description": "The model that computed the vectors, and the vectors of one batch.",
+    "properties": {
+     "model": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+     },
+     "vectors": {
+      "items": {
+       "$ref": "#/$defs/EmbeddingVectorIn"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Vectors",
+      "type": "array"
+     }
+    },
+    "required": [
+     "model",
+     "vectors"
+    ],
+    "title": "EmbeddingsPutRequest",
+    "type": "object"
+   }
+  },
+  "items.EmbeddingsPutResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "ItemEmbeddingOutcome": {
+      "description": "What the API did with one vector: stored, stale (the text changed) or rejected (model or width).",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "locale": {
+        "title": "Locale",
+        "type": "string"
+       },
+       "outcome": {
+        "enum": [
+         "stored",
+         "stale",
+         "rejected"
+        ],
+        "title": "Outcome",
+        "type": "string"
+       },
+       "reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Reason"
+       }
+      },
+      "required": [
+       "document_id",
+       "locale",
+       "outcome"
+      ],
+      "title": "ItemEmbeddingOutcome",
+      "type": "object"
+     }
+    },
+    "description": "One outcome per vector of the request, in request order.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/ItemEmbeddingOutcome"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "EmbeddingsPutResponse",
+    "type": "object"
+   }
+  },
   "items.EntriesResponse": {
    "mode": "serialization",
    "schema": {
@@ -2551,6 +2749,80 @@
      "outcome"
     ],
     "title": "EntryDecisionSummary",
+    "type": "object"
+   }
+  },
+  "items.RefreshRequest": {
+   "mode": "validation",
+   "schema": {
+    "description": "One page of the refresh: the last item id of the previous page, and the page size.",
+    "properties": {
+     "cursor": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Cursor"
+     },
+     "limit": {
+      "default": 50,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "RefreshRequest",
+    "type": "object"
+   }
+  },
+  "items.RefreshResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "The counts of what the refresh changed, and the cursor of the next page.",
+    "properties": {
+     "categories": {
+      "minimum": 0,
+      "title": "Categories",
+      "type": "integer"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Next Cursor"
+     },
+     "search_texts": {
+      "minimum": 0,
+      "title": "Search Texts",
+      "type": "integer"
+     },
+     "translation_tasks": {
+      "minimum": 0,
+      "title": "Translation Tasks",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "categories",
+     "next_cursor",
+     "search_texts",
+     "translation_tasks"
+    ],
+    "title": "RefreshResponse",
     "type": "object"
    }
   },
@@ -7291,6 +7563,14 @@
   {
    "method": "GET",
    "path": "/api/v1/discovery/machine/items/descriptions/due"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items/embeddings"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/embeddings/due"
   },
   {
    "method": "GET",

@@ -173,6 +173,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
 | `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 160 | yes |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
+| `documents/services/item_search.py` | service | `documents/services/item_search.py` | D4b | 32 | no |
 | `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
 | `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
 | `documents/repository.py` | repository | `documents/repository.py` | F06 | 697 | yes |
@@ -317,6 +318,14 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/domain/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/adapters/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
+| `search/domain/item_text.py` | domain | `search/domain/item_text.py` | D4b | 34 | no |
+| `search/repositories/item_embeddings.py` | repository | `search/repositories/item_embeddings.py` | D4b | 89 | no |
+| `search/repositories/item_keyword.py` | repository | `search/repositories/item_keyword.py` | D4b | 51 | no |
+| `search/repositories/item_retrieval.py` | repository | `search/repositories/item_retrieval.py` | D4b | 69 | no |
+| `search/repositories/item_search.py` | repository | `search/repositories/item_search.py` | D4b | 102 | yes |
+| `search/repositories/item_vector.py` | repository | `search/repositories/item_vector.py` | D4b | 42 | no |
+| `search/repositories/text_columns.py` | repository | `search/repositories/text_columns.py` | D4b | 39 | no |
+| `search/repositories/text_scores.py` | repository | `search/repositories/text_scores.py` | D4b | 78 | no |
 | `search/services/complete.py` | service | `search/services/complete.py` | F09 | 95 | no |
 | `search/dependencies.py` | dependencies | `search/dependencies.py` | F09 | 28 | no |
 | `search/adapters/embedder_breaker.py` | adapter | `search/adapters/embedder_breaker.py` | F09 | 74 | no |
@@ -330,6 +339,8 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `search/domain/hashing.py` | domain | `search/domain/hashing.py` | F09 | 14 | no |
 | `search/repositories/keyword.py` | repository | `search/repositories/keyword.py` | F09 | 88 | no |
 | `search/repositories/leased_queue.py` | repository | `search/repositories/leased_queue.py` | F09 | 162 | yes |
+| `search/services/item_embeddings.py` | service | `search/services/item_embeddings.py` | D4b | 80 | no |
+| `search/services/item_search.py` | service | `search/services/item_search.py` | D4b | 66 | no |
 | `search/services/leased_settle.py` | service | `search/services/leased_settle.py` | F09 | 44 | no |
 | `search/domain/legs.py` | domain | `search/domain/legs.py` | F09 | 23 | no |
 | `search/controllers/machine.py` | controller | `search/controllers/machine.py` | F09 | 69 | no |
@@ -524,12 +535,14 @@ The split units named below are the seams. The owning chapter keeps each seam an
 | `documents/repository.py` | 210 | repository | keep: one repository class, one aggregate set |
 | `fair_selection/audit.py` | 119 | repository | split: `fair_selection/domain/audit_report.py`, `fair_selection/repositories/audit.py` |
 | `fair_selection/state_machine.py` | 379 | domain | split: `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` |
+| `items/controller.py` | 121 | controller | keep: one controller class; a second class at the feature root breaks I1 |
 | `locations/openplz/client.py` | 197 | adapter | split: `locations/adapters/openplz/client.py`, `locations/adapters/openplz/rate_limit.py`, `locations/adapters/openplz/errors.py` |
 | `locations/service.py` | 115 | service | keep: one service class, 115 lines |
 | `resolution/services/queue.py` | 355 | service | keep: one queue class with its verdict rules; a split needs service files outside the D5 touches |
 | `search/embedding_repository.py` | 103 | repository | keep: one repository class |
 | `search/leased_queue.py` | 148 | repository | keep: one queue class, claim and reclaim with row locks |
 | `search/phase.py` | 149 | repository | split: `search/domain/phase_rules.py`, `search/repositories/phase.py` |
+| `search/repositories/item_search.py` | 102 | repository | keep: one repository class, the item text reads and the row upsert |
 | `suggestions/controller.py` | 114 | controller | keep: one controller class |
 | `suggestions/handlers.py` | 285 | service | split: `suggestions/domain/suggestion_errors.py`, `suggestions/services/suggestion_handlers.py` |
 | `suggestions/repository.py` | 122 | repository | keep: one repository class |

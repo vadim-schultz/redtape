@@ -18,7 +18,13 @@ from discovery_ingest.candidate_sources import SourceQuery
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.edges import EdgeItem
 from discovery_ingest.embedding_models import EmbeddingCompleteItem
-from discovery_ingest.items.models import DescriptionPut, EntryDecisionPut, RegistryPutRequest
+from discovery_ingest.items.models import (
+    DescriptionPut,
+    EmbeddingsPut,
+    EmbeddingVectorPut,
+    EntryDecisionPut,
+    RegistryPutRequest,
+)
 from discovery_ingest.mentions import MentionItem
 from discovery_ingest.pvog.category_mapping import CrosswalkError
 from discovery_ingest.schemas import (
@@ -103,6 +109,24 @@ ROUTES: list[tuple[str, Call, str, str]] = [
         ),
         "PUT",
         f"/items/{ID}/description",
+    ),
+    ("items.refresh", lambda c: c.items.refresh(cursor=None, limit=50), "POST", "/items/refresh"),
+    (
+        "items.embeddings_due",
+        lambda c: c.items.embeddings_due(cursor=None, limit=50),
+        "GET",
+        "/items/embeddings/due",
+    ),
+    (
+        "items.put_embeddings",
+        lambda c: c.items.put_embeddings(
+            EmbeddingsPut(
+                model="model-a",
+                vectors=[EmbeddingVectorPut(document_id=ID, locale="de", text_hash="ab" * 32, embedding=[0.1])],
+            )
+        ),
+        "PUT",
+        "/items/embeddings",
     ),
     (
         "items.put_decision",

@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Final, NamedTuple, TypeVar
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
+from sqlalchemy import ColumnElement, Select, case, func, literal, or_, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
 
@@ -27,7 +27,7 @@ from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdgeRef
 from app.features.documents.domain.ranking import MemberHit
 from app.features.documents.domain.summary import MemberMentionRef
-from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
+from app.features.search.repositories.retrieval import DocumentRetrieval
 from app.models.discovery import CatalogueService, DiscoveryEdgeBasis, DiscoveryMentionRole
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryCandidateMention as Mention
@@ -38,6 +38,7 @@ from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, 
 from app.models.taxonomy import Category, document_category
 from app.models.translation import CandidateTranslation as Translation
 from app.shared.documents_source import DocumentsSource
+from app.shared.i18n_match import title_in_any_locale
 from app.shared.list_query import SortOrder
 from app.shared.locale import DEFAULT_LOCALE
 
@@ -185,18 +186,12 @@ def _option_conditions(options: DocumentListOptions, members: Subquery | None) -
     """Return the title search, the completeness and the group conditions that the options set."""
     conditions: list[ColumnElement[bool]] = []
     if options.q is not None:
-        conditions.append(_title_matches(options.q))
+        conditions.append(title_in_any_locale(Document.title_i18n, options.q))
     if options.complete is not None:
         conditions.append(func.coalesce(_required(members).c.complete, False).is_(options.complete))
     if options.group is not None:
         conditions.append(Document.group_id.in_(select(DocumentGroup.id).where(DocumentGroup.code == options.group)))
     return conditions
-
-
-def _title_matches(text: str) -> ColumnElement[bool]:
-    """Return a predicate matching ``text`` against the title in any locale, as the candidate list does."""
-    titles = func.jsonb_each_text(Document.title_i18n).table_valued("value")
-    return exists(select(literal(1)).select_from(titles).where(titles.c.value.icontains(text, autoescape=True)))
 
 
 def _title_expression() -> ColumnElement[str]:
@@ -450,15 +445,9 @@ class DocumentRepository:
         self._source = source
 
     def search_hits(self, search: DocumentRetrieval) -> list[MemberHit]:
-        """Return the member hits of the fused pool of ``search``, one row for each candidate of a live document."""
+        """Return the hits of ``search``: the retrieval states its own statement, and this runs it."""
         search.prepare(self._session)
-        pool = document_relation(search)
-        stmt = (
-            select(pool.c.candidate_id, DocumentMember.document_id, pool.c.relevance)
-            .select_from(pool)
-            .join(DocumentMember, DocumentMember.candidate_id == pool.c.candidate_id)
-        )
-        return [MemberHit(*row) for row in self._session.execute(stmt).tuples()]
+        return [MemberHit(*row) for row in self._session.execute(search.hits()).tuples()]
 
     def _base_select(self, selection: DocumentSelection) -> Select:
         options = selection.options

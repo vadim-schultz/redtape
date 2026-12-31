@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from typing import Annotated, Final
 
 from litestar.di import Provide
@@ -25,6 +26,7 @@ from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.document_related import DocumentRelatedService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentReaders, DocumentService
+from app.features.documents.services.item_search import ItemSearchPlanner
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.services.static_text import StaticTextReader
 from app.features.items.dependencies import provide_item_page_service, provide_translation_lookup
@@ -32,10 +34,15 @@ from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS
 from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
 from app.features.search.domain.params import RetrievalParams
+from app.features.search.domain.query_embedder import QueryEmbedder
 from app.features.taxonomy.dependencies import router_dependencies as taxonomy_dependencies
 from app.features.taxonomy.service import TaxonomyService
 from app.shared.card.rating import RatingWeights
+from app.shared.documents_source import DocumentsSource
 from app.shared.object_store.http import InjectedObjectStore
+
+_PlannerFactory = Callable[[QueryEmbedder, RetrievalParams, bool], DocumentSearchPort]
+"""Build a search planner from the query embedder, the search parameters and the hybrid-search switch."""
 
 InjectedDocumentSearch = Annotated[DocumentSearchPort, Dependency(skip_validation=True)]
 """The ``document_search`` dependency as a provider parameter; Litestar cannot validate a plain Protocol."""
@@ -134,11 +141,17 @@ def provide_document_service(
     return DocumentService(document_repository, document_cards, readers)
 
 
+_SEARCH_PLANNERS: Final[Mapping[DocumentsSource, _PlannerFactory]] = {
+    DocumentsSource.RESOLVED: DocumentSearchPlanner,
+    DocumentsSource.REGISTRY: ItemSearchPlanner,
+}
+"""The search planner of each documents source: candidates and aliases for ``resolved``, registry items for ``registry``."""
+
+
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:
-    """Build the document search planner over the shared query embedder and the current search settings."""
-    return DocumentSearchPlanner(
-        query_embedder, RetrievalParams.from_settings(settings), settings.search_hybrid_enabled
-    )
+    """Build the search planner of the configured documents source over the query embedder and the search settings."""
+    planner = _SEARCH_PLANNERS[settings.documents_source]
+    return planner(query_embedder, RetrievalParams.from_settings(settings), settings.search_hybrid_enabled)
 
 
 def provide_document_list_service(
