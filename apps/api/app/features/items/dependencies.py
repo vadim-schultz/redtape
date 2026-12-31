@@ -9,7 +9,10 @@ from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.items.domain.categories import build_crosswalk
 from app.features.items.domain.description import DESCRIPTION_ORIGIN
+from app.features.items.repositories.categories import CategoryRepository
+from app.features.items.repositories.category_paths import CategoryPathRepository
 from app.features.items.repositories.decisions import DecisionRepository
 from app.features.items.repositories.description import DescriptionRepository
 from app.features.items.repositories.entries import EntryRepository
@@ -23,11 +26,15 @@ from app.features.items.services.description import DescriptionService, Descript
 from app.features.items.services.entries import EntryService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.item_page import ItemPageService
+from app.features.items.services.refresh import RefreshService
+from app.features.items.services.refresh_steps import CategoryStep
 from app.features.items.services.registry import RegistryService
 from app.features.resolution.services.documents import SummaryWrite, write_summary
 from app.models.document import Document
 from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
+from app.shared.taxonomy.contract_loader import load_contract
+from app.shared.taxonomy.pvog_path import PvogCrosswalk
 
 
 def provide_registry_repository(session: Session) -> RegistryRepository:
@@ -118,7 +125,23 @@ def provide_description_service(
     return DescriptionService(description_repository, object_store, description_writer)
 
 
+def provide_pvog_crosswalk() -> PvogCrosswalk:
+    """Build the PVOG crosswalk of the category contract, the source of the registry category links."""
+    contract = load_contract()
+    return build_crosswalk(contract.pvog_leaf_mappings, {c.code: c.source_parent_codes for c in contract.categories})
+
+
+def provide_refresh_service(
+    session: Session, description_repository: DescriptionRepository, pvog_crosswalk: PvogCrosswalk
+) -> RefreshService:
+    """Build the refresh service: the page reads of the registry and the category step over the request session."""
+    steps = [CategoryStep(CategoryPathRepository(session), CategoryRepository(session), pvog_crosswalk)]
+    return RefreshService(description_repository, steps)
+
+
 items_dependencies = {
+    "pvog_crosswalk": Provide(provide_pvog_crosswalk, sync_to_thread=False),
+    "refresh_service": Provide(provide_refresh_service, sync_to_thread=False),
     "registry_repository": Provide(provide_registry_repository, sync_to_thread=False),
     "service_key_repository": Provide(provide_service_key_repository, sync_to_thread=False),
     "entry_repository": Provide(provide_entry_repository, sync_to_thread=False),
