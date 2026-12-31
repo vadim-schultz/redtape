@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Final, NamedTuple, TypeVar
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
+from sqlalchemy import ColumnElement, Select, case, func, literal, or_, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
 
@@ -38,6 +38,7 @@ from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, 
 from app.models.taxonomy import Category, document_category
 from app.models.translation import CandidateTranslation as Translation
 from app.shared.documents_source import DocumentsSource
+from app.shared.i18n_match import title_in_any_locale
 from app.shared.list_query import SortOrder
 from app.shared.locale import DEFAULT_LOCALE
 
@@ -185,18 +186,12 @@ def _option_conditions(options: DocumentListOptions, members: Subquery | None) -
     """Return the title search, the completeness and the group conditions that the options set."""
     conditions: list[ColumnElement[bool]] = []
     if options.q is not None:
-        conditions.append(_title_matches(options.q))
+        conditions.append(title_in_any_locale(Document.title_i18n, options.q))
     if options.complete is not None:
         conditions.append(func.coalesce(_required(members).c.complete, False).is_(options.complete))
     if options.group is not None:
         conditions.append(Document.group_id.in_(select(DocumentGroup.id).where(DocumentGroup.code == options.group)))
     return conditions
-
-
-def _title_matches(text: str) -> ColumnElement[bool]:
-    """Return a predicate matching ``text`` against the title in any locale, as the candidate list does."""
-    titles = func.jsonb_each_text(Document.title_i18n).table_valued("value")
-    return exists(select(literal(1)).select_from(titles).where(titles.c.value.icontains(text, autoescape=True)))
 
 
 def _title_expression() -> ColumnElement[str]:

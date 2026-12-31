@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select
+from sqlalchemy import Select, case, func, or_, select
 
 from app.features.search.domain.legs import CANDIDATE_ID, ranked_leg
 from app.features.search.domain.params import RetrievalParams
@@ -17,6 +17,7 @@ from app.features.search.repositories.text_scores import OWNER, SCORE, TextColum
 from app.models.document import Document
 from app.models.resolution import DocumentOrigin
 from app.models.search import DocumentSearchText
+from app.shared.i18n_match import title_in_any_locale
 
 ITEM_TEXT: Final = TextColumns(
     DocumentSearchText.locale,
@@ -27,16 +28,10 @@ ITEM_TEXT: Final = TextColumns(
 """The registry item search text columns that the text scores read."""
 
 
-def _title_matches(text: str) -> ColumnElement[bool]:
-    """Return the predicate that the title of an item in any locale contains ``text``."""
-    titles = func.jsonb_each_text(Document.title_i18n).table_valued("value")
-    return exists(select(literal(1)).select_from(titles).where(titles.c.value.icontains(text, autoescape=True)))
-
-
 def _hits(query: NormalisedQuery) -> Select:
     """Return ``(item id, score)`` of every live registry item with a text match or a title match."""
     scores = text_scores(query, ITEM_TEXT)
-    title = _title_matches(query.text)
+    title = title_in_any_locale(Document.title_i18n, query.text)
     score = func.coalesce(scores.c[SCORE], 0.0) + case((title, TITLE_BONUS), else_=0.0)
     return (
         select(Document.id.label(CANDIDATE_ID), score.label("score"))

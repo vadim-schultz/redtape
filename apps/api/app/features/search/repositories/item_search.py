@@ -7,12 +7,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, cast, func, select
-from sqlalchemy.dialects.postgresql import REGCONFIG
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.search.domain.text import TS_CONFIG_BY_LOCALE, BuiltText
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.text_columns import text_row_values
 from app.features.translation.domain.source_hash import evidence_key
 from app.models.discovery import CatalogueService
 from app.models.document import Document
@@ -31,11 +31,6 @@ class ItemSource:
     names: Mapping[str, str]
     description: StaticContentPointer | None
     titles: tuple[str, ...]
-
-
-def _vector(config: str, text: str) -> ColumnElement[str]:
-    """Return the SQL that builds the tsvector of ``text`` for the text-search ``config``, accents removed."""
-    return func.to_tsvector(cast(config, REGCONFIG), func.unaccent(text))
 
 
 class ItemSearchRepository(SessionRepository):
@@ -97,14 +92,7 @@ class ItemSearchRepository(SessionRepository):
 
         The blob named by ``pointer`` must already be in the object store.
         """
-        values = {
-            "tsv_native": _vector(TS_CONFIG_BY_LOCALE[built.locale], built.text),
-            "tsv_simple": _vector("simple", built.text),
-            "content_hash": built.content_hash,
-            "text_storage_key": pointer.storage_key,
-            "text_content_sha256": pointer.content_sha256,
-            "text_size_bytes": pointer.size_bytes,
-        }
+        values = text_row_values(built, pointer)
         insert = pg_insert(DocumentSearchText).values(document_id=document_id, locale=built.locale, **values)
         stmt = insert.on_conflict_do_update(
             index_elements=[DocumentSearchText.document_id, DocumentSearchText.locale],
