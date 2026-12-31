@@ -34,6 +34,7 @@ from app.features.items.services.refresh import RefreshService
 from app.features.items.services.refresh_steps import CategoryStep, NameStep, PageTextStep, RefreshSteps
 from app.features.items.services.registry import RegistryService
 from app.features.resolution.services.documents import SummaryWrite, write_summary
+from app.features.translation.dependencies import provide_translation_enqueuer
 from app.features.translation.services.document_enqueue import DocumentEnqueuer
 from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.models.document import Document
@@ -157,11 +158,10 @@ def provide_name_step(session: Session, object_store: InjectedObjectStore) -> Na
 
 
 def provide_page_text_step(
-    session: Session, item_page_service: ItemPageService, object_store: InjectedObjectStore
+    item_page_service: ItemPageService, translation_enqueuer: TranslationEnqueuer
 ) -> PageTextStep:
-    """Build the page text step: the item page reads, and the translation enqueuer over the procedure page reads."""
-    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads.for_session(session), object_store=object_store)
-    return PageTextStep(item_page_service, enqueuer)
+    """Build the page text step: the item page reads, and the translation enqueuer that the translation providers build."""
+    return PageTextStep(item_page_service, translation_enqueuer)
 
 
 def provide_refresh_steps(
@@ -184,6 +184,8 @@ items_dependencies = {
     "translation_lookup": Provide(provide_translation_lookup, sync_to_thread=False),
     "category_step": Provide(provide_category_step, sync_to_thread=False),
     "name_step": Provide(provide_name_step, sync_to_thread=False),
+    "procedure_page_reads": Provide(ProcedurePageReads.for_session, sync_to_thread=False),
+    "translation_enqueuer": Provide(provide_translation_enqueuer, sync_to_thread=False),
     "page_text_step": Provide(provide_page_text_step, sync_to_thread=False),
     "refresh_steps": Provide(provide_refresh_steps, sync_to_thread=False),
     "refresh_service": Provide(provide_refresh_service, sync_to_thread=False),
