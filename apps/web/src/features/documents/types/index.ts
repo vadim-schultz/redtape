@@ -135,6 +135,54 @@ export type DocumentMember = {
   rating: number;
 };
 
+/** One piece of German evidence for an item line, from the service of one level. */
+export type ItemEvidence = {
+  text: string;
+  /** The condition that frames the text; null when the entry has none. */
+  condition: string | null;
+  /** `DE` for the federal level, or a state code from `01` to `16`. */
+  level: string;
+  service_title: string;
+  source_url: string | null;
+  form_url: string | null;
+};
+
+/** One line of an item page: a need or a use, with its evidence for each level. */
+export type ItemLine = {
+  title: string;
+  /** The item the line links to; null for a line with no item. */
+  item_id: string | null;
+  entry_kind: "requirement" | "form";
+  /** The levels of the evidence, at least one. */
+  levels: string[];
+  evidence: ItemEvidence[];
+  /** How many services hold the entry, which can be more than the evidence lines. */
+  service_count: number;
+};
+
+/** A catalogue service behind an item. */
+export type ItemService = {
+  title: string;
+  level: string;
+  source_url: string | null;
+};
+
+/** The item page of a registry item, as `DocumentDetail.item` sends it. */
+export type ItemPage = {
+  kind: "document" | "task";
+  needs: ItemLine[];
+  /** The first 50 lines that use the item. The rest come from the used-for route. */
+  used_for: ItemLine[];
+  used_for_total: number;
+  services: ItemService[];
+};
+
+/** One window of the used-for lines, as `GET /api/v1/documents/:id/used-for` sends it. */
+export type UsedForPage = {
+  lines: ItemLine[];
+  total: number;
+};
+
 /** One source excerpt that backs the document's text. */
 export type DocumentSource = {
   excerpt: string;
@@ -177,4 +225,6 @@ export type DocumentDetail = {
   rating?: number;
   /** The four completeness flags that the badge's steps show; absent on older APIs. */
   flags?: CompletenessFlags;
+  /** The item page of a registry document; null for any other document. */
+  item?: ItemPage | null;
 };
