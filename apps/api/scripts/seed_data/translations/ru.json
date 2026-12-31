@@ -312,7 +312,18 @@
     "search_label": "Поиск по названиям документов",
     "search_placeholder": "Искать по названию",
     "search_submit": "Поиск",
-    "steps_label": "Шаги"
+    "steps_label": "Шаги",
+    "needs": "Что нужно",
+    "used_for": "Для чего это нужно",
+    "services": "Связанные услуги",
+    "level_federal": "Федеральный",
+    "form": "Бланк",
+    "source_link": "Источник",
+    "service_count_one": "{count} услуга",
+    "service_count_few": "{count} услуги",
+    "service_count_many": "{count} услуг",
+    "service_count_other": "{count} услуги",
+    "show_all": "Показать все ({count})"
   },
   "errors": {
     "document_not_found": "Документ не найден: {id}",

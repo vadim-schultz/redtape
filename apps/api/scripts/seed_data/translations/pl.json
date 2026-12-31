@@ -312,7 +312,18 @@
     "search_label": "Przeszukaj tytuły dokumentów",
     "search_placeholder": "Szukaj według tytułu",
     "search_submit": "Szukaj",
-    "steps_label": "Kroki"
+    "steps_label": "Kroki",
+    "needs": "Czego potrzebujesz",
+    "used_for": "Do czego jest potrzebne",
+    "services": "Powiązane usługi",
+    "level_federal": "Federalny",
+    "form": "Formularz",
+    "source_link": "Źródło",
+    "service_count_one": "{count} usługa",
+    "service_count_few": "{count} usługi",
+    "service_count_many": "{count} usług",
+    "service_count_other": "{count} usługi",
+    "show_all": "Pokaż wszystkie ({count})"
   },
   "errors": {
     "document_not_found": "Nie znaleziono dokumentu: {id}",

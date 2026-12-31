@@ -312,7 +312,18 @@
     "search_label": "Пошук за назвами документів",
     "search_placeholder": "Шукати за назвою",
     "search_submit": "Шукати",
-    "steps_label": "Кроки"
+    "steps_label": "Кроки",
+    "needs": "Що потрібно",
+    "used_for": "Для чого це потрібно",
+    "services": "Пов'язані послуги",
+    "level_federal": "Федеральний",
+    "form": "Бланк",
+    "source_link": "Джерело",
+    "service_count_one": "{count} послуга",
+    "service_count_few": "{count} послуги",
+    "service_count_many": "{count} послуг",
+    "service_count_other": "{count} послуги",
+    "show_all": "Показати всі ({count})"
   },
   "errors": {
     "document_not_found": "Документ не знайдено: {id}",
