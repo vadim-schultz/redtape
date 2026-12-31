@@ -280,7 +280,10 @@ exists. The backfill and the verifier refuse after the drop, with exit `3`.
    | `1` | A row has no pointer, a blob is missing or differs, or a blob does not match its inline payload. | Stop. Do not release S17. |
    | `3` | The inline column is gone. | Stop. Check the release state. |
 
-5. Release S17 through the release flow. After it deploys, check the head and the column. Both checks are read-only.
+5. Release S17 through the release flow. The start script runs the migrations, so the drop runs when the new instance starts.
+   The drop refuses while any claim has no pointer. A claim that an older instance wrote after step 4 is one such claim.
+   The migration then fails, the column stays, and the release does not complete. Run steps 3 and 4 again, then release
+   again. After it deploys, check the head and the column. Both checks are read-only.
 
    ```bash
    cd apps/api && uv run alembic current
