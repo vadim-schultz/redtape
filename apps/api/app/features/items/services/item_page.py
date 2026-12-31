@@ -42,6 +42,15 @@ class ItemPageService:
         keys = self._uses.use_keys(document_id, offset=offset, limit=limit)
         return UsedForPage(lines=self._used_lines(document_id, keys), total=self._uses.use_total(document_id))
 
+    def all_used_for(self, document_id: uuid.UUID) -> list[ItemLine]:
+        """Return every used-for line of the registry item ``document_id``, read window by window until one is empty."""
+        lines: list[ItemLine] = []
+        window = self.used_for(document_id, offset=0, limit=MAX_USED_FOR)
+        while window is not None and window.lines:
+            lines.extend(window.lines)
+            window = self.used_for(document_id, offset=len(lines), limit=MAX_USED_FOR)
+        return lines
+
     def _needs(self, document_id: uuid.UUID, services: Sequence[ServiceFact]) -> list[ItemLine]:
         """Return the needs of the item, read in page order: the federal service first, then by level and external id."""
         facts = sorted(self._repo.entry_facts(services), key=lambda fact: service_order(fact.occurrence.service))

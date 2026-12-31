@@ -9,6 +9,7 @@ from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.items.domain.categories import build_crosswalk
 from app.features.items.domain.description import DESCRIPTION_ORIGIN
 from app.features.items.repositories.categories import CategoryRepository
@@ -27,9 +28,11 @@ from app.features.items.services.entries import EntryService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.item_page import ItemPageService
 from app.features.items.services.refresh import RefreshService
-from app.features.items.services.refresh_steps import CategoryStep
+from app.features.items.services.refresh_steps import CategoryStep, NameStep, PageTextStep, RefreshSteps
 from app.features.items.services.registry import RegistryService
 from app.features.resolution.services.documents import SummaryWrite, write_summary
+from app.features.translation.services.document_enqueue import DocumentEnqueuer
+from app.features.translation.services.enqueue import TranslationEnqueuer
 from app.models.document import Document
 from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
@@ -131,16 +134,45 @@ def provide_pvog_crosswalk() -> PvogCrosswalk:
     return build_crosswalk(contract.pvog_leaf_mappings, {c.code: c.source_parent_codes for c in contract.categories})
 
 
+def provide_category_step(session: Session, pvog_crosswalk: PvogCrosswalk) -> CategoryStep:
+    """Build the category step over the request session: the path reads, the link writes and the PVOG crosswalk."""
+    return CategoryStep(CategoryPathRepository(session), CategoryRepository(session), pvog_crosswalk)
+
+
+def provide_name_step(session: Session, object_store: InjectedObjectStore) -> NameStep:
+    """Build the name step on the document enqueuer of the request session and the object store."""
+    return NameStep(DocumentEnqueuer(session, object_store=object_store))
+
+
+def provide_page_text_step(
+    session: Session, item_page_service: ItemPageService, object_store: InjectedObjectStore
+) -> PageTextStep:
+    """Build the page text step: the item page reads, and the translation enqueuer over the procedure page reads."""
+    enqueuer = TranslationEnqueuer(session, pages=ProcedurePageReads.for_session(session), object_store=object_store)
+    return PageTextStep(item_page_service, enqueuer)
+
+
+def provide_refresh_steps(
+    category_step: CategoryStep, name_step: NameStep, page_text_step: PageTextStep
+) -> RefreshSteps:
+    """Group the three steps of a refresh, in the order they run."""
+    return RefreshSteps(category_step, name_step, page_text_step)
+
+
 def provide_refresh_service(
-    session: Session, description_repository: DescriptionRepository, pvog_crosswalk: PvogCrosswalk
+    description_repository: DescriptionRepository, refresh_steps: RefreshSteps
 ) -> RefreshService:
-    """Build the refresh service: the page reads of the registry and the category step over the request session."""
-    steps = [CategoryStep(CategoryPathRepository(session), CategoryRepository(session), pvog_crosswalk)]
-    return RefreshService(description_repository, steps)
+    """Build the refresh service: the page reads of the registry and the steps that the refresh runs on each page."""
+    return RefreshService(description_repository, refresh_steps.in_order())
 
 
 items_dependencies = {
     "pvog_crosswalk": Provide(provide_pvog_crosswalk, sync_to_thread=False),
+    "item_page_service": Provide(provide_item_page_service, sync_to_thread=False),
+    "category_step": Provide(provide_category_step, sync_to_thread=False),
+    "name_step": Provide(provide_name_step, sync_to_thread=False),
+    "page_text_step": Provide(provide_page_text_step, sync_to_thread=False),
+    "refresh_steps": Provide(provide_refresh_steps, sync_to_thread=False),
     "refresh_service": Provide(provide_refresh_service, sync_to_thread=False),
     "registry_repository": Provide(provide_registry_repository, sync_to_thread=False),
     "service_key_repository": Provide(provide_service_key_repository, sync_to_thread=False),

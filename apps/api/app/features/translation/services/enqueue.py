@@ -55,12 +55,13 @@ class TranslationEnqueuer:
         goes stale and a repeat with nothing new writes nothing.
         """
         german = {evidence_key(text): text for text in texts}
-        stored = self._evidence.stored_locales(list(german), self._locales)
+        settled = self._evidence.stored_locales(list(german), self._locales)
+        settled |= self._tasks.failed_evidence_pairs(list(german))
         return sum(
             self._tasks.upsert_subject_pending(Subject.of_evidence(text), locale, key, EVIDENCE_PRIORITY)
             for key, text in german.items()
             for locale in self._locales
-            if (key, locale) not in stored
+            if (key, locale) not in settled
         )
 
     def enqueue_many(self, candidate_ids: Sequence[UUID], pages: Sequence[UUID] = ()) -> EnqueueTotals:

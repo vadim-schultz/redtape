@@ -92,6 +92,13 @@ class TaskRepository(SessionRepository):
         )
         return set(self._session.scalars(stmt))
 
+    def failed_evidence_pairs(self, keys: Collection[str]) -> set[tuple[str, str]]:
+        """Return the ``(text_sha256, locale)`` pairs of ``keys`` whose evidence task failed at that hash."""
+        stmt = select(TranslationTask.evidence_sha256, TranslationTask.locale).where(
+            TranslationTask.evidence_sha256.in_(keys), TranslationTask.status == WorkTaskStatus.FAILED
+        )
+        return {(key, locale) for key, locale in self._session.execute(stmt).tuples() if key is not None}
+
     def _retire_pending(self, match: ColumnElement[bool]) -> None:
         """Delete the pending tasks that ``match`` selects, leaving claimed tasks to their workers."""
         self._session.execute(delete(TranslationTask).where(match, TranslationTask.status == WorkTaskStatus.PENDING))

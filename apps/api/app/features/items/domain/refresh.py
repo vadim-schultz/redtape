@@ -29,3 +29,17 @@ class RefreshStep(Protocol):
     def run(self, item_ids: Sequence[UUID]) -> RefreshTally:
         """Apply the step to each item of ``item_ids`` and return what changed."""
         ...
+
+
+class NameQueue(Protocol):
+    """Queue the translation tasks of the German name of a registry item, one per target locale."""
+
+    def enqueue_document(self, document_id: UUID) -> int:
+        """Queue the name of ``document_id`` and return how many tasks changed."""
+
+
+class TextQueue(Protocol):
+    """Queue the translation tasks of German texts that stand alone, one per target locale."""
+
+    def enqueue_evidence(self, texts: Sequence[str]) -> int:
+        """Queue each of ``texts`` and return how many tasks changed."""

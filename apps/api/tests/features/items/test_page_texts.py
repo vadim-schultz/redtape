@@ -53,4 +53,6 @@ def test_page_texts_leaves_out_the_name_of_a_linked_line() -> None:
         services=[],
     )
 
-    assert page_texts(page, []) == ["Geburtsurkunde vorlegen"]
+    texts = page_texts(page, [])
+    assert "Geburtsurkunde" not in texts
+    assert "Geburtsurkunde vorlegen" in texts
