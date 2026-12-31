@@ -151,6 +151,17 @@ def test_contract_revision_drops_only_listed_columns() -> None:
             assert not missing, f"{table} lost {sorted(missing)}"
 
 
+def test_schema_line_evidence_is_not_a_column_read() -> None:
+    """Happy path (D4a): ``line.evidence`` reads the ``ItemLine`` schema field, which is not the dropped ``evidence`` column."""
+    check_contract_module("def texts(line):\n    return line.evidence\n", origin="features/fixture.py")
+
+
+def test_evidence_read_on_another_receiver_still_fails_contract_test() -> None:
+    """Negative path (D4a): ``row.evidence`` on any other receiver still fails the walk, and the message names it."""
+    with pytest.raises(AssertionError, match="evidence"):
+        check_contract_module("def read(row):\n    return row.evidence\n", origin="features/fixture.py")
+
+
 def test_reader_naming_dropped_column_fails_contract_test() -> None:
     """Negative path (S14, INV-7): a module that reads a dropped column fails the walk, and the message names it."""
     fixture = "def read(row):\n    return row.raw_payload\n"
