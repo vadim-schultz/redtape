@@ -122,6 +122,32 @@ def test_hybrid_search_ignores_a_vector_of_another_model(
     assert str(other.id) not in found
 
 
+def test_hybrid_search_never_returns_a_merged_item(
+    machine_client: TestClient[Litestar],
+    machine_key: str,
+    db_session: Session,
+    country: Jurisdiction,
+    registry_source: None,
+    embedder: None,
+) -> None:
+    """Negative path: an item merged into another keeps its vector, and the vector leg does not return it.
+
+    The control item is asserted first, so that the test fails for the vector leg and not for an empty list.
+    """
+    control = _identity_card(db_session, country)
+    merged = item(db_session, country, "Meldebescheinigung")
+    refresh(machine_client, machine_key)
+    _store_vector(db_session, control, settings.embedding_model)
+    _store_vector(db_session, merged, settings.embedding_model)
+    merged.merged_into_id = control.id
+    db_session.flush()
+
+    found = _ids(machine_client, "Reisepass")
+
+    assert str(control.id) in found
+    assert str(merged.id) not in found
+
+
 def test_due_embeddings_lists_each_item_without_a_current_vector(
     machine_client: TestClient[Litestar], machine_key: str, db_session: Session, country: Jurisdiction
 ) -> None:
