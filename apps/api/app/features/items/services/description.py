@@ -1,0 +1,107 @@
+"""Use cases of the item description: the due items with their excerpts, and the stored German text (D3a, steps 2 and 3)."""
+
+from __future__ import annotations
+
+import uuid
+from collections import defaultdict
+from collections.abc import Iterable
+from typing import Final
+
+from pydantic import TypeAdapter
+
+from app.features.items.domain.description import (
+    DescriptionInput,
+    EntryRow,
+    ItemRow,
+    ServiceRow,
+    entry_input,
+    excerpts_of,
+    input_hash,
+    ordered,
+    service_input,
+)
+from app.features.items.repositories.description import DescriptionRepository
+from app.models.search import CANONICAL_LOCALE
+from app.schema.items.description import DescriptionDueRead, DescriptionsDueResponse
+from app.shared.object_store import ObjectStore
+from app.shared.static_content import StaticContentStore
+
+_TEXT_MAP: Final[TypeAdapter[dict[str, str]]] = TypeAdapter(dict[str, str])
+"""The text map of a service description: one German text under its locale key."""
+
+
+class DescriptionService:
+    """Find the registry items whose description is due, and read the excerpts of each from its inputs."""
+
+    def __init__(self, repository: DescriptionRepository, object_store: ObjectStore | None) -> None:
+        """Bind the service to ``repository``; the object store is read only for a due item with a service text."""
+        self._repo = repository
+        self._store = object_store
+        self._blobs: StaticContentStore | None = None
+
+    def due_descriptions(self, *, cursor: uuid.UUID | None, limit: int) -> DescriptionsDueResponse:
+        """Return the due items of one page after ``cursor``; ``next_cursor`` is the last id of a full page, else ``None``."""
+        page = self._repo.registry_page(after=cursor, limit=limit)
+        inputs = self._inputs(page)
+        items = [due for row in page if (due := self._due(row, inputs[row.document_id])) is not None]
+        next_cursor = str(page[-1].document_id) if len(page) == limit else None
+        return DescriptionsDueResponse(items=items, next_cursor=next_cursor)
+
+    def _inputs(self, page: list[ItemRow]) -> dict[uuid.UUID, list[DescriptionInput]]:
+        """Return the inputs of each item of ``page``: its service texts, or its linked entries when it has no service key."""
+        ids = [row.document_id for row in page]
+        service_rows = self._repo.service_rows(ids)
+        keyed = {row.document_id for row in service_rows}
+        services = _grouped(_service_pairs(service_rows))
+        entries = _grouped(_entry_pairs(self._repo.entry_rows(ids)))
+        return {item_id: services[item_id] if item_id in keyed else entries[item_id] for item_id in ids}
+
+    def _due(self, row: ItemRow, inputs: list[DescriptionInput]) -> DescriptionDueRead | None:
+        """Return the due read of ``row``, or ``None`` when it has no input or its stored hash still holds."""
+        if not inputs:
+            return None
+        digest = input_hash(row.name, (item.digest for item in inputs))
+        if digest == row.summary_input_hash:
+            return None
+        return self._read(row, digest, inputs)
+
+    def _read(self, row: ItemRow, digest: str, inputs: list[DescriptionInput]) -> DescriptionDueRead | None:
+        """Return the due read with its excerpts, or ``None`` when no input has a text to excerpt."""
+        excerpts = excerpts_of(self._texts(inputs))
+        if not excerpts:
+            return None
+        return DescriptionDueRead(document_id=row.document_id, name=row.name, input_hash=digest, excerpts=excerpts)
+
+    def _texts(self, inputs: list[DescriptionInput]) -> list[str]:
+        """Return the texts of ``inputs`` in excerpt order; a service text is read from its blob."""
+        return [item.text if item.text is not None else self._blob_text(item) for item in ordered(inputs)]
+
+    def _blob_text(self, item: DescriptionInput) -> str:
+        """Return the German text behind the pointer of ``item``, or ``""`` when the pointer is missing."""
+        if item.pointer is None:
+            return ""
+        return _TEXT_MAP.validate_python(self._reader().get_json(item.pointer)).get(CANONICAL_LOCALE, "")
+
+    def _reader(self) -> StaticContentStore:
+        """Return the blob reader, built on first use; it raises when no object store is configured."""
+        if self._blobs is None:
+            self._blobs = StaticContentStore(self._store)
+        return self._blobs
+
+
+def _service_pairs(rows: list[ServiceRow]) -> Iterable[tuple[uuid.UUID, DescriptionInput]]:
+    """Return ``(item, input)`` for each service row that has a description."""
+    return [(row.document_id, service_input(row)) for row in rows if row.digest is not None]
+
+
+def _entry_pairs(rows: list[EntryRow]) -> Iterable[tuple[uuid.UUID, DescriptionInput]]:
+    """Return ``(item, input)`` for each linked entry row."""
+    return [(row.document_id, entry_input(row)) for row in rows]
+
+
+def _grouped(pairs: Iterable[tuple[uuid.UUID, DescriptionInput]]) -> defaultdict[uuid.UUID, list[DescriptionInput]]:
+    """Return the inputs of each item, an empty list for an item with none."""
+    grouped: defaultdict[uuid.UUID, list[DescriptionInput]] = defaultdict(list)
+    for item_id, item in pairs:
+        grouped[item_id].append(item)
+    return grouped

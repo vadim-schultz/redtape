@@ -216,6 +216,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/dependencies.py` | dependencies | `items/dependencies.py` | D1 | 48 | no |
 | `items/domain/__init__.py` | init | `items/domain/__init__.py` | D1 | 1 | no |
 | `items/domain/decisions.py` | domain | `items/domain/decisions.py` | D2 | 55 | no |
+| `items/domain/description.py` | domain | `items/domain/description.py` | D3a | 94 | no |
 | `items/domain/entries.py` | domain | `items/domain/entries.py` | D1 | 27 | no |
 | `items/domain/errors.py` | domain | `items/domain/errors.py` | D2 | 13 | no |
 | `items/domain/keys.py` | domain | `items/domain/keys.py` | D1 | 31 | no |
@@ -223,6 +224,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/domain/registry_plan.py` | domain | `items/domain/registry_plan.py` | D1 | 75 | no |
 | `items/repositories/__init__.py` | init | `items/repositories/__init__.py` | D1 | 1 | no |
 | `items/repositories/decisions.py` | repository | `items/repositories/decisions.py` | D2 | 86 | no |
+| `items/repositories/description.py` | repository | `items/repositories/description.py` | D3a | 112 | yes |
 | `items/repositories/entries.py` | repository | `items/repositories/entries.py` | D1 | 46 | no |
 | `items/repositories/entry_list.py` | repository | `items/repositories/entry_list.py` | D2 | 51 | no |
 | `items/repositories/keys.py` | repository | `items/repositories/keys.py` | D1 | 70 | no |
@@ -230,6 +232,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/router.py` | router | `items/router.py` | D1 | 18 | no |
 | `items/services/__init__.py` | init | `items/services/__init__.py` | D1 | 1 | no |
 | `items/services/decisions.py` | service | `items/services/decisions.py` | D2 | 60 | no |
+| `items/services/description.py` | service | `items/services/description.py` | D3a | 107 | yes |
 | `items/services/entries.py` | service | `items/services/entries.py` | D1 | 63 | no |
 | `items/services/entry_list.py` | service | `items/services/entry_list.py` | D2 | 46 | no |
 | `items/services/registry.py` | service | `items/services/registry.py` | D1 | 76 | no |

@@ -7,14 +7,17 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.features.items.repositories.decisions import DecisionRepository
+from app.features.items.repositories.description import DescriptionRepository
 from app.features.items.repositories.entries import EntryRepository
 from app.features.items.repositories.entry_list import EntryListRepository
 from app.features.items.repositories.keys import ServiceKeyRepository
 from app.features.items.repositories.registry import RegistryRepository
 from app.features.items.services.decisions import DecisionService
+from app.features.items.services.description import DescriptionService
 from app.features.items.services.entries import EntryService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
+from app.shared.object_store.http import InjectedObjectStore
 
 
 def provide_registry_repository(session: Session) -> RegistryRepository:
@@ -64,6 +67,18 @@ def provide_entry_service(entry_repository: EntryRepository) -> EntryService:
     return EntryService(entry_repository)
 
 
+def provide_description_repository(session: Session) -> DescriptionRepository:
+    """Bind the description input repository to the request session."""
+    return DescriptionRepository(session)
+
+
+def provide_description_service(
+    description_repository: DescriptionRepository, object_store: InjectedObjectStore
+) -> DescriptionService:
+    """Build the description service over the repository and the object store that holds the description texts."""
+    return DescriptionService(description_repository, object_store)
+
+
 items_dependencies = {
     "registry_repository": Provide(provide_registry_repository, sync_to_thread=False),
     "service_key_repository": Provide(provide_service_key_repository, sync_to_thread=False),
@@ -74,4 +89,6 @@ items_dependencies = {
     "entry_list_service": Provide(provide_entry_list_service, sync_to_thread=False),
     "decision_repository": Provide(provide_decision_repository, sync_to_thread=False),
     "decision_service": Provide(provide_decision_service, sync_to_thread=False),
+    "description_repository": Provide(provide_description_repository, sync_to_thread=False),
+    "description_service": Provide(provide_description_service, sync_to_thread=False),
 }
