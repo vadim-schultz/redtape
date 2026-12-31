@@ -10,13 +10,18 @@ export interface ItemServiceListProps {
 
 /** The services behind an item, each with its level and, when it has one, its source link. */
 export default function ItemServiceList({ services }: ItemServiceListProps) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   return (
     <VStack align="stretch" gap={2}>
       {services.map((service, index) => (
         <HStack key={`${index}-${service.title}`} gap={3} wrap="wrap">
-          <Text>{service.title}</Text>
+          <Text lang="de">{service.title}</Text>
+          {service.title_translated ? (
+            <Text lang={locale} color="fg.muted">
+              {service.title_translated}
+            </Text>
+          ) : null}
           <Badge size="sm" variant="subtle">
             {levelText(service.level, t("documents.level_federal"))}
           </Badge>

@@ -255,12 +255,14 @@ const ITEM_EVIDENCE: Keys<ItemEvidence> = {
   service_title: true,
   source_url: true,
   form_url: true,
+  translation: true,
 };
 
 const ITEM_SERVICE: Keys<ItemService> = {
   title: true,
   level: true,
   source_url: true,
+  title_translated: true,
 };
 
 const USED_FOR_PAGE: Keys<UsedForPage> = {
