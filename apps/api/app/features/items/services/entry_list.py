@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from pydantic import TypeAdapter
+
 from app.features.items.repositories.entry_list import EntryListRepository
 from app.models.items import EntryDecision
-from app.schema.items.machine import EntriesResponse, EntryDecisionSummary, EntryRead
+from app.schema.items.machine import DecisionOutcome, EntriesResponse, EntryDecisionSummary, EntryRead
+
+_OUTCOME: TypeAdapter[DecisionOutcome] = TypeAdapter(DecisionOutcome)
+"""Narrow a stored outcome to its literal values; the database check constraint allows no other value."""
 
 
 class EntryListService:
@@ -45,7 +50,7 @@ def summary_of(decided: tuple[EntryDecision, int]) -> EntryDecisionSummary:
     return EntryDecisionSummary(
         linker_version=row.linker_version,
         candidates_sha256=row.candidates_sha256,
-        outcome=row.outcome,
+        outcome=_OUTCOME.validate_python(row.outcome),
         attempts=row.attempts,
         link_count=link_count,
     )
