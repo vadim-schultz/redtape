@@ -23,6 +23,7 @@ DROPPED_COLUMNS: dict[str, tuple[str, ...]] = {
     "document": ("description_i18n",),
     "document_requirement": ("notes_i18n",),
     "candidate_translation": ("description",),
+    "discovery_claim": ("payload",),
 }
 """The columns each contract revision drops, as the architecture lists them."""
 
@@ -79,6 +80,13 @@ KEPT_COLUMNS: dict[str, tuple[str, ...]] = {
         "size_bytes",
         "title",
     ),
+    "discovery_claim": (
+        "id",
+        "discovery_entity_id",
+        "kind",
+        "payload_fingerprint",
+        "payload_pointer",
+    ),
 }
 """The pointer columns and the ids that every moved table keeps after the contract."""
 
@@ -109,6 +117,7 @@ MOVED_MODELS: frozenset[str] = frozenset(
         "Document",
         "DocumentRequirement",
         "CandidateTranslation",
+        "DiscoveryClaim",
     }
 )
 """The ORM classes whose dropped columns a class-level read names, such as ``CatalogueService.raw_payload``."""
@@ -163,6 +172,13 @@ def test_contract_revision_drops_only_listed_columns() -> None:
         for table, columns in KEPT_COLUMNS.items():
             missing = set(columns) - _columns_of(database_url, table)
             assert not missing, f"{table} lost {sorted(missing)}"
+
+
+def test_reader_naming_claim_payload_column_fails_contract_walk() -> None:
+    """Negative path (S17, INV-7): a module that reads ``DiscoveryClaim.payload`` fails the walk, and the message names it."""
+    fixture = "def read():\n    return DiscoveryClaim.payload\n"
+    with pytest.raises(AssertionError, match="reads dropped column 'payload'"):
+        check_contract_module(fixture, origin="features/fixture.py")
 
 
 def test_reader_naming_dropped_column_fails_contract_test() -> None:
