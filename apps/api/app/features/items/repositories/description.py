@@ -27,6 +27,17 @@ class DescriptionRepository:
         """Bind the repository to the request session."""
         self._session = session
 
+    def lock_registry_item(self, document_id: uuid.UUID) -> Document | None:
+        """Return the registry item with ``document_id``, locked until the transaction ends, or ``None`` for another row."""
+        self._session.flush()
+        stmt = (
+            select(Document)
+            .where(Document.id == document_id, Document.origin == DocumentOrigin.REGISTRY)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return self._session.scalar(stmt)
+
     def registry_page(self, *, after: uuid.UUID | None, limit: int) -> list[ItemRow]:
         """Return up to ``limit`` registry items with an id after ``after``, in id order."""
         stmt = (

@@ -5,10 +5,11 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
-from typing import Final
+from typing import Final, Protocol
 
 from pydantic import TypeAdapter
 
+from app.features.discovery.domain.errors import DiscoveryNotFoundError
 from app.features.items.domain.description import (
     DescriptionInput,
     EntryRow,
@@ -21,8 +22,14 @@ from app.features.items.domain.description import (
     service_input,
 )
 from app.features.items.repositories.description import DescriptionRepository
+from app.models.document import Document
 from app.models.search import CANONICAL_LOCALE
-from app.schema.items.description import DescriptionDueRead, DescriptionsDueResponse
+from app.schema.items.description import (
+    DescriptionDueRead,
+    DescriptionPutRequest,
+    DescriptionPutResponse,
+    DescriptionsDueResponse,
+)
 from app.shared.object_store import ObjectStore
 from app.shared.static_content import StaticContentStore
 
@@ -30,14 +37,45 @@ _TEXT_MAP: Final[TypeAdapter[dict[str, str]]] = TypeAdapter(dict[str, str])
 """The text map of a service description: one German text under its locale key."""
 
 
-class DescriptionService:
-    """Find the registry items whose description is due, and read the excerpts of each from its inputs."""
+class DescriptionWriter(Protocol):
+    """Store one German description of an item with its origin and input hash, and answer whether the row changed."""
 
-    def __init__(self, repository: DescriptionRepository, object_store: ObjectStore | None) -> None:
-        """Bind the service to ``repository``; the object store is read only for a due item with a service text."""
+    def write(self, document: Document, *, text: str, input_hash: str) -> bool:
+        """Return ``True`` when the stored description changed, and ``False`` when it already held ``input_hash``."""
+
+
+class DescriptionService:
+    """Find the registry items whose description is due, read their excerpts, and store a description."""
+
+    def __init__(
+        self, repository: DescriptionRepository, object_store: ObjectStore | None, writer: DescriptionWriter
+    ) -> None:
+        """Bind the service to ``repository`` and ``writer``; the object store is read only for a due item with a text."""
         self._repo = repository
         self._store = object_store
+        self._writer = writer
         self._blobs: StaticContentStore | None = None
+
+    def put_description(self, *, document_id: uuid.UUID, body: DescriptionPutRequest) -> DescriptionPutResponse:
+        """Store the description of a registry item built from the current inputs; a stale hash writes nothing."""
+        document = self._repo.lock_registry_item(document_id)
+        if document is None:
+            raise DiscoveryNotFoundError("no registry item holds this id")
+        if not self._is_current(document, body.input_hash):
+            return DescriptionPutResponse(status="stale")
+        return self._store_text(document, body)
+
+    def _is_current(self, document: Document, input_hash: str) -> bool:
+        """Return whether ``input_hash`` is the hash of the inputs that ``document`` has now."""
+        row = ItemRow(document.id, document.title_i18n.get(CANONICAL_LOCALE, ""), document.summary_input_hash)
+        return _current_hash(row, self._inputs([row])[row.document_id]) == input_hash
+
+    def _store_text(self, document: Document, body: DescriptionPutRequest) -> DescriptionPutResponse:
+        """Write the text through the writer and set its model; an unchanged row keeps its model."""
+        if not self._writer.write(document, text=body.description, input_hash=body.input_hash):
+            return DescriptionPutResponse(status="unchanged")
+        document.summary_model = body.model
+        return DescriptionPutResponse(status="stored")
 
     def due_descriptions(self, *, cursor: uuid.UUID | None, limit: int) -> DescriptionsDueResponse:
         """Return the due items of one page after ``cursor``; ``next_cursor`` is the last id of a full page, else ``None``."""
@@ -58,10 +96,8 @@ class DescriptionService:
 
     def _due(self, row: ItemRow, inputs: list[DescriptionInput]) -> DescriptionDueRead | None:
         """Return the due read of ``row``, or ``None`` when it has no input or its stored hash still holds."""
-        if not inputs:
-            return None
-        digest = input_hash(row.name, (item.digest for item in inputs))
-        if digest == row.summary_input_hash:
+        digest = _current_hash(row, inputs)
+        if digest is None or digest == row.summary_input_hash:
             return None
         return self._read(row, digest, inputs)
 
@@ -87,6 +123,13 @@ class DescriptionService:
         if self._blobs is None:
             self._blobs = StaticContentStore(self._store)
         return self._blobs
+
+
+def _current_hash(row: ItemRow, inputs: list[DescriptionInput]) -> str | None:
+    """Return the input hash of ``row`` over ``inputs``, or ``None`` when the item has no input."""
+    if not inputs:
+        return None
+    return input_hash(row.name, (item.digest for item in inputs))
 
 
 def _service_pairs(rows: list[ServiceRow]) -> Iterable[tuple[uuid.UUID, DescriptionInput]]:

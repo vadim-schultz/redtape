@@ -13,7 +13,7 @@ from app.features.items.services.decisions import DecisionService
 from app.features.items.services.description import DescriptionService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
-from app.schema.items.description import DescriptionsDueResponse
+from app.schema.items.description import DescriptionPutRequest, DescriptionPutResponse, DescriptionsDueResponse
 from app.schema.items.machine import (
     EntriesResponse,
     EntryDecisionPutRequest,
@@ -77,6 +77,13 @@ class ItemsMachineController(Controller):
     ) -> DescriptionsDueResponse:
         """Return one page of registry items whose description is due, with the excerpts each one is described from."""
         return description_service.due_descriptions(cursor=cursor, limit=limit)
+
+    @put("/{document_id:uuid}/description", sync_to_thread=True, status_code=HTTP_200_OK)
+    def put_description(
+        self, description_service: DescriptionService, document_id: UUID, data: DescriptionPutRequest
+    ) -> DescriptionPutResponse:
+        """Store the German description of a registry item, built from the input hash it names; a stale hash writes nothing."""
+        return description_service.put_description(document_id=document_id, body=data)
 
     @put("/entries/{text_sha256:str}/decision", sync_to_thread=True, status_code=HTTP_200_OK)
     def put_decision(

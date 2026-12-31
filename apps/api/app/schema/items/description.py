@@ -31,3 +31,17 @@ class DescriptionsDueResponse(BaseModel):
 
     items: list[DescriptionDueRead]
     next_cursor: str | None
+
+
+class DescriptionPutRequest(BaseModel):
+    """One stored German description, with the input hash it was built from and the model that wrote it."""
+
+    description: str = Field(min_length=1, max_length=280)
+    input_hash: Sha256Hex
+    model: str = Field(min_length=1, max_length=200)
+
+
+class DescriptionPutResponse(BaseModel):
+    """The outcome of one stored description: written, the same as the stored one, or built from older inputs."""
+
+    status: DescriptionStatus

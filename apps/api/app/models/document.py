@@ -105,6 +105,8 @@ class Document(Base):
     summary_origin: Mapped[str | None] = mapped_column(String(50), nullable=True)
     # The hash of the excerpts the stored summary was written from; a changed packet queues a new summary.
     summary_input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # The model that wrote the stored German text of a registry item (D3a); NULL for every other row.
+    summary_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # Pointer to the description blob (S7).
     description_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)

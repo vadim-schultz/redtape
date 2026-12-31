@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from litestar.di import Provide
+from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.items.domain.description import DESCRIPTION_ORIGIN
 from app.features.items.repositories.decisions import DecisionRepository
 from app.features.items.repositories.description import DescriptionRepository
 from app.features.items.repositories.entries import EntryRepository
@@ -13,10 +17,13 @@ from app.features.items.repositories.entry_list import EntryListRepository
 from app.features.items.repositories.keys import ServiceKeyRepository
 from app.features.items.repositories.registry import RegistryRepository
 from app.features.items.services.decisions import DecisionService
-from app.features.items.services.description import DescriptionService
+from app.features.items.services.description import DescriptionService, DescriptionWriter
 from app.features.items.services.entries import EntryService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
+from app.features.resolution.services.documents import SummaryWrite, write_summary
+from app.models.document import Document
+from app.shared.object_store import ObjectStore
 from app.shared.object_store.http import InjectedObjectStore
 
 
@@ -67,16 +74,40 @@ def provide_entry_service(entry_repository: EntryRepository) -> EntryService:
     return EntryService(entry_repository)
 
 
+InjectedDescriptionWriter = Annotated[DescriptionWriter, Dependency(skip_validation=True)]
+"""The description writer as a provider parameter; Litestar cannot validate a plain Protocol."""
+
+
 def provide_description_repository(session: Session) -> DescriptionRepository:
     """Bind the description input repository to the request session."""
     return DescriptionRepository(session)
 
 
+class _SummaryWriter:
+    """Store item descriptions through the resolver's summary writer, which holds the origin and input-hash rule."""
+
+    def __init__(self, object_store: ObjectStore | None) -> None:
+        """Bind the writer to the object store that holds the description texts."""
+        self._store = object_store
+
+    def write(self, document: Document, *, text: str, input_hash: str) -> bool:
+        """Store ``text`` as the description of ``document`` and return whether the row changed; the caller holds the lock."""
+        summary = SummaryWrite(text=text, origin=DESCRIPTION_ORIGIN, input_hash=input_hash)
+        return write_summary(self._store, document, summary)
+
+
+def provide_description_writer(object_store: InjectedObjectStore) -> DescriptionWriter:
+    """Build the description writer on the object store, through the resolver's summary writer."""
+    return _SummaryWriter(object_store)
+
+
 def provide_description_service(
-    description_repository: DescriptionRepository, object_store: InjectedObjectStore
+    description_repository: DescriptionRepository,
+    object_store: InjectedObjectStore,
+    description_writer: InjectedDescriptionWriter,
 ) -> DescriptionService:
-    """Build the description service over the repository and the object store that holds the description texts."""
-    return DescriptionService(description_repository, object_store)
+    """Build the description service over the repository, the object store and the writer of the texts."""
+    return DescriptionService(description_repository, object_store, description_writer)
 
 
 items_dependencies = {
@@ -90,5 +121,6 @@ items_dependencies = {
     "decision_repository": Provide(provide_decision_repository, sync_to_thread=False),
     "decision_service": Provide(provide_decision_service, sync_to_thread=False),
     "description_repository": Provide(provide_description_repository, sync_to_thread=False),
+    "description_writer": Provide(provide_description_writer, sync_to_thread=False),
     "description_service": Provide(provide_description_service, sync_to_thread=False),
 }
