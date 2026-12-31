@@ -18,6 +18,8 @@ export interface DocumentDetailContentProps {
 }
 
 const DEFAULT_OPEN: DocumentSectionKey[] = [
+  "needs",
+  "used_for",
   "prerequisites",
   "leads_to",
   "flow",

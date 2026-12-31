@@ -408,7 +408,9 @@ const ITEM_PAGE_KEYS = [
 
 it.each(SEED_LOCALES)("resolves every item page key for %s", (locale) => {
   const bundle = flatten(
-    JSON.parse(readFileSync(resolve(__dirname, `${locale}.json`), "utf8")) as Nested,
+    JSON.parse(
+      readFileSync(resolve(__dirname, `${locale}.json`), "utf8"),
+    ) as Nested,
   );
   const countForms = pluralCategories(intlTag(locale)).map(
     (category) => `documents.service_count_${category}`,

@@ -210,8 +210,7 @@ function stubRoutes(routes: Record<string, Handler>) {
 function stubDetail(detail: unknown, totalUses = 0) {
   return stubRoutes({
     "/api/v1/documents/doc-1": () => detail,
-    "/api/v1/documents/doc-1/used-for": (url) =>
-      usedForWindow(totalUses, url),
+    "/api/v1/documents/doc-1/used-for": (url) => usedForWindow(totalUses, url),
   });
 }
 
@@ -265,9 +264,10 @@ it("shows no link for a line without a source_url", async () => {
   stubDetail({ ...baseDetail, item: unlinkedNeedPage });
   renderDetail();
 
-  expect(
-    await screen.findByText("Biometrisches Passfoto."),
-  ).toHaveAttribute("lang", "de");
+  expect(await screen.findByText("Biometrisches Passfoto.")).toHaveAttribute(
+    "lang",
+    "de",
+  );
   expect(screen.queryByRole("link", { name: "Source" })).toBeNull();
 });
 
@@ -291,30 +291,27 @@ it("loads used-for lines page by page up to a total above 150", async () => {
 
   expect(await screen.findByText("Use 50")).toBeInTheDocument();
   expect(screen.queryByText("Use 51")).toBeNull();
-  await user.click(
-    await screen.findByRole("button", { name: "Show all 160" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Show all 160" }));
   expect(await screen.findByText("Use 150")).toBeInTheDocument();
   expect(screen.queryByText("Use 151")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Show all 160" }));
   expect(await screen.findByText("Use 160")).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /Show all/ }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
 
   const windows = fetchMock.mock.calls
     .map(([input]) => new URL(String(input)))
     .filter((url) => url.pathname.endsWith("/used-for"))
-    .map((url) => `${url.searchParams.get("offset")}+${url.searchParams.get("limit")}`);
+    .map(
+      (url) =>
+        `${url.searchParams.get("offset")}+${url.searchParams.get("limit")}`,
+    );
   expect(windows).toEqual(["50+100", "150+100"]);
 });
 
-it("shows no \"show all\" button when the page holds every used-for line", async () => {
+it('shows no "show all" button when the page holds every used-for line', async () => {
   stubDetail({ ...baseDetail, item: completeUsePage }, 1);
   renderDetail();
 
   expect(await screen.findByText("Geburtsurkunde beantragen")).toBeVisible();
-  expect(
-    screen.queryByRole("button", { name: /Show all/ }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
 });
