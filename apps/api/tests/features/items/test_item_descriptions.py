@@ -303,6 +303,7 @@ def test_put_description_stores_the_german_text_hash_and_model(
     first = _put_description(client, key, item.id, body)
     assert first.status_code == 200
     assert first.json() == {"status": "stored"}
+    db_session.flush()
     db_session.refresh(item)
     assert item.summary_input_hash == current
     assert item.summary_model == MODEL
