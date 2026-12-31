@@ -119,3 +119,19 @@ def test_a_model_error_fails_one_item_only() -> None:
     assert [document_id for document_id, _ in api.puts] == [SECOND]
     assert report.failed == 1
     assert report.stored == 1
+
+
+def test_describe_stops_when_the_cursor_does_not_advance() -> None:
+    """A page that answers the cursor it was asked for stops the run, so the pages cannot loop forever."""
+    api = FakeItemsAPI(
+        [
+            DescriptionsDuePage(items=[_due(FIRST)], next_cursor=str(FIRST)),
+            DescriptionsDuePage(items=[_due(FIRST)], next_cursor=str(FIRST)),
+        ]
+    )
+    model = ScriptedModel([GOOD, GOOD])
+
+    with pytest.raises(DescribeStopped, match="cursor"):
+        Describer(api, model, model_name=MODEL_NAME).run()
+
+    assert api.cursors == [None, str(FIRST)]
