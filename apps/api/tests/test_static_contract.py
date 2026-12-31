@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import uuid
 from pathlib import Path
 
 import psycopg
@@ -23,6 +24,7 @@ DROPPED_COLUMNS: dict[str, tuple[str, ...]] = {
     "document": ("description_i18n",),
     "document_requirement": ("notes_i18n",),
     "candidate_translation": ("description",),
+    "discovery_claim": ("payload",),
 }
 """The columns each contract revision drops, as the architecture lists them."""
 
@@ -79,6 +81,13 @@ KEPT_COLUMNS: dict[str, tuple[str, ...]] = {
         "size_bytes",
         "title",
     ),
+    "discovery_claim": (
+        "id",
+        "discovery_entity_id",
+        "kind",
+        "payload_fingerprint",
+        "payload_pointer",
+    ),
 }
 """The pointer columns and the ids that every moved table keeps after the contract."""
 
@@ -109,6 +118,7 @@ MOVED_MODELS: frozenset[str] = frozenset(
         "Document",
         "DocumentRequirement",
         "CandidateTranslation",
+        "DiscoveryClaim",
     }
 )
 """The ORM classes whose dropped columns a class-level read names, such as ``CatalogueService.raw_payload``."""
@@ -163,6 +173,63 @@ def test_contract_revision_drops_only_listed_columns() -> None:
         for table, columns in KEPT_COLUMNS.items():
             missing = set(columns) - _columns_of(database_url, table)
             assert not missing, f"{table} lost {sorted(missing)}"
+
+
+PRIOR_REVISION = "20261230_contract_translation"
+POINTER = '{"storage_key": "claim-metadata/v1/x/y.json", "content_sha256": "00", "size_bytes": 2}'
+
+
+def _seed_claim(database_url: str, *, pointer: str | None) -> None:
+    """Write one claim, with its parent rows, at the revision before the drop; ``pointer`` is its payload pointer."""
+    jurisdiction, service, entity, claim = (uuid.uuid4() for _ in range(4))
+    with psycopg.connect(_psycopg_dsn(database_url)) as conn:
+        conn.execute("INSERT INTO jurisdiction (id, kind, code) VALUES (%s, 'COUNTRY', 'ZZ')", (jurisdiction,))
+        conn.execute(
+            "INSERT INTO catalogue_service (id, source, external_id, jurisdiction_id, pipeline_stage) "
+            "VALUES (%s, 'manual', 'residency', %s, 'T0')",
+            (service, jurisdiction),
+        )
+        conn.execute(
+            "INSERT INTO discovery_entity (id, catalogue_service_id, canonical_url) VALUES (%s, %s, 'https://example.test/a')",
+            (entity, service),
+        )
+        conn.execute(
+            "INSERT INTO discovery_claim (id, discovery_entity_id, kind, payload, payload_pointer, payload_fingerprint) "
+            "VALUES (%s, %s, 'metadata', '{\"kurztext\": \"Kurz\"}'::jsonb, %s::jsonb, 'fp')",
+            (claim, entity, pointer),
+        )
+
+
+def test_drop_runs_once_every_claim_has_a_pointer() -> None:
+    """Happy path (S17, D-52): a claim with a pointer does not stop the drop, and the column is gone."""
+    with _fresh_database() as database_url:
+        assert _run_alembic(database_url, "upgrade", PRIOR_REVISION).returncode == 0
+        _seed_claim(database_url, pointer=POINTER)
+
+        result = _run_alembic(database_url, "upgrade", "head")
+
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "payload" not in _columns_of(database_url, "discovery_claim")
+
+
+def test_drop_refuses_while_a_claim_has_no_pointer() -> None:
+    """Negative path (S17, D-52): a claim with no pointer stops the drop, the message names the count, the column stays."""
+    with _fresh_database() as database_url:
+        assert _run_alembic(database_url, "upgrade", PRIOR_REVISION).returncode == 0
+        _seed_claim(database_url, pointer=None)
+
+        result = _run_alembic(database_url, "upgrade", "head")
+
+        assert result.returncode != 0
+        assert "1 row(s) have no payload pointer" in result.stdout + result.stderr
+        assert "payload" in _columns_of(database_url, "discovery_claim")
+
+
+def test_reader_naming_claim_payload_column_fails_contract_walk() -> None:
+    """Negative path (S17, INV-7): a module that reads ``DiscoveryClaim.payload`` fails the walk, and the message names it."""
+    fixture = "def read():\n    return DiscoveryClaim.payload\n"
+    with pytest.raises(AssertionError, match="reads dropped column 'payload'"):
+        check_contract_module(fixture, origin="features/fixture.py")
 
 
 def test_reader_naming_dropped_column_fails_contract_test() -> None:

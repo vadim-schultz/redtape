@@ -13,7 +13,7 @@ from app.db import engine as db_engine
 from app.features.discovery.domain.pipeline import PipelineStage
 from app.features.discovery.repositories import DiscoveryRepository, FetchLogEntry, TaskTarget
 from app.features.discovery.services.catalogue_upsert import CatalogueUpsertService
-from app.features.discovery.services.claim import ClaimDraft, ClaimService
+from app.features.discovery.services.claim import ClaimService
 from app.features.discovery.services.stage_sync import advance_stage, derive_stage_for
 from app.models.discovery import (
     CatalogueService,
@@ -32,6 +32,7 @@ from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from claim_blob_support import blob_draft
 from machine_support import machine_service
 
 PORTAL = "https://example.gov/portal"
@@ -43,6 +44,12 @@ Recorded = list[tuple[str, int]]
 @pytest.fixture
 def repo(db_session: Session) -> DiscoveryRepository:
     return DiscoveryRepository(db_session)
+
+
+@pytest.fixture
+def store() -> InMemoryObjectStore:
+    """One store for the claim blobs of a test, shared by the claim helper and the stage derivation."""
+    return InMemoryObjectStore()
 
 
 @pytest.fixture
@@ -94,12 +101,26 @@ def _entity_id(repo: DiscoveryRepository, cat: CatalogueService) -> uuid.UUID:
 
 def _claim(
     repo: DiscoveryRepository,
+    store: InMemoryObjectStore,
     entity_id: uuid.UUID,
     kind: DiscoveryClaimKind,
     payload: dict[str, object],
 ) -> None:
-    draft = ClaimDraft(discovery_entity_id=entity_id, kind=kind, payload=payload, confidence=None)
-    ClaimService(repo).append_claim(draft)
+    ClaimService(repo).append_claim(blob_draft(store, entity_id, kind, payload))
+
+
+class CountingStore(InMemoryObjectStore):
+    """Counts each get, so a test can pin how many blobs one stage derivation reads."""
+
+    def __init__(self) -> None:
+        """Start empty with no read counted."""
+        super().__init__()
+        self.gets = 0
+
+    def get(self, key: str) -> bytes:
+        """Count the read, then return the object."""
+        self.gets += 1
+        return super().get(key)
 
 
 def _stored_stage(db_session: Session, catalogue_id: uuid.UUID) -> str:
@@ -136,70 +157,78 @@ def _claim_rows_read(seen: Recorded) -> int:
 # Characterisation: stage derivation on the unchanged code.
 
 
-def test_derive_stage_for_returns_T0_for_a_bare_catalogue_row(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_derive_stage_for_returns_T0_for_a_bare_catalogue_row(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
     cat = _catalogue(repo, country)
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T0
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T0
 
 
-def test_derive_stage_for_returns_T1_with_a_task(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_derive_stage_for_returns_T1_with_a_task(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
     cat = _catalogue(repo, country)
     _task(repo, cat)
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T1
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T1
 
 
-def test_derive_stage_for_returns_T2_with_a_fetch_log(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_derive_stage_for_returns_T2_with_a_fetch_log(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
     cat = _catalogue(repo, country)
     _fetch_log(repo, _task(repo, cat))
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T2
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T2
 
 
 def test_derive_stage_for_returns_T3_with_an_unresolvable_claim(
-    repo: DiscoveryRepository, country: Jurisdiction
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
 ) -> None:
     cat = _catalogue(repo, country)
-    _claim(repo, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, {"title_i18n": {"de": "x"}})
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T3
+    _claim(repo, store, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, {"title_i18n": {"de": "x"}})
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T3
 
 
 def test_derive_stage_for_returns_T4_with_only_resolvable_emit_claims(
-    repo: DiscoveryRepository, country: Jurisdiction
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
 ) -> None:
     cat = _catalogue(repo, country)
-    _claim(repo, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T4
+    _claim(repo, store, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T4
 
 
-def test_metadata_only_claims_stay_T3(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_metadata_only_claims_stay_T3(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
     cat = _catalogue(repo, country)
-    _claim(repo, _entity_id(repo, cat), DiscoveryClaimKind.METADATA, {"kurztext": "Kurz"})
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T3
+    _claim(repo, store, _entity_id(repo, cat), DiscoveryClaimKind.METADATA, {"kurztext": "Kurz"})
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T3
 
 
 def test_new_document_claim_without_official_url_is_not_resolvable(
-    repo: DiscoveryRepository, country: Jurisdiction
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
 ) -> None:
     cat = _catalogue(repo, country)
     entity_id = _entity_id(repo, cat)
-    _claim(repo, entity_id, DiscoveryClaimKind.NEW_DOCUMENT, {"title_i18n": {"de": "x"}})
-    _claim(repo, entity_id, DiscoveryClaimKind.NEW_DOCUMENT, {"official_url": "https://example.gov/x"})
-    assert derive_stage_for(repo, cat.id) is PipelineStage.T3
+    _claim(repo, store, entity_id, DiscoveryClaimKind.NEW_DOCUMENT, {"title_i18n": {"de": "x"}})
+    _claim(repo, store, entity_id, DiscoveryClaimKind.NEW_DOCUMENT, {"official_url": "https://example.gov/x"})
+    assert derive_stage_for(repo, cat.id, store) is PipelineStage.T3
 
 
-def test_derive_stage_for_unknown_catalogue_id_is_T0(repo: DiscoveryRepository) -> None:
-    assert derive_stage_for(repo, uuid.uuid4()) is PipelineStage.T0
+def test_derive_stage_for_unknown_catalogue_id_is_T0(repo: DiscoveryRepository, store: InMemoryObjectStore) -> None:
+    assert derive_stage_for(repo, uuid.uuid4(), store) is PipelineStage.T0
 
 
 def test_advance_stage_raises_but_never_lowers(
-    repo: DiscoveryRepository, country: Jurisdiction, db_session: Session
+    repo: DiscoveryRepository, country: Jurisdiction, db_session: Session, store: InMemoryObjectStore
 ) -> None:
     done = _catalogue(repo, country, external_id="done")
     done.pipeline_stage = "T4"
-    advance_stage(repo, done)
+    advance_stage(repo, done, store)
     assert done.pipeline_stage == "T4"
 
     fresh = _catalogue(repo, country, external_id="fresh")
     _task(repo, fresh)
-    advance_stage(repo, fresh)
+    advance_stage(repo, fresh, store)
     assert fresh.pipeline_stage == "T1"
 
 
@@ -284,56 +313,64 @@ def test_catalogue_has_fetch_log_true_and_false(repo: DiscoveryRepository, count
     assert repo.catalogue_has_fetch_log(other.id) is False
 
 
-def test_claim_projection_returns_kind_and_payload_only(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_claim_projection_returns_id_kind_and_pointer_only(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
+    """Characterisation (S17): the stage read selects each claim's id, kind and pointer, and no inline payload."""
     cat = _catalogue(repo, country)
-    _claim(repo, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)
-    rows = repo.catalogue_claim_kinds_and_payloads(cat.id)
-    assert rows == [(DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)]
+    entity_id = _entity_id(repo, cat)
+    _claim(repo, store, entity_id, DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)
+    [(claim_id, kind, pointer)] = repo.catalogue_claim_kinds_and_pointers(cat.id)
+    assert kind is DiscoveryClaimKind.NEW_DOCUMENT
+    assert pointer is not None and pointer["storage_key"]
+    assert claim_id is not None
 
 
 # Red: statement and row cost of the write path.
 
 
-def test_advance_stage_issues_at_most_three_selects(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_advance_stage_issues_at_most_three_selects(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
     cat = _catalogue(repo, country)
     _fetch_log(repo, _task(repo, cat))
-    _claim(repo, _entity_id(repo, cat), DiscoveryClaimKind.METADATA, {"kurztext": "Kurz"})
+    _claim(repo, store, _entity_id(repo, cat), DiscoveryClaimKind.METADATA, {"kurztext": "Kurz"})
     with _recorded_statements() as seen:
-        advance_stage(repo, cat)
+        advance_stage(repo, cat, store)
     selects = _selects(seen)
     assert len(selects) <= 3
     assert any("EXISTS" in text.upper() for text in selects)
     claim_selects = [text for text in selects if "discovery_claim" in text]
     assert claim_selects
-    assert all("discovery_claim.id" not in text and "discovery_claim.created_at" not in text for text in claim_selects)
+    assert all("discovery_claim.created_at" not in text for text in claim_selects)
 
 
-def test_appending_n_claims_reads_constant_rows_per_append(
+def test_appending_n_claims_reads_blobs_only_until_the_stage_reaches_T4(
     repo: DiscoveryRepository, country: Jurisdiction, db_session: Session
 ) -> None:
+    """Happy path (D-53): the first resolvable new_document reads its blob once and reaches T4; later appends read none."""
     cat = _catalogue(repo, country)
     entity_id = _entity_id(repo, cat)
-    service = machine_service(repo)
-    claim_rows: list[int] = []
-    statement_counts: list[int] = []
-    for i in range(20):
+    store = CountingStore()
+    service = machine_service(repo, store)
+    reads_per_append: list[int] = []
+    for i in range(5):
         payload = {"title_i18n": {"de": f"Ausweis {i}"}, "official_url": f"https://example.gov/doc-{i}"}
-        with _recorded_statements() as seen:
-            service.append_claim(
-                ClaimAppendRequest(discovery_entity_id=entity_id, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload=payload)
-            )
-        claim_rows.append(_claim_rows_read(seen))
-        statement_counts.append(len(seen))
+        before = store.gets
+        service.append_claim(
+            ClaimAppendRequest(discovery_entity_id=entity_id, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload=payload)
+        )
+        reads_per_append.append(store.gets - before)
     assert _stored_stage(db_session, cat.id) == "T4"
-    assert len(set(statement_counts[1:])) == 1
-    assert len(set(claim_rows[1:])) == 1
-    assert claim_rows[-1] <= claim_rows[0]
+    assert reads_per_append == [1, 0, 0, 0, 0]
 
 
-def test_advance_stage_issues_no_stage_queries_once_T4(repo: DiscoveryRepository, country: Jurisdiction) -> None:
+def test_advance_stage_issues_no_stage_queries_once_T4(
+    repo: DiscoveryRepository, country: Jurisdiction, store: InMemoryObjectStore
+) -> None:
     cat = _catalogue(repo, country)
-    _claim(repo, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)
+    _claim(repo, store, _entity_id(repo, cat), DiscoveryClaimKind.NEW_DOCUMENT, PAYLOAD)
     cat.pipeline_stage = "T4"
     with _recorded_statements() as seen:
-        advance_stage(repo, cat)
+        advance_stage(repo, cat, store)
     assert _selects(seen) == []

@@ -241,7 +241,6 @@ def _seed_rows(db_session: Session, *, days_ago: int) -> None:
     claim = DiscoveryClaim(
         discovery_entity_id=entity.id,
         kind=DiscoveryClaimKind.METADATA,
-        payload={},
         payload_fingerprint=f"fp-{days_ago}",
     )
     mention = _mention(db_session, parent, catalogue, field=f"details[{days_ago}]")

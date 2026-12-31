@@ -1,11 +1,11 @@
-"""Machine claim ingest: validate, store metadata payloads as blobs, append, advance the stage, record lineage."""
+"""Machine claim ingest: validate, store each claim payload as a blob, append, advance the stage, record lineage."""
 
 from __future__ import annotations
 
 from app.features.discovery.domain.errors import DiscoveryEntityNotFoundError
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent
 from app.features.discovery.services.claim import ClaimService
-from app.features.discovery.services.claim_drafts import claim_handler_for
+from app.features.discovery.services.claim_drafts import ClaimDrafter
 from app.features.discovery.services.stage_sync import advance_stage
 from app.models.discovery import DiscoveryClaim, DiscoveryEntity, DiscoveryEventType
 from app.schema.discovery.machine import ClaimAppendRequest, ClaimAppendResponse
@@ -16,15 +16,16 @@ class ClaimIngest:
     """Append machine-submitted claims and keep the pipeline stage current."""
 
     def __init__(self, repository: DiscoveryRepository, object_store: ObjectStore | None) -> None:
-        """Bind the ingest to ``repository`` and to the object store that holds metadata payload blobs."""
+        """Bind the ingest to ``repository`` and to the object store that holds the claim payload blobs."""
         self._repo = repository
         self._claims = ClaimService(repository)
+        self._drafts = ClaimDrafter(object_store)
         self._store = object_store
 
     def append(self, body: ClaimAppendRequest) -> ClaimAppendResponse:
         """Append one claim; record a lineage event only when it is new."""
         entity = self._require_entity(body)
-        draft = claim_handler_for(body.kind, self._store).draft(body)
+        draft = self._drafts.draft(body)
         row, created = self._claims.append_claim(draft)
         self._advance(entity)
         if created:
@@ -40,7 +41,7 @@ class ClaimIngest:
     def _advance(self, entity: DiscoveryEntity) -> None:
         catalogue = self._repo.get_catalogue(entity.catalogue_service_id)
         if catalogue is not None:
-            advance_stage(self._repo, catalogue)
+            advance_stage(self._repo, catalogue, self._store)
 
 
 def _claim_recorded(entity: DiscoveryEntity, row: DiscoveryClaim) -> NewEvent:

@@ -66,12 +66,12 @@ def _failed(
 
 
 def _requeue(session: Session, *, limit: int = 50) -> int:
-    return TaskQueue(DiscoveryRepository(session)).requeue_transient(limit=limit, now=NOW)
+    return TaskQueue(DiscoveryRepository(session), None).requeue_transient(limit=limit, now=NOW)
 
 
 def _claimed_fetch(session: Session, catalogue: CatalogueService) -> DiscoveryTask:
     """Enqueue one fetch task for ``catalogue`` and claim it to a fresh key."""
-    queue = TaskQueue(DiscoveryRepository(session))
+    queue = TaskQueue(DiscoveryRepository(session), None)
     task = queue.enqueue(
         TaskTarget(
             catalogue_service_id=catalogue.id,
@@ -130,7 +130,7 @@ def test_a_failure_class_is_stored_with_the_failure(db_session: Session) -> None
     catalogue = _catalogue(db_session)
     task = _claimed_fetch(db_session, catalogue)
 
-    TaskQueue(DiscoveryRepository(db_session)).fail(
+    TaskQueue(DiscoveryRepository(db_session), None).fail(
         task.id, "robots.txt disallows", retryable=False, now=NOW, failure_class="robots"
     )
 
@@ -141,7 +141,7 @@ def test_a_failure_without_a_class_stores_none_and_is_never_requeued(db_session:
     """discovery fail · negative: a worker that sends no class leaves the row unclassified, so it is not requeued."""
     catalogue = _catalogue(db_session)
     task = _claimed_fetch(db_session, catalogue)
-    TaskQueue(DiscoveryRepository(db_session)).fail(task.id, "http 503", retryable=False, now=NOW)
+    TaskQueue(DiscoveryRepository(db_session), None).fail(task.id, "http 503", retryable=False, now=NOW)
     _row(db_session, task.id).updated_at = NOW - timedelta(hours=30)
     db_session.flush()
 

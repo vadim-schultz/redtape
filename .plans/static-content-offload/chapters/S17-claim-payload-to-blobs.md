@@ -125,7 +125,28 @@ Expected: the narrow run passes. `./ci.sh` exits 0.
 
 ## Refactor report
 
-_Filled in by the implementer: the readers and writers changed, and the branch count of each before and after._
+Decision arms per function (`if`, `match` case, `except`), base `4400af7c` -> head:
+
+| Unit | Function | Before | After | Note |
+|---|---|---|---|---|
+| `services/claim_drafts.py` | `claim_handler_for` | 2 | removed | Writer: one `ClaimDrafter.draft` writes every kind, no kind branch |
+| `services/emit.py` | `claim_payload_for_emit` | 2 | removed | One-line wrapper, removed |
+| `services/emit.py` | `_payload_for` (reader) | - | 1 | Emit kinds only (`EMIT_CLAIM_KINDS`) |
+| `services/emit.py` | `_emit_one_claim` | 3 | 3 | Three separate guards, left as is |
+| `services/stage_sync.py` | `advance_stage` (reader path) | 2 | 2 | Unchanged |
+| `schema/discovery/claim_payloads.py` | `pointer_column` | 1 | removed | No callers left |
+| `scripts/backfill_static_claims.py` | `main` | - | 1 | Column probe refusal (exit 3) |
+| `scripts/backfill_static_claims.py` | `_write_claim` (writer) | 1 | 1 | Pointer already set: return |
+| `scripts/verify_static_content.py` | `live_sources` | - | 1 | Claim source dropped after S17 |
+
+Smells found -> refactorings applied:
+
+- Verify module held the row checks and the entry point (172 lines) -> split into `scripts/claim_payload_checks.py` (row checks, 101 lines) and `scripts/verify_claim_payloads.py` (paging, output, main, 83 lines).
+- One-line wrapper `claim_payload_for_emit` -> removed; `_payload_for` is the single reader.
+- Unused optional helper `pointer_column` -> removed.
+- Inline import in a test helper -> moved to module top.
+
+Over-size, not split here: `services/emit.py` is 137 lines (was 131 at the loop base). Recorded as observed.
 
 ## Git workflow
 

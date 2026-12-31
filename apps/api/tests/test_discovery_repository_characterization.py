@@ -29,12 +29,20 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from claim_blob_support import put_claim_blob
+
 PAYLOAD = {"title_i18n": {"de": "Ausweis"}, "official_url": "https://example.gov/doc"}
 
 
 @pytest.fixture
 def repo(db_session: Session) -> DiscoveryRepository:
     return DiscoveryRepository(db_session)
+
+
+@pytest.fixture
+def store() -> InMemoryObjectStore:
+    """One store for the claim blobs of a test."""
+    return InMemoryObjectStore()
 
 
 @pytest.fixture
@@ -160,41 +168,56 @@ def _entity_id(repo: DiscoveryRepository, country: Jurisdiction) -> uuid.UUID:
     return repo.upsert_entity(catalogue_service_id=cat.id, canonical_url="https://e.gov/a", label=None)[0].id
 
 
-def _append(claims: ClaimService, entity_id: uuid.UUID, confidence: str) -> tuple[DiscoveryClaim, bool]:
+def _append(
+    claims: ClaimService, store: InMemoryObjectStore, entity_id: uuid.UUID, confidence: str
+) -> tuple[DiscoveryClaim, bool]:
     draft = ClaimDraft(
         discovery_entity_id=entity_id,
         kind=DiscoveryClaimKind.NEW_DOCUMENT,
         payload=PAYLOAD,
         confidence=Decimal(confidence),
+        payload_pointer=put_claim_blob(store, entity_id, PAYLOAD),
     )
     return claims.append_claim(draft)
 
 
 def test_claim_append_creates_row(
-    repo: DiscoveryRepository, claims: ClaimService, country: Jurisdiction, db_session: Session
+    repo: DiscoveryRepository,
+    claims: ClaimService,
+    country: Jurisdiction,
+    db_session: Session,
+    store: InMemoryObjectStore,
 ) -> None:
-    row, created = _append(claims, _entity_id(repo, country), "0.5")
+    row, created = _append(claims, store, _entity_id(repo, country), "0.5")
     assert created is True
     assert row.payload_fingerprint
     assert _count(db_session, DiscoveryClaim) == 1
 
 
 def test_claim_append_same_fingerprint_is_idempotent(
-    repo: DiscoveryRepository, claims: ClaimService, country: Jurisdiction, db_session: Session
+    repo: DiscoveryRepository,
+    claims: ClaimService,
+    country: Jurisdiction,
+    db_session: Session,
+    store: InMemoryObjectStore,
 ) -> None:
     entity_id = _entity_id(repo, country)
-    first, _ = _append(claims, entity_id, "0.5")
-    second, created = _append(claims, entity_id, "0.9")
+    first, _ = _append(claims, store, entity_id, "0.5")
+    second, created = _append(claims, store, entity_id, "0.9")
     assert created is False and second.id == first.id
     assert second.confidence == Decimal("0.9")
     assert _count(db_session, DiscoveryClaim) == 1
 
 
 def test_claim_append_lost_race_recovers_without_extra_row(
-    repo: DiscoveryRepository, claims: ClaimService, country: Jurisdiction, db_session: Session
+    repo: DiscoveryRepository,
+    claims: ClaimService,
+    country: Jurisdiction,
+    db_session: Session,
+    store: InMemoryObjectStore,
 ) -> None:
     entity_id = _entity_id(repo, country)
-    first, _ = _append(claims, entity_id, "0.5")
+    first, _ = _append(claims, store, entity_id, "0.5")
     db_session.commit()
     original_find = repo.find_claim_by_fingerprint
     calls = 0
@@ -205,14 +228,18 @@ def test_claim_append_lost_race_recovers_without_extra_row(
         return None if calls == 1 else original_find(**kwargs)  # type: ignore[arg-type]
 
     with patch.object(repo, "find_claim_by_fingerprint", racing_find):
-        row, created = _append(claims, entity_id, "0.7")
+        row, created = _append(claims, store, entity_id, "0.7")
     assert created is False and row.id == first.id
     assert row.confidence == Decimal("0.7")
     assert _count(db_session, DiscoveryClaim) == 1
 
 
 def test_claim_append_integrity_error_without_winner_propagates(
-    repo: DiscoveryRepository, claims: ClaimService, country: Jurisdiction, db_session: Session
+    repo: DiscoveryRepository,
+    claims: ClaimService,
+    country: Jurisdiction,
+    db_session: Session,
+    store: InMemoryObjectStore,
 ) -> None:
     entity_id = _entity_id(repo, country)
     with (
@@ -220,7 +247,7 @@ def test_claim_append_integrity_error_without_winner_propagates(
         patch.object(db_session, "flush", side_effect=IntegrityError("i", {}, Exception("boom"))),
         pytest.raises(IntegrityError),
     ):
-        _append(claims, entity_id, "0.5")
+        _append(claims, store, entity_id, "0.5")
 
 
 def test_fetch_log_append_links_task(repo: DiscoveryRepository, country: Jurisdiction) -> None:

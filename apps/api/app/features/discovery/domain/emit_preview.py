@@ -34,12 +34,14 @@ _SKIP_CHECKS: dict[DiscoveryClaimKind, Callable[[dict[str, object]], SkipReason 
 }
 
 
-def _suggestion_body(claim: DiscoveryClaim, entity: DiscoveryEntity, jurisdiction_id: UUID) -> dict[str, object]:
+def _suggestion_body(
+    claim: DiscoveryClaim, entity: DiscoveryEntity, jurisdiction_id: UUID, payload: dict[str, object]
+) -> dict[str, object]:
     return {
         "kind": SuggestionKind(claim.kind.value).value,
         "jurisdiction_id": str(jurisdiction_id),
         "source_url": normalize_canonical_url(entity.canonical_url),
-        "payload": claim.payload,
+        "payload": payload,
     }
 
 
@@ -48,9 +50,10 @@ def claim_to_suggestion_payload(
     claim: DiscoveryClaim,
     entity: DiscoveryEntity,
     jurisdiction_id: UUID,
+    payload: dict[str, object],
 ) -> tuple[dict[str, object] | None, SkipReason | None]:
-    """Return suggestion-shaped payload or a skip reason."""
-    skip_reason = _SKIP_CHECKS[claim.kind](claim.payload)
+    """Return suggestion-shaped payload or a skip reason; ``payload`` is the claim's blob payload, read by the caller."""
+    skip_reason = _SKIP_CHECKS[claim.kind](payload)
     if skip_reason is not None:
         return None, skip_reason
-    return _suggestion_body(claim, entity, jurisdiction_id), None
+    return _suggestion_body(claim, entity, jurisdiction_id, payload), None

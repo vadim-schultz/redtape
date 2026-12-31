@@ -61,6 +61,15 @@ class ArtifactNotFoundError(DiscoveryNotFoundError):
         super().__init__("Discovery artifact not found")
 
 
+class ClaimPayloadMissingError(DiscoveryError):
+    """A claim has no payload pointer, so its payload cannot be read. A claim always has a payload (D-52)."""
+
+    def __init__(self, claim_id: UUID) -> None:
+        """Name the claim whose pointer is missing."""
+        super().__init__(f"Discovery claim {claim_id} has no payload pointer")
+        self.claim_id = claim_id
+
+
 class InvalidDiscoveryInputError(DiscoveryError):
     """Submitted data is well-formed but unacceptable."""
 
