@@ -27,6 +27,7 @@ __all__ = [
     "NOW",
     "claimed_by",
     "complete_item",
+    "english_row_with_blob",
     "enqueuer",
     "human_row",
     "make_key",
@@ -105,6 +106,27 @@ def stored_row(
         size_bytes=10,
     )
     session.add(row)
+    session.flush()
+    return row
+
+
+def english_row_with_blob(
+    session: Session, candidate: DiscoveryDocumentCandidate, title: str, description: str
+) -> CandidateTranslation:
+    """Add the index row of an English translation of ``candidate``: the title inline, the description in its object (S16)."""
+    source_hash = unit_hash(session, candidate)
+    payload = TranslationPayload(
+        locale="en",
+        title=title,
+        description=description,
+        source_hash=source_hash,
+        source=TranslationSource.MT,
+        engine="llm",
+        model="qwen",
+    )
+    stored = TranslationStore(search_store()).write(candidate.id, payload)
+    row = stored_row(session, candidate, "en", source_hash, key=stored.key)
+    row.title = title
     session.flush()
     return row
 

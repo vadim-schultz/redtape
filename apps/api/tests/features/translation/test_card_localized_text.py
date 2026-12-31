@@ -21,10 +21,12 @@ from app.features.documents.services.static_text import StaticTextReader
 from app.features.search.domain.params import RetrievalParams
 from app.features.taxonomy.repository import TaxonomyRepository
 from app.features.taxonomy.service import TaxonomyService
+from app.features.translation.adapters.translation_store import TranslationStore
 from app.features.translation.domain.source_hash import evidence_key
+from app.features.translation.domain.translation_payload import TranslationPayload
 from app.models.discovery import CatalogueService, DiscoveryDocumentCandidate
 from app.models.document import Document
-from app.models.translation import EvidenceTranslation
+from app.models.translation import EvidenceTranslation, TranslationSource
 from app.schema.candidate import CandidateCard, CandidateNeighbour, CandidateSource
 from app.schema.document.read import DocumentCard, DocumentDetail
 from app.shared.locale import ResolvedLocale
@@ -62,10 +64,22 @@ def _german_candidate(scene: Scene) -> DiscoveryDocumentCandidate:
     return candidate
 
 
-def _store_english(session: Session, candidate: DiscoveryDocumentCandidate, source_hash: str) -> None:
-    """Add an English index row of ``candidate`` with the English title and description columns set."""
-    row = stored_row(session, candidate, "en", source_hash)
-    row.title, row.description = ENGLISH_TITLE, ENGLISH_DESCRIPTION
+def _store_english(
+    session: Session, candidate: DiscoveryDocumentCandidate, source_hash: str, description: str = ENGLISH_DESCRIPTION
+) -> None:
+    """Add an English index row of ``candidate``: the title inline, the description in the object the row points at."""
+    payload = TranslationPayload(
+        locale="en",
+        title=ENGLISH_TITLE,
+        description=description,
+        source_hash=source_hash,
+        source=TranslationSource.MT,
+        engine="llm",
+        model="qwen",
+    )
+    stored = TranslationStore(BUNDLES).write(candidate.id, payload)
+    row = stored_row(session, candidate, "en", source_hash, key=stored.key)
+    row.title = ENGLISH_TITLE
     session.flush()
 
 
@@ -76,6 +90,7 @@ def _context(session: Session, candidate_ids: list[UUID], code: str) -> CardCont
         TaxonomyService(TaxonomyRepository(session)),
         RetrievalParams.from_settings(settings).min_similarity,
         ExcerptBundleReader(BUNDLES),
+        BUNDLES,
     )
     return builder.for_candidates(candidate_ids, ResolvedLocale(code=code, enabled={"de", "en"}))
 
@@ -130,8 +145,7 @@ def _english_titled_candidate(scene: Scene) -> DiscoveryDocumentCandidate:
 def test_card_serves_german_for_both_when_the_row_has_no_description(db_session: Session, scene: Scene) -> None:
     """An English row with a title and no description serves German for both, and ``de`` names the language."""
     candidate = _english_titled_candidate(scene)
-    row = stored_row(db_session, candidate, "en", unit_hash(db_session, candidate))
-    row.title = ENGLISH_TITLE
+    _store_english(db_session, candidate, unit_hash(db_session, candidate), description="")
     db_session.flush()
 
     card = _card(db_session, candidate, "en")
@@ -310,8 +324,7 @@ def test_document_detail_serves_german_when_the_representative_row_has_only_a_ti
     """An English detail whose representative row has only a title shows German for both, and ``de`` names the language."""
     document, candidate = _representative_document(db_session, scene)
     document.title_i18n = {"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_DOCUMENT_TITLE}
-    row = stored_row(db_session, candidate, "en", unit_hash(db_session, candidate))
-    row.title = ENGLISH_TITLE
+    _store_english(db_session, candidate, unit_hash(db_session, candidate), description="")
     db_session.flush()
 
     detail = _detail_of(db_session, document, "en")
@@ -446,8 +459,7 @@ def test_neighbour_serves_german_for_both_when_its_row_has_no_description(db_ses
     needed = scene.candidate("personalausweis", title={"de": GERMAN_DOCUMENT_TITLE, "en": ENGLISH_TITLE})
     scene.mention(needed, scene.procedure("Ausweis"), excerpt=GERMAN_EXCERPT)
     scene.edge(needs, needed)
-    row = stored_row(db_session, needed, "en", unit_hash(db_session, needed))
-    row.title = ENGLISH_TITLE
+    _store_english(db_session, needed, unit_hash(db_session, needed), description="")
     db_session.flush()
 
     [neighbour] = _ingress_of(db_session, needs, "en")

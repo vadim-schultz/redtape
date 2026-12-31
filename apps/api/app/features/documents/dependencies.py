@@ -24,6 +24,7 @@ from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.document_related import DocumentRelatedService
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.member_translations import MemberTranslationReader
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.services.static_text import StaticTextReader
 from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS
@@ -59,6 +60,7 @@ def _card_contexts(
         taxonomy_service,
         RetrievalParams.from_settings(settings).min_similarity,
         ExcerptBundleReader(object_store),
+        object_store,
     )
 
 
@@ -126,6 +128,7 @@ def provide_document_service(
         document_members,
         excerpts=ExcerptBundleReader(object_store),
         texts=static_texts,
+        translations=MemberTranslationReader(document_repository, object_store),
     )
 
 

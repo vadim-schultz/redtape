@@ -1,8 +1,8 @@
 """ORM models for stored translations: the index row per candidate and locale, and the translation task queue.
 
-The translated title and description are in the ``title`` and ``description`` columns of the index row (decision
-D-6). The rest of a translated unit lives in object storage (decision D17). The index row answers the cheap
-questions: does a translation exist, is it stale, who made it and which object holds the text.
+The translated title is in the ``title`` column of the index row (decision D-6, D-37). The translated description and
+the rest of a translated unit live in the object at ``storage_key`` (decision D17, S16). The index row answers the cheap
+questions: does a translation exist, is it stale, who made it, which object holds the text and what its title is.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ class TranslationSource(enum.StrEnum):
 
 
 class CandidateTranslation(TimestampMixin, Base):
-    """The index row of one stored translation, keyed ``(candidate, locale)``; the text is the object at ``storage_key``."""
+    """The index row of one stored translation, keyed ``(candidate, locale)``; the description is the object at ``storage_key``."""
 
     __tablename__ = "candidate_translation"
 
@@ -75,7 +75,6 @@ class CandidateTranslation(TimestampMixin, Base):
     content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[str | None] = mapped_column(String(300), nullable=True)
-    description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class TranslationTask(TimestampMixin, Base):

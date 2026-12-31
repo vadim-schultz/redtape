@@ -15,6 +15,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_language import language_of
 from app.features.documents.services.document_page import DocumentPage
 from app.features.documents.services.document_page_reader import DocumentPageReader
+from app.features.documents.services.member_translations import MemberTranslationReader
 from app.features.documents.services.static_text import StaticTextReader
 from app.features.taxonomy.service import TaxonomyService
 from app.models.document import Document
@@ -40,7 +41,13 @@ class DocumentCardAssembler:
     ) -> None:
         """Bind the assembler to the repository, the card context, the taxonomy, the weights, the fragment check and the store."""
         self._texts = StaticTextReader(object_store)
-        self._pages = DocumentPageReader(repository, contexts, ExcerptBundleReader(object_store), self._texts)
+        self._pages = DocumentPageReader(
+            repository,
+            contexts,
+            ExcerptBundleReader(object_store),
+            self._texts,
+            MemberTranslationReader(repository, object_store),
+        )
         self._taxonomy = taxonomy
         self._weights = weights
         self._builder = DocumentCardBuilder(weights, is_fragment)

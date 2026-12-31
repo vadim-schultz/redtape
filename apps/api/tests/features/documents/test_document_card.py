@@ -62,9 +62,13 @@ def _translations(candidate_id: uuid.UUID, *, translated: bool) -> dict[uuid.UUI
         "key",
         "digest",
         "Identity card",
-        "Identity card text",
     )
     return {candidate_id: row}
+
+
+def _translated_texts(candidate_id: uuid.UUID, *, translated: bool) -> dict[uuid.UUID, str]:
+    """Return the blob description of the translation of ``candidate_id`` when ``translated`` is set, else nothing."""
+    return {candidate_id: "Identity card text"} if translated else {}
 
 
 def _card(
@@ -95,6 +99,7 @@ def _card(
         tag_scores={candidate.id: ranked},
         descriptions=_descriptions(candidate.id, excerpt),
         translations=_translations(candidate.id, translated=translated),
+        translated_descriptions=_translated_texts(candidate.id, translated=translated),
         category_names={},
         min_similarity=0.0,
         rating_weights=WEIGHTS,

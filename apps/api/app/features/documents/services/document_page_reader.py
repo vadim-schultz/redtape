@@ -13,6 +13,7 @@ from app.features.documents.domain.card import GermanText
 from app.features.documents.domain.summary import MemberExcerpt
 from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_page import DocumentPage
+from app.features.documents.services.member_translations import MemberTranslationReader
 from app.features.documents.services.static_text import StaticTextReader
 from app.models.document import Document
 from app.schema.candidate import CandidateCard
@@ -42,12 +43,14 @@ class DocumentPageReader:
         contexts: CardContextBuilder,
         excerpts: ExcerptBundleReader,
         texts: StaticTextReader,
+        translations: MemberTranslationReader,
     ) -> None:
-        """Bind the reader to the document repository, the candidate card context, the member bundles and the text blobs."""
+        """Bind the reader to the document repository, the candidate card context, the member bundles, the text blobs and the translations."""
         self._repo = repository
         self._contexts = contexts
         self._excerpts = excerpts
         self._texts = texts
+        self._translations = translations
 
     def read(
         self, documents: Sequence[Document], locale: ResolvedLocale, category_codes: Sequence[str]
@@ -64,7 +67,7 @@ class DocumentPageReader:
             links=self._repo.category_links(_memberless_ids(documents, members)),
             groups=self._repo.groups_of(_group_ids(documents)),
             notes=self._notes(document_ids),
-            translations=self._repo.member_translations_in(document_ids, locale.code),
+            translations=self._translations.of_documents(document_ids, locale.code),
             locale=locale,
         )
 

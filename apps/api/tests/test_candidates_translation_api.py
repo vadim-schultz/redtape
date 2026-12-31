@@ -25,6 +25,9 @@ TURKISH_TITLE = "Çocuk parası başvurusu"
 PER_CARD_STATEMENTS = 2
 """Statements one card adds to a list page for its bundle read."""
 
+PER_CARD_READS = 2
+"""Object reads one translated card adds to a list page: its German bundle (the stale flag) and its translated object (D-46)."""
+
 BASE_LIST_STATEMENTS = 8
 """Statements a list page issues whatever its size, measured on this module's fixtures."""
 
@@ -151,8 +154,8 @@ def test_the_list_stays_within_its_statement_and_object_store_read_bound(
     assert all(item["translation"] == TURKISH for item in large_page["items"])
     assert len(small) <= BASE_LIST_STATEMENTS + PER_CARD_STATEMENTS * 2
     assert len(large) <= BASE_LIST_STATEMENTS + PER_CARD_STATEMENTS * 10
-    assert small_reads <= 2
-    assert large_reads <= 10
+    assert small_reads <= PER_CARD_READS * 2
+    assert large_reads <= PER_CARD_READS * 10
 
 
 class RefusingStore(InMemoryObjectStore):

@@ -184,6 +184,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/services/document_page_reader.py` | service | `documents/services/document_page_reader.py` | S1d | 76 | no |
 | `documents/services/document_lists.py` | service | `documents/services/document_lists.py` | D8 | 64 | no |
 | `documents/services/document_search.py` | service | `documents/services/document_search.py` | D10 | 34 | no |
+| `documents/services/member_translations.py` | service | `documents/services/member_translations.py` | S16 | 39 | no |
 | `documents/services/static_text.py` | service | `documents/services/static_text.py` | S14 | 46 | no |
 | `documents/domain/__init__.py` | init | `documents/domain/__init__.py` | D8 | 1 | no |
 | `documents/domain/card.py` | domain | `documents/domain/card.py` | D8 | 94 | no |
