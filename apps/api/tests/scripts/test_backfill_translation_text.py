@@ -32,13 +32,10 @@ def _stored_translation(
     stored_row(session, candidate, "en", source_hash, key=stored.key)
 
 
-def _card_text(session: Session, candidate: DiscoveryDocumentCandidate) -> tuple[str | None, str | None]:
-    """Return the title and description columns of the translation row of ``candidate``."""
-    stmt = select(CandidateTranslation.title, CandidateTranslation.description).where(
-        CandidateTranslation.candidate_id == candidate.id
-    )
-    row = session.execute(stmt).one()
-    return row.title, row.description
+def _card_title(session: Session, candidate: DiscoveryDocumentCandidate) -> str | None:
+    """Return the title column of the translation row of ``candidate``."""
+    stmt = select(CandidateTranslation.title).where(CandidateTranslation.candidate_id == candidate.id)
+    return session.execute(stmt).scalar_one()
 
 
 def test_backfill_copies_text_from_storage(db_session: Session) -> None:
@@ -49,7 +46,7 @@ def test_backfill_copies_text_from_storage(db_session: Session) -> None:
     report = run_backfill(db_session, backend)
 
     assert (report.written, report.skipped) == (1, 0)
-    assert _card_text(db_session, candidate) == ("Child benefit application", "Please bring your ID")
+    assert _card_title(db_session, candidate) == "Child benefit application"
 
 
 def test_backfill_is_idempotent_and_skips_missing_objects(db_session: Session) -> None:
@@ -64,5 +61,5 @@ def test_backfill_is_idempotent_and_skips_missing_objects(db_session: Session) -
 
     assert (first.written, first.skipped) == (1, 1)
     assert (second.written, second.skipped) == (0, 1)
-    assert _card_text(db_session, filled) == ("Child benefit application", "Please bring your ID")
-    assert _card_text(db_session, unreadable) == (None, None)
+    assert _card_title(db_session, filled) == "Child benefit application"
+    assert _card_title(db_session, unreadable) is None

@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from uuid import UUID
 
 from app.features.candidates.domain.etag import etag_matches, etag_of
 from app.features.candidates.repositories import TranslationIndexRepository, TranslationIndexRow
 from app.features.translation.adapters.translation_store import TranslationStore
-from app.features.translation.domain.errors import (
-    TranslationNotFoundError,
-    TranslationObjectInvalidError,
-    TranslationObjectMissingError,
-)
+from app.features.translation.domain.errors import TranslationNotFoundError
 from app.features.translation.domain.translation_payload import TranslationPayload
 from app.features.translation.repositories.source import SourceRepository
 from app.features.translation.services.units import CandidateUnits
@@ -22,8 +17,6 @@ from app.shared.object_store import ObjectStore
 
 CACHE_CONTROL = "public, max-age=10800, must-revalidate"
 """A few hours, then revalidate: a re-translation replaces the content behind the same URL, so never ``immutable``."""
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,8 +39,8 @@ class TranslationReadService:
     def serve(self, candidate_id: UUID, locale: str, if_none_match: str | None) -> TranslationReply:
         """Return the reply for ``locale``; the store is not touched when ``if_none_match`` names the current text.
 
-        Raises :class:`TranslationNotFoundError` without an index row or an object, and the object store's
-        unavailable error (HTTP 503) when storage is not configured and the text must be read.
+        Raises :class:`TranslationNotFoundError` without an index row. A missing object, an object that is not a payload
+        and an unavailable store raise the object store's errors, which answer 503 (D-43, D-54).
         """
         row = self._require_row(candidate_id, locale)
         stale = self._is_stale(row)
@@ -67,18 +60,7 @@ class TranslationReadService:
         return unit is None or unit.is_stale(row.source_hash)
 
     def _read(self, row: TranslationIndexRow) -> TranslationPayload:
-        store = TranslationStore(self._store)
-        try:
-            return store.read(row.storage_key)
-        except (TranslationObjectMissingError, TranslationObjectInvalidError) as err:
-            logger.error(
-                "translation index row has no readable object: candidate=%s locale=%s key=%s (%s)",
-                row.candidate_id,
-                row.locale,
-                row.storage_key,
-                err,
-            )
-            raise TranslationNotFoundError() from err
+        return TranslationStore(self._store).read(row.storage_key)
 
 
 def _etag(row: TranslationIndexRow, stale: bool) -> str:

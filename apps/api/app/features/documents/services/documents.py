@@ -13,6 +13,7 @@ from app.features.documents.repository import DocumentRepository
 from app.features.documents.services.document_cards import DocumentCardAssembler
 from app.features.documents.services.document_links import DocumentLinkMapper, DocumentMemberReader, listed_title
 from app.features.documents.services.document_read import DetailFacts, DocumentReadMapper
+from app.features.documents.services.member_translations import MemberTranslationReader
 from app.features.documents.services.static_text import StaticTextReader
 from app.models.document import Document
 from app.schema.document.members import DocumentMemberListResponse, DocumentMemberRead
@@ -48,6 +49,7 @@ class DocumentService:
         *,
         excerpts: ExcerptBundleReader | None = None,
         texts: StaticTextReader | None = None,
+        translations: MemberTranslationReader | None = None,
     ) -> None:
         """Bind the service to its repository, the card assembler, the member reader, the bundles and the text blobs.
 
@@ -60,6 +62,7 @@ class DocumentService:
         self._members = members
         self._excerpts = ExcerptBundleReader(None) if excerpts is None else excerpts
         self._texts = StaticTextReader(None) if texts is None else texts
+        self._translations = MemberTranslationReader(repository, None) if translations is None else translations
         self._reader = DocumentReadMapper(self._texts)
         self._links = DocumentLinkMapper(self._texts)
 
@@ -98,7 +101,7 @@ class DocumentService:
         """
         if not self._repo.is_live(document_id):
             return self._moved(document_id)
-        translations = self._repo.member_translations_in([document_id], locale.code).get(document_id, [])
+        translations = self._translations.of_documents([document_id], locale.code).get(document_id, [])
         return DocumentMemberListResponse(items=self._listed(document_id, locale.code, translations))
 
     def _listed(

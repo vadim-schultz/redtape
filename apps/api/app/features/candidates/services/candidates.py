@@ -22,6 +22,7 @@ from app.features.taxonomy.service import TaxonomyService
 from app.schema.candidate import CandidateDetail, CandidateListResponse
 from app.shared.list_query.errors import InvalidParam, raise_if_any
 from app.shared.locale import ResolvedLocale
+from app.shared.object_store import ObjectStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,12 +65,13 @@ class CandidateReadService:
         taxonomy: TaxonomyService,
         search: SearchPlanner,
         excerpts: ExcerptBundleReader,
+        object_store: ObjectStore | None,
     ) -> None:
-        """Bind the service to the public ``repository``, the taxonomy lookups, the ``search`` planner and the bundles."""
+        """Bind the service to the public ``repository``, the taxonomy lookups, the ``search`` planner, the bundles and the store."""
         self._repo = repository
         self._taxonomy = taxonomy
         self._search = search
-        self._contexts = CardContextBuilder(repository, taxonomy, search.params.min_similarity, excerpts)
+        self._contexts = CardContextBuilder(repository, taxonomy, search.params.min_similarity, excerpts, object_store)
 
     def list_candidates(
         self, card_filter: PublicCandidateFilter, page: PageWindow, locale: ResolvedLocale

@@ -7,11 +7,18 @@ from uuid import UUID
 
 from app.features.candidates.domain.card_builder import CardContext
 from app.features.candidates.domain.rating import RatingWeights
-from app.features.candidates.repositories import DescriptionRow, MentionRef, PublicCandidateRepository
+from app.features.candidates.repositories import (
+    DescriptionRow,
+    MentionRef,
+    PublicCandidateRepository,
+    TranslationIndexRow,
+)
 from app.features.discovery.domain.excerpt_bundle import BundleText
 from app.features.discovery.services.excerpt_stored import ExcerptBundleReader, excerpt_of
 from app.features.taxonomy.service import TaxonomyService
+from app.features.translation.adapters.translation_store import read_descriptions
 from app.shared.locale import ResolvedLocale
+from app.shared.object_store import ObjectStore
 
 
 class CardContextBuilder:
@@ -23,26 +30,35 @@ class CardContextBuilder:
         taxonomy: TaxonomyService,
         min_similarity: float,
         excerpts: ExcerptBundleReader,
+        object_store: ObjectStore | None,
     ) -> None:
-        """Bind the builder to the public repository, the taxonomy names, the similarity cut-off and the bundle reader."""
+        """Bind the builder to the public repository, the taxonomy names, the similarity cut-off, the bundle reader and the store."""
         self._repo = repository
         self._taxonomy = taxonomy
         self._min_similarity = min_similarity
         self._excerpts = excerpts
+        self._object_store = object_store
 
     def for_candidates(self, candidate_ids: Sequence[UUID], locale: ResolvedLocale) -> CardContext:
         """Return the context of the candidates ``candidate_ids`` in ``locale``, with the configured rating weights."""
         texts = self._bundle_texts(candidate_ids)
+        translations = self._repo.translations_for(candidate_ids, locale.code)
         return CardContext(
             locale=locale,
             tag_scores=self._repo.tag_scores_for(candidate_ids),
             descriptions=_descriptions(self._repo.best_mentions(candidate_ids), texts),
-            translations=self._repo.translations_for(candidate_ids, locale.code),
+            translations=translations,
+            translated_descriptions=self._translated_descriptions(translations),
             category_names=self._taxonomy.category_names(locale=locale),
             min_similarity=self._min_similarity,
             rating_weights=RatingWeights.from_settings(),
             excerpts=texts,
         )
+
+    def _translated_descriptions(self, translations: Mapping[UUID, TranslationIndexRow]) -> dict[UUID, str]:
+        """Return the description of each titled translation, read from its object; a missing object raises (D-43)."""
+        pointers = {row.candidate_id: row.storage_key for row in translations.values() if row.title is not None}
+        return read_descriptions(self._object_store, pointers)
 
     def _bundle_texts(self, candidate_ids: Sequence[UUID]) -> dict[str, BundleText]:
         """Return the excerpts of every candidate's bundle, merged; a candidate without a readable bundle adds none."""

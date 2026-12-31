@@ -6,9 +6,8 @@ import json
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.features.translation.domain.errors import TranslationObjectInvalidError
 from app.models.translation import TranslationSource
 
 
@@ -34,11 +33,8 @@ class TranslationPayload(BaseModel):
 
     @classmethod
     def from_json(cls, body: bytes) -> TranslationPayload:
-        """Parse an object body; raise :class:`TranslationObjectInvalidError` when it is not a valid payload."""
-        try:
-            return cls.model_validate_json(body)
-        except ValidationError as err:
-            raise TranslationObjectInvalidError("Translation object is not a valid payload") from err
+        """Parse an object body; raise pydantic's ``ValidationError`` when it is not a valid payload."""
+        return cls.model_validate_json(body)
 
 
 @dataclass(frozen=True, slots=True)
