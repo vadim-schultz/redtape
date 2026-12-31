@@ -65,3 +65,58 @@ class RegistryKeysResponse(BaseModel):
 
     items: list[RegistryKeyRead]
     next_cursor: LeikaKey | None
+
+
+TextSha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+"""The SHA-256 of an entry text, in lower-case hex."""
+LinkerVersion = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+"""A linker version, as ``link-`` plus twelve hex digits."""
+DecisionOutcome = Literal["decided", "invalid"]
+"""What the linker reached for one entry text: links, or no usable answer."""
+ModelName = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+"""The name of one Workers AI model."""
+
+
+class EntryDecisionSummary(BaseModel):
+    """The decision of one entry text, without its links: the version, the candidate hash and the outcome."""
+
+    linker_version: LinkerVersion
+    candidates_sha256: TextSha256
+    outcome: DecisionOutcome
+    attempts: int
+    link_count: int
+
+
+class EntryRead(BaseModel):
+    """One distinct entry text with the number of services that hold it and its decision, if any."""
+
+    text_sha256: TextSha256
+    text: str
+    service_count: int
+    decision: EntryDecisionSummary | None
+
+
+class EntriesResponse(BaseModel):
+    """One page of distinct entry texts in hash order, the approved linker version and the next cursor."""
+
+    entries: list[EntryRead]
+    approved_linker_version: str | None
+    next_cursor: TextSha256 | None
+
+
+class EntryLinkIn(BaseModel):
+    """One item that an entry text links to, with the two models that found and confirmed the link."""
+
+    document_id: UUID
+    finder_model: ModelName
+    confirmer_model: ModelName
+
+
+class EntryDecisionPutRequest(BaseModel):
+    """One decision of an entry text: the linker version, the candidate hash, the outcome and its links."""
+
+    linker_version: LinkerVersion
+    candidates_sha256: TextSha256
+    outcome: DecisionOutcome
+    attempts: int = Field(ge=1, le=3)
+    links: list[EntryLinkIn] = Field(default_factory=list, max_length=100)

@@ -2182,6 +2182,254 @@
     "type": "object"
    }
   },
+  "items.EntriesResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "EntryDecisionSummary": {
+      "description": "The decision of one entry text, without its links: the version, the candidate hash and the outcome.",
+      "properties": {
+       "attempts": {
+        "title": "Attempts",
+        "type": "integer"
+       },
+       "candidates_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Candidates Sha256",
+        "type": "string"
+       },
+       "link_count": {
+        "title": "Link Count",
+        "type": "integer"
+       },
+       "linker_version": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Linker Version",
+        "type": "string"
+       },
+       "outcome": {
+        "enum": [
+         "decided",
+         "invalid"
+        ],
+        "title": "Outcome",
+        "type": "string"
+       }
+      },
+      "required": [
+       "linker_version",
+       "candidates_sha256",
+       "outcome",
+       "attempts",
+       "link_count"
+      ],
+      "title": "EntryDecisionSummary",
+      "type": "object"
+     },
+     "EntryRead": {
+      "description": "One distinct entry text with the number of services that hold it and its decision, if any.",
+      "properties": {
+       "decision": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/EntryDecisionSummary"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "service_count": {
+        "title": "Service Count",
+        "type": "integer"
+       },
+       "text": {
+        "title": "Text",
+        "type": "string"
+       },
+       "text_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Text Sha256",
+        "type": "string"
+       }
+      },
+      "required": [
+       "text_sha256",
+       "text",
+       "service_count",
+       "decision"
+      ],
+      "title": "EntryRead",
+      "type": "object"
+     }
+    },
+    "description": "One page of distinct entry texts in hash order, the approved linker version and the next cursor.",
+    "properties": {
+     "approved_linker_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved Linker Version"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/$defs/EntryRead"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "approved_linker_version",
+     "entries",
+     "next_cursor"
+    ],
+    "title": "EntriesResponse",
+    "type": "object"
+   }
+  },
+  "items.EntryDecisionPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "EntryLinkIn": {
+      "description": "One item that an entry text links to, with the two models that found and confirmed the link.",
+      "properties": {
+       "confirmer_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "title": "Confirmer Model",
+        "type": "string"
+       },
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "finder_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "title": "Finder Model",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "finder_model",
+       "confirmer_model"
+      ],
+      "title": "EntryLinkIn",
+      "type": "object"
+     }
+    },
+    "description": "One decision of an entry text: the linker version, the candidate hash, the outcome and its links.",
+    "properties": {
+     "attempts": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "candidates_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Candidates Sha256",
+      "type": "string"
+     },
+     "linker_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Linker Version",
+      "type": "string"
+     },
+     "links": {
+      "items": {
+       "$ref": "#/$defs/EntryLinkIn"
+      },
+      "maxItems": 100,
+      "title": "Links",
+      "type": "array"
+     },
+     "outcome": {
+      "enum": [
+       "decided",
+       "invalid"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "linker_version",
+     "candidates_sha256",
+     "outcome",
+     "attempts"
+    ],
+    "title": "EntryDecisionPutRequest",
+    "type": "object"
+   }
+  },
+  "items.EntryDecisionSummary": {
+   "mode": "serialization",
+   "schema": {
+    "description": "The decision of one entry text, without its links: the version, the candidate hash and the outcome.",
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "candidates_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Candidates Sha256",
+      "type": "string"
+     },
+     "link_count": {
+      "title": "Link Count",
+      "type": "integer"
+     },
+     "linker_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Linker Version",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "decided",
+       "invalid"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "attempts",
+     "candidates_sha256",
+     "link_count",
+     "linker_version",
+     "outcome"
+    ],
+    "title": "EntryDecisionSummary",
+    "type": "object"
+   }
+  },
   "items.RegistryKeysResponse": {
    "mode": "serialization",
    "schema": {
@@ -6915,6 +7163,14 @@
   {
    "method": "PUT",
    "path": "/api/v1/discovery/machine/items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/entries"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items/entries/{text_sha256}/decision"
   },
   {
    "method": "GET",

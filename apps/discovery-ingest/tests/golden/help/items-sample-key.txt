@@ -1,0 +1,10 @@
+Usage: discovery_ingest items sample-key [OPTIONS]
+
+  Draw unlabelled key rows, weighted by service count, with the names that retrieval offers for
+  each.
+
+Options:
+  --out <path>        The new key file. An existing file is never overwritten.  [required]
+  --size <int range>  Entries to draw.  [default: 400; x>=1]
+  --seed <int>        Seed of the draw.  [default: 7]
+  -h, --help          Show this message and exit.

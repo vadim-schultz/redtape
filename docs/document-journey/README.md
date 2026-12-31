@@ -32,8 +32,8 @@ The diagrams and the word "will" describe the target. The
 | 2 Store | none | `catalogue_service`, `external_id` `pvog:leika:{key}` or `pvog:lb:{id}` | state ids: C2 |
 | 3 Name items | `@cf/openai/gpt-oss-120b` | built: `python -m discovery_ingest items name` names the undecided service keys and puts the items through `PUT /items` | D1 |
 | 4 Store entries | none | built with the crawl: each PVOG row stores its entries (`service_requirement`, kinds `requirement` and `form`) and its complete paths (`pvog_paths`). No harvest task runs | D1 |
-| 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | not built | D2 |
-| Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | not built | D2 |
+| 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | built: `items link` decides the due entries once the owner approves a linker version (I4). No version is approved yet | D2 |
+| Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | built: `items propose-private` writes a TSV of names for the owner to review; `items apply-private` puts the approved names as document items. Real data runs are owner steps | D2 |
 | 6 Describe | `@cf/openai/gpt-oss-120b` | not built | D3a |
 | 7 Translate | Cloudflare Workers AI. The plan names no model | item pages do not exist. The translate drain defaults to `llm`, Workers AI (N4) | D4 |
 | 8 Search | `EMBEDDING_MODEL`, default `@cf/qwen/qwen3-embedding-0.6b` | searches the old documents only | D4 |
@@ -41,6 +41,9 @@ The diagrams and the word "will" describe the target. The
 
 GovData rows also go to `catalogue_service`. This README follows the PVOG rows,
 because only their rows carry entries today.
+
+The linker commands, the labelled key, the gate and the approval steps are in
+[docs/operations/linking.md](../operations/linking.md).
 
 ## Flow
 

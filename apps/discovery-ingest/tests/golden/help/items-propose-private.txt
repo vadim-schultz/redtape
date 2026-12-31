@@ -1,0 +1,8 @@
+Usage: discovery_ingest items propose-private [OPTIONS]
+
+  Name the private candidates with the naming model, and write one TSV row per proposed name.
+
+Options:
+  --out <path>       The new TSV. An existing file is never overwritten.  [required]
+  --top <int range>  Texts with the highest service count to name.  [default: 500; x>=1]
+  -h, --help         Show this message and exit.
