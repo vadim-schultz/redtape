@@ -34,10 +34,10 @@ The diagrams and the word "will" describe the target. The
 | 4 Store entries | none | built with the crawl: each PVOG row stores its entries (`service_requirement`, kinds `requirement` and `form`) and its complete paths (`pvog_paths`). No harvest task runs | D1 |
 | 5 Link: retrieve, find, confirm | `@cf/baai/bge-m3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1214`, `@cf/zai-org/glm-5.3` | built: `items link` decides the due entries once the owner approves a linker version (I4). No version is approved yet | D2 |
 | Second list proposal | `@cf/openai/gpt-oss-120b`, then the owner | built: `items propose-private` writes a TSV of names for the owner to review; `items apply-private` puts the approved names as document items. Real data runs are owner steps | D2 |
-| 6 Describe | `@cf/openai/gpt-oss-120b` | not built | D3a |
+| 6 Describe | `@cf/openai/gpt-oss-120b` | built: `python -m discovery_ingest items describe` writes the German description of each due item through `PUT /api/v1/discovery/machine/items/{id}/description`. See [Description](#description) | D3a |
 | 7 Translate | Cloudflare Workers AI. The plan names no model | item pages do not exist. The translate drain defaults to `llm`, Workers AI (N4) | D4 |
 | 8 Search | `EMBEDDING_MODEL`, default `@cf/qwen/qwen3-embedding-0.6b` | searches the old documents only | D4 |
-| 9 Page | none when a user reads it | no item page. Item routes (`apps/api/app/features/items/`) not built | D3a, D3b |
+| 9 Page | none when a user reads it | built: `GET /api/v1/documents/{id}` sets `item` for a registry document, and the web page `/documents/:id` shows it. The API serves registry items when `DOCUMENTS_SOURCE` is `registry`. See [Item page](#item-page) | D3a, D3b |
 
 GovData rows also go to `catalogue_service`. This README follows the PVOG rows,
 because only their rows carry entries today.
@@ -83,8 +83,8 @@ flowchart TD
   version (I4).
 - One decision will exist for each distinct entry text. A new item will make the
   affected decisions due again.
-- A description will come from the service texts of the item. A second-list item
-  has no service text, so its description will use the entries that link to it.
+- A description comes from the service texts of the item. A second-list item has
+  no service text, so its description uses the entries that link to it.
 
 ## A line that does not match
 
@@ -203,6 +203,55 @@ not show.
 - `steckbrief_key` holds only the **first** key of a service, so a service with
   several keys will join only one item.
 
+## Description
+
+The description step gives each registry item a German text of at most 280
+characters. The step is built. `items describe` runs it.
+
+- The inputs of an item are the descriptions of its services. Each input is an
+  excerpt of at most 300 characters. The API accepts at most 8 excerpts for each
+  item.
+- A second-list item has no service text. Its inputs are the texts of the entries
+  that link to it. An item with no input is not due.
+- The excerpts start with the `DE` level. They continue by state code, then by
+  `external_id`.
+- The input hash is the SHA-256 of `item-description-v1`, the name and the sorted
+  input digests. An item is due when its input hash differs from the stored hash.
+- The model is set by `ITEM_DESCRIBE_MODEL`. A reply that the guard rejects is not
+  stored.
+- The API answers `stored`, `unchanged` or `stale`. It answers `stale` when the
+  request holds an old input hash. It then writes nothing.
+
+The run prints a JSON report of its counts. A missing model credential stops the
+run with status 2, before the first request.
+
+## Item page
+
+`GET /api/v1/documents/{id}` returns `item` for a registry document. For any other
+document it returns `null`. The item page has three lists.
+
+| List | Content | Limit |
+| --- | --- | --- |
+| Needs | The entries of the services of the item. Linked entries come first. Each group is sorted by title | All lines |
+| Used for | The lines of other items that link to this item | The first 50 lines and their total. `GET /api/v1/documents/{id}/used-for?offset=&limit=` serves the rest, at most 100 lines for each request |
+| Services | The catalogue services of the item, each with its level and its source link | All services |
+
+Each line shows:
+
+- The German text of each piece of evidence, with `lang="de"`.
+- The condition of the evidence, when it has one.
+- The level. `DE` is the federal level. `01` to `16` are the states, and the page
+  shows their official German names.
+- The source link, when the service has a public `http` or `https` address. A
+  placeholder address gives no link. The line still shows.
+- The form link, under the same rule.
+- The link to its item, when it has one, and the number of services that hold the
+  entry.
+
+A link from an item to itself stays a plain line in `needs`. It does not appear in
+`used for`. The web page reads the detail when the web build sets
+`VITE_DOCUMENTS_SOURCE` to `resolved`.
+
 ## Worked examples
 
 The quoted lines are the output of the current harvester for sample PVOG records
@@ -283,6 +332,21 @@ Line 3 will travel from the crawl to the page as follows:
 8. **Search.** Search will return the item "Wohnsitz anmelden", not the line.
 9. **Page.** The page will list line 3 under what you need, with its German text,
    level `14` and source link.
+
+### The page of Wohnsitz anmelden
+
+The page of the task "Wohnsitz anmelden" has the needs below. The layout is the
+expected result, not a measured one, as in the rest of this example. The page has
+no used-for lines, because a required entry links to document items only.
+
+| Group | Line | Kind | Level | Source link | Item link |
+| --- | --- | --- | --- | --- | --- |
+| Needs, linked first | Personalausweis | requirement | `14` | <https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0> | The Personalausweis page, when the linker links line 1 |
+| Needs, plain | Ausgefüllter Meldeschein | form | `14` | <https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0> | None |
+| Needs, plain | Wohnungsgeberbestätigung oder entsprechendes Zuordnungsmerkmal | requirement | `14` | <https://amt24.sachsen.de/leistung/-/sbw/id-6007623-leistung-0> | None until the owner approves the name |
+
+Each line shows its German text beside its level and its source link. The
+linked line comes first. The plain lines follow, sorted by title.
 
 ### A birth
 

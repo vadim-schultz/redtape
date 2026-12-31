@@ -12,11 +12,22 @@ import DocumentEvidence from "./DocumentEvidence";
 import DocumentFlowSummary from "./DocumentFlowSummary";
 import DocumentMemberCards from "./DocumentMemberCards";
 import DocumentNeighbourCards from "./DocumentNeighbourCards";
+import ItemLineCards from "./ItemLineCards";
+import ItemServiceList from "./ItemServiceList";
+import ItemUsedForSection from "./ItemUsedForSection";
 
 type BodyRenderer = (document: DocumentDetail, enabled: boolean) => ReactNode;
 
 /** The body of each section, keyed by section; the view model decides which sections appear. */
 const SECTION_BODIES: Record<DocumentSectionKey, BodyRenderer> = {
+  needs: (document) => <ItemLineCards lines={document.item?.needs ?? []} />,
+  used_for: (document) =>
+    document.item ? (
+      <ItemUsedForSection documentId={document.id} page={document.item} />
+    ) : null,
+  services: (document) => (
+    <ItemServiceList services={document.item?.services ?? []} />
+  ),
   prerequisites: (document) => (
     <DocumentNeighbourCards items={document.ingress} />
   ),
