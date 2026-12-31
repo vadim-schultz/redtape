@@ -14,7 +14,9 @@ COUNTRY_LEVEL: Final = "DE"
 """The level of a country row, which is the first of every ordered list of levels."""
 SourceLevel = Annotated[str, StringConstraints(pattern=r"^(DE|0[1-9]|1[0-6])$")]
 """A level of a line: ``DE`` or a state code, checked by the pattern wherever a page is validated."""
-_STATE_CODE: Final = re.compile(r"(0[1-9]|1[0-6])")
+STATE_CODE_PREFIX: Final = r"^(0[1-9]|1[0-6])"
+"""The start of a jurisdiction code that names a state; the repository reads the same rule in SQL."""
+_STATE_CODE: Final = re.compile(STATE_CODE_PREFIX)
 
 
 def source_level_of(kind: JurisdictionKind, code: str | None) -> SourceLevel:
