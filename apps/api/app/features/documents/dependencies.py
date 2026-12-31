@@ -24,7 +24,7 @@ from app.features.documents.services.document_links import DocumentMemberReader,
 from app.features.documents.services.document_lists import DocumentListService
 from app.features.documents.services.document_related import DocumentRelatedService
 from app.features.documents.services.document_search import DocumentSearchPlanner
-from app.features.documents.services.documents import DocumentService
+from app.features.documents.services.documents import DocumentReaders, DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.services.static_text import StaticTextReader
 from app.features.items.dependencies import provide_item_page_service
@@ -124,15 +124,14 @@ def provide_document_service(
     static_texts: StaticTextReader,
     item_page: InjectedItemPage,
 ) -> DocumentService:
-    """Build the document detail service on the repository, the card assembler, the member reader, the bundles, the blobs and the item page."""
-    return DocumentService(
-        document_repository,
-        document_cards,
-        document_members,
+    """Build the document detail service on the repository, the card assembler and its optional readers."""
+    readers = DocumentReaders(
+        members=document_members,
         excerpts=ExcerptBundleReader(object_store),
         texts=static_texts,
         items=item_page,
     )
+    return DocumentService(document_repository, document_cards, readers)
 
 
 def provide_document_search(query_embedder: InjectedQueryEmbedder) -> DocumentSearchPort:

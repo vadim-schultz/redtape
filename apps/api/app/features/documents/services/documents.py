@@ -40,6 +40,19 @@ class DocumentMoved:
     survivor_id: UUID
 
 
+@dataclass(frozen=True, slots=True)
+class DocumentReaders:
+    """The optional readers of a document detail: the member reader, the bundles, the text blobs and the item page.
+
+    Each field that is ``None`` leaves its part of the detail empty, as an unconfigured store does.
+    """
+
+    members: DocumentMemberReader | None = None
+    excerpts: ExcerptBundleReader | None = None
+    texts: StaticTextReader | None = None
+    items: ItemPagePort | None = None
+
+
 class DocumentService:
     """Read-only document logic for localized details."""
 
@@ -47,25 +60,22 @@ class DocumentService:
         self,
         repository: DocumentRepository,
         cards: DocumentCardAssembler,
-        members: DocumentMemberReader | None = None,
-        *,
-        excerpts: ExcerptBundleReader | None = None,
-        texts: StaticTextReader | None = None,
-        items: ItemPagePort | None = None,
+        readers: DocumentReaders | None = None,
     ) -> None:
-        """Bind the service to its repository, the card assembler, the member reader, the bundles and the text blobs.
+        """Bind the service to its repository, the card assembler and its optional readers.
 
         Without a ``members`` reader a detail carries its standing fields and no member cards, sources or captures.
         Without ``excerpts`` the neighbours carry empty excerpts, as an unconfigured store gives. Without ``texts`` a
         description or notes pointer raises, because no store is configured. Without ``items`` a detail carries no
         item page, and the used-for route answers nothing.
         """
+        readers = DocumentReaders() if readers is None else readers
         self._repo = repository
         self._cards = cards
-        self._members = members
-        self._excerpts = ExcerptBundleReader(None) if excerpts is None else excerpts
-        self._texts = StaticTextReader(None) if texts is None else texts
-        self._items = items
+        self._members = readers.members
+        self._excerpts = ExcerptBundleReader(None) if readers.excerpts is None else readers.excerpts
+        self._texts = StaticTextReader(None) if readers.texts is None else readers.texts
+        self._items = readers.items
         self._reader = DocumentReadMapper(self._texts)
         self._links = DocumentLinkMapper(self._texts)
 
