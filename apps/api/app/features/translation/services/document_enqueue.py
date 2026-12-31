@@ -45,7 +45,7 @@ class DocumentEnqueuer:
         Return how many tasks changed. A document with no stored summary has no unit, so nothing is queued. A locale
         whose stored translation matches the summary hash, or that a human wrote, keeps no pending task.
         """
-        unit = self._source.summary_units([document_id]).get(document_id)
+        unit = self._source.document_units([document_id]).get(document_id)
         if unit is None:
             return 0
         kinds = self._kinds(document_id, unit.source_hash)
@@ -63,10 +63,11 @@ class DocumentEnqueuer:
         self._tasks.retire_document_pending(settled)
 
     def _queue_needed(self, document_id: UUID, source_hash: str, kinds: Mapping[str, Classification]) -> int:
-        """Queue the locales that need work, at the priority of their state; return how many tasks changed."""
+        """Queue the locales that need work, at the priority of their state, except those whose task failed at this hash."""
         subject = Subject.of_document(document_id)
+        failed = self._tasks.failed_document_locales(document_id, source_hash)
         return sum(
             self._tasks.upsert_subject_pending(subject, locale, source_hash, _PRIORITY[kind](DOCUMENT_CONFIDENCE))
             for locale, kind in kinds.items()
-            if kind in _NEEDS_WORK
+            if kind in _NEEDS_WORK and locale not in failed
         )
