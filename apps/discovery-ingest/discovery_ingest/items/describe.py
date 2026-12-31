@@ -62,6 +62,8 @@ class Describer:
                 self._describe(due, report)
             if page.next_cursor is None:
                 return
+            if page.next_cursor == cursor:
+                raise DescribeStopped(report, "the due list did not advance past its cursor")
             cursor = page.next_cursor
 
     def _describe(self, due: DescriptionDueRead, report: DescribeReport) -> None:
