@@ -114,7 +114,6 @@ def _claim_with_payload_pointer(db_session: Session, storage_key: str) -> None:
         DiscoveryClaim(
             discovery_entity_id=entity.id,
             kind=DiscoveryClaimKind.METADATA,
-            payload={},
             payload_fingerprint="fp-claim-pointer",
             payload_pointer={"storage_key": storage_key, "content_sha256": "c" * 64, "size_bytes": 3},
         )

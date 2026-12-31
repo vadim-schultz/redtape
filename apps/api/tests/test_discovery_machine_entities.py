@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
+from app.features.discovery.services.emit import claim_payload_for_emit
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,
@@ -19,6 +20,7 @@ from app.models.discovery import (
     DiscoveryEventType,
 )
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
@@ -147,7 +149,9 @@ def test_post_claims_records_new_document_claim_payload(
     claim = db_session.get(DiscoveryClaim, claim_id)
     assert claim is not None
     assert claim.kind == DiscoveryClaimKind.NEW_DOCUMENT
-    assert claim.payload["official_url"] == "https://example.gov/doc"
+    assert claim.payload_pointer is not None
+    payload = claim_payload_for_emit(claim, object_store_provider.get_object_store())
+    assert payload["official_url"] == "https://example.gov/doc"
 
     recorded = list(
         db_session.scalars(select(DiscoveryEvent).where(DiscoveryEvent.event_type == DiscoveryEventType.CLAIM_RECORDED))

@@ -1,4 +1,4 @@
-"""Validated JSON shapes for ``discovery_claim.payload`` by kind."""
+"""Validated JSON shapes of the claim payload blobs, by kind, and the pointer that names each blob (S3, S17)."""
 
 from __future__ import annotations
 
@@ -20,10 +20,8 @@ class ClaimPayloadPointer(BaseModel):
     size_bytes: int = Field(ge=0)
 
 
-def pointer_column(pointer: StaticContentPointer | None) -> dict[str, object] | None:
-    """Return the ``payload_pointer`` value for ``pointer``, or ``None`` when the payload stays in the row."""
-    if pointer is None:
-        return None
+def pointer_value(pointer: StaticContentPointer) -> dict[str, object]:
+    """Return the ``payload_pointer`` value that names ``pointer``."""
     column = ClaimPayloadPointer(
         storage_key=pointer.storage_key,
         content_sha256=pointer.content_sha256,
@@ -32,8 +30,15 @@ def pointer_column(pointer: StaticContentPointer | None) -> dict[str, object] | 
     return column.model_dump()
 
 
+def pointer_column(pointer: StaticContentPointer | None) -> dict[str, object] | None:
+    """Return the ``payload_pointer`` value for ``pointer``, or ``None`` when there is no pointer."""
+    if pointer is None:
+        return None
+    return pointer_value(pointer)
+
+
 def pointer_from_column(value: Mapping[str, object] | None) -> StaticContentPointer | None:
-    """Return the pointer that a ``payload_pointer`` value holds, or ``None`` when the row keeps its payload."""
+    """Return the pointer that a ``payload_pointer`` value holds, or ``None`` when the row has no pointer."""
     if value is None:
         return None
     column = ClaimPayloadPointer.model_validate(value)
@@ -73,5 +78,5 @@ _PAYLOAD_MODELS: Final[Mapping[DiscoveryClaimKind, type[BaseModel]]] = {
 
 
 def validate_claim_payload(kind: DiscoveryClaimKind, payload: Mapping[str, object]) -> dict[str, object]:
-    """Validate and normalize a claim payload for ``kind``."""
-    return _PAYLOAD_MODELS[kind].model_validate(payload).model_dump(exclude_none=True)
+    """Validate and normalize a claim payload for ``kind`` into JSON-ready values, so the blob can be serialized."""
+    return _PAYLOAD_MODELS[kind].model_validate(payload).model_dump(mode="json", exclude_none=True)

@@ -47,13 +47,13 @@ class ClaimRepository(SessionRepository):
         )
         return list(self._session.scalars(stmt).all())
 
-    def catalogue_claim_kinds_and_payloads(
+    def catalogue_claim_kinds_and_pointers(
         self, catalogue_id: UUID
-    ) -> list[tuple[DiscoveryClaimKind, dict[str, object]]]:
-        """Return the kind and payload of every claim of one catalogue row, unordered."""
+    ) -> list[tuple[UUID, DiscoveryClaimKind, dict[str, object] | None]]:
+        """Return the id, kind and payload pointer of every claim of one catalogue row, unordered."""
         stmt = (
-            select(DiscoveryClaim.kind, DiscoveryClaim.payload)
+            select(DiscoveryClaim.id, DiscoveryClaim.kind, DiscoveryClaim.payload_pointer)
             .join(DiscoveryEntity, DiscoveryClaim.discovery_entity_id == DiscoveryEntity.id)
             .where(DiscoveryEntity.catalogue_service_id == catalogue_id)
         )
-        return [(kind, payload) for kind, payload in self._session.execute(stmt).tuples().all()]
+        return [(claim_id, kind, pointer) for claim_id, kind, pointer in self._session.execute(stmt).tuples().all()]

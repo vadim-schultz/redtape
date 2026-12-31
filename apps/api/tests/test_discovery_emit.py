@@ -20,11 +20,14 @@ from app.models.discovery import (
     DiscoveryEventType,
 )
 from app.models.suggestion import Suggestion, SuggestionKind, SuggestionSource, SuggestionStatus
+from app.shared.object_store import InMemoryObjectStore
+from app.shared.object_store import provider as object_store_provider
 from litestar import Litestar
 from litestar.testing import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from claim_blob_support import add_blob_claim
 from discovery_support import _catalogue
 
 EMIT_URL = "/api/v1/discovery/machine/catalogue/{catalogue_id}/emit"
@@ -33,6 +36,14 @@ EMIT_URL = "/api/v1/discovery/machine/catalogue/{catalogue_id}/emit"
 @contextmanager
 def _keep_open(session: Session) -> Iterator[Session]:
     yield session
+
+
+@pytest.fixture
+def store(monkeypatch: pytest.MonkeyPatch) -> InMemoryObjectStore:
+    """Serve one in-memory store to the discovery routes; the claim blobs of a test live in it."""
+    served = InMemoryObjectStore()
+    monkeypatch.setattr(object_store_provider, "get_object_store", lambda: served)
+    return served
 
 
 @pytest.fixture
@@ -53,7 +64,7 @@ def _issue_key(db_session: Session) -> str:
     return key
 
 
-def _new_document_claim(db_session: Session, catalogue_id: uuid.UUID) -> DiscoveryClaim:
+def _new_document_claim(db_session: Session, store: InMemoryObjectStore, catalogue_id: uuid.UUID) -> DiscoveryClaim:
     entity = DiscoveryEntity(
         catalogue_service_id=catalogue_id,
         canonical_url="https://example.gov/doc",
@@ -61,21 +72,18 @@ def _new_document_claim(db_session: Session, catalogue_id: uuid.UUID) -> Discove
     )
     db_session.add(entity)
     db_session.flush()
-    claim = DiscoveryClaim(
-        discovery_entity_id=entity.id,
-        kind=DiscoveryClaimKind.NEW_DOCUMENT,
-        payload={
-            "title_i18n": {"de": "Ausweis"},
-            "official_url": "https://example.gov/doc",
-        },
-        payload_fingerprint="emit-test-doc-fp",
+    return add_blob_claim(
+        db_session,
+        store,
+        entity,
+        DiscoveryClaimKind.NEW_DOCUMENT,
+        {"title_i18n": {"de": "Ausweis"}, "official_url": "https://example.gov/doc"},
     )
-    db_session.add(claim)
-    db_session.flush()
-    return claim
 
 
-def _second_claim_with_same_title_and_url(db_session: Session, catalogue_id: uuid.UUID) -> DiscoveryClaim:
+def _second_claim_with_same_title_and_url(
+    db_session: Session, store: InMemoryObjectStore, catalogue_id: uuid.UUID
+) -> DiscoveryClaim:
     entity = DiscoveryEntity(
         catalogue_service_id=catalogue_id,
         canonical_url="https://example.gov/doc-2",
@@ -83,25 +91,20 @@ def _second_claim_with_same_title_and_url(db_session: Session, catalogue_id: uui
     )
     db_session.add(entity)
     db_session.flush()
-    claim = DiscoveryClaim(
-        discovery_entity_id=entity.id,
-        kind=DiscoveryClaimKind.NEW_DOCUMENT,
-        payload={
-            "title_i18n": {"de": "Ausweis"},
-            "official_url": "https://example.gov/doc",
-        },
-        payload_fingerprint="emit-test-doc-fp-2",
+    return add_blob_claim(
+        db_session,
+        store,
+        entity,
+        DiscoveryClaimKind.NEW_DOCUMENT,
+        {"title_i18n": {"de": "Ausweis"}, "official_url": "https://example.gov/doc"},
     )
-    db_session.add(claim)
-    db_session.flush()
-    return claim
 
 
 def test_emit_creates_pending_new_document_suggestion_for_emit_ready_claim(
-    client: TestClient[Litestar], db_session: Session
+    client: TestClient[Litestar], db_session: Session, store: InMemoryObjectStore
 ) -> None:
     catalogue = _catalogue(db_session)
-    claim = _new_document_claim(db_session, catalogue.id)
+    claim = _new_document_claim(db_session, store, catalogue.id)
     key = _issue_key(db_session)
 
     response = client.post(
@@ -125,7 +128,7 @@ def test_emit_creates_pending_new_document_suggestion_for_emit_ready_claim(
 
 
 def test_emit_skips_requirement_claim_without_resolved_document_uuids(
-    client: TestClient[Litestar], db_session: Session
+    client: TestClient[Litestar], db_session: Session, store: InMemoryObjectStore
 ) -> None:
     catalogue = _catalogue(db_session)
     entity = DiscoveryEntity(
@@ -134,15 +137,9 @@ def test_emit_skips_requirement_claim_without_resolved_document_uuids(
     )
     db_session.add(entity)
     db_session.flush()
-    db_session.add(
-        DiscoveryClaim(
-            discovery_entity_id=entity.id,
-            kind=DiscoveryClaimKind.NEW_REQUIREMENT,
-            payload={"notes_i18n": {"de": "Braucht Pass"}},
-            payload_fingerprint="emit-test-req-fp",
-        )
+    add_blob_claim(
+        db_session, store, entity, DiscoveryClaimKind.NEW_REQUIREMENT, {"notes_i18n": {"de": "Braucht Pass"}}
     )
-    db_session.flush()
     key = _issue_key(db_session)
 
     response = client.post(
@@ -160,10 +157,10 @@ def test_emit_skips_requirement_claim_without_resolved_document_uuids(
 
 
 def test_emit_replays_same_suggestion_for_duplicate_idempotency_key(
-    client: TestClient[Litestar], db_session: Session
+    client: TestClient[Litestar], db_session: Session, store: InMemoryObjectStore
 ) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue.id)
+    _new_document_claim(db_session, store, catalogue.id)
     key = _issue_key(db_session)
     url = EMIT_URL.format(catalogue_id=catalogue.id)
     headers = {"X-API-Key": key}
@@ -187,9 +184,11 @@ def test_emit_returns_401_without_api_key(client: TestClient[Litestar], db_sessi
     assert response.status_code == 401
 
 
-def test_emit_records_emit_attempted_discovery_event(client: TestClient[Litestar], db_session: Session) -> None:
+def test_emit_records_emit_attempted_discovery_event(
+    client: TestClient[Litestar], db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue.id)
+    _new_document_claim(db_session, store, catalogue.id)
     key = _issue_key(db_session)
 
     response = client.post(
@@ -211,11 +210,11 @@ def test_emit_records_emit_attempted_discovery_event(client: TestClient[Litestar
 
 
 def test_post_emit_answers_200_with_a_skipped_duplicate_not_500(
-    client: TestClient[Litestar], db_session: Session
+    client: TestClient[Litestar], db_session: Session, store: InMemoryObjectStore
 ) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue.id)
-    _second_claim_with_same_title_and_url(db_session, catalogue.id)
+    _new_document_claim(db_session, store, catalogue.id)
+    _second_claim_with_same_title_and_url(db_session, store, catalogue.id)
     key = _issue_key(db_session)
 
     response = client.post(

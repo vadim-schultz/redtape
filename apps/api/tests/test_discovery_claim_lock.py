@@ -98,5 +98,5 @@ def _claim(session: Session, key_id: uuid.UUID, *, limit: int) -> list[Discovery
     """Claim up to ``limit`` fetch tasks for the key on ``session``; the claimed rows stay locked until commit."""
     key = session.get(ApiKey, key_id)
     assert key is not None
-    queue = TaskQueue(DiscoveryRepository(session))
+    queue = TaskQueue(DiscoveryRepository(session), None)
     return queue.claim_pending(api_key=key, limit=limit, now=datetime.now(UTC), kinds=FETCH)

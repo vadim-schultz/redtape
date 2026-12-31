@@ -9,7 +9,9 @@ from pydantic import ValidationError
 
 from app.features.discovery.domain.candidate_emit_skip import EmitSkip
 from app.features.discovery.domain.emit_preview import claim_to_suggestion_payload
+from app.features.discovery.domain.pipeline import EMIT_CLAIM_KINDS
 from app.features.discovery.repositories import DiscoveryRepository, NewEvent
+from app.features.discovery.services.claim_blob import ClaimPayloadReader
 from app.features.discovery.services.emit_submit import idempotency_key, submit_or_skip
 from app.features.discovery.services.lookups import require_catalogue
 from app.features.suggestions.domain.submitter_types import Submitter
@@ -18,23 +20,15 @@ from app.features.suggestions.services.suggestion import SuggestionService
 from app.models.api_key import ApiKey
 from app.models.discovery import DiscoveryClaim, DiscoveryEntity, DiscoveryEventType
 from app.models.suggestion import SuggestionKind
-from app.schema.discovery.claim_payloads import pointer_from_column, validate_claim_payload
 from app.schema.discovery.emit import SkipReason, tally_outcomes
 from app.schema.discovery.machine import CatalogueEmitItemResult, CatalogueEmitResponse
 from app.schema.suggestion.create import SuggestionCreate
 from app.shared.object_store import ObjectStore
-from app.shared.static_content import StaticContentInvalidError, StaticContentStore
 
 
 def claim_payload_for_emit(claim: DiscoveryClaim, store: ObjectStore | None) -> dict[str, object]:
-    """Return the payload of ``claim``: the blob behind its pointer, or the row's column when it has no pointer."""
-    pointer = pointer_from_column(claim.payload_pointer)
-    if pointer is None:
-        return claim.payload
-    blob = StaticContentStore(store).get_json(pointer)
-    if not isinstance(blob, dict):
-        raise StaticContentInvalidError(pointer.storage_key)
-    return validate_claim_payload(claim.kind, blob)
+    """Return the payload of ``claim`` from the blob its pointer names; a claim with no pointer raises (D-52)."""
+    return ClaimPayloadReader(store).payload(claim.id, claim.payload_pointer)
 
 
 def _suggestion_create_from_body(body: dict[str, object]) -> SuggestionCreate:
@@ -86,10 +80,13 @@ def _attempt_event(catalogue_id: UUID, response: CatalogueEmitResponse, claim_co
 class DiscoveryEmitService:
     """Create pending suggestions from emit-ready staging claims."""
 
-    def __init__(self, repository: DiscoveryRepository, suggestions: SuggestionService) -> None:
-        """Bind the service to its repository and the suggestion service."""
+    def __init__(
+        self, repository: DiscoveryRepository, suggestions: SuggestionService, object_store: ObjectStore | None
+    ) -> None:
+        """Bind the service to its repository, the suggestion service and the store that holds the claim blobs."""
         self._repo = repository
         self._suggestions = suggestions
+        self._payloads = ClaimPayloadReader(object_store)
 
     def emit_catalogue(self, catalogue_id: UUID, *, api_key: ApiKey) -> CatalogueEmitResponse:
         """Emit every claim of a catalogue row and record the attempt."""
@@ -106,7 +103,10 @@ class DiscoveryEmitService:
         if entity is None:
             return _skipped(claim, SkipReason.MISSING_ENTITY)
         body, skip_reason = claim_to_suggestion_payload(
-            claim=claim, entity=entity, jurisdiction_id=context.jurisdiction_id
+            claim=claim,
+            entity=entity,
+            jurisdiction_id=context.jurisdiction_id,
+            payload=self._payload_for(claim),
         )
         if skip_reason is not None or body is None:
             return _skipped(claim, skip_reason)
@@ -114,6 +114,12 @@ class DiscoveryEmitService:
             return self._create(claim, body, context.submitter)
         except EmitSkip as skip:
             return _skipped(claim, skip.reason)
+
+    def _payload_for(self, claim: DiscoveryClaim) -> dict[str, object]:
+        """Read the blob of an emit kind; a metadata claim never emits, so it reads nothing."""
+        if claim.kind not in EMIT_CLAIM_KINDS:
+            return {}
+        return self._payloads.payload(claim.id, claim.payload_pointer)
 
     def _create(self, claim: DiscoveryClaim, body: dict[str, object], submitter: Submitter) -> CatalogueEmitItemResult:
         request = _suggestion_create_from_body(body)
