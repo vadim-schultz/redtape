@@ -14,6 +14,7 @@ from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.items.domain.categories import build_crosswalk
 from app.features.items.domain.description import DESCRIPTION_ORIGIN
 from app.features.items.domain.page_translation import TranslationLookup
+from app.features.items.domain.refresh import SearchTexts
 from app.features.items.repositories.categories import CategoryRepository
 from app.features.items.repositories.category_paths import CategoryPathRepository
 from app.features.items.repositories.decisions import DecisionRepository
@@ -31,9 +32,11 @@ from app.features.items.services.entries import EntryService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.item_page import ItemPageService
 from app.features.items.services.refresh import RefreshService
-from app.features.items.services.refresh_steps import CategoryStep, NameStep, PageTextStep, RefreshSteps
+from app.features.items.services.refresh_steps import CategoryStep, NameStep, PageTextStep, RefreshSteps, SearchTextStep
 from app.features.items.services.registry import RegistryService
 from app.features.resolution.services.documents import SummaryWrite, write_summary
+from app.features.search.repositories.item_search import ItemSearchRepository
+from app.features.search.services.item_search import ItemSearchTextService
 from app.features.translation.dependencies import provide_translation_enqueuer
 from app.features.translation.services.document_enqueue import DocumentEnqueuer
 from app.features.translation.services.enqueue import TranslationEnqueuer
@@ -164,11 +167,25 @@ def provide_page_text_step(
     return PageTextStep(item_page_service, translation_enqueuer)
 
 
+def provide_item_search_texts(session: Session, object_store: InjectedObjectStore) -> SearchTexts:
+    """Build the writer of the item search texts on the request session and the object store that holds the blobs."""
+    return ItemSearchTextService(ItemSearchRepository(session), object_store)
+
+
+InjectedSearchTexts = Annotated[SearchTexts, Dependency(skip_validation=True)]
+"""The item search text writer as a provider parameter; Litestar cannot validate a plain Protocol."""
+
+
+def provide_search_text_step(item_search_texts: InjectedSearchTexts) -> SearchTextStep:
+    """Build the search text step over the writer of the item search texts."""
+    return SearchTextStep(item_search_texts)
+
+
 def provide_refresh_steps(
-    category_step: CategoryStep, name_step: NameStep, page_text_step: PageTextStep
+    category_step: CategoryStep, name_step: NameStep, page_text_step: PageTextStep, search_text_step: SearchTextStep
 ) -> RefreshSteps:
-    """Group the three steps of a refresh, in the order they run."""
-    return RefreshSteps(category_step, name_step, page_text_step)
+    """Group the four steps of a refresh, in the order they run."""
+    return RefreshSteps(category_step, name_step, page_text_step, search_text_step)
 
 
 def provide_refresh_service(
@@ -187,6 +204,8 @@ items_dependencies = {
     "procedure_page_reads": Provide(ProcedurePageReads.for_session, sync_to_thread=False),
     "translation_enqueuer": Provide(provide_translation_enqueuer, sync_to_thread=False),
     "page_text_step": Provide(provide_page_text_step, sync_to_thread=False),
+    "item_search_texts": Provide(provide_item_search_texts, sync_to_thread=False),
+    "search_text_step": Provide(provide_search_text_step, sync_to_thread=False),
     "refresh_steps": Provide(provide_refresh_steps, sync_to_thread=False),
     "refresh_service": Provide(provide_refresh_service, sync_to_thread=False),
     "registry_repository": Provide(provide_registry_repository, sync_to_thread=False),

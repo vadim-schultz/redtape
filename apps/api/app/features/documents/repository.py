@@ -27,7 +27,7 @@ from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdgeRef
 from app.features.documents.domain.ranking import MemberHit
 from app.features.documents.domain.summary import MemberMentionRef
-from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
+from app.features.search.repositories.retrieval import DocumentRetrieval
 from app.models.discovery import CatalogueService, DiscoveryEdgeBasis, DiscoveryMentionRole
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryCandidateMention as Mention
@@ -450,15 +450,9 @@ class DocumentRepository:
         self._source = source
 
     def search_hits(self, search: DocumentRetrieval) -> list[MemberHit]:
-        """Return the member hits of the fused pool of ``search``, one row for each candidate of a live document."""
+        """Return the hits of ``search``: the retrieval states its own statement, and this runs it."""
         search.prepare(self._session)
-        pool = document_relation(search)
-        stmt = (
-            select(pool.c.candidate_id, DocumentMember.document_id, pool.c.relevance)
-            .select_from(pool)
-            .join(DocumentMember, DocumentMember.candidate_id == pool.c.candidate_id)
-        )
-        return [MemberHit(*row) for row in self._session.execute(stmt).tuples()]
+        return [MemberHit(*row) for row in self._session.execute(search.hits()).tuples()]
 
     def _base_select(self, selection: DocumentSelection) -> Select:
         options = selection.options

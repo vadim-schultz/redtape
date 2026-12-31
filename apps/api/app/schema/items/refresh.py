@@ -22,4 +22,5 @@ class RefreshResponse(BaseModel):
 
     categories: int = Field(ge=0)
     translation_tasks: int = Field(ge=0)
+    search_texts: int = Field(ge=0)
     next_cursor: UUID | None = None

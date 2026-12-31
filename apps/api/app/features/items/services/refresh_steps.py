@@ -1,4 +1,4 @@
-"""The steps of a refresh of registry items, in the order they run: the category links, the names and the page texts (D4a)."""
+"""The steps of a refresh of registry items, in the order they run: the category links, the names, the page texts (D4a) and the search texts (D4b)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from uuid import UUID
 
 from app.features.items.domain.categories import category_scores
 from app.features.items.domain.page_texts import page_texts
-from app.features.items.domain.refresh import NameQueue, RefreshStep, RefreshTally, TextQueue
+from app.features.items.domain.refresh import NameQueue, RefreshStep, RefreshTally, SearchTexts, TextQueue
 from app.features.items.repositories.categories import CategoryRepository
 from app.features.items.repositories.category_paths import CategoryPathRepository
 from app.features.items.services.item_page import ItemPageService
@@ -68,6 +68,18 @@ class PageTextStep:
         return page_texts(page, self._pages.all_used_for(item_id))
 
 
+class SearchTextStep:
+    """Write the search text of each registry item, in each locale its name has, once its names and texts are queued."""
+
+    def __init__(self, search_texts: SearchTexts) -> None:
+        """Bind the step to the writer of the search texts."""
+        self._search_texts = search_texts
+
+    def run(self, item_ids: Sequence[UUID]) -> RefreshTally:
+        """Write the search texts of the items whose text changed and count the rows."""
+        return RefreshTally(search_texts=self._search_texts.refresh_items(item_ids))
+
+
 @dataclass(frozen=True, slots=True)
 class RefreshSteps:
     """The steps of a refresh, grouped for injection; :meth:`in_order` gives them in the order they run."""
@@ -75,7 +87,8 @@ class RefreshSteps:
     categories: CategoryStep
     names: NameStep
     texts: PageTextStep
+    search: SearchTextStep
 
     def in_order(self) -> tuple[RefreshStep, ...]:
-        """Return the steps in the order they run: the categories, the names, then the page texts."""
-        return (self.categories, self.names, self.texts)
+        """Return the steps in the order they run: the categories, the names, the page texts, then the search texts."""
+        return (self.categories, self.names, self.texts, self.search)

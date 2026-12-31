@@ -10,14 +10,19 @@ from uuid import UUID
 
 @dataclass(frozen=True, slots=True)
 class RefreshTally:
-    """What a refresh changed: the category links it wrote, and the translation tasks it queued or moved."""
+    """What a refresh changed: the category links it wrote, the translation tasks it queued, and the search texts it wrote."""
 
     categories: int = 0
     translation_tasks: int = 0
+    search_texts: int = 0
 
     def __add__(self, other: RefreshTally) -> RefreshTally:
         """Return the sum of this tally and ``other``."""
-        return RefreshTally(self.categories + other.categories, self.translation_tasks + other.translation_tasks)
+        return RefreshTally(
+            self.categories + other.categories,
+            self.translation_tasks + other.translation_tasks,
+            self.search_texts + other.search_texts,
+        )
 
 
 class RefreshStep(Protocol):
@@ -43,3 +48,10 @@ class TextQueue(Protocol):
 
     def enqueue_evidence(self, texts: Sequence[str]) -> int:
         """Queue each of ``texts`` and return how many tasks changed."""
+
+
+class SearchTexts(Protocol):
+    """Write the search texts of registry items: the rows whose text changed, and nothing for the others."""
+
+    def refresh_items(self, document_ids: Sequence[UUID]) -> int:
+        """Write the search texts of ``document_ids`` whose text changed and return how many rows changed."""

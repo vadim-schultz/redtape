@@ -26,5 +26,6 @@ class RefreshService:
         return RefreshResponse(
             categories=tally.categories,
             translation_tasks=tally.translation_tasks,
+            search_texts=tally.search_texts,
             next_cursor=ids[-1] if len(page) == limit else None,
         )
