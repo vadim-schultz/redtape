@@ -133,14 +133,16 @@ def test_due_embeddings_lists_each_item_without_a_current_vector(
 
     assert response.status_code == 200, response.text
     due = [row for row in response.json()["items"] if row["document_id"] == str(identity_card.id)]
-    assert [(row["locale"], row["text_hash"]) for row in due] == [("de", _current_hash(db_session, identity_card))]
-    assert "Personalausweis" in due[0]["text"]
+    expected = {(locale, _current_hash(db_session, identity_card, locale)) for locale in ("de", "en")}
+    assert {(row["locale"], row["text_hash"]) for row in due} == expected
+    german = next(row["text"] for row in due if row["locale"] == "de")
+    assert "Personalausweis" in german
 
 
 def test_put_embeddings_stores_a_current_vector_and_the_item_leaves_the_due_list(
     machine_client: TestClient[Litestar], machine_key: str, db_session: Session, country: Jurisdiction
 ) -> None:
-    """Happy path: a vector of the configured model and the current hash is stored, and the item is no longer due."""
+    """Happy path: a vector of the configured model and the current hash is stored; only the other locale stays due."""
     identity_card = _identity_card(db_session, country)
     refresh(machine_client, machine_key)
     vector = {
@@ -159,7 +161,7 @@ def test_put_embeddings_stores_a_current_vector_and_the_item_leaves_the_due_list
     assert response.status_code == 200, response.text
     assert [row["outcome"] for row in response.json()["items"]] == ["stored"]
     due = machine_client.get(DUE_URL, params={"limit": 50}, headers={"X-API-Key": machine_key}).json()["items"]
-    assert str(identity_card.id) not in {row["document_id"] for row in due}
+    assert {row["locale"] for row in due if row["document_id"] == str(identity_card.id)} == {"en"}
 
 
 def test_put_embeddings_rejects_a_wrong_model_and_a_stale_hash(

@@ -35,7 +35,9 @@ from app.features.items.services.refresh import RefreshService
 from app.features.items.services.refresh_steps import CategoryStep, NameStep, PageTextStep, RefreshSteps, SearchTextStep
 from app.features.items.services.registry import RegistryService
 from app.features.resolution.services.documents import SummaryWrite, write_summary
+from app.features.search.repositories.item_embeddings import ItemEmbeddingRepository
 from app.features.search.repositories.item_search import ItemSearchRepository
+from app.features.search.services.item_embeddings import ItemEmbeddingService
 from app.features.search.services.item_search import ItemSearchTextService
 from app.features.translation.dependencies import provide_translation_enqueuer
 from app.features.translation.services.document_enqueue import DocumentEnqueuer
@@ -181,6 +183,11 @@ def provide_search_text_step(item_search_texts: InjectedSearchTexts) -> SearchTe
     return SearchTextStep(item_search_texts)
 
 
+def provide_item_embedding_service(session: Session, object_store: InjectedObjectStore) -> ItemEmbeddingService:
+    """Build the item embedding service over the request's session, the blob store and the configured embedding model."""
+    return ItemEmbeddingService(ItemEmbeddingRepository(session), object_store, settings.embedding_model)
+
+
 def provide_refresh_steps(
     category_step: CategoryStep, name_step: NameStep, page_text_step: PageTextStep, search_text_step: SearchTextStep
 ) -> RefreshSteps:
@@ -206,6 +213,7 @@ items_dependencies = {
     "page_text_step": Provide(provide_page_text_step, sync_to_thread=False),
     "item_search_texts": Provide(provide_item_search_texts, sync_to_thread=False),
     "search_text_step": Provide(provide_search_text_step, sync_to_thread=False),
+    "item_embedding_service": Provide(provide_item_embedding_service, sync_to_thread=False),
     "refresh_steps": Provide(provide_refresh_steps, sync_to_thread=False),
     "refresh_service": Provide(provide_refresh_service, sync_to_thread=False),
     "registry_repository": Provide(provide_registry_repository, sync_to_thread=False),

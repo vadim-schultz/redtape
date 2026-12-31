@@ -2904,6 +2904,54 @@
     "title": "DocumentTranslationRead",
     "type": "object"
   },
+  "DueEmbedding": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "locale": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      },
+      "text_hash": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "locale",
+      "text",
+      "text_hash"
+    ],
+    "title": "DueEmbedding",
+    "type": "object"
+  },
+  "DueEmbeddingsResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DueEmbedding"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [],
+    "title": "DueEmbeddingsResponse",
+    "type": "object"
+  },
   "EdgeSkip": {
     "properties": {
       "index": {
@@ -3194,6 +3242,77 @@
       "stale_candidates"
     ],
     "title": "EmbeddingSummaryResponse",
+    "type": "object"
+  },
+  "EmbeddingVectorIn": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "embedding": {
+        "items": {
+          "type": "number"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "locale": {
+        "maxLength": 16,
+        "minLength": 1,
+        "type": "string"
+      },
+      "text_hash": {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "embedding",
+      "locale",
+      "text_hash"
+    ],
+    "title": "EmbeddingVectorIn",
+    "type": "object"
+  },
+  "EmbeddingsPutRequest": {
+    "properties": {
+      "model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "vectors": {
+        "items": {
+          "$ref": "#/components/schemas/EmbeddingVectorIn"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "model",
+      "vectors"
+    ],
+    "title": "EmbeddingsPutRequest",
+    "type": "object"
+  },
+  "EmbeddingsPutResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ItemEmbeddingOutcome"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "EmbeddingsPutResponse",
     "type": "object"
   },
   "EmitConflictRead": {
@@ -3848,6 +3967,42 @@
       "snapshot_denominator"
     ],
     "title": "FlowTranslationRead",
+    "type": "object"
+  },
+  "ItemEmbeddingOutcome": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "locale": {
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "stored",
+          "stale",
+          "rejected"
+        ],
+        "type": "string"
+      },
+      "reason": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "document_id",
+      "locale",
+      "outcome"
+    ],
+    "title": "ItemEmbeddingOutcome",
     "type": "object"
   },
   "ItemEvidence": {
@@ -4701,6 +4856,10 @@
           }
         ]
       },
+      "search_texts": {
+        "minimum": 0.0,
+        "type": "integer"
+      },
       "translation_tasks": {
         "minimum": 0.0,
         "type": "integer"
@@ -4708,6 +4867,7 @@
     },
     "required": [
       "categories",
+      "search_texts",
       "translation_tasks"
     ],
     "title": "RefreshResponse",

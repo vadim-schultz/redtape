@@ -1,18 +1,17 @@
-"""Plan a registry item search: the keyword retrieval over the item rows, and the hybrid one when the query was embedded."""
+"""Plan a registry item search: the item keyword retrieval, and the hybrid one when the query was embedded."""
 
 from __future__ import annotations
 
 from app.features.search.domain.params import RetrievalParams
 from app.features.search.domain.query import normalise_query
 from app.features.search.domain.query_embedder import QueryEmbedder
-from app.features.search.repositories.retrieval import DocumentRetrieval, ItemKeywordRetrieval
+from app.features.search.repositories.retrieval import DocumentRetrieval, ItemHybridRetrieval, ItemKeywordRetrieval
 
 
 class ItemSearchPlanner:
     """Turn the ``q`` of a registry list into the retrieval that its items are searched with.
 
-    Item search runs whether or not hybrid search is on, so the planner keeps the search settings of the switch for
-    the vector leg it adds later.
+    Item search runs whether or not hybrid search is on: the switch only decides whether the query is embedded.
     """
 
     def __init__(self, embedder: QueryEmbedder, params: RetrievalParams, hybrid_enabled: bool) -> None:
@@ -26,4 +25,7 @@ class ItemSearchPlanner:
         query = normalise_query(text, locale)
         if query is None:
             return None
-        return ItemKeywordRetrieval(query, self._params)
+        vector = self._embedder.embed(query) if self._hybrid_enabled else None
+        if vector is None:
+            return ItemKeywordRetrieval(query, self._params)
+        return ItemHybridRetrieval(query, vector, self._params)

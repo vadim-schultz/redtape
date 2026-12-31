@@ -219,3 +219,63 @@ class DescriptionPutResponse(BaseModel):
     """The API's answer to a description: stored, unchanged, or stale."""
 
     status: Literal["stored", "unchanged", "stale"]
+
+
+class RefreshPageResponse(BaseModel):
+    """The counts of one refresh page, and the cursor of the next page (``None`` on the last page)."""
+
+    categories: int = Field(ge=0)
+    translation_tasks: int = Field(ge=0)
+    search_texts: int = Field(ge=0)
+    next_cursor: UUID | None = None
+
+
+class DueEmbeddingRead(BaseModel):
+    """One item text that needs a vector: the item, its locale, the text and the hash it was built from (D4b)."""
+
+    document_id: UUID
+    locale: str
+    text: str
+    text_hash: str
+
+
+class DueEmbeddingsPage(BaseModel):
+    """One page of due item texts; ``next_cursor`` is ``None`` on the last page."""
+
+    items: list[DueEmbeddingRead] = Field(default_factory=list)
+    next_cursor: str | None = None
+
+
+MAX_EMBEDDING_PUT = 100
+"""The vectors one embeddings put carries at most; the API refuses more."""
+
+
+class EmbeddingVectorPut(BaseModel):
+    """One vector of an embeddings put, with the text hash it was computed from."""
+
+    document_id: UUID
+    locale: str = Field(min_length=1, max_length=16)
+    text_hash: str = Field(min_length=1, max_length=64)
+    embedding: list[float] = Field(min_length=1)
+
+
+class EmbeddingsPut(BaseModel):
+    """The model that computed the vectors, and one batch of them."""
+
+    model: str = Field(min_length=1, max_length=100)
+    vectors: list[EmbeddingVectorPut] = Field(min_length=1, max_length=MAX_EMBEDDING_PUT)
+
+
+class EmbeddingOutcomeRead(BaseModel):
+    """What the API did with one vector: stored, stale, or rejected with a reason."""
+
+    document_id: UUID
+    locale: str
+    outcome: Literal["stored", "stale", "rejected"]
+    reason: str | None = None
+
+
+class EmbeddingsPutResponse(BaseModel):
+    """One outcome per vector of the put, in request order."""
+
+    items: list[EmbeddingOutcomeRead] = Field(default_factory=list)

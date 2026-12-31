@@ -19,6 +19,7 @@ from app.features.search.domain.query_embedder import QueryVector
 from app.features.search.repositories.alias import alias_leg
 from app.features.search.repositories.fusion import fuse, fuse_legs
 from app.features.search.repositories.item_keyword import item_keyword_leg
+from app.features.search.repositories.item_vector import item_vector_leg
 from app.features.search.repositories.keyword import keyword_leg
 from app.features.search.repositories.vector import vector_leg
 from app.features.search.repositories.vector_scan import apply_vector_scan
@@ -166,5 +167,27 @@ class ItemKeywordRetrieval:
         return _item_hits(fuse_legs(self.legs(), self.params))
 
 
-DocumentRetrieval = DocumentKeywordRetrieval | DocumentHybridRetrieval | ItemKeywordRetrieval
-"""A document search: the keyword retrieval, or the hybrid one when the query was embedded. Items have their own two."""
+@dataclass(frozen=True)
+class ItemHybridRetrieval:
+    """Registry item search with a vector: the item keyword leg and the item vector leg, fused."""
+
+    query: NormalisedQuery
+    vector: QueryVector
+    params: RetrievalParams
+    mode: ClassVar[SearchMode] = SearchMode.HYBRID
+
+    def legs(self) -> list[Select]:
+        """Return the item keyword leg and the item vector leg."""
+        return [item_keyword_leg(self.query, self.params), item_vector_leg(self.vector, self.params)]
+
+    def prepare(self, session: Session) -> None:
+        """Choose the vector scan: iterative HNSW, or an exact scan when the index is off or unsupported."""
+        apply_vector_scan(session, index_enabled=self.params.vector_index_enabled)
+
+    def hits(self) -> Select:
+        """Return one hit for each fused registry item: the item is both its candidate and its document."""
+        return _item_hits(fuse_legs(self.legs(), self.params))
+
+
+DocumentRetrieval = DocumentKeywordRetrieval | DocumentHybridRetrieval | ItemKeywordRetrieval | ItemHybridRetrieval
+"""A document search: the keyword or hybrid retrieval of candidates, or the keyword or hybrid one of registry items."""
