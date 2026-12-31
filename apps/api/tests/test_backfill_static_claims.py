@@ -11,7 +11,8 @@ from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import canonical_json, content_sha256
 from scripts.backfill_common import EXIT_REFUSED, WalkOptions, walk_source
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
-from scripts.backfill_static_claims import main
+from scripts.backfill_static_claims import SOURCE_NAME, main
+from scripts.verify_static_content import live_sources, verify_source
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -103,6 +104,19 @@ def test_main_refuses_once_the_inline_column_is_dropped(
     assert (
         db_session.scalar(text("SELECT payload_pointer FROM discovery_claim WHERE id = :id"), {"id": claim.id}) is None
     )
+
+
+def test_verify_static_content_keeps_the_claim_pointers_after_the_drop(db_session: Session) -> None:
+    """Happy path (D-42, S17): after the drop, the S9 verify holds the claim source as dropped and still resolves its pointers."""
+    store = InMemoryObjectStore()
+    add_inline_claim(db_session, kind=DiscoveryClaimKind.METADATA, payload={"kurztext": "Kurz"})
+    walk_source(db_session, CLAIM_SOURCE, store, WalkOptions())
+    db_session.execute(text("ALTER TABLE discovery_claim DROP COLUMN payload"))
+
+    sources = live_sources(db_session)
+    [check] = [verify_source(db_session, store, source) for source in sources if source.name == SOURCE_NAME]
+
+    assert (check.pointers, check.unpointed, check.ok) == (1, 0, True)
 
 
 def test_main_exits_two_at_the_store_cap_and_names_the_resume_id(
