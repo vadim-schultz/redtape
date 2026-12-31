@@ -124,8 +124,6 @@ def test_item_page_lists_the_items_that_use_it(
     assign_key(db_session, "99115005200000", task)
     using = service(db_session, country, external_id="pvog:leika:2", key="99115005200000", title="Termin buchen")
     entry(db_session, using, "Personalausweis vorlegen", position=0)
-    db_session.flush()
-    link(db_session, "Personalausweis vorlegen", ausweis)
 
     body = client.get(f"{DOCUMENTS}/{ausweis.id}").json()
 
