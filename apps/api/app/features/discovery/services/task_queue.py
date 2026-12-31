@@ -28,14 +28,16 @@ from app.models.discovery import (
     DiscoveryTaskKind,
     DiscoveryTaskStatus,
 )
+from app.shared.object_store import ObjectStore
 
 
 class TaskQueue:
     """Mutations on discovery tasks."""
 
-    def __init__(self, repository: DiscoveryRepository) -> None:
-        """Bind the queue to ``repository``."""
+    def __init__(self, repository: DiscoveryRepository, object_store: ObjectStore | None) -> None:
+        """Bind the queue to ``repository`` and to the blob store that stage derivation reads claim payloads from."""
         self._repo = repository
+        self._store = object_store
 
     def enqueue_for_service(self, service: CatalogueService) -> DiscoveryTask | None:
         """Enqueue the portal fetch task for ``service`` and advance its stage."""
@@ -47,7 +49,7 @@ class TaskQueue:
             target_url=service.portal_url,
         )
         task = enqueue_task_if_needed(self._repo, target)
-        advance_stage(self._repo, service)
+        advance_stage(self._repo, service, self._store)
         return task
 
     def enqueue(self, target: TaskTarget, *, priority: int = 100) -> EnqueueOutcome:

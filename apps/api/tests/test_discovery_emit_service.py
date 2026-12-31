@@ -41,16 +41,23 @@ from app.shared.object_store import InMemoryObjectStore
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from claim_blob_support import add_blob_claim
 from discovery_support import _catalogue
 from suggestion_support import compose_suggestion_service
 
 
-def _service(db_session: Session) -> DiscoveryEmitService:
+@pytest.fixture
+def store() -> InMemoryObjectStore:
+    """One store for the claim blobs of a test, shared by the claim helpers and the emit service."""
+    return InMemoryObjectStore()
+
+
+def _service(db_session: Session, store: InMemoryObjectStore) -> DiscoveryEmitService:
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
-    documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
+    documents = DocumentPromotion(DocumentRepository(db_session), object_store=store)
     events = EventLogService(EventLogRepository(db_session))
     suggestions = compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
-    return DiscoveryEmitService(DiscoveryRepository(db_session), suggestions)
+    return DiscoveryEmitService(DiscoveryRepository(db_session), suggestions, store)
 
 
 def _api_key(db_session: Session) -> ApiKey:
@@ -71,21 +78,18 @@ def _entity(
 
 def _claim(
     db_session: Session,
+    store: InMemoryObjectStore,
     entity: DiscoveryEntity,
     *,
     kind: DiscoveryClaimKind,
     payload: dict[str, object],
 ) -> DiscoveryClaim:
-    claim = DiscoveryClaim(
-        discovery_entity_id=entity.id, kind=kind, payload=payload, payload_fingerprint=f"fp-{uuid.uuid4().hex}"
-    )
-    db_session.add(claim)
-    db_session.flush()
-    return claim
+    return add_blob_claim(db_session, store, entity, kind, payload)
 
 
 def _new_document_claim(
     db_session: Session,
+    store: InMemoryObjectStore,
     catalogue: CatalogueService,
     *,
     url: str = "https://example.gov/doc",
@@ -97,15 +101,20 @@ def _new_document_claim(
     payload: dict[str, object] = {"title_i18n": {"de": title}, "official_url": url}
     if category_codes is not None:
         payload["category_codes"] = category_codes
-    return _claim(db_session, entity, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload=payload)
+    return _claim(db_session, store, entity, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload=payload)
 
 
 def _requirement_claim(
-    db_session: Session, catalogue: CatalogueService, *, parent_id: uuid.UUID, required_id: uuid.UUID
+    db_session: Session,
+    store: InMemoryObjectStore,
+    catalogue: CatalogueService,
+    *,
+    parent_id: uuid.UUID,
+    required_id: uuid.UUID,
 ) -> DiscoveryClaim:
     entity = _entity(db_session, catalogue, url="https://example.gov/req")
     payload = {"parent_document_id": str(parent_id), "required_document_id": str(required_id)}
-    return _claim(db_session, entity, kind=DiscoveryClaimKind.NEW_REQUIREMENT, payload=payload)
+    return _claim(db_session, store, entity, kind=DiscoveryClaimKind.NEW_REQUIREMENT, payload=payload)
 
 
 def _count(db_session: Session, model: type) -> int:
@@ -115,23 +124,25 @@ def _count(db_session: Session, model: type) -> int:
 # --- Characterise first (pin today's behaviour before any production change) -----------------
 
 
-def test_emit_catalogue_creates_one_pending_suggestion_per_emit_ready_claim(db_session: Session) -> None:
+def test_emit_catalogue_creates_one_pending_suggestion_per_emit_ready_claim(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue, url="https://example.gov/a", title="A")
-    _new_document_claim(db_session, catalogue, url="https://example.gov/b", title="B")
+    _new_document_claim(db_session, store, catalogue, url="https://example.gov/a", title="A")
+    _new_document_claim(db_session, store, catalogue, url="https://example.gov/b", title="B")
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert (response.created_count, response.skipped_count, response.replayed_count) == (2, 0, 0)
     assert _count(db_session, Suggestion) == 2
 
 
 def test_emit_catalogue_keeps_earlier_suggestions_when_a_later_insert_hits_integrity_error(
-    db_session: Session, monkeypatch: pytest.MonkeyPatch
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, store: InMemoryObjectStore
 ) -> None:
     catalogue = _catalogue(db_session)
-    first = _new_document_claim(db_session, catalogue, url="https://example.gov/first", title="First")
-    later = _new_document_claim(db_session, catalogue, url="https://example.gov/later", title="Later")
+    first = _new_document_claim(db_session, store, catalogue, url="https://example.gov/first", title="First")
+    later = _new_document_claim(db_session, store, catalogue, url="https://example.gov/later", title="Later")
     # Both claims share one transaction timestamp, so emit order would fall back to random UUIDs.
     later.created_at = first.created_at + timedelta(seconds=1)
     db_session.flush()
@@ -165,7 +176,7 @@ def test_emit_catalogue_keeps_earlier_suggestions_when_a_later_insert_hits_integ
 
     monkeypatch.setattr(CrawlerSubmitter, "find_replay", hide_later_replay_once)
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=api_key)
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=api_key)
 
     assert (response.created_count, response.skipped_count, response.replayed_count) == (1, 0, 1)
     assert response.items[0].suggestion_id is not None
@@ -174,50 +185,54 @@ def test_emit_catalogue_keeps_earlier_suggestions_when_a_later_insert_hits_integ
     assert _count(db_session, Suggestion) == 2
 
 
-def test_emit_catalogue_reports_a_metadata_claim_as_skipped(db_session: Session) -> None:
+def test_emit_catalogue_reports_a_metadata_claim_as_skipped(db_session: Session, store: InMemoryObjectStore) -> None:
     catalogue = _catalogue(db_session)
     entity = _entity(db_session, catalogue)
-    _claim(db_session, entity, kind=DiscoveryClaimKind.METADATA, payload={})
+    _claim(db_session, store, entity, kind=DiscoveryClaimKind.METADATA, payload={})
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert response.items[0].skip_reason == SkipReason.METADATA_NOT_EMITTED
     assert response.skipped_count == 1
 
 
-def test_emit_catalogue_reports_a_new_document_claim_without_a_url_as_skipped(db_session: Session) -> None:
+def test_emit_catalogue_reports_a_new_document_claim_without_a_url_as_skipped(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
     entity = _entity(db_session, catalogue)
-    _claim(db_session, entity, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload={"title_i18n": {"de": "x"}})
+    _claim(db_session, store, entity, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload={"title_i18n": {"de": "x"}})
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert response.items[0].skip_reason == SkipReason.INVALID_NEW_DOCUMENT_PAYLOAD
 
 
-def test_emit_catalogue_reports_a_requirement_claim_without_documents_as_skipped(db_session: Session) -> None:
+def test_emit_catalogue_reports_a_requirement_claim_without_documents_as_skipped(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
     entity = _entity(db_session, catalogue)
-    _claim(db_session, entity, kind=DiscoveryClaimKind.NEW_REQUIREMENT, payload={"notes_i18n": {"de": "x"}})
+    _claim(db_session, store, entity, kind=DiscoveryClaimKind.NEW_REQUIREMENT, payload={"notes_i18n": {"de": "x"}})
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert response.items[0].skip_reason == SkipReason.UNRESOLVED_REQUIREMENT_DOCUMENTS
     assert _count(db_session, Suggestion) == 0
 
 
 def test_emit_catalogue_reports_a_claim_without_its_entity_as_skipped(
-    db_session: Session, monkeypatch: pytest.MonkeyPatch
+    db_session: Session, monkeypatch: pytest.MonkeyPatch, store: InMemoryObjectStore
 ) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue)
+    _new_document_claim(db_session, store, catalogue)
     repo = DiscoveryRepository(db_session)
     monkeypatch.setattr(repo, "list_catalogue_entities", lambda _id: [])
     taxonomy = TaxonomyService(TaxonomyRepository(db_session))
     documents = DocumentPromotion(DocumentRepository(db_session), object_store=InMemoryObjectStore())
     events = EventLogService(EventLogRepository(db_session))
     suggestions = compose_suggestion_service(SuggestionRepository(db_session), documents, taxonomy, events)
-    service = DiscoveryEmitService(repo, suggestions)
+    service = DiscoveryEmitService(repo, suggestions, store)
 
     response = service.emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
@@ -225,11 +240,11 @@ def test_emit_catalogue_reports_a_claim_without_its_entity_as_skipped(
     assert _count(db_session, Suggestion) == 0
 
 
-def test_emit_catalogue_replays_a_claim_emitted_before(db_session: Session) -> None:
+def test_emit_catalogue_replays_a_claim_emitted_before(db_session: Session, store: InMemoryObjectStore) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue)
+    _new_document_claim(db_session, store, catalogue)
     api_key = _api_key(db_session)
-    service = _service(db_session)
+    service = _service(db_session, store)
     first = service.emit_catalogue(catalogue.id, api_key=api_key)
 
     second = service.emit_catalogue(catalogue.id, api_key=api_key)
@@ -240,11 +255,13 @@ def test_emit_catalogue_replays_a_claim_emitted_before(db_session: Session) -> N
     assert _count(db_session, Suggestion) == 1
 
 
-def test_emit_catalogue_records_the_emit_attempted_event_with_the_counts(db_session: Session) -> None:
+def test_emit_catalogue_records_the_emit_attempted_event_with_the_counts(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue)
+    _new_document_claim(db_session, store, catalogue)
 
-    _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     events = list(db_session.scalars(select(DiscoveryEvent).where(DiscoveryEvent.catalogue_service_id == catalogue.id)))
     assert len(events) == 1
@@ -252,11 +269,11 @@ def test_emit_catalogue_records_the_emit_attempted_event_with_the_counts(db_sess
     assert events[0].payload["claim_count"] == 1
 
 
-def test_idempotency_keys_keep_their_stored_format(db_session: Session) -> None:
+def test_idempotency_keys_keep_their_stored_format(db_session: Session, store: InMemoryObjectStore) -> None:
     catalogue = _catalogue(db_session)
-    claim = _new_document_claim(db_session, catalogue)
+    claim = _new_document_claim(db_session, store, catalogue)
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     suggestion = db_session.get(Suggestion, response.items[0].suggestion_id)
     assert suggestion is not None
@@ -268,14 +285,16 @@ def test_idempotency_keys_keep_their_stored_format(db_session: Session) -> None:
 # --- Red: a suggestion-rule failure skips one item instead of aborting the batch -------------
 
 
-def test_emit_catalogue_skips_a_duplicate_claim_and_emits_the_rest(db_session: Session) -> None:
+def test_emit_catalogue_skips_a_duplicate_claim_and_emits_the_rest(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
     shared_entity = _entity(db_session, catalogue, url="https://example.gov/dup")
-    first = _new_document_claim(db_session, catalogue, title="Same Title", entity=shared_entity)
-    dup = _new_document_claim(db_session, catalogue, title="Same Title", entity=shared_entity)
-    _new_document_claim(db_session, catalogue, url="https://example.gov/other", title="Other")
+    first = _new_document_claim(db_session, store, catalogue, title="Same Title", entity=shared_entity)
+    dup = _new_document_claim(db_session, store, catalogue, title="Same Title", entity=shared_entity)
+    _new_document_claim(db_session, store, catalogue, url="https://example.gov/other", title="Other")
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert (response.created_count, response.skipped_count) == (2, 1)
     duplicate_items = [item for item in response.items if item.skip_reason == SkipReason.DUPLICATE]
@@ -285,33 +304,40 @@ def test_emit_catalogue_skips_a_duplicate_claim_and_emits_the_rest(db_session: S
     assert _count(db_session, Suggestion) == 2
 
 
-def test_emit_catalogue_skips_a_claim_with_an_unknown_category_code(db_session: Session) -> None:
+def test_emit_catalogue_skips_a_claim_with_an_unknown_category_code(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
-    _new_document_claim(db_session, catalogue, category_codes=["no-such-category"])
+    _new_document_claim(db_session, store, catalogue, category_codes=["no-such-category"])
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert response.items[0].skip_reason == SkipReason.INVALID_PAYLOAD
     assert _count(db_session, Suggestion) == 0
 
 
-def test_emit_catalogue_skips_a_claim_whose_body_does_not_validate(db_session: Session) -> None:
+def test_emit_catalogue_skips_a_claim_whose_body_does_not_validate(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
     entity = _entity(db_session, catalogue, url="https://example.gov/doc")
     _claim(
         db_session,
+        store,
         entity,
         kind=DiscoveryClaimKind.NEW_DOCUMENT,
         payload={"title_i18n": {"de": "x"}, "official_url": "ftp://example.gov/x"},
     )
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert response.items[0].skip_reason == SkipReason.INVALID_PAYLOAD
     assert _count(db_session, Suggestion) == 0
 
 
-def test_emit_catalogue_skips_a_requirement_claim_pointing_outside_the_jurisdiction(db_session: Session) -> None:
+def test_emit_catalogue_skips_a_requirement_claim_pointing_outside_the_jurisdiction(
+    db_session: Session, store: InMemoryObjectStore
+) -> None:
     catalogue = _catalogue(db_session)
     other = Jurisdiction(kind=JurisdictionKind.COUNTRY, name_i18n={"en": "Otherland"}, code=f"O{uuid.uuid4().hex[:6]}")
     db_session.add(other)
@@ -320,9 +346,9 @@ def test_emit_catalogue_skips_a_requirement_claim_pointing_outside_the_jurisdict
     required = Document(jurisdiction_id=other.id, slug="required-doc", title_i18n={"en": "Required"})
     db_session.add_all([parent, required])
     db_session.flush()
-    _requirement_claim(db_session, catalogue, parent_id=parent.id, required_id=required.id)
+    _requirement_claim(db_session, store, catalogue, parent_id=parent.id, required_id=required.id)
 
-    response = _service(db_session).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
+    response = _service(db_session, store).emit_catalogue(catalogue.id, api_key=_api_key(db_session))
 
     assert response.items[0].skip_reason == SkipReason.INVALID_PAYLOAD
     assert _count(db_session, Suggestion) == 0

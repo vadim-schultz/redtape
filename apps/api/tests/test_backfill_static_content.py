@@ -8,7 +8,7 @@ from contextlib import contextmanager, nullcontext
 
 import pytest
 from app.db import engine as db_engine
-from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
+from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind
 from app.models.document import Document, DocumentRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import ResolutionDecision, ResolutionOutcome
@@ -41,7 +41,7 @@ from sqlalchemy import event, select
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
-from backfill_claim_support import add_metadata_claim, add_metadata_claims, claim_storage_key
+from backfill_claim_support import add_inline_claim, add_metadata_claim, add_metadata_claims, claim_storage_key
 from discovery_support import _catalogue
 from features.resolution.repositories.support import make_run
 from search_support import make_candidate, search_service
@@ -211,20 +211,7 @@ def test_backfill_rerun_changes_nothing(db_session: Session) -> None:
 
 def test_json_null_claim_pointer_is_still_backfilled(db_session: Session) -> None:
     """Happy path: a metadata claim whose pointer is stored as JSON null is a missing pointer, and the backfill fills it."""
-    catalogue = _catalogue(db_session, external_id=f"svc-{uuid.uuid4().hex[:8]}")
-    entity = DiscoveryEntity(catalogue_service_id=catalogue.id, canonical_url="https://example.test/null")
-    db_session.add(entity)
-    db_session.flush()
-    db_session.add(
-        DiscoveryClaim(
-            discovery_entity_id=entity.id,
-            kind=DiscoveryClaimKind.METADATA,
-            payload={"kurztext": "Kurztext"},
-            payload_fingerprint="b" * 64,
-            payload_pointer=None,
-        )
-    )
-    db_session.flush()
+    add_inline_claim(db_session, kind=DiscoveryClaimKind.METADATA, payload={"kurztext": "Kurztext"}, pointer=None)
     store = ScriptedStore()
 
     report = walk_source(db_session, CLAIM_SOURCE, store, WalkOptions())

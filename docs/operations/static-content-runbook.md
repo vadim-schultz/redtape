@@ -175,7 +175,8 @@ Stop when the verify output differs from the recorded output of step 7. Run the 
 deploy R2.
 
 After R2 deploys, the backfill scripts for the dropped columns exit `3` and write nothing. Each names the dropped
-column on stderr. Only `scripts.backfill_static_claims` still walks rows, because its column is kept.
+column on stderr. Until S17 deploys, `scripts.backfill_static_claims` still walks rows, because its column is kept. S17
+drops that column too, and the claim backfill then exits `3` as well (see Claim payloads (S17)).
 
 **Downgrade.** A downgrade past the contract revision re-creates each dropped column empty. The bytes stay in R2, and
 the pointer columns keep their values. The inline columns do not refill from R2, so an older release reads empty
@@ -231,6 +232,75 @@ object cannot be read.
 **Downgrade.** A downgrade past `20261230_contract_translation` re-creates `candidate_translation.description` empty. The
 title and the pointer columns keep their values. The bytes stay in R2. The older release reads empty descriptions until
 the text is restored.
+
+## Claim payloads (S17)
+
+**Not yet shipped.** The contract revision `20261231_contract_claim_payload` drops `discovery_claim.payload`. Every claim
+keeps its payload in R2, behind `payload_pointer`. Run steps 1 to 4 before the S17 release deploys, while the column still
+exists. The backfill and the verifier refuse after the drop, with exit `3`.
+
+1. Count the claims with no pointer. This query is read-only. Record the counts in the run ledger.
+
+   ```sql
+   SELECT kind, count(*) FROM discovery_claim
+   WHERE coalesce(jsonb_typeof(payload_pointer), 'null') = 'null' GROUP BY kind;
+   ```
+
+2. Dry-run the backfill. It counts the pending rows and writes nothing. The count matches step 1.
+
+   ```bash
+   cd apps/api && uv run python -m scripts.backfill_static_claims --dry-run
+   ```
+
+3. Run the backfill. Each row writes its blob, then its pointer, in one batch commit. A run that stops at a limit or at
+   the R2 cap prints the id to resume after. Pass it with `--after`.
+
+   ```bash
+   cd apps/api && uv run python -m scripts.backfill_static_claims --limit 1000
+   ```
+
+   | Exit | Meaning | Action |
+   | --- | --- | --- |
+   | `0` | Every pending row has a pointer. | Continue to step 4. |
+   | `2` | A limit or the R2 cap stopped the run. The line names the resume id. | Run again with `--after <id>`. |
+   | `3` | The inline column is gone. Nothing was written. | Stop. Check the release state. |
+
+4. Run the verifier. It is read-only, and it prints counts only.
+
+   ```bash
+   cd apps/api && uv run python -m scripts.verify_claim_payloads
+   ```
+
+   The line reads `claims=<n> pointed=<n> null_pointer=<n> missing_blob=<n> hash_mismatch=<n> inline_mismatch=<n>
+   stage_mismatch=<n> verdict=<ok|FAIL>`.
+
+   | Exit | Meaning | Action |
+   | --- | --- | --- |
+   | `0` | Every count that must be zero is zero (D-51, D-52). | Record the counts. Continue to the release. |
+   | `1` | A row has no pointer, a blob is missing or differs, or a blob does not match its inline payload. | Stop. Do not release S17. |
+   | `3` | The inline column is gone. | Stop. Check the release state. |
+
+5. Release S17 through the release flow. The start script runs the migrations, so the drop runs when the new instance starts.
+   The drop refuses while any claim has no pointer. A claim that an older instance wrote after step 4 is one such claim.
+   The migration then fails, the column stays, and the release does not complete. Run steps 3 and 4 again, then release
+   again. After it deploys, check the head and the column. Both checks are read-only.
+
+   ```bash
+   cd apps/api && uv run alembic current
+   ```
+
+   Expected: one line with `20261231_contract_claim_payload (head)`.
+
+   ```sql
+   SELECT column_name FROM information_schema.columns
+   WHERE table_name = 'discovery_claim' AND column_name = 'payload';
+   ```
+
+   Expected: no rows.
+
+**Downgrade.** A downgrade past `20261231_contract_claim_payload` re-creates `discovery_claim.payload` empty. The blobs stay
+in R2 and the pointers keep their values. An older release reads an empty inline payload for every claim kind, so take a
+downgrade past this revision only with that in mind.
 
 ## Reclaim (S15)
 

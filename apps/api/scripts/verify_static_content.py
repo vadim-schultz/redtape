@@ -21,7 +21,8 @@ from sqlalchemy.orm import Session
 
 from scripts.backfill_common import ColumnSource, pending_count
 from scripts.backfill_static_catalogue import SOURCES as CATALOGUE_SOURCES
-from scripts.backfill_static_claims import SOURCES as CLAIM_SOURCES
+from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
+from scripts.backfill_static_claims import dropped_claim_source, inline_column_present
 from scripts.backfill_static_documents import SOURCES as DOCUMENT_SOURCES
 from scripts.backfill_static_excerpts import SOURCES as EXCERPT_SOURCES
 from scripts.backfill_static_resolution import SOURCES as RESOLUTION_SOURCES
@@ -29,7 +30,7 @@ from scripts.backfill_static_search import SOURCES as SEARCH_SOURCES
 
 ALL_SOURCES: Final[tuple[ColumnSource, ...]] = (
     *CATALOGUE_SOURCES,
-    *CLAIM_SOURCES,
+    CLAIM_SOURCE,
     *RESOLUTION_SOURCES,
     *SEARCH_SOURCES,
     *EXCERPT_SOURCES,
@@ -103,10 +104,17 @@ def format_check(check: PointerCheck) -> str:
     )
 
 
+def live_sources(session: Session) -> tuple[ColumnSource, ...]:
+    """Return ``ALL_SOURCES``, with the claim source held as dropped once S17 has dropped its inline column (D-42)."""
+    if inline_column_present(session):
+        return ALL_SOURCES
+    return tuple(dropped_claim_source() if source is CLAIM_SOURCE else source for source in ALL_SOURCES)
+
+
 def main() -> int:
     """Check every moved column, print one line each, and return 1 when any check fails."""
     with SessionLocal() as session:
-        checks = verify_all(session, require_object_store(), ALL_SOURCES)
+        checks = verify_all(session, require_object_store(), live_sources(session))
     for check in checks:
         print(format_check(check))
     return 0 if all_ok(checks) else 1

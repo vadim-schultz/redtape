@@ -34,7 +34,7 @@ from discovery_support import _catalogue
 
 @pytest.fixture
 def queue(db_session: Session) -> TaskQueue:
-    return TaskQueue(DiscoveryRepository(db_session))
+    return TaskQueue(DiscoveryRepository(db_session), None)
 
 
 def test_enqueue_for_service_creates_a_pending_task_for_a_portal_url(queue: TaskQueue, db_session: Session) -> None:

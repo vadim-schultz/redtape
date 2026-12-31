@@ -12,15 +12,19 @@ from app.features.discovery.services.lookups import require_task
 from app.features.discovery.services.stage_sync import advance_stage
 from app.models.discovery import DiscoveryTask
 from app.schema.discovery.machine import FetchLogAppendRequest, FetchLogAppendResponse
+from app.shared.object_store import ObjectStore
 
 
 class FetchLogRecorder:
     """Record fetch attempts and answer whether each fetched body earns a render."""
 
-    def __init__(self, repository: DiscoveryRepository, refresh_max_age: timedelta) -> None:
-        """Bind the recorder to ``repository`` and to the age after which a page is due a refresh."""
+    def __init__(
+        self, repository: DiscoveryRepository, refresh_max_age: timedelta, object_store: ObjectStore | None
+    ) -> None:
+        """Bind the recorder to ``repository``, to the age after which a page is due a refresh, and to the blob store."""
         self._repo = repository
         self._refresh_max_age = refresh_max_age
+        self._store = object_store
 
     def record(self, task_id: UUID, body: FetchLogAppendRequest) -> FetchLogAppendResponse:
         """Record a fetch attempt, answer whether its body earns a render, and advance the catalogue stage."""
@@ -56,4 +60,4 @@ class FetchLogRecorder:
     def _advance_task_catalogue(self, catalogue_id: UUID) -> None:
         catalogue = self._repo.get_catalogue(catalogue_id)
         if catalogue is not None:
-            advance_stage(self._repo, catalogue)
+            advance_stage(self._repo, catalogue, self._store)

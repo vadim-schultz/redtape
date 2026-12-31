@@ -22,9 +22,10 @@ def machine_service(
     return DiscoveryMachineService(
         repository,
         CatalogueUpsertService(repository, store),
-        TaskQueue(repository),
+        TaskQueue(repository, store),
         ClaimIngest(repository, store),
         refresh_max_age=timedelta(days=30),
+        object_store=store,
     )
 
 

@@ -58,6 +58,7 @@ from app.schema.discovery.machine import (
     TextExtractedResponse,
     resolve_task_kinds,
 )
+from app.shared.object_store import ObjectStore
 
 
 def _normalised_url(raw: str) -> str:
@@ -77,14 +78,15 @@ class DiscoveryMachineService:
         queue: TaskQueue,
         claim_ingest: ClaimIngest,
         refresh_max_age: timedelta,
+        object_store: ObjectStore | None,
     ) -> None:
-        """Bind the service to ``repository`` and to the collaborators that write catalogue rows, tasks and claims."""
+        """Bind the service to ``repository``, its write collaborators, the refresh age and the blob store."""
         self._repo = repository
         self._catalogue_upserts = catalogue_upserts
         self._queue = queue
         self._claim_ingest = claim_ingest
         self._refresh_max_age = refresh_max_age
-        self._fetch_logs = FetchLogRecorder(repository, refresh_max_age)
+        self._fetch_logs = FetchLogRecorder(repository, refresh_max_age, object_store)
 
     def batch_upsert(self, body: CatalogueBatchRequest) -> CatalogueBatchResponse:
         """Upsert catalogue rows, enqueue their tasks and fan out."""

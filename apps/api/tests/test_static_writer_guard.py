@@ -75,8 +75,7 @@ WRITE_UNITS: tuple[WriteUnit, ...] = (
     WriteUnit(
         module="features/discovery/services/claim.py",
         routes=("POST /claims",),
-        owner="S3",
-        columns=("payload",),
+        owner="S17",
     ),
     WriteUnit(
         module="features/discovery/services/mention_rows.py",
