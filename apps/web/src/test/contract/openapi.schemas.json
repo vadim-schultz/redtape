@@ -2015,6 +2015,104 @@
     "title": "CrosswalkRead",
     "type": "object"
   },
+  "DescriptionDueRead": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "excerpts": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "type": "array"
+      },
+      "input_hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "excerpts",
+      "input_hash",
+      "name"
+    ],
+    "title": "DescriptionDueRead",
+    "type": "object"
+  },
+  "DescriptionPutRequest": {
+    "properties": {
+      "description": {
+        "maxLength": 280,
+        "minLength": 1,
+        "type": "string"
+      },
+      "input_hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "model": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "description",
+      "input_hash",
+      "model"
+    ],
+    "title": "DescriptionPutRequest",
+    "type": "object"
+  },
+  "DescriptionPutResponse": {
+    "properties": {
+      "status": {
+        "enum": [
+          "stored",
+          "unchanged",
+          "stale"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "title": "DescriptionPutResponse",
+    "type": "object"
+  },
+  "DescriptionsDueResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DescriptionDueRead"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "DescriptionsDueResponse",
+    "type": "object"
+  },
   "DiscoveryArtifactKind": {
     "description": "What an object-store artifact holds.",
     "enum": [
@@ -2405,6 +2503,16 @@
           "$ref": "#/components/schemas/DocumentNeighbour"
         },
         "type": "array"
+      },
+      "item": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ItemPage"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "jurisdiction_id": {
         "format": "uuid",
@@ -3740,6 +3848,176 @@
       "snapshot_denominator"
     ],
     "title": "FlowTranslationRead",
+    "type": "object"
+  },
+  "ItemEvidence": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "form_url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "level": {
+        "pattern": "^(DE|0[1-9]|1[0-6])$",
+        "type": "string"
+      },
+      "service_title": {
+        "type": "string"
+      },
+      "source_url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "level",
+      "service_title",
+      "text"
+    ],
+    "title": "ItemEvidence",
+    "type": "object"
+  },
+  "ItemLine": {
+    "properties": {
+      "entry_kind": {
+        "enum": [
+          "requirement",
+          "form"
+        ],
+        "type": "string"
+      },
+      "evidence": {
+        "items": {
+          "$ref": "#/components/schemas/ItemEvidence"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "item_id": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "levels": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "service_count": {
+        "minimum": 1.0,
+        "type": "integer"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "entry_kind",
+      "evidence",
+      "levels",
+      "service_count",
+      "title"
+    ],
+    "title": "ItemLine",
+    "type": "object"
+  },
+  "ItemPage": {
+    "properties": {
+      "kind": {
+        "enum": [
+          "document",
+          "task"
+        ],
+        "type": "string"
+      },
+      "needs": {
+        "items": {
+          "$ref": "#/components/schemas/ItemLine"
+        },
+        "type": "array"
+      },
+      "services": {
+        "items": {
+          "$ref": "#/components/schemas/ItemService"
+        },
+        "type": "array"
+      },
+      "used_for": {
+        "items": {
+          "$ref": "#/components/schemas/ItemLine"
+        },
+        "maxItems": 50,
+        "type": "array"
+      },
+      "used_for_total": {
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "kind",
+      "used_for_total"
+    ],
+    "title": "ItemPage",
+    "type": "object"
+  },
+  "ItemService": {
+    "properties": {
+      "level": {
+        "pattern": "^(DE|0[1-9]|1[0-6])$",
+        "type": "string"
+      },
+      "source_url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "level",
+      "title"
+    ],
+    "title": "ItemService",
     "type": "object"
   },
   "JurisdictionPathNode": {
@@ -6431,6 +6709,26 @@
       "locales"
     ],
     "title": "TranslationSummaryResponse",
+    "type": "object"
+  },
+  "UsedForPage": {
+    "properties": {
+      "lines": {
+        "items": {
+          "$ref": "#/components/schemas/ItemLine"
+        },
+        "type": "array"
+      },
+      "total": {
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "lines",
+      "total"
+    ],
+    "title": "UsedForPage",
     "type": "object"
   },
   "UserRead": {

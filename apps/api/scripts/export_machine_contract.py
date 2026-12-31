@@ -44,6 +44,7 @@ from app.schema.discovery import (
     machine,
     read,
 )
+from app.schema.items import description as items_description
 from app.schema.items import machine as items_machine
 from app.schema.search import machine as search_machine
 from app.schema.taxonomy import read as taxonomy_read
@@ -85,6 +86,9 @@ MODELS: dict[str, tuple[type[BaseModel], Mode]] = {
     "items.EntriesResponse": (items_machine.EntriesResponse, "serialization"),
     "items.EntryDecisionPutRequest": (items_machine.EntryDecisionPutRequest, "validation"),
     "items.EntryDecisionSummary": (items_machine.EntryDecisionSummary, "serialization"),
+    "items.DescriptionsDueResponse": (items_description.DescriptionsDueResponse, "serialization"),
+    "items.DescriptionPutRequest": (items_description.DescriptionPutRequest, "validation"),
+    "items.DescriptionPutResponse": (items_description.DescriptionPutResponse, "serialization"),
     "candidates.CandidateMentionItem": (candidates.CandidateMentionItem, "validation"),
     "candidates.CandidateMentionsRequest": (candidates.CandidateMentionsRequest, "validation"),
     "candidates.ProcedureCategoryItem": (candidates.ProcedureCategoryItem, "validation"),
