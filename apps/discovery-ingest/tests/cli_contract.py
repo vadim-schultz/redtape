@@ -275,6 +275,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("items", "name", (_opt("--max-keys", "custom"),)),
     CommandSpec("items", "apply-private", (_opt("--file", "path", required=True),)),
     CommandSpec("items", "describe", ()),
+    CommandSpec("items", "embed", ()),
     CommandSpec(
         "items",
         "sample-key",
@@ -292,7 +293,8 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec(
         "items", "propose-private", (_opt("--out", "path", required=True), _opt("--top", "custom", default=500))
     ),
+    CommandSpec("items", "refresh", ()),
 )
 
-assert len(COMMANDS) == 35, "the contract documents exactly thirty-five commands"
+assert len(COMMANDS) == 37, "the contract documents exactly thirty-seven commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)
