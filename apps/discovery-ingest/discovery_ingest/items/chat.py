@@ -11,25 +11,26 @@ from discovery_ingest.extract.llm.errors import LlmInvalidOutput
 from discovery_ingest.extract.llm.payloads import Body
 from discovery_ingest.extract.llm.start_pacer import StartPacer
 from discovery_ingest.extract.llm.transport import CloudflareTransport
-from discovery_ingest.items.settings import ItemNameSettings
+from discovery_ingest.llm_settings import LlmSettings
 
 MAX_TOKENS = 8000
-"""The output limit of one naming call; the reasoning tokens count against it, as in the linking probe."""
+"""The output limit of one call; the reasoning tokens count against it, as in the linking probe."""
 
 
-class WorkersAiNamingModel:
-    """Ask the naming model one question at temperature 0 and return the text of its answer."""
+class WorkersAiChatModel:
+    """Ask one Workers AI chat model one question at temperature 0 and return the text of its answer."""
 
     def __init__(
         self,
-        settings: ItemNameSettings,
+        settings: LlmSettings,
+        model: str,
         *,
         http: httpx.Client | None = None,
         throttle: Throttle | StartPacer | None = None,
     ) -> None:
-        """Wire the transport from ``settings``; missing credentials raise :class:`ValueError` when built."""
+        """Wire the transport from ``settings`` and name the ``model``; missing credentials raise :class:`ValueError`."""
         self._transport = CloudflareTransport(settings, http=http, throttle=throttle)
-        self._model = settings.item_name_model
+        self._model = model
 
     def answer(self, system: str, user: str) -> str:
         """Return the answer text of one chat call; the transport's :class:`LlmError` propagates."""

@@ -274,6 +274,7 @@ COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("pipeline", "run"),
     CommandSpec("items", "name", (_opt("--max-keys", "custom"),)),
     CommandSpec("items", "apply-private", (_opt("--file", "path", required=True),)),
+    CommandSpec("items", "describe", ()),
     CommandSpec(
         "items",
         "sample-key",
@@ -293,5 +294,5 @@ COMMANDS: tuple[CommandSpec, ...] = (
     ),
 )
 
-assert len(COMMANDS) == 34, "the contract documents exactly thirty-four commands"
+assert len(COMMANDS) == 35, "the contract documents exactly thirty-five commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)

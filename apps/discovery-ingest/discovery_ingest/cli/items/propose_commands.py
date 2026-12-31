@@ -11,7 +11,7 @@ import typer
 from discovery_ingest.cli.context import api_client
 from discovery_ingest.cli.errors import EXIT_USAGE, fail, handles_api_errors
 from discovery_ingest.cli.items.commands import items_app
-from discovery_ingest.items.chat import WorkersAiNamingModel
+from discovery_ingest.items.chat import WorkersAiChatModel
 from discovery_ingest.items.models import EntryRead
 from discovery_ingest.items.settings import ItemNameSettings
 from discovery_ingest.linking.entry_pages import entries_of, read_entry_pages
@@ -61,7 +61,7 @@ def build_propose_setup(ctx: typer.Context) -> ProposeSetup:
         entries=entries_of(pages),
         approved=pages[0].approved_linker_version,
         existing_names=existing,
-        naming=WorkersAiNamingModel(settings),
+        naming=WorkersAiChatModel(settings, settings.item_name_model),
     )
 
 

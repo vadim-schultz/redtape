@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -119,6 +119,45 @@ class EntryDecisionPut(BaseModel):
     links: list[EntryLinkOut] = Field(default_factory=list, max_length=100)
 
 
+DescribeOutcome = Literal["stored", "unchanged", "stale", "rejected", "failed"]
+"""What the run did with one due item: the API stored, kept or refused its text, the guard rejected the reply, or a call failed."""
+
+
+def _zero_counts() -> dict[DescribeOutcome, int]:
+    """Return a count of zero for every outcome of a described item."""
+    return dict.fromkeys(get_args(DescribeOutcome), 0)
+
+
+class DescribeReport(BaseModel):
+    """The counts that one ``items describe`` run prints as its JSON report: one count for each outcome of an item."""
+
+    counts: dict[DescribeOutcome, int] = Field(default_factory=_zero_counts)
+
+    def bump(self, outcome: DescribeOutcome) -> None:
+        """Count one item that ended with ``outcome``."""
+        self.counts[outcome] += 1
+
+    @property
+    def items_seen(self) -> int:
+        """Return how many due items the run ended with an outcome."""
+        return sum(self.counts.values())
+
+    @property
+    def stored(self) -> int:
+        """Return how many descriptions the API stored."""
+        return self.counts["stored"]
+
+    @property
+    def rejected(self) -> int:
+        """Return how many replies the guard rejected."""
+        return self.counts["rejected"]
+
+    @property
+    def failed(self) -> int:
+        """Return how many items failed on a model or a post error."""
+        return self.counts["failed"]
+
+
 class NamingReport(BaseModel):
     """The counts that one ``items name`` run prints as its JSON report."""
 
@@ -132,6 +171,11 @@ class NamingReport(BaseModel):
 
 
 __all__ = [
+    "DescribeReport",
+    "DescriptionDueRead",
+    "DescriptionPut",
+    "DescriptionPutResponse",
+    "DescriptionsDuePage",
     "EntriesPage",
     "EntryDecisionPut",
     "EntryDecisionRead",
@@ -145,3 +189,33 @@ __all__ = [
     "RegistryPutRequest",
     "RegistryPutResponse",
 ]
+
+
+class DescriptionDueRead(BaseModel):
+    """One registry item whose description is due, with the excerpts it is described from (D3a, step 2)."""
+
+    document_id: UUID
+    name: str
+    input_hash: str
+    excerpts: list[str] = Field(min_length=1, max_length=8)
+
+
+class DescriptionsDuePage(BaseModel):
+    """One page of due descriptions; ``next_cursor`` is ``None`` on the last page."""
+
+    items: list[DescriptionDueRead] = Field(default_factory=list)
+    next_cursor: str | None = None
+
+
+class DescriptionPut(BaseModel):
+    """One stored description, with the input hash it was built from and the model that wrote it."""
+
+    description: str = Field(min_length=1, max_length=280)
+    input_hash: str
+    model: str = Field(min_length=1, max_length=200)
+
+
+class DescriptionPutResponse(BaseModel):
+    """The API's answer to a description: stored, unchanged, or stale."""
+
+    status: Literal["stored", "unchanged", "stale"]

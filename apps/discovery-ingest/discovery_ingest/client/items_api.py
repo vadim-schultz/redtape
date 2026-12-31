@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from discovery_ingest.client.http_client import MachineHttpClient
 from discovery_ingest.items.models import (
+    DescriptionPut,
+    DescriptionPutResponse,
+    DescriptionsDuePage,
     EntriesPage,
     EntryDecisionPut,
     EntryDecisionRead,
@@ -43,6 +48,21 @@ class ItemsAPI:
             EntryDecisionRead,
             "PUT",
             f"/items/entries/{text_sha256}/decision",
+            json=body.model_dump(mode="json"),
+        )
+
+    def due_descriptions(self, *, cursor: str | None, limit: int) -> DescriptionsDuePage:
+        """Return one page of registry items whose description is due, after ``cursor`` or from the first item."""
+        return self._http.request_model(
+            DescriptionsDuePage, "GET", "/items/descriptions/due", params=_page_params(cursor, limit)
+        )
+
+    def put_description(self, document_id: UUID, body: DescriptionPut) -> DescriptionPutResponse:
+        """Put the German description of one registry item; the API answers stored, unchanged or stale."""
+        return self._http.request_model(
+            DescriptionPutResponse,
+            "PUT",
+            f"/items/{document_id}/description",
             json=body.model_dump(mode="json"),
         )
 
