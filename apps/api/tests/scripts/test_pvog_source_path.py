@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.shared.taxonomy.category_types import PvogLeafMapping
-from scripts.pvog_source_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path
+from app.shared.taxonomy.pvog_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path
 
 LEAF = PvogLeafMapping(
     leaf_code="1072001",

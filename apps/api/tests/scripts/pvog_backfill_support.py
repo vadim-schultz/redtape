@@ -21,9 +21,9 @@ from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import StaticContentStore
 from app.shared.taxonomy.category_types import PvogLeafMapping
+from app.shared.taxonomy.pvog_path import PvogCrosswalk
 from scripts.backfill_pvog_category_codes import BackfillReport, apply_backfill, plan_backfill, preview_backfill
 from scripts.backfill_pvog_category_rollback import RollbackReport, apply_rollback, plan_rollback, preview_rollback
-from scripts.pvog_source_path import PvogCrosswalk
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
