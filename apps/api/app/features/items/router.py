@@ -13,7 +13,6 @@ from app.features.discovery.router import DISCOVERY_ERROR_HANDLERS
 from app.features.items.controller import ItemsMachineController
 from app.features.items.dependencies import items_dependencies
 from app.features.items.domain.errors import LinkerNotApprovedError
-from app.features.items.embeddings_controller import ItemEmbeddingsController
 
 
 def _linker_not_approved(request: Request, exc: LinkerNotApprovedError) -> Response:
@@ -25,7 +24,7 @@ ITEMS_ERROR_HANDLERS: ExceptionHandlersMap = {**DISCOVERY_ERROR_HANDLERS, Linker
 
 items_machine_router = Router(
     path="/api/v1/discovery/machine/items",
-    route_handlers=[ItemsMachineController, ItemEmbeddingsController],
+    route_handlers=[ItemsMachineController],
     dependencies={**auth_dependencies, **items_dependencies},
     exception_handlers=ITEMS_ERROR_HANDLERS,
     tags=["items-machine"],

@@ -5,7 +5,8 @@ from __future__ import annotations
 from app.features.search.domain.params import RetrievalParams
 from app.features.search.domain.query import normalise_query
 from app.features.search.domain.query_embedder import QueryEmbedder
-from app.features.search.repositories.retrieval import DocumentRetrieval, ItemHybridRetrieval, ItemKeywordRetrieval
+from app.features.search.repositories.item_retrieval import ItemHybridRetrieval, ItemKeywordRetrieval
+from app.features.search.repositories.retrieval import DocumentRetrieval
 
 
 class ItemSearchPlanner:
