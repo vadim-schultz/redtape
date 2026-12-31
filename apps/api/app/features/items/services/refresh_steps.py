@@ -12,6 +12,7 @@ from app.features.items.domain.refresh import NameQueue, RefreshStep, RefreshTal
 from app.features.items.repositories.categories import CategoryRepository
 from app.features.items.repositories.category_paths import CategoryPathRepository
 from app.features.items.services.item_page import ItemPageService
+from app.shared.locale import DEFAULT_LOCALE
 from app.shared.taxonomy.pvog_path import PvogCrosswalk
 
 
@@ -61,7 +62,7 @@ class PageTextStep:
 
     def _page_texts(self, item_id: UUID) -> list[str]:
         """Return the German texts of the page of ``item_id``, with every used-for window; none when it has no page."""
-        page = self._pages.page(item_id)
+        page = self._pages.page(item_id, locale=DEFAULT_LOCALE)
         if page is None:
             return []
         return page_texts(page, self._pages.all_used_for(item_id))

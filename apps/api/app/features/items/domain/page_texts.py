@@ -23,12 +23,17 @@ def line_texts(line: ItemLine) -> set[str]:
     return texts
 
 
+def lines_texts(lines: Iterable[ItemLine]) -> set[str]:
+    """Return the German texts of every line in ``lines``, each once."""
+    return {text for line in lines for text in line_texts(line)}
+
+
 def page_texts(page: ItemPage, uses: Iterable[ItemLine]) -> list[str]:
     """Return every distinct German text of ``page`` in sorted order: its needs, its services and the lines of ``uses``.
 
     ``uses`` must hold every used-for line of the item, not only the window that ``page`` holds, so that the texts of
     each window are translated.
     """
-    texts = {text for line in [*page.needs, *uses] for text in line_texts(line)}
+    texts = lines_texts([*page.needs, *uses])
     texts.update(service.title for service in page.services)
     return sorted(texts)

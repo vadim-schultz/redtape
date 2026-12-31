@@ -9,15 +9,18 @@ from litestar.params import Dependency
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.candidates.repositories.translations import TranslationIndexRepository
 from app.features.discovery.services.page_reads import ProcedurePageReads
 from app.features.items.domain.categories import build_crosswalk
 from app.features.items.domain.description import DESCRIPTION_ORIGIN
+from app.features.items.domain.page_translation import TranslationLookup
 from app.features.items.repositories.categories import CategoryRepository
 from app.features.items.repositories.category_paths import CategoryPathRepository
 from app.features.items.repositories.decisions import DecisionRepository
 from app.features.items.repositories.description import DescriptionRepository
 from app.features.items.repositories.entries import EntryRepository
 from app.features.items.repositories.entry_list import EntryListRepository
+from app.features.items.repositories.evidence_translations import EvidenceTranslationReader
 from app.features.items.repositories.item_page import ItemPageRepository
 from app.features.items.repositories.item_page_uses import ItemUseRepository
 from app.features.items.repositories.keys import ServiceKeyRepository
@@ -114,9 +117,18 @@ def provide_description_writer(object_store: InjectedObjectStore) -> Description
     return _SummaryWriter(object_store)
 
 
-def provide_item_page_service(session: Session) -> ItemPageService:
-    """Build the item page service on the request session: the page repository and the use repository."""
-    return ItemPageService(ItemPageRepository(session), ItemUseRepository(session))
+InjectedTranslationLookup = Annotated[TranslationLookup, Dependency(skip_validation=True)]
+"""The stored translations of German texts as a provider parameter; Litestar cannot validate a plain Protocol."""
+
+
+def provide_translation_lookup(session: Session) -> TranslationLookup:
+    """Read the stored translations of the German evidence texts through the candidate translation index."""
+    return EvidenceTranslationReader(TranslationIndexRepository(session))
+
+
+def provide_item_page_service(session: Session, translation_lookup: InjectedTranslationLookup) -> ItemPageService:
+    """Build the item page service on the request session, its use repository and the stored translations."""
+    return ItemPageService(ItemPageRepository(session), ItemUseRepository(session), translation_lookup)
 
 
 def provide_description_service(
@@ -169,6 +181,7 @@ def provide_refresh_service(
 items_dependencies = {
     "pvog_crosswalk": Provide(provide_pvog_crosswalk, sync_to_thread=False),
     "item_page_service": Provide(provide_item_page_service, sync_to_thread=False),
+    "translation_lookup": Provide(provide_translation_lookup, sync_to_thread=False),
     "category_step": Provide(provide_category_step, sync_to_thread=False),
     "name_step": Provide(provide_name_step, sync_to_thread=False),
     "page_text_step": Provide(provide_page_text_step, sync_to_thread=False),

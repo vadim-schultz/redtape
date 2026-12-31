@@ -75,12 +75,13 @@ class DocumentsController(Controller):
     def list_used_for(
         self,
         document_service: DocumentService,
+        locale: ResolvedLocale,
         document_id: UUID,
         offset: Annotated[int, Parameter(ge=0)] = 0,
         limit: Annotated[int, Parameter(ge=1, le=100)] = 50,
     ) -> UsedForPage:
-        """Return one window of the used-for lines of a registry item; any other document is a 404."""
-        page = document_service.used_for(document_id=document_id, offset=offset, limit=limit)
+        """Return one window of the used-for lines of a registry item in the request locale; any other document is a 404."""
+        page = document_service.used_for(document_id=document_id, offset=offset, limit=limit, locale=locale.code)
         if page is None:
             raise NotFoundException("Document not found")
         return page
