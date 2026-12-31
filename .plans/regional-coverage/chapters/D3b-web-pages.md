@@ -142,7 +142,31 @@ Expected: every command exits 0. `git status --short` shows no lock file. `./ci.
 
 ## Refactor report
 
-_To be filled in by the implementer._
+Written by the implementer (chapter branch `feat/regional-coverage-d3b`, head 280f57c2 before this report).
+
+- Level name (`utils/levelName.ts`): one step. Made the federal code constant module-private. Narrow suite green.
+  Otherwise two functions and one map, one concern each. No change needed beyond that step.
+- Item page rules (`documentDetailViewModel.ts`): the three rules for needs, uses and services had one shape. Extracted
+  `itemListRule(list, labelKey)`, which the three rules call. Narrow suite green after the step.
+- Evidence (`EvidenceLine.tsx`): the source link and the form link repeated one link element. Extracted the local
+  `OutboundLink`. Narrow suite green after the step.
+- `ItemLineCards` serves both line lists. It has no mode flag between needs and used_for. The used-for list adds its
+  paging in `ItemUsedForSection`, which wraps `ItemLineCards` and does not change it.
+- Paging (`hooks/useItemUsedForLines.ts`): one hook and one offset helper. The helper stops when a window is empty or
+  when no line is left. No change needed.
+- Arm counts: no decision chain above two arms in the touched components. The only conditional expressions are one
+  `condition ?` in `EvidenceLine`, two `source_url ?` and `form_url ?` checks, one `item_id ?` in `ItemLineCards`, and
+  one `document.item ?` in the section bodies. Each is one decision.
+- Observed, not changed: the `ItemLineCard` JSX is about 35 lines. It has no branch and no logic. Splitting it would add
+  a wrapper with one caller.
+- Generated and data files (`openapi.schemas.json`, the seed and fallback JSON): no refactor. The fallback files are
+  copies of the seed files.
+- Data-design gate: not applicable. The chapter adds web pages, strings and documents only. It adds no collection,
+  schema, migration, worker, cache, realtime event or retry. The paging reads an existing route.
+
+Files beyond the chapter's Add list: `hooks/useItemUsedForLines.ts` and `components/DocumentDetailView/ItemUsedForSection.tsx`.
+The paging needs a query hook outside `components/`, because `architecture.test.ts` bars components from importing
+services. `UsedForPage` and its field map are also added. The route returns that shape.
 
 ## Git workflow
 
