@@ -100,6 +100,23 @@ repository variable (`TRANSLATION_ENGINE`, unset means `llm`). The Workers AI pa
 which is also the default. `TRANSLATION_GLOSSARY_MODE` (`strict` by default) says whether a glossary
 miss on a card fails the card (`strict`) or is logged while the card is posted (`advisory`). Interface strings stay strict.
 
+**The items workflow.** `discovery-items.yml` (D4b) runs the item steps once a day at **08:10 UTC**, after the weekly
+crawl has stored the new services. It runs only when `DISCOVERY_ITEMS_SCHEDULE` is `enabled`. Manual dispatch always
+works. Like the other workflows, its schedule fires only from `main`. Its jobs run in this order:
+
+- `build` runs `items name`, `items link`, `items describe` and `items refresh`. A failed step does not stop the next
+  step, and the job still fails. The link step always runs `items link`. The command skips, and the job summary says so,
+  when the API approves no linker version. The linker steps are in [linking.md](linking.md).
+- `translate` runs `translate drain` after `build`, unless `build` was skipped. It runs in the environment
+  `discovery-translate` with the engine settings of `discovery-translate.yml`. The Workers AI pair reaches it when the
+  engine is `llm`.
+- `index` runs `items refresh` and then `items embed`. It runs after `build` and `translate`, unless `build` was skipped.
+
+Dispatch inputs: `max_batches` (60) and `time_budget_seconds` (600). The translate drain takes both, as
+`--max-batches` and `--time-budget-seconds`. The `items` commands take neither. Secrets: `DISCOVERY_API_URL`,
+`DISCOVERY_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN`. The link step reads the four `LINK_*`
+variables in the table below. An empty variable is unset before the command runs, so the code default applies.
+
 **The snapshot translation job.** The `snapshot-drain` job of `discovery-translate.yml` runs `translate drain --unit
 snapshot` after the card drain, in the same group. It translates the text of procedure pages with the engine in
 `TRANSLATION_ENGINE`, and reads the secrets of that engine from the same environment. It skips when no page is ready. It
@@ -109,8 +126,8 @@ are in [translation-engines.md](translation-engines.md).
 
 **The probe (operator, manual, never in CI).** Run `translate probe` by hand, as [translation-engines.md](translation-engines.md#probe-operator-manual-never-in-ci) describes. It stores nothing. Record the report and the `recommended_glossary_mode` in the run ledger, then set `TRANSLATION_GLOSSARY_MODE` to match.
 
-**Concurrency.** All seven drains share the group `discovery-pipeline` with `cancel-in-progress: false`, so they never
-overlap. GitHub keeps one pending run per group, so a later queued run cancels the older pending one.
+**Concurrency.** All seven drains and the items workflow share the group `discovery-pipeline` with
+`cancel-in-progress: false`, so they never overlap. GitHub keeps one pending run per group, so a later queued run cancels the older pending one.
 
 **Spend.** The stage workflows check no budget before or after a drain. A drain counts what it uses and reports it.
 Provider quotas and billing alerts are the only spend stop. When a provider refuses a call, the drain releases its tasks
@@ -135,6 +152,11 @@ Set these under **Settings → Secrets and variables → Actions → Variables**
 | `SNAPSHOT_TRANSLATE_SCHEDULE` | Set to `enabled` to turn on the snapshot translation job, after one inspected manual drain. Any other value leaves it off, including on manual dispatch. |
 | `DISCOVERY_SCREENSHOT_SCHEDULE` | Set to `enabled` to turn on the daily `capture_screenshot` drain. Any other value leaves only manual dispatch. |
 | `DISCOVERY_LLM_MODEL` | The Workers AI model id a scheduled run extracts with. Without a price row, unreported neurons count as 0. Unset means a scheduled run skips. |
+| `DISCOVERY_ITEMS_SCHEDULE` | Set to `enabled` to turn on the daily items workflow (`discovery-items.yml`). Any other value leaves only manual dispatch. |
+| `LINK_FINDER_MODEL` | The Workers AI model that proposes a link in `items link`. Unset means the code default, listed in the [discovery-ingest README](../../apps/discovery-ingest/README.md). |
+| `LINK_CONFIRM_MODEL` | The Workers AI model that confirms a proposed link. Unset means the code default. |
+| `LINK_EMBEDDING_MODEL` | The embedding model that retrieves the candidate items of an entry. Unset means the code default. |
+| `LINK_CONCURRENCY` | The entries that `items link` decides at the same time. Unset means the code default. |
 
 ## Static content maintenance
 
