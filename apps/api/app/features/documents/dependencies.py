@@ -63,8 +63,8 @@ def _card_contexts(
 
 
 def provide_document_repository(session: Session) -> DocumentRepository:
-    """Build the document repository on the request's database session."""
-    return DocumentRepository(session)
+    """Build the document repository on the request's database session, for the configured documents source."""
+    return DocumentRepository(session, settings.documents_source)
 
 
 def provide_member_candidate_repository(session: Session) -> PublicCandidateRepository:
