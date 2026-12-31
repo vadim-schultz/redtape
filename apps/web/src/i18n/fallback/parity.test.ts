@@ -127,3 +127,37 @@ describe("parity", () => {
     expect(placeholders("{b} and {a} and {b}")).toEqual(["a", "b"]);
   });
 });
+
+describe("item page strings", () => {
+  const ITEM_PAGE_PARITY_KEYS = [
+    "documents.needs",
+    "documents.used_for",
+    "documents.services",
+    "documents.level_federal",
+    "documents.form",
+    "documents.source_link",
+    "documents.show_all",
+    "documents.service_count_one",
+    "documents.service_count_other",
+  ];
+
+  it("the item page keys exist in every locale file", () => {
+    const missing = Object.entries(localeFiles()).flatMap(([locale, keys]) =>
+      ITEM_PAGE_PARITY_KEYS.filter((key) => !(key in keys)).map(
+        (key) => `${locale}: missing key ${key}`,
+      ),
+    );
+
+    expect(missing).toEqual([]);
+  });
+
+  it("names the locale and key when a locale lacks an item page key", () => {
+    const files = localeFiles();
+    const pl = { ...files.pl };
+    delete pl["documents.needs"];
+
+    expect(parityProblems({ ...files, pl })).toEqual([
+      "pl: missing key documents.needs",
+    ]);
+  });
+});
