@@ -14,7 +14,7 @@ from discovery_ingest.cli.errors import (
     handles_api_errors,
     show_help_without_subcommand,
 )
-from discovery_ingest.items.chat import WorkersAiNamingModel
+from discovery_ingest.items.chat import WorkersAiChatModel
 from discovery_ingest.items.naming import RunStopped, name_items
 from discovery_ingest.items.settings import ItemNameSettings
 
@@ -52,7 +52,9 @@ def items_name(
     if missing:
         fail(f"items name needs these environment variables: {', '.join(missing)}", EXIT_MISSING_SETTINGS)
     try:
-        report = name_items(api_client(ctx).items, WorkersAiNamingModel(settings), max_keys=max_keys)
+        report = name_items(
+            api_client(ctx).items, WorkersAiChatModel(settings, settings.item_name_model), max_keys=max_keys
+        )
     except RunStopped as stopped:
         typer.echo(stopped.report.model_dump_json())
         fail(f"items name stopped: {stopped.reason}", EXIT_FAILED)

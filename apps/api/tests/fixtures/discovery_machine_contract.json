@@ -2182,6 +2182,130 @@
     "type": "object"
    }
   },
+  "items.DescriptionPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "description": "One stored German description, with the input hash it was built from and the model that wrote it.",
+    "properties": {
+     "description": {
+      "maxLength": 280,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "input_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Hash",
+      "type": "string"
+     },
+     "model": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+     }
+    },
+    "required": [
+     "description",
+     "input_hash",
+     "model"
+    ],
+    "title": "DescriptionPutRequest",
+    "type": "object"
+   }
+  },
+  "items.DescriptionPutResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "The outcome of one stored description: written, the same as the stored one, or built from older inputs.",
+    "properties": {
+     "status": {
+      "enum": [
+       "stored",
+       "unchanged",
+       "stale"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "DescriptionPutResponse",
+    "type": "object"
+   }
+  },
+  "items.DescriptionsDueResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "DescriptionDueRead": {
+      "description": "One registry item whose description is due: its name, its input hash and the excerpts to describe it from.",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "excerpts": {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "title": "Excerpts",
+        "type": "array"
+       },
+       "input_hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Input Hash",
+        "type": "string"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "name",
+       "input_hash",
+       "excerpts"
+      ],
+      "title": "DescriptionDueRead",
+      "type": "object"
+     }
+    },
+    "description": "One page of due items; ``next_cursor`` is the last item id of a full page, else ``None``.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/DescriptionDueRead"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "DescriptionsDueResponse",
+    "type": "object"
+   }
+  },
   "items.EntriesResponse": {
    "mode": "serialization",
    "schema": {
@@ -7166,6 +7290,10 @@
   },
   {
    "method": "GET",
+   "path": "/api/v1/discovery/machine/items/descriptions/due"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/discovery/machine/items/entries"
   },
   {
@@ -7179,6 +7307,10 @@
   {
    "method": "GET",
    "path": "/api/v1/discovery/machine/items/registry"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items/{document_id}/description"
   },
   {
    "method": "POST",

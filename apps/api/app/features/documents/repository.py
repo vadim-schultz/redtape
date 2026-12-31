@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from datetime import datetime
-from typing import NamedTuple, TypeVar
+from typing import Final, NamedTuple, TypeVar
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
@@ -37,6 +37,7 @@ from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
 from app.models.translation import CandidateTranslation as Translation
+from app.shared.documents_source import DocumentsSource
 from app.shared.list_query import SortOrder
 from app.shared.locale import DEFAULT_LOCALE
 
@@ -61,9 +62,9 @@ def _required(part: _T | None) -> _T:
     return part
 
 
-def _public() -> ColumnElement[bool]:
-    """Hide a registry item from the public routes; D3a relaxes this under ``DOCUMENTS_SOURCE`` (D1)."""
-    return Document.origin != DocumentOrigin.REGISTRY
+def _registry_visible() -> list[ColumnElement[bool]]:
+    """List the live registry items. A registry item has no member, so :func:`_visible` would hide it."""
+    return [Document.merged_into_id.is_(None), Document.origin == DocumentOrigin.REGISTRY]
 
 
 def _visible() -> list[ColumnElement[bool]]:
@@ -76,6 +77,20 @@ def _visible() -> list[ColumnElement[bool]]:
         Document.merged_into_id.is_(None),
         or_(Document.origin == DocumentOrigin.SUGGESTION, Document.id.in_(members)),
     ]
+
+
+_LIST_CONDITIONS: Final[Mapping[DocumentsSource, Callable[[], list[ColumnElement[bool]]]]] = {
+    DocumentsSource.RESOLVED: _visible,
+    DocumentsSource.REGISTRY: _registry_visible,
+}
+"""The list conditions of each documents source: the resolved rows, or the live registry items."""
+_SERVED_ORIGIN: Final[
+    Mapping[DocumentsSource, Callable[[InstrumentedAttribute[DocumentOrigin]], ColumnElement[bool]]]
+] = {
+    DocumentsSource.RESOLVED: lambda origin: origin != DocumentOrigin.REGISTRY,
+    DocumentsSource.REGISTRY: lambda origin: origin == DocumentOrigin.REGISTRY,
+}
+"""The origin test of a single row of each documents source; a registry item is served only under ``registry``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -427,11 +442,12 @@ def _member_ref(row: _MemberRow) -> MemberMentionRef:
 
 
 class DocumentRepository:
-    """Persistence for documents and direct requirements."""
+    """Persistence for documents and direct requirements, for the rows of one documents source."""
 
-    def __init__(self, session: Session) -> None:
-        """Bind the repository to the request's database session."""
+    def __init__(self, session: Session, source: DocumentsSource = DocumentsSource.RESOLVED) -> None:
+        """Bind the repository to the request's database session and to the documents source it serves."""
         self._session = session
+        self._source = source
 
     def search_hits(self, search: DocumentRetrieval) -> list[MemberHit]:
         """Return the member hits of the fused pool of ``search``, one row for each candidate of a live document."""
@@ -447,7 +463,7 @@ class DocumentRepository:
     def _base_select(self, selection: DocumentSelection) -> Select:
         options = selection.options
         derived = _derived(selection.category_codes, options)
-        stmt = select(Document).where(*_visible())
+        stmt = select(Document).where(*_LIST_CONDITIONS[self._source]())
         if derived.members is not None:
             stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
         if derived.links is not None:
@@ -541,7 +557,7 @@ class DocumentRepository:
                 selectinload(Document.outgoing_requirements).selectinload(DocumentRequirement.required_document),
                 selectinload(Document.categories),
             )
-            .where(Document.id == document_id, _public())
+            .where(Document.id == document_id, _SERVED_ORIGIN[self._source](Document.origin))
         )
         return self._session.scalar(stmt)
 
@@ -564,13 +580,19 @@ class DocumentRepository:
             select(survivor.id)
             .select_from(Document)
             .join(survivor, survivor.id == Document.merged_into_id)
-            .where(Document.id == document_id, survivor.merged_into_id.is_(None))
+            .where(
+                Document.id == document_id,
+                survivor.merged_into_id.is_(None),
+                _SERVED_ORIGIN[self._source](survivor.origin),
+            )
         )
         return self._session.scalar(stmt)
 
     def is_live(self, document_id: UUID) -> bool:
         """Return whether ``document_id`` names a document that is not tombstoned."""
-        stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None), _public())
+        stmt = select(Document.id).where(
+            Document.id == document_id, Document.merged_into_id.is_(None), _SERVED_ORIGIN[self._source](Document.origin)
+        )
         return self._session.scalar(stmt) is not None
 
     def member_rows(self, document_id: UUID) -> list[tuple[DocumentMember, Candidate]]:

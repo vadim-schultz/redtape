@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from litestar import Controller, get, put
 from litestar.params import Parameter
 from litestar.status_codes import HTTP_200_OK
 
 from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.items.services.decisions import DecisionService
+from app.features.items.services.description import DescriptionService
 from app.features.items.services.entry_list import EntryListService
 from app.features.items.services.registry import RegistryService
+from app.schema.items.description import DescriptionPutRequest, DescriptionPutResponse, DescriptionsDueResponse
 from app.schema.items.machine import (
     EntriesResponse,
     EntryDecisionPutRequest,
@@ -24,6 +28,8 @@ DEFAULT_KEY_PAGE = 200
 MAX_KEY_PAGE = 1000
 DEFAULT_ENTRY_PAGE = 200
 MAX_ENTRY_PAGE = 1000
+DEFAULT_DESCRIPTION_PAGE = 50
+MAX_DESCRIPTION_PAGE = 200
 
 
 class ItemsMachineController(Controller):
@@ -61,6 +67,23 @@ class ItemsMachineController(Controller):
     ) -> EntriesResponse:
         """Return one page of distinct entry texts with their decisions, and the approved linker version."""
         return entry_list_service.list_entries(cursor=cursor, limit=limit)
+
+    @get("/descriptions/due", sync_to_thread=True, status_code=HTTP_200_OK)
+    def list_due_descriptions(
+        self,
+        description_service: DescriptionService,
+        cursor: UUID | None = Parameter(query="cursor", default=None),
+        limit: int = Parameter(query="limit", default=DEFAULT_DESCRIPTION_PAGE, ge=1, le=MAX_DESCRIPTION_PAGE),
+    ) -> DescriptionsDueResponse:
+        """Return one page of registry items whose description is due, with the excerpts each one is described from."""
+        return description_service.due_descriptions(cursor=cursor, limit=limit)
+
+    @put("/{document_id:uuid}/description", sync_to_thread=True, status_code=HTTP_200_OK)
+    def put_description(
+        self, description_service: DescriptionService, document_id: UUID, data: DescriptionPutRequest
+    ) -> DescriptionPutResponse:
+        """Store the German description of a registry item, built from the input hash it names; a stale hash writes nothing."""
+        return description_service.put_description(document_id=document_id, body=data)
 
     @put("/entries/{text_sha256:str}/decision", sync_to_thread=True, status_code=HTTP_200_OK)
     def put_decision(

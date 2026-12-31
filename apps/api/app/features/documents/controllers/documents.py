@@ -19,6 +19,7 @@ from app.features.taxonomy.service import TaxonomyCodeError
 from app.schema.document.members import DocumentMemberListResponse
 from app.schema.document.read import DocumentCardListResponse, DocumentDetail
 from app.schema.document.related import DocumentRelatedResponse
+from app.schema.items.page import UsedForPage
 from app.shared.locale import ResolvedLocale
 
 DOCUMENTS_PATH = "/api/v1/documents"
@@ -69,6 +70,20 @@ class DocumentsController(Controller):
                 document_id=document_id, locale=locale.code, enabled_locales=locale.enabled
             )
         )
+
+    @get("/{document_id:uuid}/used-for", sync_to_thread=True)
+    def list_used_for(
+        self,
+        document_service: DocumentService,
+        document_id: UUID,
+        offset: Annotated[int, Parameter(ge=0)] = 0,
+        limit: Annotated[int, Parameter(ge=1, le=100)] = 50,
+    ) -> UsedForPage:
+        """Return one window of the used-for lines of a registry item; any other document is a 404."""
+        page = document_service.used_for(document_id=document_id, offset=offset, limit=limit)
+        if page is None:
+            raise NotFoundException("Document not found")
+        return page
 
     @get("/{document_id:uuid}/members", sync_to_thread=True)
     def list_members(

@@ -12,6 +12,7 @@ from app.schema.candidate.read import CandidateFlags, CandidateScreenshot, Candi
 from app.schema.candidate.translation import CandidateTranslationSummary
 from app.schema.document.members import DocumentMemberCard
 from app.schema.document.neighbours import DocumentNeighbour
+from app.schema.items.page import ItemPage
 from app.schema.taxonomy.read import CategoryTagRead
 from app.shared.locale import DEFAULT_LOCALE
 
@@ -89,6 +90,7 @@ class DocumentDetail(BaseModel):
     representative_candidate_id: UUID | None = None
     group: DocumentGroupRead | None = None
     aliases: list[DocumentAliasRead] = Field(default_factory=list)
+    item: ItemPage | None = None
     ingress: list[DocumentNeighbour] = Field(default_factory=list)
     egress: list[DocumentNeighbour] = Field(default_factory=list)
     members: list[DocumentMemberCard] = Field(default_factory=list)

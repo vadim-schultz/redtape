@@ -17,3 +17,17 @@ class ItemNameSettings(LlmSettings):
     llm_request_timeout_seconds: float = Field(
         default=DEFAULT_ITEM_NAME_TIMEOUT_SECONDS, gt=0, validation_alias="ITEM_NAME_TIMEOUT_SECONDS"
     )
+
+
+DEFAULT_ITEM_DESCRIBE_MODEL = "@cf/openai/gpt-oss-120b"
+
+
+class ItemDescribeSettings(LlmSettings):
+    """Workers AI credentials for the description run: its model and its own request timeout (D3a, step 4)."""
+
+    item_describe_model: str = Field(
+        default=DEFAULT_ITEM_DESCRIBE_MODEL, min_length=1, validation_alias="ITEM_DESCRIBE_MODEL"
+    )
+    llm_request_timeout_seconds: float = Field(
+        default=DEFAULT_ITEM_NAME_TIMEOUT_SECONDS, gt=0, validation_alias="ITEM_DESCRIBE_TIMEOUT_SECONDS"
+    )
