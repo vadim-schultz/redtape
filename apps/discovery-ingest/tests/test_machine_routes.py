@@ -18,7 +18,7 @@ from discovery_ingest.candidate_sources import SourceQuery
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.edges import EdgeItem
 from discovery_ingest.embedding_models import EmbeddingCompleteItem
-from discovery_ingest.items.models import EntryDecisionPut, RegistryPutRequest
+from discovery_ingest.items.models import DescriptionPut, EntryDecisionPut, RegistryPutRequest
 from discovery_ingest.mentions import MentionItem
 from discovery_ingest.pvog.category_mapping import CrosswalkError
 from discovery_ingest.schemas import (
@@ -90,6 +90,20 @@ ROUTES: list[tuple[str, Call, str, str]] = [
     ("items.keys_page", lambda c: c.items.keys_page(cursor=None, limit=200), "GET", "/items/keys"),
     ("items.registry", lambda c: c.items.registry(), "GET", "/items/registry"),
     ("items.entries_page", lambda c: c.items.entries_page(cursor=None, limit=200), "GET", "/items/entries"),
+    (
+        "items.due_descriptions",
+        lambda c: c.items.due_descriptions(cursor=None, limit=50),
+        "GET",
+        "/items/descriptions/due",
+    ),
+    (
+        "items.put_description",
+        lambda c: c.items.put_description(
+            ID, DescriptionPut(description="Ein Testtext.", input_hash="ab" * 32, model="model-a")
+        ),
+        "PUT",
+        f"/items/{ID}/description",
+    ),
     (
         "items.put_decision",
         lambda c: c.items.put_decision(
