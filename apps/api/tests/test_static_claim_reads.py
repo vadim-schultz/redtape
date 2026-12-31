@@ -7,7 +7,6 @@ import uuid
 import pytest
 from app.features.discovery.domain import errors as discovery_errors
 from app.features.discovery.repositories import DiscoveryRepository
-from app.features.discovery.services import emit
 from app.features.discovery.services.emit import DiscoveryEmitService
 from app.features.discovery.services.stage_sync import derive_stage_for
 from app.features.documents.repository import DocumentRepository
@@ -23,7 +22,7 @@ from app.models.suggestion import Suggestion
 from app.shared.object_store import InMemoryObjectStore, ObjectNotFoundError
 from sqlalchemy.orm import Session
 
-from claim_blob_support import add_blob_claim
+from claim_blob_support import add_blob_claim, read_claim_payload
 from discovery_support import _catalogue
 from suggestion_support import compose_suggestion_service
 
@@ -85,7 +84,7 @@ def test_claim_without_pointer_raises_typed_error_naming_the_claim(db_session: S
     claim = _unpointed_claim(db_session, _entity(db_session, catalogue.id))
 
     with pytest.raises(discovery_errors.ClaimPayloadMissingError) as raised:
-        emit.claim_payload_for_emit(claim, store)
+        read_claim_payload(claim, store)
 
     assert str(claim.id) in str(raised.value)
 

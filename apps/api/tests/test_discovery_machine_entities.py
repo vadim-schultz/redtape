@@ -9,7 +9,7 @@ from contextlib import contextmanager
 import app.features.auth.controllers.guard_session as guard_session_module
 import pytest
 from app.config import settings
-from app.features.discovery.services.emit import claim_payload_for_emit
+from app.features.discovery.services.claim_blob import ClaimPayloadReader
 from app.main import create_app
 from app.models.discovery import (
     CatalogueService,
@@ -150,7 +150,7 @@ def test_post_claims_records_new_document_claim_payload(
     assert claim is not None
     assert claim.kind == DiscoveryClaimKind.NEW_DOCUMENT
     assert claim.payload_pointer is not None
-    payload = claim_payload_for_emit(claim, object_store_provider.get_object_store())
+    payload = ClaimPayloadReader(object_store_provider.get_object_store()).payload(claim.id, claim.payload_pointer)
     assert payload["official_url"] == "https://example.gov/doc"
 
     recorded = list(

@@ -26,11 +26,6 @@ from app.schema.suggestion.create import SuggestionCreate
 from app.shared.object_store import ObjectStore
 
 
-def claim_payload_for_emit(claim: DiscoveryClaim, store: ObjectStore | None) -> dict[str, object]:
-    """Return the payload of ``claim`` from the blob its pointer names; a claim with no pointer raises (D-52)."""
-    return ClaimPayloadReader(store).payload(claim.id, claim.payload_pointer)
-
-
 def _suggestion_create_from_body(body: dict[str, object]) -> SuggestionCreate:
     """Validate ``body`` into a ``SuggestionCreate``, or raise ``EmitSkip`` when it does not validate."""
     kind = SuggestionKind(str(body["kind"]))

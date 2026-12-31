@@ -7,7 +7,7 @@ from contextlib import nullcontext
 
 import pytest
 from app.models.discovery import DiscoveryClaimKind
-from app.shared.object_store import InMemoryObjectStore
+from app.shared.object_store import InMemoryObjectStore, ObjectStoreUnavailableError
 from app.shared.static_content import canonical_json, content_sha256
 from scripts.backfill_common import EXIT_REFUSED, WalkOptions, walk_source
 from scripts.backfill_static_claims import SOURCE as CLAIM_SOURCE
@@ -33,8 +33,6 @@ class CappedStore(InMemoryObjectStore):
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Store the object, or refuse once the cap is reached."""
-        from app.shared.object_store import ObjectStoreUnavailableError
-
         if self.puts >= self.allowed:
             raise ObjectStoreUnavailableError("object store refused the call")
         self.puts += 1

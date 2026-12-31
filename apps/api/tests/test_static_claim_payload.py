@@ -11,7 +11,6 @@ import app.features.auth.controllers.guard_session as guard_session_module
 import httpx
 import pytest
 from app.config import settings
-from app.features.discovery.services import emit
 from app.features.discovery.services.claim_drafts import CLAIM_METADATA_KIND
 from app.main import create_app
 from app.models.discovery import DiscoveryClaim
@@ -23,6 +22,7 @@ from litestar.testing import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from claim_blob_support import read_claim_payload
 from test_discovery_machine_api import BATCH_URL, _batch_item, _issue_key
 
 ENTITIES_URL = "/api/v1/discovery/machine/entities"
@@ -141,7 +141,7 @@ def test_metadata_claim_stores_blob_and_emit_reads_it_back(
     claim = db_session.get(DiscoveryClaim, uuid.UUID(response.json()["id"]))
     assert claim is not None
     assert claim.payload_pointer is not None
-    assert emit.claim_payload_for_emit(claim, store)["kurztext"] == "Kurz"
+    assert read_claim_payload(claim, store)["kurztext"] == "Kurz"
 
 
 def test_new_document_claim_stores_blob_and_emit_reads_it_back(
@@ -160,7 +160,7 @@ def test_new_document_claim_stores_blob_and_emit_reads_it_back(
     claim = db_session.get(DiscoveryClaim, uuid.UUID(response.json()["id"]))
     assert claim is not None
     assert claim.payload_pointer is not None
-    assert emit.claim_payload_for_emit(claim, store) == NEW_DOCUMENT_PAYLOAD
+    assert read_claim_payload(claim, store) == NEW_DOCUMENT_PAYLOAD
 
 
 def test_new_requirement_claim_stores_blob_and_emit_reads_it_back(
@@ -180,7 +180,7 @@ def test_new_requirement_claim_stores_blob_and_emit_reads_it_back(
     claim = db_session.get(DiscoveryClaim, uuid.UUID(response.json()["id"]))
     assert claim is not None
     assert claim.payload_pointer is not None
-    assert emit.claim_payload_for_emit(claim, store) == payload
+    assert read_claim_payload(claim, store) == payload
 
 
 def test_invalid_new_document_payload_answers_422_and_makes_no_put(

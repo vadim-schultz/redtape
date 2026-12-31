@@ -30,13 +30,6 @@ def pointer_value(pointer: StaticContentPointer) -> dict[str, object]:
     return column.model_dump()
 
 
-def pointer_column(pointer: StaticContentPointer | None) -> dict[str, object] | None:
-    """Return the ``payload_pointer`` value for ``pointer``, or ``None`` when there is no pointer."""
-    if pointer is None:
-        return None
-    return pointer_value(pointer)
-
-
 def pointer_from_column(value: Mapping[str, object] | None) -> StaticContentPointer | None:
     """Return the pointer that a ``payload_pointer`` value holds, or ``None`` when the row has no pointer."""
     if value is None:

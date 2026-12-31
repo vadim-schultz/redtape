@@ -9,7 +9,7 @@ from contextlib import contextmanager
 import pytest
 from app.features.discovery.services.claim_drafts import CLAIM_METADATA_KIND
 from app.models.discovery import DiscoveryClaimKind
-from app.schema.discovery.claim_payloads import pointer_column
+from app.schema.discovery.claim_payloads import pointer_value
 from app.shared.object_store import InMemoryObjectStore
 from app.shared.static_content import StaticContentStore
 from scripts.backfill_common import EXIT_REFUSED
@@ -39,7 +39,7 @@ def _pointed_row(
     """Add an inline row whose pointer names a blob holding ``blob``; the row keeps ``payload`` inline."""
     pointer = StaticContentStore(store).put_json(CLAIM_METADATA_KIND, "verify", blob)
     row = add_inline_claim(
-        session, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload=payload, pointer=pointer_column(pointer)
+        session, kind=DiscoveryClaimKind.NEW_DOCUMENT, payload=payload, pointer=pointer_value(pointer)
     )
     return row.id
 

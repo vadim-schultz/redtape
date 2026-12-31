@@ -5,9 +5,10 @@ from __future__ import annotations
 import uuid
 
 from app.features.discovery.services.claim import ClaimDraft
+from app.features.discovery.services.claim_blob import ClaimPayloadReader
 from app.features.discovery.services.claim_drafts import CLAIM_METADATA_KIND
 from app.models.discovery import DiscoveryClaim, DiscoveryClaimKind, DiscoveryEntity
-from app.schema.discovery.claim_payloads import pointer_column
+from app.schema.discovery.claim_payloads import pointer_value
 from app.shared.object_store import ObjectStore
 from app.shared.static_content import StaticContentPointer, StaticContentStore
 from sqlalchemy.orm import Session
@@ -40,9 +41,14 @@ def add_blob_claim(
     claim = DiscoveryClaim(
         discovery_entity_id=entity.id,
         kind=kind,
-        payload_pointer=pointer_column(pointer),
+        payload_pointer=pointer_value(pointer),
         payload_fingerprint=uuid.uuid4().hex * 2,
     )
     session.add(claim)
     session.flush()
     return claim
+
+
+def read_claim_payload(claim: DiscoveryClaim, store: ObjectStore) -> dict[str, object]:
+    """Return the payload of ``claim`` read through its pointer, as the emit and stage reads do."""
+    return ClaimPayloadReader(store).payload(claim.id, claim.payload_pointer)
