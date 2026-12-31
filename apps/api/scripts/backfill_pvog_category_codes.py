@@ -17,12 +17,12 @@ from app.db import SessionLocal
 from app.shared.object_store import ObjectStore
 from app.shared.object_store.provider import get_object_store
 from app.shared.taxonomy.contract_loader import load_contract
+from app.shared.taxonomy.pvog_path import PvogCrosswalk
 from sqlalchemy.orm import Session
 
 from scripts.pvog_category_backup import capture_prior_values, check_reconciled
 from scripts.pvog_category_plan import BackfillPlan, RowStatus, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
-from scripts.pvog_source_path import PvogCrosswalk
 
 
 @dataclass(frozen=True, slots=True)

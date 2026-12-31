@@ -6,9 +6,9 @@ from collections import Counter
 from collections.abc import Sequence
 
 from app.shared.taxonomy.category_types import PvogLeafMapping
+from app.shared.taxonomy.pvog_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path
 
 from scripts.pvog_category_rows import BackfillPlan, MentionLeaf, MentionUpdate, RowStatus
-from scripts.pvog_source_path import PvogCrosswalk, PvogPath, mapped_leaf_for_path
 
 
 def plan_updates(rows: Sequence[MentionLeaf], crosswalk: PvogCrosswalk) -> BackfillPlan:

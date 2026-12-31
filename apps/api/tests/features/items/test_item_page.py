@@ -102,6 +102,7 @@ def test_item_page_lists_linked_entries_plain_entries_and_forms_as_needs(
             "service_title": "Personalausweis beantragen",
             "source_url": FEDERAL_PORTAL,
             "form_url": None,
+            "translation": None,
         }
     ]
     assert needs[1]["item_id"] is None
@@ -142,6 +143,7 @@ def test_item_page_lists_the_items_that_use_it(
                     "service_title": "Termin buchen",
                     "source_url": None,
                     "form_url": None,
+                    "translation": None,
                 }
             ],
             "service_count": 1,

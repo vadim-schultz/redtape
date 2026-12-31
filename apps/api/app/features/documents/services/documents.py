@@ -94,23 +94,23 @@ class DocumentService:
             return self._moved(document_id)
         resolved = ResolvedLocale(code=locale, enabled=enabled_locales)
         card = self._cards.detail_card(doc, locale=resolved)
-        detail = self._with_item(doc, self._reader.detail(doc, resolved, self._facts(doc, resolved), card))
+        detail = self._with_item(doc, self._reader.detail(doc, resolved, self._facts(doc, resolved), card), locale)
         if self._members is None:
             return detail
         language = ResolvedLocale(code=card.text_locale, enabled=resolved.enabled)
         return detail.model_copy(update=self._members.fields(doc, language))
 
-    def used_for(self, *, document_id: UUID, offset: int, limit: int) -> UsedForPage | None:
-        """Return one window of the used-for lines of a registry document, or ``None`` for any other document."""
+    def used_for(self, *, document_id: UUID, offset: int, limit: int, locale: str) -> UsedForPage | None:
+        """Return one window of the used-for lines of a registry document in ``locale``, or ``None`` for any other document."""
         if self._items is None:
             return None
-        return self._items.used_for(document_id, offset=offset, limit=limit)
+        return self._items.used_for(document_id, offset=offset, limit=limit, locale=locale)
 
-    def _with_item(self, doc: Document, detail: DocumentDetail) -> DocumentDetail:
-        """Return ``detail`` with the item page of a registry document; every other document carries none."""
+    def _with_item(self, doc: Document, detail: DocumentDetail, locale: str) -> DocumentDetail:
+        """Return ``detail`` with the item page of a registry document in ``locale``; every other document carries none."""
         if self._items is None or doc.origin is not DocumentOrigin.REGISTRY:
             return detail
-        return detail.model_copy(update={"item": self._items.page(doc.id)})
+        return detail.model_copy(update={"item": self._items.page(doc.id, locale=locale)})
 
     def _moved(self, document_id: UUID) -> DocumentMoved | None:
         """Return the redirect of a tombstone to its survivor, or ``None`` when the survivor is not live."""

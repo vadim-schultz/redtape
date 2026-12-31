@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from litestar import Controller, get, put
+from litestar import Controller, get, post, put
 from litestar.params import Parameter
 from litestar.status_codes import HTTP_200_OK
 
@@ -12,6 +12,7 @@ from app.features.discovery.controllers.guards import require_discovery_machine
 from app.features.items.services.decisions import DecisionService
 from app.features.items.services.description import DescriptionService
 from app.features.items.services.entry_list import EntryListService
+from app.features.items.services.refresh import RefreshService
 from app.features.items.services.registry import RegistryService
 from app.schema.items.description import DescriptionPutRequest, DescriptionPutResponse, DescriptionsDueResponse
 from app.schema.items.machine import (
@@ -23,6 +24,7 @@ from app.schema.items.machine import (
     RegistryPutRequest,
     RegistryPutResponse,
 )
+from app.schema.items.refresh import RefreshRequest, RefreshResponse
 
 DEFAULT_KEY_PAGE = 200
 MAX_KEY_PAGE = 1000
@@ -42,6 +44,11 @@ class ItemsMachineController(Controller):
     def put_items(self, registry_service: RegistryService, data: RegistryPutRequest) -> RegistryPutResponse:
         """Store the items and the keys of the request; a repeat of the request changes nothing."""
         return registry_service.put_items(data)
+
+    @post("/refresh", sync_to_thread=True, status_code=HTTP_200_OK)
+    def refresh_registry(self, refresh_service: RefreshService, data: RefreshRequest) -> RefreshResponse:
+        """Refresh one page of registry items: write their category links from the stored PVOG paths."""
+        return refresh_service.refresh(cursor=data.cursor, limit=data.limit)
 
     @get("/registry", sync_to_thread=True, status_code=HTTP_200_OK)
     def list_registry(self, registry_service: RegistryService) -> RegistryListResponse:

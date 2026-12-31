@@ -17,6 +17,14 @@ MAX_USED_FOR = 50
 """The used-for lines that the item page holds; the route serves the rest."""
 
 
+class ItemEvidenceTranslation(BaseModel):
+    """The stored translation of one German evidence line; a field is ``None`` when its German text has none."""
+
+    text: str
+    condition: str | None = None
+    service_title: str | None = None
+
+
 class ItemEvidence(BaseModel):
     """One German entry text as one service states it: its level, its service and its source links."""
 
@@ -26,6 +34,7 @@ class ItemEvidence(BaseModel):
     service_title: str
     source_url: str | None = None
     form_url: str | None = None
+    translation: ItemEvidenceTranslation | None = None
 
 
 class ItemLine(BaseModel):
@@ -45,6 +54,7 @@ class ItemService(BaseModel):
     title: str
     level: SourceLevel
     source_url: str | None = None
+    title_translated: str | None = None
 
 
 class ItemPage(BaseModel):

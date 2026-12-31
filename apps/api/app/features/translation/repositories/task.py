@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, func, or_, tuple_
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.features.discovery.repositories.base import SessionRepository
@@ -82,6 +82,22 @@ class TaskRepository(SessionRepository):
         if settled:
             columns = (TranslationTask.document_id, TranslationTask.locale, TranslationTask.source_hash)
             self._retire_pending(tuple_(*columns).in_(list(settled)))
+
+    def failed_document_locales(self, document_id: UUID, source_hash: str) -> set[str]:
+        """Return the locales whose task of ``document_id`` failed at ``source_hash``: a failed task is not queued again."""
+        stmt = select(TranslationTask.locale).where(
+            TranslationTask.document_id == document_id,
+            TranslationTask.source_hash == source_hash,
+            TranslationTask.status == WorkTaskStatus.FAILED,
+        )
+        return set(self._session.scalars(stmt))
+
+    def failed_evidence_pairs(self, keys: Collection[str]) -> set[tuple[str, str]]:
+        """Return the ``(text_sha256, locale)`` pairs of ``keys`` whose evidence task failed at that hash."""
+        stmt = select(TranslationTask.evidence_sha256, TranslationTask.locale).where(
+            TranslationTask.evidence_sha256.in_(keys), TranslationTask.status == WorkTaskStatus.FAILED
+        )
+        return {(key, locale) for key, locale in self._session.execute(stmt).tuples() if key is not None}
 
     def _retire_pending(self, match: ColumnElement[bool]) -> None:
         """Delete the pending tasks that ``match`` selects, leaving claimed tasks to their workers."""

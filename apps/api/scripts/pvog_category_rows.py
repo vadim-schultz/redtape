@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
-from scripts.pvog_source_path import PvogPath
+from app.shared.taxonomy.pvog_path import PvogPath
 
 
 class RowStatus(StrEnum):

@@ -19,11 +19,13 @@ function OutboundLink({ href, label }: { href: string; label: string }) {
 
 /** One piece of German evidence: its text, its condition, its level and its links. */
 export default function EvidenceLine({ evidence }: EvidenceLineProps) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const { translation } = evidence;
 
   return (
     <VStack align="stretch" gap={1}>
       <Text lang="de">{evidence.text}</Text>
+      {translation ? <Text lang={locale}>{translation.text}</Text> : null}
       {evidence.condition ? (
         <Text fontSize="sm" color="fg.muted">
           {t("candidates.condition_label", { condition: evidence.condition })}

@@ -9,6 +9,7 @@ from uuid import UUID
 import pytest
 from app.shared.taxonomy.category_types import PvogLeafMapping
 from app.shared.taxonomy.contract_loader import load_contract
+from app.shared.taxonomy.pvog_path import PvogPath, mapped_leaf_for_path
 from pvog_backfill_support import (
     BIRTH_PARENT,
     CROSSWALK,
@@ -23,7 +24,7 @@ from pvog_backfill_support import (
 from scripts.backfill_pvog_category_codes import build_parser, load_crosswalk
 from scripts.pvog_category_plan import MentionLeaf, RowStatus, plan_updates
 from scripts.pvog_category_store import load_mention_leaves, write_updates
-from scripts.pvog_source_path import PvogPath, mapped_leaf_for_path, path_from_payload
+from scripts.pvog_source_path import path_from_payload
 from sqlalchemy.orm import Session
 
 if TYPE_CHECKING:

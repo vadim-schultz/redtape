@@ -27,7 +27,7 @@ from app.features.documents.services.document_search import DocumentSearchPlanne
 from app.features.documents.services.documents import DocumentReaders, DocumentService
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.services.static_text import StaticTextReader
-from app.features.items.dependencies import provide_item_page_service
+from app.features.items.dependencies import provide_item_page_service, provide_translation_lookup
 from app.features.resolution.domain.fragment_words import CLAUSE_OPENERS
 from app.features.resolution.repositories.groups import centroids
 from app.features.search.dependencies import InjectedQueryEmbedder, provide_query_embedder
@@ -185,6 +185,7 @@ router_dependencies = {
     "document_members": Provide(provide_document_member_reader, sync_to_thread=False),
     "document_service": Provide(provide_document_service, sync_to_thread=False),
     "item_page": Provide(provide_item_page_service, sync_to_thread=False),
+    "translation_lookup": Provide(provide_translation_lookup, sync_to_thread=False),
     "document_list_service": Provide(provide_document_list_service, sync_to_thread=False),
     "document_promotion": Provide(provide_document_promotion, sync_to_thread=False),
     "document_query": Provide(provide_document_list_query, sync_to_thread=False),

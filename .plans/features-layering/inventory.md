@@ -216,6 +216,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/controller.py` | controller | `items/controller.py` | D1 | 46 | no |
 | `items/dependencies.py` | dependencies | `items/dependencies.py` | D1 | 48 | no |
 | `items/domain/__init__.py` | init | `items/domain/__init__.py` | D1 | 1 | no |
+| `items/domain/categories.py` | domain | `items/domain/categories.py` | D4a | 39 | no |
 | `items/domain/decisions.py` | domain | `items/domain/decisions.py` | D2 | 55 | no |
 | `items/domain/description.py` | domain | `items/domain/description.py` | D3a | 94 | no |
 | `items/domain/entries.py` | domain | `items/domain/entries.py` | D1 | 27 | no |
@@ -225,9 +226,15 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/domain/item_page.py` | domain | `items/domain/item_page.py` | D3a | 70 | no |
 | `items/domain/keys.py` | domain | `items/domain/keys.py` | D1 | 31 | no |
 | `items/domain/names.py` | domain | `items/domain/names.py` | D1 | 57 | no |
+| `items/domain/page_texts.py` | domain | `items/domain/page_texts.py` | D4a | 39 | no |
+| `items/domain/page_translation.py` | domain | `items/domain/page_translation.py` | D4a | 52 | no |
+| `items/domain/refresh.py` | domain | `items/domain/refresh.py` | D4a | 45 | no |
 | `items/domain/registry_plan.py` | domain | `items/domain/registry_plan.py` | D1 | 75 | no |
 | `items/domain/source_link.py` | domain | `items/domain/source_link.py` | D3a | 35 | no |
 | `items/repositories/__init__.py` | init | `items/repositories/__init__.py` | D1 | 1 | no |
+| `items/repositories/categories.py` | repository | `items/repositories/categories.py` | D4a | 80 | no |
+| `items/repositories/category_paths.py` | repository | `items/repositories/category_paths.py` | D4a | 54 | no |
+| `items/repositories/evidence_translations.py` | repository | `items/repositories/evidence_translations.py` | D4a | 29 | no |
 | `items/repositories/decisions.py` | repository | `items/repositories/decisions.py` | D2 | 86 | no |
 | `items/repositories/description.py` | repository | `items/repositories/description.py` | D3a | 123 | yes |
 | `items/repositories/entries.py` | repository | `items/repositories/entries.py` | D1 | 46 | no |
@@ -245,6 +252,8 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `items/services/entries.py` | service | `items/services/entries.py` | D1 | 63 | no |
 | `items/services/entry_list.py` | service | `items/services/entry_list.py` | D2 | 46 | no |
 | `items/services/item_page.py` | service | `items/services/item_page.py` | D3a | 52 | no |
+| `items/services/refresh.py` | service | `items/services/refresh.py` | D4a | 30 | no |
+| `items/services/refresh_steps.py` | service | `items/services/refresh_steps.py` | D4a | 81 | no |
 | `items/services/registry.py` | service | `items/services/registry.py` | D1 | 76 | no |
 | `locales/__init__.py` | init | `locales/__init__.py` | F01 | 1 | no |
 | `locales/controller.py` | controller | `locales/controller.py` | F01 | 27 | no |

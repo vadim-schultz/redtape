@@ -86,6 +86,8 @@ DROPPED_ON_ANY_RECEIVER: frozenset[str] = frozenset(
 """Dropped column names read as instance attributes. A read on a receiver named below is a schema or taxonomy field."""
 NON_ORM_RECEIVERS: frozenset[str] = frozenset({"item", "payload", "category", "body"})
 """Receiver names that hold request schemas or taxonomy rows by convention, so their same-named fields are not columns."""
+SCHEMA_RECEIVER_FIELDS: frozenset[tuple[str, str]] = frozenset({("line", "evidence")})
+"""Receiver and field pairs that name a schema field which shares a dropped column's name, such as ``ItemLine.evidence``."""
 MOVED_MODELS: frozenset[str] = frozenset(
     {
         "CatalogueService",
@@ -109,6 +111,8 @@ def _reads_a_dropped_column(node: ast.Attribute) -> bool:
     if isinstance(owner, ast.Name) and owner.id in MOVED_MODELS:
         return node.attr in ALL_DROPPED
     if isinstance(owner, ast.Name) and owner.id in NON_ORM_RECEIVERS:
+        return False
+    if isinstance(owner, ast.Name) and (owner.id, node.attr) in SCHEMA_RECEIVER_FIELDS:
         return False
     return node.attr in DROPPED_ON_ANY_RECEIVER
 
@@ -149,6 +153,17 @@ def test_contract_revision_drops_only_listed_columns() -> None:
         for table, columns in KEPT_COLUMNS.items():
             missing = set(columns) - _columns_of(database_url, table)
             assert not missing, f"{table} lost {sorted(missing)}"
+
+
+def test_schema_line_evidence_is_not_a_column_read() -> None:
+    """Happy path (D4a): ``line.evidence`` reads the ``ItemLine`` schema field, which is not the dropped ``evidence`` column."""
+    check_contract_module("def texts(line):\n    return line.evidence\n", origin="features/fixture.py")
+
+
+def test_evidence_read_on_another_receiver_still_fails_contract_test() -> None:
+    """Negative path (D4a): ``row.evidence`` on any other receiver still fails the walk, and the message names it."""
+    with pytest.raises(AssertionError, match="evidence"):
+        check_contract_module("def read(row):\n    return row.evidence\n", origin="features/fixture.py")
 
 
 def test_reader_naming_dropped_column_fails_contract_test() -> None:

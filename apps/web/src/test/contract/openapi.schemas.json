@@ -3891,6 +3891,16 @@
       },
       "text": {
         "type": "string"
+      },
+      "translation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ItemEvidenceTranslation"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -3899,6 +3909,38 @@
       "text"
     ],
     "title": "ItemEvidence",
+    "type": "object"
+  },
+  "ItemEvidenceTranslation": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "service_title": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "title": "ItemEvidenceTranslation",
     "type": "object"
   },
   "ItemLine": {
@@ -4011,6 +4053,16 @@
       },
       "title": {
         "type": "string"
+      },
+      "title_translated": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -4606,6 +4658,59 @@
     },
     "required": [],
     "title": "PvogSourcePath",
+    "type": "object"
+  },
+  "RefreshRequest": {
+    "properties": {
+      "cursor": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "title": "RefreshRequest",
+    "type": "object"
+  },
+  "RefreshResponse": {
+    "properties": {
+      "categories": {
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "translation_tasks": {
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "categories",
+      "translation_tasks"
+    ],
+    "title": "RefreshResponse",
     "type": "object"
   },
   "RegistryItemIn": {

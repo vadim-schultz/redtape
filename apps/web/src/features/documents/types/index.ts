@@ -135,6 +135,13 @@ export type DocumentMember = {
   rating: number;
 };
 
+/** The stored translation of one German evidence line; a field is null when its German text has none. */
+export type ItemEvidenceTranslation = {
+  text: string;
+  condition: string | null;
+  service_title: string | null;
+};
+
 /** One piece of German evidence for an item line, from the service of one level. */
 export type ItemEvidence = {
   text: string;
@@ -145,6 +152,8 @@ export type ItemEvidence = {
   service_title: string;
   source_url: string | null;
   form_url: string | null;
+  /** The translation in the request locale; null when the German text has none stored. */
+  translation: ItemEvidenceTranslation | null;
 };
 
 /** One line of an item page: a need or a use, with its evidence for each level. */
@@ -165,6 +174,8 @@ export type ItemService = {
   title: string;
   level: string;
   source_url: string | null;
+  /** The title in the request locale; null when the German title has none stored. */
+  title_translated: string | null;
 };
 
 /** The item page of a registry item, as `DocumentDetail.item` sends it. */
