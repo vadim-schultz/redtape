@@ -23,18 +23,18 @@ FIRST, SECOND, THIRD = (str(uuid.UUID(int=number)) for number in (1, 2, 3))
 class ItemsEmbedApi(EmbedApi):
     """The registry routes that ``items embed`` calls: the due pages in order, and every PUT body; no other route."""
 
-    def __init__(self, pages: list[dict[str, Any]]) -> None:
-        """Serve ``pages`` as the due list, in order, and record each request."""
+    def __init__(self, pages: list[dict[str, Any] | int]) -> None:
+        """Serve ``pages`` as the due list, in order; an ``int`` entry answers that status, and each request is recorded."""
         super().__init__([])
         self.pages = list(pages)
         self.requests: list[httpx.Request] = []
         self.puts: list[dict[str, Any]] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
-        """Serve the next due page, or store a PUT as stored."""
+        """Serve the next due page or status, or store a PUT as stored."""
         self.requests.append(request)
         if request.url.path.endswith("/items/embeddings/due"):
-            return httpx.Response(200, json=self.pages.pop(0))
+            return _due_response(self.pages.pop(0))
         body = json.loads(request.content)
         self.puts.append(body)
         stored = [
@@ -109,3 +109,51 @@ def test_embed_without_credentials_stops_before_a_request(
     assert code == 2
     assert "items embed needs these environment variables: CLOUDFLARE_AI_API_TOKEN" in captured.err
     assert api.requests == []
+
+
+def _due_response(entry: dict[str, Any] | int) -> httpx.Response:
+    """Return the due answer for one page entry: its page as 200, or an ``int`` entry as that status."""
+    if isinstance(entry, int):
+        return httpx.Response(entry, json={"detail": "Stored content is temporarily unavailable"})
+    return httpx.Response(200, json=entry)
+
+
+def test_embed_counts_skipped_rows_and_posts_the_rest(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Happy path: a page that skipped one corrupt text reports the count, and the other texts are embedded and posted."""
+    page = {
+        "items": [_due(FIRST, "Personalausweis"), _due(THIRD, "Geburtsurkunde")],
+        "next_cursor": None,
+        "skipped_corrupt": 1,
+    }
+    api = ItemsEmbedApi([page])
+    ai_requests: list[httpx.Request] = []
+    _install(monkeypatch, api, ai_requests)
+
+    code = main(["items", "embed"])
+
+    assert code == 0
+    embedded = [text for request in ai_requests for text in json.loads(request.content)["text"]]
+    assert embedded == ["Personalausweis", "Geburtsurkunde"]
+    assert [row["document_id"] for row in api.puts[0]["vectors"]] == [FIRST, THIRD]
+    report = json.loads(capsys.readouterr().out)
+    assert report["skipped_corrupt"] == 1
+    assert report["stored"] == 2
+
+
+def test_embed_stops_on_a_503_and_posts_nothing_more(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Negative path: a 503 from the due route on a later page stops the run with exit 1, and no PUT follows it."""
+    first_page = {"items": [_due(FIRST, "Personalausweis")], "next_cursor": FIRST}
+    api = ItemsEmbedApi([first_page, 503])
+    _install(monkeypatch, api, [])
+
+    code = main(["items", "embed"])
+
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "items command failed" in captured.err
+    assert len(api.puts) == 1
+    assert api.requests[-1].url.path.endswith("/items/embeddings/due")
