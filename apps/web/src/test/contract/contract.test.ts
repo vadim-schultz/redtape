@@ -38,6 +38,13 @@ import type {
   TranslationText,
 } from "../../services/candidateTranslationApi";
 import { toDocumentListResponse } from "../../features/documents/services/documentMapper";
+import type {
+  ItemEvidence,
+  ItemLine,
+  ItemPage,
+  ItemService,
+  UsedForPage,
+} from "../../features/documents/types";
 import {
   ARTIFACT_KINDS,
   CANDIDATE_STATUSES,
@@ -224,6 +231,45 @@ const PUBLIC_CARD_PAGE: Keys<CandidateListResponse> = {
   search_mode: true,
 };
 
+const ITEM_PAGE: Keys<ItemPage> = {
+  kind: true,
+  needs: true,
+  used_for: true,
+  used_for_total: true,
+  services: true,
+};
+
+const ITEM_LINE: Keys<ItemLine> = {
+  title: true,
+  item_id: true,
+  entry_kind: true,
+  levels: true,
+  evidence: true,
+  service_count: true,
+};
+
+const ITEM_EVIDENCE: Keys<ItemEvidence> = {
+  text: true,
+  condition: true,
+  level: true,
+  service_title: true,
+  source_url: true,
+  form_url: true,
+  translation: true,
+};
+
+const ITEM_SERVICE: Keys<ItemService> = {
+  title: true,
+  level: true,
+  source_url: true,
+  title_translated: true,
+};
+
+const USED_FOR_PAGE: Keys<UsedForPage> = {
+  lines: true,
+  total: true,
+};
+
 const LOCALE_ROW: Keys<LocaleRow> = {
   code: true,
   name_native: true,
@@ -258,6 +304,11 @@ it.each([
   ["DocumentTranslationError", DOCUMENT_ERROR],
   ["TextBlock", DOCUMENT_TEXT],
   ["RowBlock", DOCUMENT_ROW],
+  ["ItemPage", ITEM_PAGE],
+  ["ItemLine", ITEM_LINE],
+  ["ItemEvidence", ITEM_EVIDENCE],
+  ["ItemService", ITEM_SERVICE],
+  ["UsedForPage", USED_FOR_PAGE],
 ])(
   "Contract · the field map matches the API schema (%s)",
   (apiName, webFields) => {

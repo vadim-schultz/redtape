@@ -34,6 +34,7 @@ GROUPS = (
     "translate",
     "i18n",
     "pipeline",
+    "items",
 )
 
 DEFAULT_GOLD_DIR = Path(discovery_ingest.__file__).resolve().parents[1] / "tests" / "fixtures" / "gold"
@@ -271,7 +272,29 @@ COMMANDS: tuple[CommandSpec, ...] = (
     ),
     CommandSpec("pipeline", "plan"),
     CommandSpec("pipeline", "run"),
+    CommandSpec("items", "name", (_opt("--max-keys", "custom"),)),
+    CommandSpec("items", "apply-private", (_opt("--file", "path", required=True),)),
+    CommandSpec("items", "describe", ()),
+    CommandSpec("items", "embed", ()),
+    CommandSpec(
+        "items",
+        "sample-key",
+        (_opt("--out", "path", required=True), _opt("--size", "custom", default=400), _opt("--seed", "int", default=7)),
+    ),
+    CommandSpec(
+        "items",
+        "eval",
+        (
+            _opt("--key", "path", required=True),
+            _opt("--report", "path", default=Path("~/redtape-probes/regional-coverage/linking/gate-report.json")),
+        ),
+    ),
+    CommandSpec("items", "link", (_opt("--max-entries", "custom"), _opt("--concurrency", "custom"))),
+    CommandSpec(
+        "items", "propose-private", (_opt("--out", "path", required=True), _opt("--top", "custom", default=500))
+    ),
+    CommandSpec("items", "refresh", ()),
 )
 
-assert len(COMMANDS) == 28, "the contract documents exactly twenty-eight commands"
+assert len(COMMANDS) == 37, "the contract documents exactly thirty-seven commands"
 assert {spec.group for spec in COMMANDS} == set(GROUPS)

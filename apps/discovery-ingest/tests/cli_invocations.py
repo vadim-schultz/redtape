@@ -179,5 +179,15 @@ INVOCATIONS: tuple[tuple[str, list[str]], ...] = (
         "docs/operations (artifacts download)",
         ["artifacts", "download", "--id", ARTIFACT_ID, "--out", "tests/fixtures/verwaltung/page.html"],
     ),
+    ("discovery-items.yml (build)", ["items", "name"]),
+    ("discovery-items.yml (build)", ["items", "link"]),
+    ("discovery-items.yml (build)", ["items", "describe"]),
+    ("discovery-items.yml (build)", ["items", "refresh"]),
+    (
+        "discovery-items.yml (translate)",
+        ["translate", "drain", "--max-tasks", "10", "--max-batches", "60", "--time-budget-seconds", "600"],
+    ),
+    ("discovery-items.yml (index)", ["items", "refresh"]),
+    ("discovery-items.yml (index)", ["items", "embed"]),
 )
 """Every argv the operator and the workflows run; ``test_cli_invocations`` parses each one."""

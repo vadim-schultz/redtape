@@ -20,6 +20,7 @@ from app.models.discovery import (
 )
 from app.models.document import Document, DocumentRequirement
 from app.models.fair_selection_state import FairSelectionState
+from app.models.items import DocumentServiceKey, EntryDecision, EntryLink, ServiceRequirement
 from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.locale import SupportedLocale, UITranslation
 from app.models.locality import Locality
@@ -92,6 +93,10 @@ __all__ = [
     "DocumentMember",
     "DocumentOrigin",
     "DocumentRequirement",
+    "DocumentServiceKey",
+    "EntryDecision",
+    "EntryLink",
+    "ServiceRequirement",
     "EmbeddingTask",
     "EventType",
     "FairSelectionState",

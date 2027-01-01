@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.shared.documents_source import DocumentsSource
 from app.shared.locale import DEFAULT_LOCALE, SUPPORTED_LOCALE_CODES
 
 
@@ -50,6 +51,14 @@ class Settings(BaseSettings):
     discovery_machine_opt_in: bool = Field(
         default=False,
         description="Enable discovery machine routes in dev when the admin allowlist is empty.",
+    )
+    approved_linker_version: str | None = Field(
+        default=None,
+        description="The one linker version that may store a link decision (I4). Unset: no decision is stored.",
+    )
+    documents_source: DocumentsSource = Field(
+        default=DocumentsSource.RESOLVED,
+        description="Rows the public documents routes serve: `resolved` (default) or `registry` (the item registry).",
     )
 
     object_store_endpoint_url: str | None = Field(

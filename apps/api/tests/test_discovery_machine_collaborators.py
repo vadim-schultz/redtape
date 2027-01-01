@@ -11,6 +11,8 @@ from app.features.discovery.services.catalogue_upsert import CatalogueUpsertServ
 from app.features.discovery.services.claim_ingest import ClaimIngest
 from app.features.discovery.services.machine import DiscoveryMachineService
 from app.features.discovery.services.task_queue import TaskQueue
+from app.features.items.repositories.entries import EntryRepository
+from app.features.items.services.entries import EntryService
 from sqlalchemy.orm import Session
 
 
@@ -46,7 +48,7 @@ def test_discovery_machine_service_signature_lists_every_collaborator() -> None:
 def test_provider_wires_the_collaborators_for_one_repository(db_session: Session) -> None:
     repo = DiscoveryRepository(db_session)
 
-    service = provide_discovery_machine_service(repo, None)
+    service = provide_discovery_machine_service(repo, None, EntryService(EntryRepository(db_session)))
 
     assert isinstance(service._catalogue_upserts, CatalogueUpsertService)
     assert isinstance(service._queue, TaskQueue)

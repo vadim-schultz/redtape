@@ -1,0 +1,7 @@
+Usage: discovery_ingest items embed [OPTIONS]
+
+  Embed the registry item texts that are due with the configured model, and print the run's totals
+  as JSON.
+
+Options:
+  -h, --help  Show this message and exit.

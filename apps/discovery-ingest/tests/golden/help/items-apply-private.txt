@@ -1,0 +1,8 @@
+Usage: discovery_ingest items apply-private [OPTIONS]
+
+  Post the rows marked yes as document items, print the counts and the refused names, and link
+  nothing.
+
+Options:
+  --file <path>  The reviewed TSV: yes rows become document items.  [required]
+  -h, --help     Show this message and exit.

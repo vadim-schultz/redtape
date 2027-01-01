@@ -263,7 +263,36 @@ with "All CI checks passed!".
 
 ## Refactor report
 
-_To be filled in by the implementer._
+Written by the implementer (head 1df99d20), recorded by the chief of staff on integration.
+
+- Level rule: no change needed (two short functions).
+- Item page: `domain/item_page.py` held five fact types and the grouping (176 lines). Split into `item_facts.py` (types),
+  `item_lines.py` (`build_line`, `LineGroup`) and `item_page.py` (grouping, 70 lines). Removed the `_DE_FIRST` alias for
+  `COUNTRY_LEVEL`.
+- Item page repository: `repositories/item_page.py` held row types, mapping and use reads (266 lines). Split into
+  `item_page_rows.py` (56), `item_page_mapping.py` (74), `item_page.py` (87, page reads) and `item_page_uses.py` (103,
+  use reads). `item_page_uses.py` is over 100 lines. It holds one SQL builder and its three reads, so it stays whole.
+- Item page service: `_needs` and `_used_lines` helpers. `use_lines` was called twice; now once per path.
+- Arm counts: no decision chain above two arms.
+- Documents service: `DocumentService` took six parameters. Now takes `repository`, `cards` and a `DocumentReaders`
+  dataclass (`members`, `excerpts`, `texts`, `items`). The provider builds the readers once.
+- Cursor stall fix: no refactor needed (two guard clauses, one loop).
+- Generated files: no refactor.
+
+Data-design gate (applies: migration, describe worker with retries, description write path). Numbers: none stated in the
+chapter. Decisions by the chief of staff, using the defaults:
+
+| # | Rule | Finding | Class | Action |
+| --- | --- | --- | --- | --- |
+| 1 | DD26, DD14 | `describe.py` followed `next_cursor` with no progress check; a server that answers the same cursor loops forever. | timeliness | Fixed in e2eeb973: the run stops with `DescribeStopped` when the cursor stalls. Tests 2d2b374e (negative) and the cursor-following test (happy). |
+| 2 | DD27 | The blob put runs inside the request while `lock_registry_item` holds `FOR UPDATE` (`services/description.py` → `dependencies.py` → `resolution/services/documents.py:write_summary` → `promotion.store_description_texts`). | timeliness | Accepted risk. The chapter design reuses `write_summary`, which resolution shares. Trigger: lock waits or R2 put latency visible in request logs. Cost of the fix: a split of `write_summary`, and an orphan blob when the hash is stale. |
+| 3 | DD2 | Blob put, then pointer and row write, in one request. A failed commit leaves the row unchanged and the blob orphaned. Keys are content-addressed. | integrity (no wrong fact) | Accepted risk. Trigger: orphan blob count needs cleanup. Cost: a reconcile job. |
+| 4 | DD6, DD7 | Migration `20261231_item_summary_model` adds a nullable `summary_model`. Expand only; no backfill. Downgrade drops the column. | operability | Accepted risk. Trigger: a rollback of this migration (loses model provenance). |
+| 5 | DD8 (observed) | Two writers set `summary_origin` and `summary_input_hash`: resolution `write_summary` and the description writer. A registry item written by both would be described again on each resolver write. | integrity | Observed, not changed. Trigger: resolution summary queue enabled for registry items (X1 scope). Cost: separate hash columns or an origin check. |
+
+Checked and clean: DD12, DD13 (row lock, hash checked under the lock); DD16 (keyset pagination on id, no wall-clock
+ordering); DD20 (PUT is idempotent by input hash); DD22, DD25 (no own-write read dependency); DD30 (the due query is
+recomputed from the sources); DD26 (model timeout `ITEM_DESCRIBE_TIMEOUT_SECONDS`, default 240).
 
 ## Git workflow
 

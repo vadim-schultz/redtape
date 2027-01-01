@@ -52,6 +52,8 @@ class CatalogueService(TimestampMixin, Base):
     description_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     description_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     steckbrief_key: Mapped[str | None] = mapped_column(String(14), nullable=True)
+    # Every life-situation path of the PVOG record, as ``{"parent_code", "leaf_code"}`` objects (D1); NULL before a crawl.
+    pvog_paths: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB, nullable=True)
     pipeline_stage: Mapped[str] = mapped_column(String(2), nullable=False)
 
     entities: Mapped[list[DiscoveryEntity]] = relationship(

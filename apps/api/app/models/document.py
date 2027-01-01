@@ -44,6 +44,7 @@ def _resolution_check_constraints() -> tuple[CheckConstraint, ...]:
             "resolution_confidence BETWEEN 0 AND 1", name="ck_document_resolution_confidence_unit_interval"
         ),
         CheckConstraint("merged_into_id IS NULL OR merged_into_id <> id", name="ck_document_not_merged_into_self"),
+        CheckConstraint("item_kind IS NULL OR item_kind IN ('document', 'task')", name="ck_document_item_kind"),
     )
 
 
@@ -98,10 +99,14 @@ class Document(Base):
         ForeignKey("discovery_document_candidate.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # Set for a registry item only: a document to get, or a task to do (D1). NULL for every other row.
+    item_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # The prompt version that wrote the stored German summary; NULL until a summary is stored.
     summary_origin: Mapped[str | None] = mapped_column(String(50), nullable=True)
     # The hash of the excerpts the stored summary was written from; a changed packet queues a new summary.
     summary_input_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # The model that wrote the stored German text of a registry item (D3a); NULL for every other row.
+    summary_model: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # Pointer to the description blob (S7).
     description_storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)

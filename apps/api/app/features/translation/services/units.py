@@ -83,7 +83,7 @@ class SubjectUnits:
         """Return the unit of each subject of ``tasks``: candidates and documents from their rows, evidence from its text."""
         readers: dict[SubjectKind, Callable[[Sequence[Subject]], dict[SubjectKey, TranslationUnit]]] = {
             SubjectKind.CANDIDATE: partial(_units_by_row, self._candidates.units_for),
-            SubjectKind.DOCUMENT: partial(_units_by_row, self._documents.summary_units),
+            SubjectKind.DOCUMENT: partial(_units_by_row, self._documents.document_units),
             SubjectKind.EVIDENCE: _evidence_units,
         }
         return {

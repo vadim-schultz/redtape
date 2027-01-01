@@ -93,7 +93,16 @@
     "match_fair": "Fair match",
     "match_strong": "Strong match",
     "match_label": "Match",
-    "steps_label": "Steps"
+    "steps_label": "Steps",
+    "needs": "What you need",
+    "used_for": "What it is used for",
+    "services": "Services behind it",
+    "level_federal": "Federal",
+    "form": "Form",
+    "source_link": "Source",
+    "service_count_one": "{count} service",
+    "service_count_other": "{count} services",
+    "show_all": "Show all {count}"
   },
   "candidates": {
     "flag_category": "Category",

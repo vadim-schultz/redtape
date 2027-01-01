@@ -37,6 +37,7 @@ UNPAIRED_MODULES = (
     "candidate_sources",
     "extract.llm.taxonomy",
     "pvog.crosswalk_wire",
+    "items.models",
 )
 
 
@@ -58,6 +59,22 @@ class Pair:
 PAIRS: tuple[Pair, ...] = (
     Pair("schemas.CatalogueBatchItem", "machine.CatalogueBatchItem", "request"),
     Pair("schemas.CatalogueBatchRequest", "machine.CatalogueBatchRequest", "request"),
+    Pair("schemas.CatalogueEntry", "machine.CatalogueEntryIn", "request"),
+    Pair("items.models.RegistryPutRequest", "items.RegistryPutRequest", "request"),
+    Pair("items.models.RegistryPutResponse", "items.RegistryPutResponse", "response"),
+    Pair("items.models.RegistryKeysResponse", "items.RegistryKeysResponse", "response"),
+    Pair("items.models.RegistryListResponse", "items.RegistryListResponse", "response"),
+    Pair("items.models.EntriesPage", "items.EntriesResponse", "response"),
+    Pair("items.models.EntryDecisionRead", "items.EntryDecisionSummary", "response"),
+    Pair("items.models.EntryDecisionPut", "items.EntryDecisionPutRequest", "request"),
+    Pair("items.models.DescriptionsDuePage", "items.DescriptionsDueResponse", "response"),
+    Pair("items.models.DescriptionPut", "items.DescriptionPutRequest", "request"),
+    Pair("items.models.DescriptionPutResponse", "items.DescriptionPutResponse", "response"),
+    Pair("items.models.RefreshPageResponse", "items.RefreshResponse", "response"),
+    Pair("items.models.DueEmbeddingsPage", "items.DueEmbeddingsResponse", "response"),
+    Pair("items.models.EmbeddingsPut", "items.EmbeddingsPutRequest", "request"),
+    Pair("items.models.EmbeddingsPutResponse", "items.EmbeddingsPutResponse", "response"),
+    Pair("schemas.SourcePath", "machine.SourcePathIn", "request"),
     Pair("schemas.CatalogueMachineRead", "machine.CatalogueMachineRead", "response"),
     Pair("schemas.StaleFetchPage", "machine.StaleFetchesResponse", "response"),
     Pair("schemas.EntityUpsertRequest", "machine.EntityUpsertRequest", "request"),
@@ -131,6 +148,17 @@ PAIRS: tuple[Pair, ...] = (
 
 UNPAIRED: dict[str, str] = {
     "schemas.DrainReport": "a CLI report, never on the wire",
+    "items.models.NamingReport": "the JSON report of one items name run, printed and never on the wire",
+    "items.models.RegistryItemIn": "an item of RegistryPutRequest, covered through it",
+    "items.models.RegistryKeyRead": "a key of RegistryKeysResponse, covered through it",
+    "items.models.EntryRead": "an entry of EntriesPage, covered through it",
+    "items.models.EntryLinkOut": "a link of EntryDecisionPut, covered through it",
+    "items.models.DescriptionDueRead": "an item of DescriptionsDuePage, covered through it",
+    "items.models.DescribeReport": "the JSON report of one items describe run, printed and never on the wire",
+    "items.models.DueEmbeddingRead": "an item of DueEmbeddingsPage, covered through it",
+    "items.models.EmbeddingVectorPut": "a vector of EmbeddingsPut, covered through it",
+    "items.models.EmbeddingOutcomeRead": "an outcome of EmbeddingsPutResponse, covered through it",
+    "items.models.RegistryItemRead": "an item of RegistryListResponse, covered through it",
     "schemas.SnapshotCompleteItem": "an item of SnapshotCompleteRequest, covered through it",
     "schemas.SnapshotTextBlock": "a block of SnapshotCompleteItem, covered through the request",
     "schemas.SnapshotRowBlock": "a row of SnapshotCompleteItem, covered through the request",
@@ -158,6 +186,11 @@ ENUM_SETS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 ROUTE_BODY: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/discovery/machine/runs"): "machine.RunStartRequest",
+    ("PUT", "/api/v1/discovery/machine/items"): "items.RegistryPutRequest",
+    ("PUT", "/api/v1/discovery/machine/items/entries/{text_sha256}/decision"): "items.EntryDecisionPutRequest",
+    ("PUT", "/api/v1/discovery/machine/items/{document_id}/description"): "items.DescriptionPutRequest",
+    ("POST", "/api/v1/discovery/machine/items/refresh"): "items.RefreshRequest",
+    ("PUT", "/api/v1/discovery/machine/items/embeddings"): "items.EmbeddingsPutRequest",
     ("POST", "/api/v1/discovery/machine/runs/{run_id}/finish"): "machine.RunFinishRequest",
     ("POST", "/api/v1/discovery/machine/catalogue/batch"): "machine.CatalogueBatchRequest",
     ("POST", "/api/v1/discovery/machine/entities"): "machine.EntityUpsertRequest",

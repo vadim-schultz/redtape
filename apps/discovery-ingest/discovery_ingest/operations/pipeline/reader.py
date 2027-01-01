@@ -10,7 +10,7 @@ from discovery_ingest.operations.pipeline.plan import PlanFacts
 from discovery_ingest.schemas import DiscoveryTaskKind
 
 TASK_GROUPS: Mapping[str, tuple[DiscoveryTaskKind, ...]] = {
-    "seed": ("fetch_url", "enrich_metadata", "harvest_payload"),
+    "seed": ("fetch_url", "enrich_metadata"),
     "render": ("render_page",),
     "llm": ("llm_extract",),
     "capture": ("capture_screenshot",),

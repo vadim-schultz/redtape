@@ -2182,10 +2182,926 @@
     "type": "object"
    }
   },
+  "items.DescriptionPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "description": "One stored German description, with the input hash it was built from and the model that wrote it.",
+    "properties": {
+     "description": {
+      "maxLength": 280,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "input_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Hash",
+      "type": "string"
+     },
+     "model": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+     }
+    },
+    "required": [
+     "description",
+     "input_hash",
+     "model"
+    ],
+    "title": "DescriptionPutRequest",
+    "type": "object"
+   }
+  },
+  "items.DescriptionPutResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "The outcome of one stored description: written, the same as the stored one, or built from older inputs.",
+    "properties": {
+     "status": {
+      "enum": [
+       "stored",
+       "unchanged",
+       "stale"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "DescriptionPutResponse",
+    "type": "object"
+   }
+  },
+  "items.DescriptionsDueResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "DescriptionDueRead": {
+      "description": "One registry item whose description is due: its name, its input hash and the excerpts to describe it from.",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "excerpts": {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "title": "Excerpts",
+        "type": "array"
+       },
+       "input_hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Input Hash",
+        "type": "string"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "name",
+       "input_hash",
+       "excerpts"
+      ],
+      "title": "DescriptionDueRead",
+      "type": "object"
+     }
+    },
+    "description": "One page of due items; ``next_cursor`` is the last item id of a full page, else ``None``.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/DescriptionDueRead"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "DescriptionsDueResponse",
+    "type": "object"
+   }
+  },
+  "items.DueEmbeddingsResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "DueEmbedding": {
+      "description": "One search text that needs a vector: the item, its locale, the text and the hash it was built from.",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "locale": {
+        "title": "Locale",
+        "type": "string"
+       },
+       "text": {
+        "title": "Text",
+        "type": "string"
+       },
+       "text_hash": {
+        "title": "Text Hash",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "locale",
+       "text",
+       "text_hash"
+      ],
+      "title": "DueEmbedding",
+      "type": "object"
+     }
+    },
+    "description": "One page of due texts; ``next_cursor`` is the last item id of the page, or ``None`` on the last page.\n\n``skipped_corrupt`` counts the texts of the page whose blob is corrupt. They stay due, so the next run counts\nthem again.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/DueEmbedding"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Next Cursor"
+     },
+     "skipped_corrupt": {
+      "default": 0,
+      "title": "Skipped Corrupt",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor",
+     "skipped_corrupt"
+    ],
+    "title": "DueEmbeddingsResponse",
+    "type": "object"
+   }
+  },
+  "items.EmbeddingsPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "EmbeddingVectorIn": {
+      "description": "One vector of a put: the text it was computed from, by item, locale and hash.",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "embedding": {
+        "items": {
+         "type": "number"
+        },
+        "minItems": 1,
+        "title": "Embedding",
+        "type": "array"
+       },
+       "locale": {
+        "maxLength": 16,
+        "minLength": 1,
+        "title": "Locale",
+        "type": "string"
+       },
+       "text_hash": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Text Hash",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "locale",
+       "text_hash",
+       "embedding"
+      ],
+      "title": "EmbeddingVectorIn",
+      "type": "object"
+     }
+    },
+    "description": "The model that computed the vectors, and the vectors of one batch.",
+    "properties": {
+     "model": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+     },
+     "vectors": {
+      "items": {
+       "$ref": "#/$defs/EmbeddingVectorIn"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Vectors",
+      "type": "array"
+     }
+    },
+    "required": [
+     "model",
+     "vectors"
+    ],
+    "title": "EmbeddingsPutRequest",
+    "type": "object"
+   }
+  },
+  "items.EmbeddingsPutResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "ItemEmbeddingOutcome": {
+      "description": "What the API did with one vector: stored, stale (the text changed) or rejected (model or width).",
+      "properties": {
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "locale": {
+        "title": "Locale",
+        "type": "string"
+       },
+       "outcome": {
+        "enum": [
+         "stored",
+         "stale",
+         "rejected"
+        ],
+        "title": "Outcome",
+        "type": "string"
+       },
+       "reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Reason"
+       }
+      },
+      "required": [
+       "document_id",
+       "locale",
+       "outcome"
+      ],
+      "title": "ItemEmbeddingOutcome",
+      "type": "object"
+     }
+    },
+    "description": "One outcome per vector of the request, in request order.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/ItemEmbeddingOutcome"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "EmbeddingsPutResponse",
+    "type": "object"
+   }
+  },
+  "items.EntriesResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "EntryDecisionSummary": {
+      "description": "The decision of one entry text, without its links: the version, the candidate hash and the outcome.",
+      "properties": {
+       "attempts": {
+        "title": "Attempts",
+        "type": "integer"
+       },
+       "candidates_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Candidates Sha256",
+        "type": "string"
+       },
+       "link_count": {
+        "title": "Link Count",
+        "type": "integer"
+       },
+       "linker_version": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Linker Version",
+        "type": "string"
+       },
+       "outcome": {
+        "enum": [
+         "decided",
+         "invalid"
+        ],
+        "title": "Outcome",
+        "type": "string"
+       }
+      },
+      "required": [
+       "linker_version",
+       "candidates_sha256",
+       "outcome",
+       "attempts",
+       "link_count"
+      ],
+      "title": "EntryDecisionSummary",
+      "type": "object"
+     },
+     "EntryRead": {
+      "description": "One distinct entry text with the number of services that hold it and its decision, if any.",
+      "properties": {
+       "decision": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/EntryDecisionSummary"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "service_count": {
+        "title": "Service Count",
+        "type": "integer"
+       },
+       "text": {
+        "title": "Text",
+        "type": "string"
+       },
+       "text_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Text Sha256",
+        "type": "string"
+       }
+      },
+      "required": [
+       "text_sha256",
+       "text",
+       "service_count",
+       "decision"
+      ],
+      "title": "EntryRead",
+      "type": "object"
+     }
+    },
+    "description": "One page of distinct entry texts in hash order, the approved linker version and the next cursor.",
+    "properties": {
+     "approved_linker_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved Linker Version"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/$defs/EntryRead"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "approved_linker_version",
+     "entries",
+     "next_cursor"
+    ],
+    "title": "EntriesResponse",
+    "type": "object"
+   }
+  },
+  "items.EntryDecisionPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "EntryLinkIn": {
+      "description": "One item that an entry text links to, with the two models that found and confirmed the link.",
+      "properties": {
+       "confirmer_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "title": "Confirmer Model",
+        "type": "string"
+       },
+       "document_id": {
+        "format": "uuid",
+        "title": "Document Id",
+        "type": "string"
+       },
+       "finder_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "title": "Finder Model",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document_id",
+       "finder_model",
+       "confirmer_model"
+      ],
+      "title": "EntryLinkIn",
+      "type": "object"
+     }
+    },
+    "description": "One decision of an entry text: the linker version, the candidate hash, the outcome and its links.",
+    "properties": {
+     "attempts": {
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "candidates_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Candidates Sha256",
+      "type": "string"
+     },
+     "linker_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Linker Version",
+      "type": "string"
+     },
+     "links": {
+      "items": {
+       "$ref": "#/$defs/EntryLinkIn"
+      },
+      "maxItems": 100,
+      "title": "Links",
+      "type": "array"
+     },
+     "outcome": {
+      "enum": [
+       "decided",
+       "invalid"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "linker_version",
+     "candidates_sha256",
+     "outcome",
+     "attempts"
+    ],
+    "title": "EntryDecisionPutRequest",
+    "type": "object"
+   }
+  },
+  "items.EntryDecisionSummary": {
+   "mode": "serialization",
+   "schema": {
+    "description": "The decision of one entry text, without its links: the version, the candidate hash and the outcome.",
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "candidates_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Candidates Sha256",
+      "type": "string"
+     },
+     "link_count": {
+      "title": "Link Count",
+      "type": "integer"
+     },
+     "linker_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Linker Version",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "decided",
+       "invalid"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "attempts",
+     "candidates_sha256",
+     "link_count",
+     "linker_version",
+     "outcome"
+    ],
+    "title": "EntryDecisionSummary",
+    "type": "object"
+   }
+  },
+  "items.RefreshRequest": {
+   "mode": "validation",
+   "schema": {
+    "description": "One page of the refresh: the last item id of the previous page, and the page size.",
+    "properties": {
+     "cursor": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Cursor"
+     },
+     "limit": {
+      "default": 50,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "RefreshRequest",
+    "type": "object"
+   }
+  },
+  "items.RefreshResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "The counts of what the refresh changed, and the cursor of the next page.",
+    "properties": {
+     "categories": {
+      "minimum": 0,
+      "title": "Categories",
+      "type": "integer"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Next Cursor"
+     },
+     "search_texts": {
+      "minimum": 0,
+      "title": "Search Texts",
+      "type": "integer"
+     },
+     "translation_tasks": {
+      "minimum": 0,
+      "title": "Translation Tasks",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "categories",
+     "next_cursor",
+     "search_texts",
+     "translation_tasks"
+    ],
+    "title": "RefreshResponse",
+    "type": "object"
+   }
+  },
+  "items.RegistryKeysResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "RegistryKeyRead": {
+      "description": "One service key that has no naming decision, with its German service title.",
+      "properties": {
+       "key": {
+        "pattern": "^[0-9]{14}$",
+        "title": "Key",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "title"
+      ],
+      "title": "RegistryKeyRead",
+      "type": "object"
+     }
+    },
+    "description": "One page of undecided keys; ``next_cursor`` is ``None`` after the last page.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/RegistryKeyRead"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9]{14}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "RegistryKeysResponse",
+    "type": "object"
+   }
+  },
+  "items.RegistryListResponse": {
+   "mode": "serialization",
+   "schema": {
+    "$defs": {
+     "RegistryItemRead": {
+      "description": "One registry item.",
+      "properties": {
+       "id": {
+        "format": "uuid",
+        "title": "Id",
+        "type": "string"
+       },
+       "item_kind": {
+        "enum": [
+         "document",
+         "task"
+        ],
+        "title": "Item Kind",
+        "type": "string"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "item_kind"
+      ],
+      "title": "RegistryItemRead",
+      "type": "object"
+     }
+    },
+    "description": "Every registry item.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/RegistryItemRead"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "RegistryListResponse",
+    "type": "object"
+   }
+  },
+  "items.RegistryPutRequest": {
+   "mode": "validation",
+   "schema": {
+    "$defs": {
+     "RegistryItemIn": {
+      "description": "One item of a ``PUT``: its name, its kind and the service keys that name it.",
+      "properties": {
+       "item_kind": {
+        "enum": [
+         "document",
+         "task"
+        ],
+        "title": "Item Kind",
+        "type": "string"
+       },
+       "keys": {
+        "items": {
+         "pattern": "^[0-9]{14}$",
+         "type": "string"
+        },
+        "title": "Keys",
+        "type": "array"
+       },
+       "name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "item_kind"
+      ],
+      "title": "RegistryItemIn",
+      "type": "object"
+     }
+    },
+    "description": "A ``PUT`` of items, and the keys that no item names (recorded with no item).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/$defs/RegistryItemIn"
+      },
+      "maxItems": 500,
+      "title": "Items",
+      "type": "array"
+     },
+     "unnamed_keys": {
+      "items": {
+       "pattern": "^[0-9]{14}$",
+       "type": "string"
+      },
+      "maxItems": 1000,
+      "title": "Unnamed Keys",
+      "type": "array"
+     }
+    },
+    "title": "RegistryPutRequest",
+    "type": "object"
+   }
+  },
+  "items.RegistryPutResponse": {
+   "mode": "serialization",
+   "schema": {
+    "description": "What one ``PUT`` created, found and assigned, and what it refused or left in conflict.",
+    "properties": {
+     "conflicts": {
+      "items": {
+       "pattern": "^[0-9]{14}$",
+       "type": "string"
+      },
+      "title": "Conflicts",
+      "type": "array"
+     },
+     "created": {
+      "title": "Created",
+      "type": "integer"
+     },
+     "existing": {
+      "title": "Existing",
+      "type": "integer"
+     },
+     "keys_assigned": {
+      "title": "Keys Assigned",
+      "type": "integer"
+     },
+     "keys_unnamed": {
+      "title": "Keys Unnamed",
+      "type": "integer"
+     },
+     "refused": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Refused",
+      "type": "array"
+     }
+    },
+    "required": [
+     "conflicts",
+     "created",
+     "existing",
+     "keys_assigned",
+     "keys_unnamed",
+     "refused"
+    ],
+    "title": "RegistryPutResponse",
+    "type": "object"
+   }
+  },
   "machine.CatalogueBatchItem": {
    "mode": "validation",
    "schema": {
     "$defs": {
+     "CatalogueEntryIn": {
+      "description": "One entry of a catalogue row: a required paper or a form, with its German text (D1).",
+      "properties": {
+       "condition": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Condition"
+       },
+       "entry_kind": {
+        "enum": [
+         "requirement",
+         "form"
+        ],
+        "title": "Entry Kind",
+        "type": "string"
+       },
+       "text": {
+        "maxLength": 10000,
+        "minLength": 1,
+        "title": "Text",
+        "type": "string"
+       },
+       "url": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Url"
+       }
+      },
+      "required": [
+       "entry_kind",
+       "text"
+      ],
+      "title": "CatalogueEntryIn",
+      "type": "object"
+     },
      "DiscoverySource": {
       "description": "Which government or manual feed produced a catalogue row.",
       "enum": [
@@ -2197,9 +3113,30 @@
       ],
       "title": "DiscoverySource",
       "type": "string"
+     },
+     "SourcePathIn": {
+      "description": "One complete life-situation path of a PVOG record (D1).",
+      "properties": {
+       "leaf_code": {
+        "minLength": 1,
+        "title": "Leaf Code",
+        "type": "string"
+       },
+       "parent_code": {
+        "minLength": 1,
+        "title": "Parent Code",
+        "type": "string"
+       }
+      },
+      "required": [
+       "parent_code",
+       "leaf_code"
+      ],
+      "title": "SourcePathIn",
+      "type": "object"
      }
     },
-    "description": "One catalogue row in a machine batch upsert.",
+    "description": "One catalogue row in a machine batch upsert.\n\n``entries`` and ``source_paths`` are null when the source cannot supply them, and the stored values stay. A list\nreplaces the stored one, and an empty list clears it (D1).",
     "properties": {
      "description_i18n": {
       "anyOf": [
@@ -2215,6 +3152,22 @@
       ],
       "default": null,
       "title": "Description I18N"
+     },
+     "entries": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/CatalogueEntryIn"
+        },
+        "maxItems": 1000,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Entries"
      },
      "external_id": {
       "maxLength": 200,
@@ -2248,6 +3201,21 @@
      "source": {
       "$ref": "#/$defs/DiscoverySource"
      },
+     "source_paths": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/$defs/SourcePathIn"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Source Paths"
+     },
      "title_i18n": {
       "additionalProperties": {
        "type": "string"
@@ -2272,7 +3240,7 @@
    "schema": {
     "$defs": {
      "CatalogueBatchItem": {
-      "description": "One catalogue row in a machine batch upsert.",
+      "description": "One catalogue row in a machine batch upsert.\n\n``entries`` and ``source_paths`` are null when the source cannot supply them, and the stored values stay. A list\nreplaces the stored one, and an empty list clears it (D1).",
       "properties": {
        "description_i18n": {
         "anyOf": [
@@ -2288,6 +3256,22 @@
         ],
         "default": null,
         "title": "Description I18N"
+       },
+       "entries": {
+        "anyOf": [
+         {
+          "items": {
+           "$ref": "#/$defs/CatalogueEntryIn"
+          },
+          "maxItems": 1000,
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Entries"
        },
        "external_id": {
         "maxLength": 200,
@@ -2321,6 +3305,21 @@
        "source": {
         "$ref": "#/$defs/DiscoverySource"
        },
+       "source_paths": {
+        "anyOf": [
+         {
+          "items": {
+           "$ref": "#/$defs/SourcePathIn"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Source Paths"
+       },
        "title_i18n": {
         "additionalProperties": {
          "type": "string"
@@ -2339,6 +3338,55 @@
       "title": "CatalogueBatchItem",
       "type": "object"
      },
+     "CatalogueEntryIn": {
+      "description": "One entry of a catalogue row: a required paper or a form, with its German text (D1).",
+      "properties": {
+       "condition": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Condition"
+       },
+       "entry_kind": {
+        "enum": [
+         "requirement",
+         "form"
+        ],
+        "title": "Entry Kind",
+        "type": "string"
+       },
+       "text": {
+        "maxLength": 10000,
+        "minLength": 1,
+        "title": "Text",
+        "type": "string"
+       },
+       "url": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Url"
+       }
+      },
+      "required": [
+       "entry_kind",
+       "text"
+      ],
+      "title": "CatalogueEntryIn",
+      "type": "object"
+     },
      "DiscoverySource": {
       "description": "Which government or manual feed produced a catalogue row.",
       "enum": [
@@ -2350,6 +3398,27 @@
       ],
       "title": "DiscoverySource",
       "type": "string"
+     },
+     "SourcePathIn": {
+      "description": "One complete life-situation path of a PVOG record (D1).",
+      "properties": {
+       "leaf_code": {
+        "minLength": 1,
+        "title": "Leaf Code",
+        "type": "string"
+       },
+       "parent_code": {
+        "minLength": 1,
+        "title": "Parent Code",
+        "type": "string"
+       }
+      },
+      "required": [
+       "parent_code",
+       "leaf_code"
+      ],
+      "title": "SourcePathIn",
+      "type": "object"
      }
     },
     "description": "Batch upsert body for ingest workers.",
@@ -2368,6 +3437,58 @@
      "items"
     ],
     "title": "CatalogueBatchRequest",
+    "type": "object"
+   }
+  },
+  "machine.CatalogueEntryIn": {
+   "mode": "validation",
+   "schema": {
+    "description": "One entry of a catalogue row: a required paper or a form, with its German text (D1).",
+    "properties": {
+     "condition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Condition"
+     },
+     "entry_kind": {
+      "enum": [
+       "requirement",
+       "form"
+      ],
+      "title": "Entry Kind",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Url"
+     }
+    },
+    "required": [
+     "entry_kind",
+     "text"
+    ],
+    "title": "CatalogueEntryIn",
     "type": "object"
    }
   },
@@ -3062,6 +4183,30 @@
      }
     },
     "title": "RunStartRequest",
+    "type": "object"
+   }
+  },
+  "machine.SourcePathIn": {
+   "mode": "validation",
+   "schema": {
+    "description": "One complete life-situation path of a PVOG record (D1).",
+    "properties": {
+     "leaf_code": {
+      "minLength": 1,
+      "title": "Leaf Code",
+      "type": "string"
+     },
+     "parent_code": {
+      "minLength": 1,
+      "title": "Parent Code",
+      "type": "string"
+     }
+    },
+    "required": [
+     "parent_code",
+     "leaf_code"
+    ],
+    "title": "SourcePathIn",
     "type": "object"
    }
   },
@@ -6416,6 +7561,46 @@
   {
    "method": "POST",
    "path": "/api/v1/discovery/machine/entities"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/descriptions/due"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items/embeddings"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/embeddings/due"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/entries"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items/entries/{text_sha256}/decision"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/keys"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/discovery/machine/items/refresh"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/discovery/machine/items/registry"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/discovery/machine/items/{document_id}/description"
   },
   {
    "method": "POST",

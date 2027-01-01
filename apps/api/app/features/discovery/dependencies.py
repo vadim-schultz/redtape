@@ -39,6 +39,8 @@ from app.features.discovery.services.run import DiscoveryRunService
 from app.features.discovery.services.task_queue import TaskQueue
 from app.features.documents.dependencies import router_dependencies as document_dependencies
 from app.features.events.dependencies import router_dependencies as event_dependencies
+from app.features.items.dependencies import provide_entry_repository, provide_entry_service
+from app.features.items.services.entries import EntryService
 from app.features.search.services.search import SearchTextService
 from app.features.suggestions.dependencies import (
     provide_suggestion_repository,
@@ -60,12 +62,15 @@ def provide_discovery_repository(session: Session) -> DiscoveryRepository:
 
 
 def provide_discovery_machine_service(
-    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore
+    discovery_repository: DiscoveryRepository, object_store: InjectedObjectStore, entry_service: EntryService
 ) -> DiscoveryMachineService:
-    """Build the machine service with its upsert, queue and claim collaborators and the refresh age of fetched pages."""
+    """Build the machine service with its upsert, queue and claim collaborators and the refresh age of fetched pages.
+
+    The upsert writes the entries and paths of each row through the item registry's writer, in the row's transaction.
+    """
     return DiscoveryMachineService(
         discovery_repository,
-        CatalogueUpsertService(discovery_repository, object_store),
+        CatalogueUpsertService(discovery_repository, object_store, entry_service),
         TaskQueue(discovery_repository, object_store),
         ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),
@@ -214,6 +219,8 @@ router_dependencies = {
     "procedure_page_reads": Provide(provide_procedure_page_reads, sync_to_thread=False),
     "translation_enqueuer": Provide(provide_translation_enqueuer, sync_to_thread=False),
     "snapshot_enqueuer": Provide(provide_snapshot_enqueuer, sync_to_thread=False),
+    "entry_repository": Provide(provide_entry_repository, sync_to_thread=False),
+    "entry_service": Provide(provide_entry_service, sync_to_thread=False),
     "discovery_machine_service": Provide(provide_discovery_machine_service, sync_to_thread=False),
     "discovery_retention_service": Provide(provide_discovery_retention_service, sync_to_thread=False),
     "discovery_candidate_service": Provide(provide_discovery_candidate_service, sync_to_thread=False),

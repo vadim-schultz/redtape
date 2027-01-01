@@ -12,6 +12,6 @@ options:
   --time-budget-seconds TIME_BUDGET_SECONDS
                         Optional positive wall-clock budget for the whole drain
   --kinds KINDS         Comma separated task kinds to claim (default
-                        fetch_url,enrich_metadata,harvest_payload; render_page and
+                        fetch_url,enrich_metadata; render_page and
                         capture_screenshot need Cloudflare settings and artifact storage;
                         llm_extract also needs the Workers AI token and LLM_MODEL)

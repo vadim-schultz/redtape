@@ -119,6 +119,8 @@ def test_map_pvog_record_golden_live_shape_row() -> None:
             **row,
             "_personal_matter_code": "1040300",
         },
+        "entries": [],
+        "source_paths": [],
     }
 
 
@@ -136,6 +138,8 @@ def test_map_pvog_record_golden_leaf_row_without_portal_or_description() -> None
         "description_i18n": None,
         "portal_url": None,
         "raw_payload": {"id": "SHARED-LB-001", "lbId": "LB-SHARED", "title": "From leaf A"},
+        "entries": [],
+        "source_paths": [],
     }
 
 
@@ -153,6 +157,8 @@ def test_map_govdata_record_golden_ozg_page_first_row() -> None:
         "description_i18n": {"de": "Kurztext"},
         "portal_url": "https://example.bund.de/leistung",
         "raw_payload": dict(row),
+        "entries": None,
+        "source_paths": None,
     }
     assert item.raw_payload == row
 

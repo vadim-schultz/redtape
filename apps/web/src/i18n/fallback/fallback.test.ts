@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { intlTag } from "../localeMeta";
+import { pluralCategories } from "../plural";
 import { fallbackBundle, flatten, type Nested } from "./index";
 
 function readSeed(locale: string): Record<string, string> {
@@ -391,4 +393,30 @@ describe("candidate empty states", () => {
       }
     },
   );
+});
+
+/** Item page strings that every locale file holds; plural forms are added per locale below. */
+const ITEM_PAGE_KEYS = [
+  "documents.needs",
+  "documents.used_for",
+  "documents.services",
+  "documents.level_federal",
+  "documents.form",
+  "documents.source_link",
+  "documents.show_all",
+];
+
+it.each(SEED_LOCALES)("resolves every item page key for %s", (locale) => {
+  const bundle = flatten(
+    JSON.parse(
+      readFileSync(resolve(__dirname, `${locale}.json`), "utf8"),
+    ) as Nested,
+  );
+  const countForms = pluralCategories(intlTag(locale)).map(
+    (category) => `documents.service_count_${category}`,
+  );
+
+  for (const key of [...ITEM_PAGE_KEYS, ...countForms]) {
+    expect(bundle[key], key).toBeTruthy();
+  }
 });

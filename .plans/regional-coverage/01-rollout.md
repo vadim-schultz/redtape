@@ -36,7 +36,8 @@ Prerequisites:
 | D3b | [Web pages](chapters/D3b-web-pages.md) | D3a | 9 | `apps/web/`, `apps/api/scripts/seed_data/translations/`, `docs/` |
 | D4a | [Item translation](chapters/D4a-item-translation.md) | D3b | 10 | `apps/api/`, `apps/web/`, `.plans/features-layering/inventory.md` |
 | D4b | [Item search](chapters/D4b-item-search.md) | D4a | 11 | `apps/api/`, `apps/web/src/test/contract/`, `apps/discovery-ingest/`, `.github/workflows/`, `docs/`, `.plans/features-layering/inventory.md` |
-| R2 | [Release 2](chapters/R2-release.md) | D1, D2, D3a, D3b, D4a, D4b | 12 | none |
+| D4c | [Skip corrupt item rows](chapters/D4c-skip-corrupt-rows.md) | D4b | 11a | `apps/api/app/features/search/`, `apps/api/app/features/items/`, `apps/api/app/schema/items/`, `apps/api/tests/`, `apps/api/scripts/export_machine_contract.py`, `apps/api/tests/fixtures/discovery_machine_contract.json`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/discovery-ingest/discovery_ingest/items/`, `apps/discovery-ingest/discovery_ingest/client/items_api.py`, `apps/discovery-ingest/tests/`, `.plans/features-layering/inventory.md` |
+| R2 | [Release 2](chapters/R2-release.md) | D1, D2, D3a, D3b, D4a, D4b, D4c | 12 | none |
 | L2 | [Load all states](chapters/L2-load-states.md) | R2 | 13 | none |
 | L3 | [Link and publish](chapters/L3-link-publish.md) | L2 | 14 | none |
 | E1 | [Municipal measurement](chapters/E1-municipal-measure.md) | L2 | 14 | none |
@@ -60,6 +61,7 @@ starts.
 | 3 | N3, C2 | N3 owns the web app. C2 owns the crawler, the discovery feature and the catalogue workflow. |
 | 4 to 13 | N4, R1, D1, D2, D3a, D3b, D4a, D4b, R2, L2 (in this order) | One chapter each. |
 | 5a | N6 | Runs alone, after R1 is live. It is its own release (N-33), so it does not wait for the release that holds D1 to D4b. |
+| 11a | D4c | One chapter. Runs alone after D4b and before R2, so the release carries the fix. |
 | 14 | L3, E1, E3 | L3 and E1 change no file. E3 owns `docs/discovery/`. |
 | 15 to 18 | E2, X1, R3, L4 (in this order) | One chapter each. |
 
@@ -81,6 +83,7 @@ starts.
 13. D3b - Web pages
 14. D4a - Item translation
 15. D4b - Item search
+15a. D4c - Skip corrupt item rows
 16. R2 - Release 2
 17. L2 - Load all states
 18. L3 - Link and publish
@@ -93,7 +96,7 @@ starts.
 
 ## Critical path
 
-N1 -> N2 -> C2 -> N4 -> R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
+N1 -> N2 -> C2 -> N4 -> R1 -> D1 -> D2 -> D3a -> D3b -> D4a -> D4b -> D4c -> R2 -> L2 -> L3 -> X1 -> R3 -> L4
 
 ## Per-chapter gate
 

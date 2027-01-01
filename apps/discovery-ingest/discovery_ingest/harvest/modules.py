@@ -1,15 +1,14 @@
-"""xZufi modules of a PVOG payload and the table that says which ones hold documents."""
+"""xZufi modules of a PVOG payload and the table that says which ones hold entries."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
-from discovery_ingest.harvest.text import collapse, list_items, paragraph_lines
-from discovery_ingest.mentions import MentionRole
+from discovery_ingest.harvest.text import Fragment, collapse, list_entries
+from discovery_ingest.schemas import EntryKind
 
 
 class Link(BaseModel):
@@ -37,36 +36,29 @@ class Module(BaseModel):
         return [entry for entry in value if isinstance(entry, dict)] if isinstance(value, list) else []
 
 
-class Found(NamedTuple):
-    """A document name a strategy found in a module, with the URL of its own when it has one."""
-
-    title: str
-    official_url: str | None = None
-
-
-Strategy = Callable[[Module], list[Found]]
+Strategy = Callable[[Module], list[Fragment]]
 
 
 @dataclass(frozen=True, slots=True)
 class ModuleSelector:
-    """The role a module's items play and how to split the module into items."""
+    """The kind of entry a module holds and how to split the module into fragments."""
 
-    role: MentionRole
+    kind: EntryKind
     strategy: Strategy
 
 
-def _text_items(module: Module) -> list[Found]:
-    html = module.text or ""
-    return [Found(item) for item in list_items(html) or paragraph_lines(html)]
+def _text_fragments(module: Module) -> list[Fragment]:
+    return list_entries(module.text or "")
 
 
-def _link_items(module: Module) -> list[Found]:
-    return [Found(collapse(link.title), link.uri.strip()) for link in module.links if link.title and link.uri]
+def _link_fragments(module: Module) -> list[Fragment]:
+    links = [(collapse(link.title or ""), (link.uri or "").strip()) for link in module.links]
+    return [Fragment(title, None, uri) for title, uri in links if title and uri]
 
 
 MODULE_SELECTORS: dict[str, ModuleSelector] = {
-    "08": ModuleSelector("required", _text_items),  # Erforderliche Unterlagen
-    "14": ModuleSelector("form", _link_items),  # Formulare
+    "08": ModuleSelector("requirement", _text_fragments),  # Erforderliche Unterlagen
+    "14": ModuleSelector("form", _link_fragments),  # Formulare
 }
 
 

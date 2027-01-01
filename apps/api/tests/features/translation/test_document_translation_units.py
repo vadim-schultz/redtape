@@ -127,7 +127,7 @@ def _document_unit_hash(session: Session, document: Document) -> str:
     """Return the current source hash of the stored summary of ``document``."""
     return (
         DocumentSourceRepository(session, StaticTextReader(search_store()))
-        .summary_units([document.id])[document.id]
+        .document_units([document.id])[document.id]
         .source_hash
     )
 

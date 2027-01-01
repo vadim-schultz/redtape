@@ -164,6 +164,7 @@ working directory.
 | `DISCOVERY_ADMIN_EMAILS` | empty | Comma-separated admin emails. A value turns discovery on. |
 | `DISCOVERY_MACHINE_OPT_IN` | false | Turns discovery on for machine routes when no admin email is set. For development. |
 | `DATABASE_URL` | local DSN on `127.0.0.1` | Database connection. Every API route uses it. Use the production form from `.env.example`. |
+| `DOCUMENTS_SOURCE` | `resolved` | Rows the public documents routes serve. `resolved` serves the resolved documents. `registry` serves the registry items only. Until search reads the registry items (D4b), do not set `registry` on a public deploy. |
 
 ### Worker (`apps/discovery-ingest`)
 
@@ -175,6 +176,7 @@ working directory.
 | `CLOUDFLARE_ACCOUNT_ID` | - | Account for the Workers AI calls. Needed only when a model is set. |
 | `CLOUDFLARE_AI_API_TOKEN` | - | Secret. A token with only the Workers AI permission. Needed only when a model is set. |
 | `LLM_REQUEST_TIMEOUT_SECONDS` | 60.0 | Timeout of one model call. Used only when a model is set. |
+| `ITEM_DESCRIBE_MODEL` | `@cf/openai/gpt-oss-120b` | Workers AI model of `items describe`, which writes the German description of each registry item. Needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_API_TOKEN`. |
 
 ### GitHub Actions
 
@@ -201,7 +203,7 @@ repository variable `RESOLVE_LLM_MODEL` and passes it to the worker.
 - `BOT_CONTACT_URL` sets the user agent of the probe and browser code. The
   resolve path does not read it.
 
-The tables cover 25 names. Seventeen are API names, six are worker names, one is
+The tables cover 27 names. Eighteen are API names, seven are worker names, one is
 a GitHub Actions variable and one is a web build variable.
 
 ## Document detail
@@ -218,6 +220,7 @@ fields:
 | `sources` | The procedures that state the text. Each carries its own `text_locale`. |
 | `group`, `aliases` | The group label and the document's own aliases. Each carries its own `text_locale`. |
 | `representative_candidate_id`, `screenshots`, `official_url`, `jurisdiction_path` | As on the candidate page. |
+| `item` | The item page of a registry document, or `null` for any other document. The lists and their limits are in [Item page](../document-journey/README.md#item-page). The used-for lines past the first 50 come from `GET /api/v1/documents/{id}/used-for`. |
 
 A singleton document's detail equals its candidate's detail on the shared
 fields. The description differs only when rung 1 or 2 of the summary ladder
@@ -229,6 +232,24 @@ populated (O-3).
 
 The list card, the detail and the member list decide their response language
 through one function. See [locales.md](locales.md#response-language).
+
+## Item descriptions (`items describe`)
+
+From `apps/discovery-ingest`, run:
+
+```bash
+python -m discovery_ingest items describe
+```
+
+The command reads the due items from `GET /api/v1/discovery/machine/items/descriptions/due`.
+It asks the model `ITEM_DESCRIBE_MODEL` for each one and posts the accepted text
+to `PUT /api/v1/discovery/machine/items/{id}/description`. It prints the counts
+as JSON. A missing Workers AI credential stops the command with status 2, before
+the first request. The rules of the description step are in
+[the journey README](../document-journey/README.md#description).
+
+The command does not change the public list. Set `DOCUMENTS_SOURCE` to `registry`
+on the API to serve the items.
 
 ## Related documents
 

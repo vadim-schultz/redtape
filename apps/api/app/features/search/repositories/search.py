@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import NamedTuple, TypedDict
+from typing import NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, Float, cast, func, select
-from sqlalchemy.dialects.postgresql import REGCONFIG
+from sqlalchemy import Float, cast, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.sql.dml import ReturningInsert
 
 from app.features.discovery.domain.excerpt_bundle import BundledMention, bundle_pointer, mention_key
 from app.features.discovery.repositories.base import SessionRepository
-from app.features.search.domain.text import TS_CONFIG_BY_LOCALE, BuiltText
+from app.features.search.domain.text import BuiltText
+from app.features.search.repositories.text_columns import text_row_values
 from app.models.discovery import DiscoveryCandidateMention, DiscoveryDocumentCandidate
 from app.models.search import CandidateSearchText as SearchText
 from app.shared.static_content import StaticContentPointer
@@ -35,38 +35,11 @@ class SearchTextBlob(BaseModel):
     text: str
 
 
-def _vector(config: str, text: str) -> ColumnElement[str]:
-    """Return the SQL that builds the tsvector of ``text`` for the text-search ``config``, accents removed."""
-    return func.to_tsvector(cast(config, REGCONFIG), func.unaccent(text))
-
-
-class PointerColumns(TypedDict):
-    """The three blob pointer columns of a search row."""
-
-    text_storage_key: str
-    text_content_sha256: str
-    text_size_bytes: int
-
-
-def _pointer_values(pointer: StaticContentPointer) -> PointerColumns:
-    """Return the three pointer columns that ``pointer`` fills."""
-    return {
-        "text_storage_key": pointer.storage_key,
-        "text_content_sha256": pointer.content_sha256,
-        "text_size_bytes": pointer.size_bytes,
-    }
-
-
 def _upsert_statement(
     candidate_id: UUID, built: BuiltText, pointer: StaticContentPointer
 ) -> ReturningInsert[tuple[UUID]]:
     """Return the insert that updates the row only when its content hash differs, and returns the id it wrote."""
-    values = {
-        "tsv_native": _vector(TS_CONFIG_BY_LOCALE[built.locale], built.text),
-        "tsv_simple": _vector("simple", built.text),
-        "content_hash": built.content_hash,
-        **_pointer_values(pointer),
-    }
+    values = text_row_values(built, pointer)
     insert = pg_insert(SearchText).values(candidate_id=candidate_id, locale=built.locale, **values)
     return insert.on_conflict_do_update(
         index_elements=[SearchText.candidate_id, SearchText.locale],

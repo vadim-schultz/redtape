@@ -1259,6 +1259,20 @@
           }
         ]
       },
+      "entries": {
+        "maxLength": 1000,
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueEntryIn"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "external_id": {
         "maxLength": 200,
         "minLength": 1,
@@ -1285,6 +1299,19 @@
       },
       "source": {
         "$ref": "#/components/schemas/DiscoverySource"
+      },
+      "source_paths": {
+        "oneOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/SourcePathIn"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "title_i18n": {
         "items": {
@@ -1437,6 +1464,48 @@
       "skipped_count"
     ],
     "title": "CatalogueEmitResponse",
+    "type": "object"
+  },
+  "CatalogueEntryIn": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "entry_kind": {
+        "enum": [
+          "requirement",
+          "form"
+        ],
+        "type": "string"
+      },
+      "text": {
+        "maxLength": 10000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "entry_kind",
+      "text"
+    ],
+    "title": "CatalogueEntryIn",
     "type": "object"
   },
   "CatalogueMachineRead": {
@@ -1946,6 +2015,104 @@
     "title": "CrosswalkRead",
     "type": "object"
   },
+  "DescriptionDueRead": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "excerpts": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 8,
+        "minItems": 1,
+        "type": "array"
+      },
+      "input_hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "excerpts",
+      "input_hash",
+      "name"
+    ],
+    "title": "DescriptionDueRead",
+    "type": "object"
+  },
+  "DescriptionPutRequest": {
+    "properties": {
+      "description": {
+        "maxLength": 280,
+        "minLength": 1,
+        "type": "string"
+      },
+      "input_hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "model": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "description",
+      "input_hash",
+      "model"
+    ],
+    "title": "DescriptionPutRequest",
+    "type": "object"
+  },
+  "DescriptionPutResponse": {
+    "properties": {
+      "status": {
+        "enum": [
+          "stored",
+          "unchanged",
+          "stale"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "title": "DescriptionPutResponse",
+    "type": "object"
+  },
+  "DescriptionsDueResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DescriptionDueRead"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "DescriptionsDueResponse",
+    "type": "object"
+  },
   "DiscoveryArtifactKind": {
     "description": "What an object-store artifact holds.",
     "enum": [
@@ -2337,6 +2504,16 @@
         },
         "type": "array"
       },
+      "item": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ItemPage"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "jurisdiction_id": {
         "format": "uuid",
         "type": "string"
@@ -2727,6 +2904,58 @@
     "title": "DocumentTranslationRead",
     "type": "object"
   },
+  "DueEmbedding": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "locale": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      },
+      "text_hash": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "locale",
+      "text",
+      "text_hash"
+    ],
+    "title": "DueEmbedding",
+    "type": "object"
+  },
+  "DueEmbeddingsResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/DueEmbedding"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "skipped_corrupt": {
+        "default": 0,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "title": "DueEmbeddingsResponse",
+    "type": "object"
+  },
   "EdgeSkip": {
     "properties": {
       "index": {
@@ -3019,6 +3248,77 @@
     "title": "EmbeddingSummaryResponse",
     "type": "object"
   },
+  "EmbeddingVectorIn": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "embedding": {
+        "items": {
+          "type": "number"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "locale": {
+        "maxLength": 16,
+        "minLength": 1,
+        "type": "string"
+      },
+      "text_hash": {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "document_id",
+      "embedding",
+      "locale",
+      "text_hash"
+    ],
+    "title": "EmbeddingVectorIn",
+    "type": "object"
+  },
+  "EmbeddingsPutRequest": {
+    "properties": {
+      "model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "vectors": {
+        "items": {
+          "$ref": "#/components/schemas/EmbeddingVectorIn"
+        },
+        "maxItems": 100,
+        "minItems": 1,
+        "type": "array"
+      }
+    },
+    "required": [
+      "model",
+      "vectors"
+    ],
+    "title": "EmbeddingsPutRequest",
+    "type": "object"
+  },
+  "EmbeddingsPutResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/ItemEmbeddingOutcome"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "EmbeddingsPutResponse",
+    "type": "object"
+  },
   "EmitConflictRead": {
     "properties": {
       "id": {
@@ -3090,6 +3390,172 @@
       "id"
     ],
     "title": "EntityUpsertResponse",
+    "type": "object"
+  },
+  "EntriesResponse": {
+    "properties": {
+      "approved_linker_version": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "entries": {
+        "items": {
+          "$ref": "#/components/schemas/EntryRead"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "title": "EntriesResponse",
+    "type": "object"
+  },
+  "EntryDecisionPutRequest": {
+    "properties": {
+      "attempts": {
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "type": "integer"
+      },
+      "candidates_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "linker_version": {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "links": {
+        "items": {
+          "$ref": "#/components/schemas/EntryLinkIn"
+        },
+        "maxItems": 100,
+        "type": "array"
+      },
+      "outcome": {
+        "enum": [
+          "decided",
+          "invalid"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "attempts",
+      "candidates_sha256",
+      "linker_version",
+      "outcome"
+    ],
+    "title": "EntryDecisionPutRequest",
+    "type": "object"
+  },
+  "EntryDecisionSummary": {
+    "properties": {
+      "attempts": {
+        "type": "integer"
+      },
+      "candidates_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "link_count": {
+        "type": "integer"
+      },
+      "linker_version": {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "decided",
+          "invalid"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "attempts",
+      "candidates_sha256",
+      "link_count",
+      "linker_version",
+      "outcome"
+    ],
+    "title": "EntryDecisionSummary",
+    "type": "object"
+  },
+  "EntryLinkIn": {
+    "properties": {
+      "confirmer_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      },
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "finder_model": {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "confirmer_model",
+      "document_id",
+      "finder_model"
+    ],
+    "title": "EntryLinkIn",
+    "type": "object"
+  },
+  "EntryRead": {
+    "properties": {
+      "decision": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EntryDecisionSummary"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "service_count": {
+        "type": "integer"
+      },
+      "text": {
+        "type": "string"
+      },
+      "text_sha256": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      }
+    },
+    "required": [
+      "service_count",
+      "text",
+      "text_sha256"
+    ],
+    "title": "EntryRead",
     "type": "object"
   },
   "FetchLogAppendRequest": {
@@ -3505,6 +3971,264 @@
       "snapshot_denominator"
     ],
     "title": "FlowTranslationRead",
+    "type": "object"
+  },
+  "ItemEmbeddingOutcome": {
+    "properties": {
+      "document_id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "locale": {
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "stored",
+          "stale",
+          "rejected"
+        ],
+        "type": "string"
+      },
+      "reason": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "document_id",
+      "locale",
+      "outcome"
+    ],
+    "title": "ItemEmbeddingOutcome",
+    "type": "object"
+  },
+  "ItemEvidence": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "form_url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "level": {
+        "pattern": "^(DE|0[1-9]|1[0-6])$",
+        "type": "string"
+      },
+      "service_title": {
+        "type": "string"
+      },
+      "source_url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "text": {
+        "type": "string"
+      },
+      "translation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ItemEvidenceTranslation"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "service_title",
+      "text"
+    ],
+    "title": "ItemEvidence",
+    "type": "object"
+  },
+  "ItemEvidenceTranslation": {
+    "properties": {
+      "condition": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "service_title": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "title": "ItemEvidenceTranslation",
+    "type": "object"
+  },
+  "ItemLine": {
+    "properties": {
+      "entry_kind": {
+        "enum": [
+          "requirement",
+          "form"
+        ],
+        "type": "string"
+      },
+      "evidence": {
+        "items": {
+          "$ref": "#/components/schemas/ItemEvidence"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "item_id": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "levels": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "service_count": {
+        "minimum": 1.0,
+        "type": "integer"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "entry_kind",
+      "evidence",
+      "levels",
+      "service_count",
+      "title"
+    ],
+    "title": "ItemLine",
+    "type": "object"
+  },
+  "ItemPage": {
+    "properties": {
+      "kind": {
+        "enum": [
+          "document",
+          "task"
+        ],
+        "type": "string"
+      },
+      "needs": {
+        "items": {
+          "$ref": "#/components/schemas/ItemLine"
+        },
+        "type": "array"
+      },
+      "services": {
+        "items": {
+          "$ref": "#/components/schemas/ItemService"
+        },
+        "type": "array"
+      },
+      "used_for": {
+        "items": {
+          "$ref": "#/components/schemas/ItemLine"
+        },
+        "maxItems": 50,
+        "type": "array"
+      },
+      "used_for_total": {
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "kind",
+      "used_for_total"
+    ],
+    "title": "ItemPage",
+    "type": "object"
+  },
+  "ItemService": {
+    "properties": {
+      "level": {
+        "pattern": "^(DE|0[1-9]|1[0-6])$",
+        "type": "string"
+      },
+      "source_url": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": {
+        "type": "string"
+      },
+      "title_translated": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "title"
+    ],
+    "title": "ItemService",
     "type": "object"
   },
   "JurisdictionPathNode": {
@@ -4093,6 +4817,233 @@
     },
     "required": [],
     "title": "PvogSourcePath",
+    "type": "object"
+  },
+  "RefreshRequest": {
+    "properties": {
+      "cursor": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "limit": {
+        "default": 50,
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "title": "RefreshRequest",
+    "type": "object"
+  },
+  "RefreshResponse": {
+    "properties": {
+      "categories": {
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "search_texts": {
+        "minimum": 0.0,
+        "type": "integer"
+      },
+      "translation_tasks": {
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "categories",
+      "search_texts",
+      "translation_tasks"
+    ],
+    "title": "RefreshResponse",
+    "type": "object"
+  },
+  "RegistryItemIn": {
+    "properties": {
+      "item_kind": {
+        "enum": [
+          "document",
+          "task"
+        ],
+        "type": "string"
+      },
+      "keys": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "item_kind",
+      "name"
+    ],
+    "title": "RegistryItemIn",
+    "type": "object"
+  },
+  "RegistryItemRead": {
+    "properties": {
+      "id": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "item_kind": {
+        "enum": [
+          "document",
+          "task"
+        ],
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "item_kind",
+      "name"
+    ],
+    "title": "RegistryItemRead",
+    "type": "object"
+  },
+  "RegistryKeyRead": {
+    "properties": {
+      "key": {
+        "pattern": "^[0-9]{14}$",
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "title"
+    ],
+    "title": "RegistryKeyRead",
+    "type": "object"
+  },
+  "RegistryKeysResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/RegistryKeyRead"
+        },
+        "type": "array"
+      },
+      "next_cursor": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "RegistryKeysResponse",
+    "type": "object"
+  },
+  "RegistryListResponse": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/RegistryItemRead"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "title": "RegistryListResponse",
+    "type": "object"
+  },
+  "RegistryPutRequest": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/RegistryItemIn"
+        },
+        "maxItems": 500,
+        "type": "array"
+      },
+      "unnamed_keys": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      }
+    },
+    "required": [],
+    "title": "RegistryPutRequest",
+    "type": "object"
+  },
+  "RegistryPutResponse": {
+    "properties": {
+      "conflicts": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "created": {
+        "type": "integer"
+      },
+      "existing": {
+        "type": "integer"
+      },
+      "keys_assigned": {
+        "type": "integer"
+      },
+      "keys_unnamed": {
+        "type": "integer"
+      },
+      "refused": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "conflicts",
+      "created",
+      "existing",
+      "keys_assigned",
+      "keys_unnamed",
+      "refused"
+    ],
+    "title": "RegistryPutResponse",
     "type": "object"
   },
   "RequirementRead": {
@@ -4821,6 +5772,24 @@
       "locales"
     ],
     "title": "SnapshotSummaryResponse",
+    "type": "object"
+  },
+  "SourcePathIn": {
+    "properties": {
+      "leaf_code": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "parent_code": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "leaf_code",
+      "parent_code"
+    ],
+    "title": "SourcePathIn",
     "type": "object"
   },
   "StaleFetchRead": {
@@ -6009,6 +6978,26 @@
       "locales"
     ],
     "title": "TranslationSummaryResponse",
+    "type": "object"
+  },
+  "UsedForPage": {
+    "properties": {
+      "lines": {
+        "items": {
+          "$ref": "#/components/schemas/ItemLine"
+        },
+        "type": "array"
+      },
+      "total": {
+        "minimum": 0.0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "lines",
+      "total"
+    ],
+    "title": "UsedForPage",
     "type": "object"
   },
   "UserRead": {

@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence, Set
 from dataclasses import dataclass
 from datetime import datetime
-from typing import NamedTuple, TypeVar
+from typing import Final, NamedTuple, TypeVar
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, case, exists, func, literal, or_, select, true
+from sqlalchemy import ColumnElement, Select, case, func, literal, or_, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased, selectinload
 from sqlalchemy.sql.expression import Subquery
 
@@ -26,7 +26,7 @@ from app.features.documents.domain.list_options import DocumentListOptions
 from app.features.documents.domain.neighbours import LiftedEdgeRef
 from app.features.documents.domain.ranking import MemberHit
 from app.features.documents.domain.summary import MemberMentionRef
-from app.features.search.repositories.retrieval import DocumentRetrieval, document_relation
+from app.features.search.repositories.retrieval import DocumentRetrieval
 from app.models.discovery import CatalogueService, DiscoveryEdgeBasis, DiscoveryMentionRole
 from app.models.discovery import DiscoveryCandidateEdge as Edge
 from app.models.discovery import DiscoveryCandidateMention as Mention
@@ -36,6 +36,8 @@ from app.models.jurisdiction import Jurisdiction, JurisdictionKind
 from app.models.resolution import DocumentAlias, DocumentGroup, DocumentMember, DocumentOrigin
 from app.models.taxonomy import Category, document_category
 from app.models.translation import CandidateTranslation as Translation
+from app.shared.documents_source import DocumentsSource
+from app.shared.i18n_match import title_in_any_locale
 from app.shared.list_query import SortOrder
 from app.shared.locale import DEFAULT_LOCALE
 
@@ -60,6 +62,11 @@ def _required(part: _T | None) -> _T:
     return part
 
 
+def _registry_visible() -> list[ColumnElement[bool]]:
+    """List the live registry items. A registry item has no member, so :func:`_visible` would hide it."""
+    return [Document.merged_into_id.is_(None), Document.origin == DocumentOrigin.REGISTRY]
+
+
 def _visible() -> list[ColumnElement[bool]]:
     """Hide a tombstoned document, and a resolved document with no member; a suggestion stays listed as before.
 
@@ -70,6 +77,20 @@ def _visible() -> list[ColumnElement[bool]]:
         Document.merged_into_id.is_(None),
         or_(Document.origin == DocumentOrigin.SUGGESTION, Document.id.in_(members)),
     ]
+
+
+_LIST_CONDITIONS: Final[Mapping[DocumentsSource, Callable[[], list[ColumnElement[bool]]]]] = {
+    DocumentsSource.RESOLVED: _visible,
+    DocumentsSource.REGISTRY: _registry_visible,
+}
+"""The list conditions of each documents source: the resolved rows, or the live registry items."""
+_SERVED_ORIGIN: Final[
+    Mapping[DocumentsSource, Callable[[InstrumentedAttribute[DocumentOrigin]], ColumnElement[bool]]]
+] = {
+    DocumentsSource.RESOLVED: lambda origin: origin != DocumentOrigin.REGISTRY,
+    DocumentsSource.REGISTRY: lambda origin: origin == DocumentOrigin.REGISTRY,
+}
+"""The origin test of a single row of each documents source; a registry item is served only under ``registry``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,18 +185,12 @@ def _option_conditions(options: DocumentListOptions, members: Subquery | None) -
     """Return the title search, the completeness and the group conditions that the options set."""
     conditions: list[ColumnElement[bool]] = []
     if options.q is not None:
-        conditions.append(_title_matches(options.q))
+        conditions.append(title_in_any_locale(Document.title_i18n, options.q))
     if options.complete is not None:
         conditions.append(func.coalesce(_required(members).c.complete, False).is_(options.complete))
     if options.group is not None:
         conditions.append(Document.group_id.in_(select(DocumentGroup.id).where(DocumentGroup.code == options.group)))
     return conditions
-
-
-def _title_matches(text: str) -> ColumnElement[bool]:
-    """Return a predicate matching ``text`` against the title in any locale, as the candidate list does."""
-    titles = func.jsonb_each_text(Document.title_i18n).table_valued("value")
-    return exists(select(literal(1)).select_from(titles).where(titles.c.value.icontains(text, autoescape=True)))
 
 
 def _title_expression() -> ColumnElement[str]:
@@ -429,27 +444,22 @@ def _member_ref(row: _MemberRow) -> MemberMentionRef:
 
 
 class DocumentRepository:
-    """Persistence for documents and direct requirements."""
+    """Persistence for documents and direct requirements, for the rows of one documents source."""
 
-    def __init__(self, session: Session) -> None:
-        """Bind the repository to the request's database session."""
+    def __init__(self, session: Session, source: DocumentsSource = DocumentsSource.RESOLVED) -> None:
+        """Bind the repository to the request's database session and to the documents source it serves."""
         self._session = session
+        self._source = source
 
     def search_hits(self, search: DocumentRetrieval) -> list[MemberHit]:
-        """Return the member hits of the fused pool of ``search``, one row for each candidate of a live document."""
+        """Return the hits of ``search``: the retrieval states its own statement, and this runs it."""
         search.prepare(self._session)
-        pool = document_relation(search)
-        stmt = (
-            select(pool.c.candidate_id, DocumentMember.document_id, pool.c.relevance)
-            .select_from(pool)
-            .join(DocumentMember, DocumentMember.candidate_id == pool.c.candidate_id)
-        )
-        return [MemberHit(*row) for row in self._session.execute(stmt).tuples()]
+        return [MemberHit(*row) for row in self._session.execute(search.hits()).tuples()]
 
     def _base_select(self, selection: DocumentSelection) -> Select:
         options = selection.options
         derived = _derived(selection.category_codes, options)
-        stmt = select(Document).where(*_visible())
+        stmt = select(Document).where(*_LIST_CONDITIONS[self._source]())
         if derived.members is not None:
             stmt = stmt.outerjoin(derived.members, derived.members.c.document_id == Document.id)
         if derived.links is not None:
@@ -543,7 +553,7 @@ class DocumentRepository:
                 selectinload(Document.outgoing_requirements).selectinload(DocumentRequirement.required_document),
                 selectinload(Document.categories),
             )
-            .where(Document.id == document_id)
+            .where(Document.id == document_id, _SERVED_ORIGIN[self._source](Document.origin))
         )
         return self._session.scalar(stmt)
 
@@ -566,13 +576,19 @@ class DocumentRepository:
             select(survivor.id)
             .select_from(Document)
             .join(survivor, survivor.id == Document.merged_into_id)
-            .where(Document.id == document_id, survivor.merged_into_id.is_(None))
+            .where(
+                Document.id == document_id,
+                survivor.merged_into_id.is_(None),
+                _SERVED_ORIGIN[self._source](survivor.origin),
+            )
         )
         return self._session.scalar(stmt)
 
     def is_live(self, document_id: UUID) -> bool:
         """Return whether ``document_id`` names a document that is not tombstoned."""
-        stmt = select(Document.id).where(Document.id == document_id, Document.merged_into_id.is_(None))
+        stmt = select(Document.id).where(
+            Document.id == document_id, Document.merged_into_id.is_(None), _SERVED_ORIGIN[self._source](Document.origin)
+        )
         return self._session.scalar(stmt) is not None
 
     def member_rows(self, document_id: UUID) -> list[tuple[DocumentMember, Candidate]]:

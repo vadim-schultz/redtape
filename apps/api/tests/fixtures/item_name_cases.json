@@ -1,0 +1,30 @@
+{
+  "equal": [
+    ["Wohnsitz anmelden", "  wohnsitz   anmelden! ", "WOHNSITZ-Anmelden"],
+    ["Ärztliches Attest", "ärztliches attest."],
+    ["Geburt eines Kindes melden", "geburt eines kindes, melden"]
+  ],
+  "distinct": [
+    ["Wohnsitz anmelden", "Wohnsitz abmelden"],
+    ["Personalausweis", "Reisepass"],
+    ["Personal ausweis", "Personalausweis"]
+  ],
+  "general": [
+    "Formular",
+    "Erlaubnis",
+    "Anerkennung",
+    "Bescheinigung",
+    "Genehmigung",
+    "Zulassung",
+    "Nachweis",
+    "Bescheid",
+    "Auskunft",
+    "Anzeige",
+    "Urkunde",
+    "Zeugnis",
+    "Antrag",
+    "Unterlagen",
+    "  ANTRAG. "
+  ],
+  "letterless": ["123", "", "   ", "-- 2026 --", "ß"]
+}

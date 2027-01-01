@@ -174,6 +174,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/controllers/documents.py` | controller | `documents/controllers/documents.py` | F06 | 50 | no |
 | `documents/dependencies.py` | dependencies | `documents/dependencies.py` | F06 | 160 | yes |
 | `documents/services/document_read.py` | service | `documents/services/document_read.py` | F06 | 94 | no |
+| `documents/services/item_search.py` | service | `documents/services/item_search.py` | D4b | 32 | no |
 | `documents/services/promotion.py` | service | `documents/services/promotion.py` | F06 | 159 | yes |
 | `documents/controllers/query.py` | controller | `documents/controllers/query.py` | F06 | 56 | no |
 | `documents/repository.py` | repository | `documents/repository.py` | F06 | 697 | yes |
@@ -193,6 +194,7 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `documents/domain/card_standing.py` | domain | `documents/domain/card_standing.py` | S1d | 51 | no |
 | `documents/domain/card_categories.py` | domain | `documents/domain/card_categories.py` | S1d | 51 | no |
 | `documents/domain/list_options.py` | domain | `documents/domain/list_options.py` | D8 | 49 | no |
+| `documents/domain/item_page_port.py` | domain | `documents/domain/item_page_port.py` | D3a | 20 | no |
 | `documents/domain/neighbours.py` | domain | `documents/domain/neighbours.py` | D9 | 54 | no |
 | `documents/domain/ranking.py` | domain | `documents/domain/ranking.py` | D10 | 23 | no |
 | `documents/domain/search_port.py` | domain | `documents/domain/search_port.py` | D10 | 15 | no |
@@ -213,6 +215,49 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `fair_selection/repositories/audit.py` | repository | `fair_selection/repositories/audit.py`, `fair_selection/domain/audit_report.py` | F03 | 100 | no |
 | `fair_selection/domain/pipelines.py` | domain | `fair_selection/domain/pipelines.py` | F03 | 23 | no |
 | `fair_selection/domain/state_machine.py` | domain | `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` | F03 | 109 | yes |
+| `items/__init__.py` | init | `items/__init__.py` | D1 | 1 | no |
+| `items/controller.py` | controller | `items/controller.py` | D1 | 46 | no |
+| `items/dependencies.py` | dependencies | `items/dependencies.py` | D1 | 48 | no |
+| `items/domain/__init__.py` | init | `items/domain/__init__.py` | D1 | 1 | no |
+| `items/domain/categories.py` | domain | `items/domain/categories.py` | D4a | 39 | no |
+| `items/domain/decisions.py` | domain | `items/domain/decisions.py` | D2 | 55 | no |
+| `items/domain/description.py` | domain | `items/domain/description.py` | D3a | 94 | no |
+| `items/domain/entries.py` | domain | `items/domain/entries.py` | D1 | 27 | no |
+| `items/domain/errors.py` | domain | `items/domain/errors.py` | D2 | 13 | no |
+| `items/domain/item_facts.py` | domain | `items/domain/item_facts.py` | D3a | 67 | no |
+| `items/domain/item_lines.py` | domain | `items/domain/item_lines.py` | D3a | 40 | no |
+| `items/domain/item_page.py` | domain | `items/domain/item_page.py` | D3a | 70 | no |
+| `items/domain/keys.py` | domain | `items/domain/keys.py` | D1 | 31 | no |
+| `items/domain/names.py` | domain | `items/domain/names.py` | D1 | 57 | no |
+| `items/domain/page_texts.py` | domain | `items/domain/page_texts.py` | D4a | 39 | no |
+| `items/domain/page_translation.py` | domain | `items/domain/page_translation.py` | D4a | 52 | no |
+| `items/domain/refresh.py` | domain | `items/domain/refresh.py` | D4a | 45 | no |
+| `items/domain/registry_plan.py` | domain | `items/domain/registry_plan.py` | D1 | 75 | no |
+| `items/domain/source_link.py` | domain | `items/domain/source_link.py` | D3a | 35 | no |
+| `items/repositories/__init__.py` | init | `items/repositories/__init__.py` | D1 | 1 | no |
+| `items/repositories/categories.py` | repository | `items/repositories/categories.py` | D4a | 80 | no |
+| `items/repositories/category_paths.py` | repository | `items/repositories/category_paths.py` | D4a | 54 | no |
+| `items/repositories/evidence_translations.py` | repository | `items/repositories/evidence_translations.py` | D4a | 29 | no |
+| `items/repositories/decisions.py` | repository | `items/repositories/decisions.py` | D2 | 86 | no |
+| `items/repositories/description.py` | repository | `items/repositories/description.py` | D3a | 123 | yes |
+| `items/repositories/entries.py` | repository | `items/repositories/entries.py` | D1 | 46 | no |
+| `items/repositories/entry_list.py` | repository | `items/repositories/entry_list.py` | D2 | 51 | no |
+| `items/repositories/item_page.py` | repository | `items/repositories/item_page.py` | D3a | 87 | no |
+| `items/repositories/item_page_uses.py` | repository | `items/repositories/item_page_uses.py` | D3a | 103 | yes |
+| `items/repositories/item_page_rows.py` | repository | `items/repositories/item_page_rows.py` | D3a | 56 | no |
+| `items/repositories/item_page_mapping.py` | repository | `items/repositories/item_page_mapping.py` | D3a | 74 | no |
+| `items/repositories/keys.py` | repository | `items/repositories/keys.py` | D1 | 70 | no |
+| `items/repositories/registry.py` | repository | `items/repositories/registry.py` | D1 | 78 | no |
+| `items/router.py` | router | `items/router.py` | D1 | 18 | no |
+| `items/services/__init__.py` | init | `items/services/__init__.py` | D1 | 1 | no |
+| `items/services/decisions.py` | service | `items/services/decisions.py` | D2 | 60 | no |
+| `items/services/description.py` | service | `items/services/description.py` | D3a | 150 | yes |
+| `items/services/entries.py` | service | `items/services/entries.py` | D1 | 63 | no |
+| `items/services/entry_list.py` | service | `items/services/entry_list.py` | D2 | 46 | no |
+| `items/services/item_page.py` | service | `items/services/item_page.py` | D3a | 52 | no |
+| `items/services/refresh.py` | service | `items/services/refresh.py` | D4a | 30 | no |
+| `items/services/refresh_steps.py` | service | `items/services/refresh_steps.py` | D4a | 81 | no |
+| `items/services/registry.py` | service | `items/services/registry.py` | D1 | 76 | no |
 | `locales/__init__.py` | init | `locales/__init__.py` | F01 | 1 | no |
 | `locales/controller.py` | controller | `locales/controller.py` | F01 | 27 | no |
 | `locales/dependencies.py` | dependencies | `locales/dependencies.py` | F01 | 25 | no |
@@ -275,6 +320,14 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `search/__init__.py` | init | `search/__init__.py` | F09 | 1 | no |
 | `search/domain/clock.py` | domain | `search/domain/clock.py` | F09 | 13 | no |
 | `search/adapters/cloudflare_embedder.py` | adapter | `search/adapters/cloudflare_embedder.py` | F09 | 72 | no |
+| `search/domain/item_text.py` | domain | `search/domain/item_text.py` | D4b | 34 | no |
+| `search/repositories/item_embeddings.py` | repository | `search/repositories/item_embeddings.py` | D4b | 89 | no |
+| `search/repositories/item_keyword.py` | repository | `search/repositories/item_keyword.py` | D4b | 51 | no |
+| `search/repositories/item_retrieval.py` | repository | `search/repositories/item_retrieval.py` | D4b | 69 | no |
+| `search/repositories/item_search.py` | repository | `search/repositories/item_search.py` | D4b | 102 | yes |
+| `search/repositories/item_vector.py` | repository | `search/repositories/item_vector.py` | D4b | 42 | no |
+| `search/repositories/text_columns.py` | repository | `search/repositories/text_columns.py` | D4b | 39 | no |
+| `search/repositories/text_scores.py` | repository | `search/repositories/text_scores.py` | D4b | 78 | no |
 | `search/services/complete.py` | service | `search/services/complete.py` | F09 | 95 | no |
 | `search/dependencies.py` | dependencies | `search/dependencies.py` | F09 | 28 | no |
 | `search/adapters/embedder_breaker.py` | adapter | `search/adapters/embedder_breaker.py` | F09 | 74 | no |
@@ -288,6 +341,8 @@ Chapter C1 output. One row for each of the 417 Python modules under `apps/api/ap
 | `search/domain/hashing.py` | domain | `search/domain/hashing.py` | F09 | 14 | no |
 | `search/repositories/keyword.py` | repository | `search/repositories/keyword.py` | F09 | 88 | no |
 | `search/repositories/leased_queue.py` | repository | `search/repositories/leased_queue.py` | F09 | 162 | yes |
+| `search/services/item_embeddings.py` | service | `search/services/item_embeddings.py` | D4b | 80 | no |
+| `search/services/item_search.py` | service | `search/services/item_search.py` | D4b | 66 | no |
 | `search/services/leased_settle.py` | service | `search/services/leased_settle.py` | F09 | 44 | no |
 | `search/domain/legs.py` | domain | `search/domain/legs.py` | F09 | 23 | no |
 | `search/controllers/machine.py` | controller | `search/controllers/machine.py` | F09 | 69 | no |
@@ -482,12 +537,14 @@ The split units named below are the seams. The owning chapter keeps each seam an
 | `documents/repository.py` | 210 | repository | keep: one repository class, one aggregate set |
 | `fair_selection/audit.py` | 119 | repository | split: `fair_selection/domain/audit_report.py`, `fair_selection/repositories/audit.py` |
 | `fair_selection/state_machine.py` | 379 | domain | split: `fair_selection/domain/state_machine.py`, `fair_selection/domain/phase_coverage.py`, `fair_selection/repositories/fair_selection_state.py` |
+| `items/controller.py` | 121 | controller | keep: one controller class; a second class at the feature root breaks I1 |
 | `locations/openplz/client.py` | 197 | adapter | split: `locations/adapters/openplz/client.py`, `locations/adapters/openplz/rate_limit.py`, `locations/adapters/openplz/errors.py` |
 | `locations/service.py` | 115 | service | keep: one service class, 115 lines |
 | `resolution/services/queue.py` | 355 | service | keep: one queue class with its verdict rules; a split needs service files outside the D5 touches |
 | `search/embedding_repository.py` | 103 | repository | keep: one repository class |
 | `search/leased_queue.py` | 148 | repository | keep: one queue class, claim and reclaim with row locks |
 | `search/phase.py` | 149 | repository | split: `search/domain/phase_rules.py`, `search/repositories/phase.py` |
+| `search/repositories/item_search.py` | 102 | repository | keep: one repository class, the item text reads and the row upsert |
 | `suggestions/controller.py` | 114 | controller | keep: one controller class |
 | `suggestions/handlers.py` | 285 | service | split: `suggestions/domain/suggestion_errors.py`, `suggestions/services/suggestion_handlers.py` |
 | `suggestions/repository.py` | 122 | repository | keep: one repository class |

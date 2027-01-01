@@ -18,6 +18,13 @@ from discovery_ingest.candidate_sources import SourceQuery
 from discovery_ingest.client import DiscoveryIngestClient, DiscoveryMachineApiError
 from discovery_ingest.edges import EdgeItem
 from discovery_ingest.embedding_models import EmbeddingCompleteItem
+from discovery_ingest.items.models import (
+    DescriptionPut,
+    EmbeddingsPut,
+    EmbeddingVectorPut,
+    EntryDecisionPut,
+    RegistryPutRequest,
+)
 from discovery_ingest.mentions import MentionItem
 from discovery_ingest.pvog.category_mapping import CrosswalkError
 from discovery_ingest.schemas import (
@@ -86,6 +93,56 @@ def _upload() -> ArtifactUpload:
 
 ROUTES: list[tuple[str, Call, str, str]] = [
     ("runs.start", lambda c: c.runs.start(), "POST", "/runs"),
+    ("items.keys_page", lambda c: c.items.keys_page(cursor=None, limit=200), "GET", "/items/keys"),
+    ("items.registry", lambda c: c.items.registry(), "GET", "/items/registry"),
+    ("items.entries_page", lambda c: c.items.entries_page(cursor=None, limit=200), "GET", "/items/entries"),
+    (
+        "items.due_descriptions",
+        lambda c: c.items.due_descriptions(cursor=None, limit=50),
+        "GET",
+        "/items/descriptions/due",
+    ),
+    (
+        "items.put_description",
+        lambda c: c.items.put_description(
+            ID, DescriptionPut(description="Ein Testtext.", input_hash="ab" * 32, model="model-a")
+        ),
+        "PUT",
+        f"/items/{ID}/description",
+    ),
+    ("items.refresh", lambda c: c.items.refresh(cursor=None, limit=50), "POST", "/items/refresh"),
+    (
+        "items.embeddings_due",
+        lambda c: c.items.embeddings_due(cursor=None, limit=50),
+        "GET",
+        "/items/embeddings/due",
+    ),
+    (
+        "items.put_embeddings",
+        lambda c: c.items.put_embeddings(
+            EmbeddingsPut(
+                model="model-a",
+                vectors=[EmbeddingVectorPut(document_id=ID, locale="de", text_hash="ab" * 32, embedding=[0.1])],
+            )
+        ),
+        "PUT",
+        "/items/embeddings",
+    ),
+    (
+        "items.put_decision",
+        lambda c: c.items.put_decision(
+            "ab" * 32,
+            EntryDecisionPut(linker_version="link-0", candidates_sha256="cd" * 32, outcome="invalid", attempts=1),
+        ),
+        "PUT",
+        "/items/entries/" + "ab" * 32 + "/decision",
+    ),
+    (
+        "items.put",
+        lambda c: c.items.put(RegistryPutRequest(items=[], unnamed_keys=[])),
+        "PUT",
+        "/items",
+    ),
     (
         "runs.finish",
         lambda c: c.runs.finish(

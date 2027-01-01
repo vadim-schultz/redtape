@@ -29,7 +29,7 @@ Workflow: [`.github/workflows/platform-maintenance.yml`](../../.github/workflows
 3. **PVOG Suchdienst** — `python -m discovery_ingest pvog run` → same machine batch endpoint.
 
 The worker drains are not part of this job. [`discovery-drain.yml`](../../.github/workflows/discovery-drain.yml)
-claims the HTTP kinds (`fetch_url`, `enrich_metadata`, `harvest_payload`) and
+claims the HTTP kinds (`fetch_url`, `enrich_metadata`) and
 [`discovery-render.yml`](../../.github/workflows/discovery-render.yml) claims the browser kinds
 (`render_page`, `capture_screenshot`). See § Bounded drain and § Browser kinds below.
 
@@ -69,7 +69,7 @@ python -m discovery_ingest worker drain --max-tasks 50 --max-batches 5 --time-bu
 | `--max-tasks` | 50 | Tasks per claim request (1–50). Browser drains use 5: a limit releases the whole batch |
 | `--max-batches` | 1 | Maximum claim and process batches (positive) |
 | `--time-budget-seconds` | none | Optional positive wall-clock budget for the whole drain |
-| `--kinds` | `fetch_url,enrich_metadata,harvest_payload` | Comma separated task kinds to claim; an unknown kind exits 2 before any claim |
+| `--kinds` | `fetch_url,enrich_metadata` | Comma separated task kinds to claim; an unknown kind exits 2 before any claim |
 
 Invalid bounds exit with code 2. An API failure exits with code 1. A drain that ends on a limit exits 0.
 
@@ -77,7 +77,7 @@ The drains hold no spend cap. They count what they use and report it. Provider q
 spend stop.
 
 `discovery-drain.yml` passes its inputs to the same flags. `max_tasks` defaults to 50, `max_batches` to 20 and `kinds`
-to `fetch_url,enrich_metadata,harvest_payload` — the same as the CLI default above; the extract stage was removed in discovery stabilisation C1
+to `fetch_url,enrich_metadata` — the same as the CLI default above; the extract stage was removed in discovery stabilisation C1 and the harvest task in D1
 The time budget is the
 `time_budget_seconds` input, else the repository variable `DISCOVERY_DRAIN_BUDGET_SECONDS`, else 900 seconds. The
 daily 02:00 UTC schedule runs only when the variable `DISCOVERY_DRAIN_SCHEDULE` is `enabled`; the other three stages
@@ -94,13 +94,13 @@ cannot handle.
 | --- | --- | --- | --- |
 | `fetch_url` | yes | Polite GET of the portal URL: robots.txt, 1 s per-host interval, up to five redirects, 5 MiB cap, no private addresses. Logs the attempt. A 200 `text/html` page whose final URL is not a login URL enqueues `render_page` | yes |
 | `enrich_metadata` | yes | Reads the FIM steckbrief for a GovData or PVOG row that carries a LeiKa key, except a PVOG state row | yes |
-| `harvest_payload` | no | Reads the stored PVOG payload and posts document mentions (roles `required` and `form`) | yes |
+| `harvest_payload` | no | Retired in D1: no drain claims it. The crawl stores the PVOG entries with the row | no |
 | `render_page` | Cloudflare | Renders the page and stores the DOM as an `html_snapshot` artifact | no |
 | `capture_screenshot` | Cloudflare | Stores a full-page JPEG as a `screenshot` artifact | no |
 | `llm_extract` | Cloudflare Workers AI | Cleans a stored snapshot, asks the model for documents, dependencies and tags, grounds the answer and posts mentions, then edges. Reports the neurons it uses | no |
 
 The extract stage (`extract_page`) was removed in discovery stabilisation C1, because no host extractor was ever
-registered. Document candidates come from `harvest_payload` and `llm_extract`.
+registered. Document candidates come from `llm_extract`.
 
 ### Retry and backoff
 
@@ -298,7 +298,7 @@ Run it at most once a day. The check of the Cloudflare credentials needs only th
 | any | `last_successful_run` old or empty | Check recent `discovery_run` failures and the drain `stop_reason` |
 | `fetch_url` | Many `failed` with 4xx | Permanent by design. Open the failed task in the recent failures on `/admin/discovery/flow` and check the URL |
 | `fetch_url` | Tasks pending with a future retry time | Backoff in progress (5 minutes, 30 minutes, 3 hours). `remaining` does not count them |
-| `harvest_payload` | Few candidates | Check the `candidates` counts on `/admin/discovery/flow`; only PVOG modules `08` (required) and `14` (form) are read |
+| `harvest_payload` tasks still open | Created before D1. No drain claims the kind, so the task stays open. Count the open ones on `/admin/discovery/flow` |
 | `render_page` | Run ends `browser_quota` | Expected. Tasks were released. Try again tomorrow |
 | `render_page` | Notes `login_wall` or `oversize` | The page is skipped on purpose; nothing is stored |
 | `render_page`, `capture_screenshot` | Run ends `storage_unavailable` | Check `GET …/artifacts/status` and the Render `OBJECT_STORE_*` variables |

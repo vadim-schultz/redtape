@@ -7,6 +7,7 @@ import type {
   DocumentListRequest,
   DocumentListResponse,
   DocumentRelatedResponse,
+  UsedForPage,
 } from "../types";
 import {
   toDocumentAliases,
@@ -76,6 +77,22 @@ export async function fetchDocumentDetail(params: {
     method: "GET",
   });
   return { ...detail, aliases: toDocumentAliases(detail.aliases) };
+}
+
+/** One window of the used-for lines of a registry item; the route serves at most 100 lines. */
+export async function fetchItemUsedFor(params: {
+  locale: string;
+  id: string;
+  offset: number;
+  limit: number;
+}): Promise<UsedForPage> {
+  const { locale, id, offset, limit } = params;
+
+  return apiRequest<UsedForPage>(`/api/v1/documents/${id}/used-for`, {
+    locale,
+    method: "GET",
+    query: { offset, limit },
+  });
 }
 
 /** How many related cards the page asks for; the API's own default is the same. */

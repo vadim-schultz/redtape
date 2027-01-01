@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +16,7 @@ from app.features.discovery.domain.steckbrief_key import steckbrief_key
 from app.features.discovery.repositories import DiscoveryRepository
 from app.features.discovery.repositories.db_errors import is_jurisdiction_foreign_key_violation
 from app.models.discovery import CatalogueService
-from app.schema.discovery.machine import CatalogueBatchItem
+from app.schema.discovery.machine import CatalogueBatchItem, CatalogueEntryIn, SourcePathIn
 from app.shared.object_store import ObjectStore
 from app.shared.static_content import StaticContentPointer, StaticContentStore, canonical_json, content_sha256
 
@@ -32,16 +34,47 @@ class _Pointers:
     description: StaticContentPointer | None
 
 
+class CatalogueEntryWriter(Protocol):
+    """Store the entries and the paths of one catalogue row in the caller's transaction (I9, D1)."""
+
+    def store(
+        self,
+        catalogue_service_id: uuid.UUID,
+        entries: Sequence[CatalogueEntryIn] | None,
+        source_paths: Sequence[SourcePathIn] | None,
+    ) -> None:
+        """Replace the stored entries and paths of the row; a ``None`` argument leaves that part as it is."""
+
+
 class CatalogueUpsertService:
     """Insert or update catalogue rows, recovering from lost races."""
 
-    def __init__(self, repository: DiscoveryRepository, object_store: ObjectStore | None = None) -> None:
-        """Bind the service to ``repository`` and to the object store that holds the source payloads."""
+    def __init__(
+        self,
+        repository: DiscoveryRepository,
+        object_store: ObjectStore | None = None,
+        entries: CatalogueEntryWriter | None = None,
+    ) -> None:
+        """Bind the service to ``repository``, to the object store and to the writer of the entries and paths."""
         self._repo = repository
         self._object_store = object_store
+        self._entries = entries
 
     def upsert(self, item: CatalogueBatchItem) -> tuple[CatalogueService, bool]:
-        """Insert or update a catalogue row; return the row and whether it was created."""
+        """Insert or update a catalogue row and its entries; return the row and whether it was created."""
+        row, created = self._upsert_row(item)
+        self._store_entries(row, item)
+        return row, created
+
+    def _store_entries(self, row: CatalogueService, item: CatalogueBatchItem) -> None:
+        """Hand the entries and paths to the writer; without one, only a row that sends none is accepted."""
+        if self._entries is not None:
+            self._entries.store(row.id, item.entries, item.source_paths)
+            return
+        if item.entries is not None or item.source_paths is not None:
+            raise ValueError("a catalogue upsert with entries or paths needs an entry writer")
+
+    def _upsert_row(self, item: CatalogueBatchItem) -> tuple[CatalogueService, bool]:
         existing = self._find(item)
         row_id = uuid.uuid4() if existing is None else existing.id
         pointers = self._put_payloads(item, row_id, existing)

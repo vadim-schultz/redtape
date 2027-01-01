@@ -9,7 +9,7 @@ from typing import Final
 from app.models.discovery import CatalogueService, DiscoveryArtifact, DiscoveryClaim, DiscoveryDocumentCandidate
 from app.models.document import Document, DocumentRequirement
 from app.models.resolution import ResolutionDecision
-from app.models.search import CandidateSearchText
+from app.models.search import CandidateSearchText, DocumentSearchText
 from app.models.snapshot_translation import SnapshotTranslation
 from app.models.translation import CandidateTranslation
 from app.shared.static_content.sweep import STATIC_KIND_PREFIXES, SweepConfigurationError
@@ -74,6 +74,12 @@ POINTER_SOURCES: Final[tuple[PointerSource, ...]] = (
         "candidate_search_text",
         "search/",
         CandidateSearchText.text_storage_key,
+        refetchable=False,
+    ),
+    PointerSource(
+        "document_search_text",
+        "search/",
+        DocumentSearchText.text_storage_key,
         refetchable=False,
     ),
     PointerSource(

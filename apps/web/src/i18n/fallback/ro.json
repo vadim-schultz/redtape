@@ -308,7 +308,17 @@
     "search_label": "Căutați în titlurile documentelor",
     "search_placeholder": "Căutați după titlu",
     "search_submit": "Căutare",
-    "steps_label": "Pași"
+    "steps_label": "Pași",
+    "needs": "Ce îți trebuie",
+    "used_for": "Pentru ce se folosește",
+    "services": "Servicii asociate",
+    "level_federal": "Național",
+    "form": "Formular",
+    "source_link": "Sursă",
+    "service_count_one": "{count} serviciu",
+    "service_count_few": "{count} servicii",
+    "service_count_other": "{count} de servicii",
+    "show_all": "Afișează toate ({count})"
   },
   "errors": {
     "document_not_found": "Documentul nu a fost găsit: {id}",

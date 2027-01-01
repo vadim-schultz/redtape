@@ -44,6 +44,10 @@ from app.schema.discovery import (
     machine,
     read,
 )
+from app.schema.items import description as items_description
+from app.schema.items import embeddings as items_embeddings
+from app.schema.items import machine as items_machine
+from app.schema.items import refresh as items_refresh
 from app.schema.search import machine as search_machine
 from app.schema.taxonomy import read as taxonomy_read
 from app.schema.translation import machine as translation_machine
@@ -62,6 +66,8 @@ Mode = Literal["validation", "serialization"]
 MODELS: dict[str, tuple[type[BaseModel], Mode]] = {
     # Requests the ingest package sends: validated by the API.
     "machine.CatalogueBatchItem": (machine.CatalogueBatchItem, "validation"),
+    "machine.CatalogueEntryIn": (machine.CatalogueEntryIn, "validation"),
+    "machine.SourcePathIn": (machine.SourcePathIn, "validation"),
     "machine.CatalogueBatchRequest": (machine.CatalogueBatchRequest, "validation"),
     "machine.EntityUpsertRequest": (machine.EntityUpsertRequest, "validation"),
     "machine.ClaimAppendRequest": (machine.ClaimAppendRequest, "validation"),
@@ -75,6 +81,21 @@ MODELS: dict[str, tuple[type[BaseModel], Mode]] = {
     "machine.TaskReleaseRequest": (machine.TaskReleaseRequest, "validation"),
     "machine.TaskFailRequest": (machine.TaskFailRequest, "validation"),
     "machine.TaskSupersededRequest": (machine.TaskSupersededRequest, "validation"),
+    "items.RegistryPutRequest": (items_machine.RegistryPutRequest, "validation"),
+    "items.RegistryPutResponse": (items_machine.RegistryPutResponse, "serialization"),
+    "items.RegistryListResponse": (items_machine.RegistryListResponse, "serialization"),
+    "items.RegistryKeysResponse": (items_machine.RegistryKeysResponse, "serialization"),
+    "items.EntriesResponse": (items_machine.EntriesResponse, "serialization"),
+    "items.EntryDecisionPutRequest": (items_machine.EntryDecisionPutRequest, "validation"),
+    "items.EntryDecisionSummary": (items_machine.EntryDecisionSummary, "serialization"),
+    "items.DescriptionsDueResponse": (items_description.DescriptionsDueResponse, "serialization"),
+    "items.DescriptionPutRequest": (items_description.DescriptionPutRequest, "validation"),
+    "items.DescriptionPutResponse": (items_description.DescriptionPutResponse, "serialization"),
+    "items.RefreshRequest": (items_refresh.RefreshRequest, "validation"),
+    "items.RefreshResponse": (items_refresh.RefreshResponse, "serialization"),
+    "items.DueEmbeddingsResponse": (items_embeddings.DueEmbeddingsResponse, "serialization"),
+    "items.EmbeddingsPutRequest": (items_embeddings.EmbeddingsPutRequest, "validation"),
+    "items.EmbeddingsPutResponse": (items_embeddings.EmbeddingsPutResponse, "serialization"),
     "candidates.CandidateMentionItem": (candidates.CandidateMentionItem, "validation"),
     "candidates.CandidateMentionsRequest": (candidates.CandidateMentionsRequest, "validation"),
     "candidates.ProcedureCategoryItem": (candidates.ProcedureCategoryItem, "validation"),

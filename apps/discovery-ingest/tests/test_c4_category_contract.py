@@ -11,12 +11,9 @@ from discovery_ingest.extract.clean import CleanPage
 from discovery_ingest.extract.llm.ground import ground
 from discovery_ingest.extract.llm.schema import PageExtraction, build_json_schema
 from discovery_ingest.extract.llm.taxonomy import Taxonomy, TaxonomyTerm
-from discovery_ingest.harvest.pvog import harvest_pvog_payload
 from discovery_ingest.mentions import MentionItem
 from discovery_ingest.pvog.models import PvogSourcePath
 from pydantic import ValidationError
-
-from crosswalk_fakes import CROSSWALK
 
 SERVICE_ID = UUID("00000000-0000-0000-0000-000000000001")
 ARTIFACT_ID = UUID("00000000-0000-0000-0000-000000000002")
@@ -91,60 +88,6 @@ def test_mention_accepts_canonical_category_codes_and_preserves_pvog_source_fact
     assert mention.pvog_source_path.parent_label == "Bauen und Wohnen"
     assert mention.pvog_source_path.source_version == "v7"
     assert mention.pvog_mapping_version == "category-contract-v1"
-
-
-def test_pvog_harvest_maps_a_known_parent_leaf_through_the_frozen_crosswalk() -> None:
-    drafts = harvest_pvog_payload(
-        {
-            "details": [
-                {
-                    "code": "08",
-                    "filled": True,
-                    "text": "<ul><li>Meldebescheinigung</li></ul>",
-                    "links": [],
-                }
-            ],
-            "_pvog_source_path": {
-                "root_code": "1",
-                "root_label": "Lebenslagen für Bürgerinnen und Bürger",
-                "parent_code": "105",
-                "parent_label": "Bauen und Wohnen",
-                "leaf_code": "1050200",
-                "leaf_label": "Wohnen und Umzug",
-                "source_version": "v7",
-            },
-        },
-        CROSSWALK,
-    )
-
-    assert drafts[0].category_codes == ["moving-house", "renting-home"]
-    assert drafts[0].direct_category_confidence == 0.65
-    assert drafts[0].pvog_leaf_code == "1050200"
-    assert drafts[0].pvog_source_path is not None
-    assert drafts[0].pvog_source_path.root_label == "Lebenslagen für Bürgerinnen und Bürger"
-    assert drafts[0].pvog_mapping_version == "category-contract-v1"
-
-
-def test_pvog_missing_path_retains_leaf_provenance_but_emits_no_invented_category() -> None:
-    drafts = harvest_pvog_payload(
-        {
-            "details": [
-                {
-                    "code": "08",
-                    "filled": True,
-                    "text": "<ul><li>Meldebescheinigung</li></ul>",
-                    "links": [],
-                }
-            ],
-            "_personal_matter_code": "1050200",
-        },
-        CROSSWALK,
-    )
-
-    assert drafts[0].pvog_leaf_code == "1050200"
-    assert drafts[0].category_codes is None
-    assert drafts[0].direct_category_confidence is None
-    assert drafts[0].pvog_source_path is None
 
 
 def test_llm_schema_offers_only_active_category_codes() -> None:

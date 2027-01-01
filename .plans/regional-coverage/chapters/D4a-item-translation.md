@@ -187,7 +187,22 @@ ends with "All CI checks passed!".
 
 ## Refactor report
 
-_To be filled in by the implementer._
+The audit ran after the green step of each item, over the containing unit. Each row lists the smells, the refactoring
+applied, and the result. Branch arms count the `if`, `elif`, `else` and guard `raise` of one decision in the unit.
+
+| Unit | Smells found | Refactoring applied |
+| --- | --- | --- |
+| `CategoryRepository`, `items/repositories/categories.py` | Path reads and link writes in one class. One method reads, compares, deletes and inserts. | Path reads moved to `CategoryPathRepository`. `replace_registry_links` locks the item row, then calls `_registry_links`, `_delete_registry_links` and `_insert_links`. Unknown codes raise in `_category_ids`. Two arms in total. |
+| `DocumentCompletion`, `translation/services/document_completion.py` (103 lines) | Origin decision as a dispatch. One map write repeated in three writers. | Writers held in a map by origin, with the summary writer as default. `_write_description_of` holds the map write. The class stays at 103 lines. Trigger for a split: a third origin writer. |
+| `DocumentSourceRepository`, `translation/repositories/document_source.py` | Unit choice by origin. | `_UNIT_BY_ORIGIN` map, with `_summary_unit` as default. No `if` on origin. |
+| `document_language.py` | One new `if` for registry items with no German description. | `_card_shows_description` extracted. |
+| `page_texts.py`, `page_translation.py`, `ItemPageService` | Linked and plain line names mixed in one method. Translation mapping written in two reads. | `line_texts` holds the one `if`, for a plain line. `lines_texts` maps the lines. `translated_page` and `translated_lines` hold the translation mapping. `_evidence` and `_service` set one field each. |
+| `RefreshService`, `CategoryStep`, `NameStep`, `PageTextStep` | None. Each `run` is one sum or one enqueue. | `no change needed`. `RefreshSteps.in_order()` lists the steps for the route. |
+| `EvidenceLine.tsx`, `ItemServiceList.tsx` | One ternary each for the translation. | `no change needed`. |
+| `items/dependencies.py` (202 lines) | File over 100 lines. It pre-dates D4a. D4a grows it from 134 to 202 lines and from 13 to 20 providers, all for one concern: feature wiring. | Not split. Trigger for a split: a second provider group, or a chief request. Its row in `inventory.md` is stale by design, since each new module has its own row. |
+
+Smells found: nine. Refactorings applied: eight. Not applied: the file size of `items/dependencies.py`, with the trigger
+named in its row.
 
 ## Git workflow
 

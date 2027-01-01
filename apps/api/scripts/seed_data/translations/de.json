@@ -93,7 +93,16 @@
     "match_fair": "Mittlere Übereinstimmung",
     "match_strong": "Starke Übereinstimmung",
     "match_label": "Übereinstimmung",
-    "steps_label": "Schritte"
+    "steps_label": "Schritte",
+    "needs": "Das brauchst du",
+    "used_for": "Dafür wird es gebraucht",
+    "services": "Zuständige Leistungen",
+    "level_federal": "Bund",
+    "form": "Formular",
+    "source_link": "Quelle",
+    "service_count_one": "{count} Leistung",
+    "service_count_other": "{count} Leistungen",
+    "show_all": "Alle {count} anzeigen"
   },
   "candidates": {
     "flag_category": "Kategorie",

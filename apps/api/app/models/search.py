@@ -90,6 +90,59 @@ class CandidateEmbedding(CreatedAtMixin, Base):
     embedding: Mapped[list[float]] = mapped_column(HALFVEC(EMBEDDING_DIM), nullable=False)
 
 
+def _document_fk() -> ForeignKey:
+    """Return a new foreign key to the registry item; rows disappear with their item."""
+    return ForeignKey("document.id", ondelete="CASCADE")
+
+
+class DocumentSearchText(Base):
+    """The search text of one registry item in one locale, with the full-text vectors that search reads (D4b).
+
+    The text itself is an R2 blob that the three pointer columns name. The row holds no text, so the vectors are the
+    only other content: ``tsv_native`` uses the configuration of the locale, ``tsv_simple`` the ``simple`` one.
+    """
+
+    __tablename__ = "document_search_text"
+    __table_args__ = (
+        Index("ix_document_search_text_tsv_native", "tsv_native", postgresql_using="gin"),
+        Index("ix_document_search_text_tsv_simple", "tsv_simple", postgresql_using="gin"),
+    )
+
+    document_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), _document_fk(), primary_key=True)
+    locale: Mapped[str] = mapped_column(String(16), primary_key=True)
+    tsv_native: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
+    tsv_simple: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    text_storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    text_content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    text_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class DocumentEmbedding(Base):
+    """The vector of one registry item text, per model and locale; ``text_hash`` names the text it was computed from."""
+
+    __tablename__ = "document_embedding"
+    __table_args__ = (
+        Index(
+            "ix_document_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "halfvec_cosine_ops"},
+        ),
+    )
+
+    document_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), _document_fk(), primary_key=True)
+    model: Mapped[str] = mapped_column(String(100), primary_key=True)
+    locale: Mapped[str] = mapped_column(String(16), primary_key=True)
+    dim: Mapped[int] = mapped_column(Integer, nullable=False)
+    text_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(HALFVEC(EMBEDDING_DIM), nullable=False)
+
+
 class EmbeddingTask(TimestampMixin, Base):
     """A leased unit of work: embed one ``(candidate, model, locale)`` text whose hash is ``text_hash``."""
 

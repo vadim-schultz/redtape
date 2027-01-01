@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from discovery_ingest.browser.port import BrowserClient
-from discovery_ingest.pvog.crosswalk_lookup import FetchedCrosswalk
 from discovery_ingest.schemas import DiscoveryTaskKind
 from discovery_ingest.worker.batch import TaskHandler
 from discovery_ingest.worker.browser_spend import BrowserSpend
@@ -13,7 +12,6 @@ from discovery_ingest.worker.capture import CaptureScreenshotHandler
 from discovery_ingest.worker.drain_deps import DrainDeps
 from discovery_ingest.worker.enrich_metadata import EnrichMetadataHandler
 from discovery_ingest.worker.fetch_url import handle_fetch_url
-from discovery_ingest.worker.harvest import HarvestPayloadHandler
 from discovery_ingest.worker.llm_drain import LlmDrain
 from discovery_ingest.worker.render import AfterSnapshot, RenderPageHandler
 from discovery_ingest.worker.render_fused import FusedRenderPageHandler
@@ -41,7 +39,6 @@ def handler_table(
     return {
         "fetch_url": handle_fetch_url,
         "enrich_metadata": EnrichMetadataHandler(deps.fim_base_url),
-        "harvest_payload": HarvestPayloadHandler(FetchedCrosswalk(lambda: deps.client.candidates.crosswalk())),
         **_browser_handlers(browser, render),
         **llm_handlers,
     }

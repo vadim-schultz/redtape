@@ -5,6 +5,9 @@ type Translate = LocaleContextValue["t"];
 
 /** The document page's sections, in display order. */
 export const DOCUMENT_SECTION_KEYS = [
+  "needs",
+  "used_for",
+  "services",
   "prerequisites",
   "leads_to",
   "flow",
@@ -32,8 +35,24 @@ interface SectionRule {
   title: (document: DocumentDetail, t: Translate) => string;
 }
 
+type ItemListKey = "needs" | "used_for" | "services";
+
+/** A section that shows the entries of one list of the item page, under the label `labelKey`. */
+function itemListRule(
+  list: ItemListKey,
+  labelKey: "documents.needs" | "documents.used_for" | "documents.services",
+): SectionRule {
+  return {
+    hasData: (document) => (document.item?.[list].length ?? 0) > 0,
+    title: (_, t) => t(labelKey),
+  };
+}
+
 /** Which sections show, and their titles; a section with no data is left out. */
 const SECTION_RULES: Record<DocumentSectionKey, SectionRule> = {
+  needs: itemListRule("needs", "documents.needs"),
+  used_for: itemListRule("used_for", "documents.used_for"),
+  services: itemListRule("services", "documents.services"),
   prerequisites: {
     hasData: (document) => document.ingress.length > 0,
     title: (_, t) => t("documents.prerequisites"),

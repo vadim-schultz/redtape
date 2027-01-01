@@ -1,0 +1,6 @@
+Usage: discovery_ingest items describe [OPTIONS]
+
+  Describe the registry items whose description is due, and print the run's counts as JSON.
+
+Options:
+  -h, --help  Show this message and exit.

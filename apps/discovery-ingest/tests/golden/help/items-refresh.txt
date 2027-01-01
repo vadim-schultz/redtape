@@ -1,0 +1,6 @@
+Usage: discovery_ingest items refresh [OPTIONS]
+
+  Refresh every registry item, page by page, and print the run's totals as JSON.
+
+Options:
+  -h, --help  Show this message and exit.

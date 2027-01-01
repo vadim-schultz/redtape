@@ -2,7 +2,7 @@
 name: Chapter R2 - Release 2: documents
 overview: "Merge the registry, the linking worker, the pages and their translation into main."
 id: R2
-depends_on: [D1, D2, D3a, D3b, D4a, D4b]
+depends_on: [D1, D2, D3a, D3b, D4a, D4b, D4c]
 touches: []
 execution: chief-of-staff
 isProject: false

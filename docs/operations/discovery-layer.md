@@ -1,6 +1,6 @@
 # Discovery layer operations runbook
 
-GovData and PVOG catalogue ingest, FIM/LeiKa enrich, the queue-based crawl layer (payload harvest, Cloudflare
+GovData and PVOG catalogue ingest, FIM/LeiKa enrich, the queue-based crawl layer (PVOG entries at crawl time, Cloudflare
 rendered snapshots, screenshots, document candidates), the admin flow page, and machine emit to `pending`
 suggestions. Canon URLs, ingest vs enrich roles, and staging contract pointers:
 [`government-data-sources.md`](../discovery/government-data-sources.md).
@@ -212,13 +212,13 @@ Without one the API serves only the two legacy kinds, `fetch_url` and `enrich_me
 | --- | --- | --- |
 | `fetch_url` | catalogue `portal_url` | fetch log; a follow-up `render_page` for a 200 HTML page that is not a login URL |
 | `enrich_metadata` | FIM steckbrief URL | entity and claims |
-| `harvest_payload` | PVOG `raw_payload` (no network) | document mentions |
+| `harvest_payload` | retired (D1) | none. The crawl stores the entries with the row; no drain claims this kind |
 | `render_page` | page URL, Cloudflare Browser Run | `html_snapshot` artifact |
 | `capture_screenshot` | page URL, Cloudflare Browser Run | `screenshot` artifact |
 | `llm_extract` | stored HTML snapshot, Cloudflare Workers AI (spends neurons, never in the default kinds) | document mentions with conditions and tag codes, staged edges |
 
 ```text
-catalogue row -> harvest_payload ----------------------------------> mentions -> candidates
+catalogue row (crawl) -> entries stored with the row: no task, no mention, no candidate
 snapshot -> llm_extract -> mentions, staged edges, tag codes -> candidates (at least one mention: capture_screenshot)
 candidates -> dry run -> manual emit -> pending new_document suggestion
 ```
@@ -232,7 +232,7 @@ a repeated run reports `already_queued` and never duplicates. Then drain `captur
 `extract_page` is retired (discovery stabilisation C1): no host extractor was ever registered, so the stage and its drain
 were removed. The enum keeps the value for historical rows, and no drain claims it.
 
-The default drain handles `fetch_url`, `enrich_metadata` and `harvest_payload`. The browser kinds are
+The default drain handles `fetch_url` and `enrich_metadata`. The browser kinds are
 drained only by `discovery-render.yml` or an explicit `--kinds`. Flags, retry rules, stop
 reasons and limits: [discovery-online.md](discovery-online.md) § Bounded drain and § Browser kinds.
 
@@ -250,11 +250,13 @@ The crawl layer is **document-first**: it builds document nodes before any edge 
 
 **A procedure is not a document.** Service-level `new_document` claims that FIM enrichment writes for a procedure's
 own title stay staged and are excluded from the document-first path. Only what a procedure requires or provides
-(forms, documents to bring) becomes a candidate.
+(forms, documents to bring) is stored as an entry. An entry is not a candidate, and the
+item linker (D2) decides whether it names an item.
 
-Sources today: `harvest_payload` reads PVOG modules `08` (required documents) and `14` (forms) from the stored
-payload, and `llm_extract` reads the free text of a stored snapshot (next section). Hand-written page extractors are a
-framework (`discovery_ingest/extract`); none is registered yet.
+Sources today: the PVOG crawl stores the entries of modules `08` (required documents, kind `requirement`) and
+`14` (forms, kind `form`) with the catalogue row. A required entry is neither a candidate nor a mention; the item
+linker (D2) will link it to an item. `llm_extract` reads the free text of a stored snapshot (next section).
+Hand-written page extractors are a framework (`discovery_ingest/extract`); none is registered yet.
 
 ## Extracted documents, edges and tags (`llm_extract`)
 
@@ -293,6 +295,13 @@ snapshot and stages the result; it emits nothing. Architecture, decisions and th
   (`ext-7`) and `CLEAN_VERSION` (`clean-4`). The identity of a task is the catalogue row, the kind, the target URL and
   that key, so a re-render under the same versions queues no second task; only `llm requeue` after a model, prompt or
   cleaner change queues one. LLM mentions use a fixed `source_field`, so a re-run updates them in place.
+
+## Item names (`items name`)
+
+The item registry names each undecided service key (LeiKa key) with the naming model. The command and its variables
+are in [discovery-ingest README](../../apps/discovery-ingest/README.md#name-items). It skips a key whose action code
+names no kind, and stores nothing for it, so a code that is added later still reaches the key. The items it puts are
+document items or task items; a required entry is not an item.
 
 ## Manual candidate emit
 
