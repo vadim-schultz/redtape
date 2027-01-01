@@ -19,10 +19,12 @@ from sqlalchemy.orm import Session
 def test_discovery_machine_service_receives_its_collaborators(db_session: Session) -> None:
     repo = DiscoveryRepository(db_session)
     upserts = CatalogueUpsertService(repo)
-    queue = TaskQueue(repo)
+    queue = TaskQueue(repo, None)
     claim_ingest = ClaimIngest(repo, None)
 
-    service = DiscoveryMachineService(repo, upserts, queue, claim_ingest, refresh_max_age=timedelta(days=30))
+    service = DiscoveryMachineService(
+        repo, upserts, queue, claim_ingest, refresh_max_age=timedelta(days=30), object_store=None
+    )
 
     assert service._catalogue_upserts is upserts
     assert service._queue is queue
@@ -32,7 +34,15 @@ def test_discovery_machine_service_receives_its_collaborators(db_session: Sessio
 def test_discovery_machine_service_signature_lists_every_collaborator() -> None:
     parameters = list(inspect.signature(DiscoveryMachineService.__init__).parameters)
 
-    assert parameters == ["self", "repository", "catalogue_upserts", "queue", "claim_ingest", "refresh_max_age"]
+    assert parameters == [
+        "self",
+        "repository",
+        "catalogue_upserts",
+        "queue",
+        "claim_ingest",
+        "refresh_max_age",
+        "object_store",
+    ]
 
 
 def test_provider_wires_the_collaborators_for_one_repository(db_session: Session) -> None:

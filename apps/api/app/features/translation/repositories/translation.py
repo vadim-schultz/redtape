@@ -24,8 +24,8 @@ from app.shared.queue_stats import age_seconds, finished_recently, oldest_ready
 
 
 def write_card_text(row: CandidateTranslation, payload: TranslationPayload) -> None:
-    """Set the title and description columns of ``row`` to the translated text of ``payload``."""
-    row.title, row.description = payload.title, payload.description
+    """Set the title column of ``row`` to the translated title of ``payload``; the description stays in its object."""
+    row.title = payload.title
 
 
 class EvidenceTranslationRepository(SessionRepository):

@@ -96,6 +96,7 @@ def test_assembler_without_a_fragment_check_is_rejected(db_session: Session) -> 
         taxonomy,
         RetrievalParams.from_settings(settings).min_similarity,
         ExcerptBundleReader(InMemoryObjectStore()),
+        InMemoryObjectStore(),
     )
     with pytest.raises(TypeError, match="is_fragment"):
         DocumentCardAssembler(

@@ -15,6 +15,10 @@ class ObjectNotFoundError(ObjectStoreError):
         super().__init__(f"Object not found: {key}")
 
 
+class ObjectContentInvalidError(ObjectStoreError):
+    """The object exists but its body is not the content its pointer promises; routes answer 503 and log the key (D-54)."""
+
+
 class ObjectStoreUnavailableError(ObjectStoreError):
     """The store is not configured, not reachable, or refused the call.
 

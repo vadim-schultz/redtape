@@ -4,8 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Final
 
 from app.models.discovery import DiscoveryClaimKind
+
+EMIT_CLAIM_KINDS: Final[frozenset[DiscoveryClaimKind]] = frozenset(
+    {DiscoveryClaimKind.NEW_DOCUMENT, DiscoveryClaimKind.NEW_REQUIREMENT}
+)
+"""Claim kinds that can produce a suggestion, so only their payloads decide whether the catalogue reaches T4."""
 
 
 class PipelineStage(StrEnum):
@@ -79,11 +85,7 @@ def all_emit_claims_resolvable(
     claims: list[tuple[DiscoveryClaimKind, dict[str, object]]],
 ) -> bool:
     """Return whether every emit-eligible claim is resolvable."""
-    emit_claims = [
-        (kind, payload)
-        for kind, payload in claims
-        if kind in (DiscoveryClaimKind.NEW_DOCUMENT, DiscoveryClaimKind.NEW_REQUIREMENT)
-    ]
+    emit_claims = [(kind, payload) for kind, payload in claims if kind in EMIT_CLAIM_KINDS]
     if not emit_claims:
         return False
     return all(claim_emit_resolvable(kind, payload) for kind, payload in emit_claims)

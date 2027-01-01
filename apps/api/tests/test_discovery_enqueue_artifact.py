@@ -55,7 +55,7 @@ def test_the_same_artifact_is_deduped_to_one_pending_task(db_session: Session) -
     """discovery enqueue · a second enqueue with the same artifact_id returns the existing row."""
     catalogue = _catalogue(db_session)
     artifact = _artifact(db_session, catalogue)
-    queue = TaskQueue(DiscoveryRepository(db_session))
+    queue = TaskQueue(DiscoveryRepository(db_session), None)
 
     first = queue.enqueue(_target(catalogue, artifact))
     second = queue.enqueue(_target(catalogue, artifact))
@@ -70,7 +70,7 @@ def test_a_new_artifact_for_the_same_page_gets_a_fresh_task(db_session: Session)
     catalogue = _catalogue(db_session)
     old_artifact = _artifact(db_session, catalogue)
     new_artifact = _artifact(db_session, catalogue)
-    queue = TaskQueue(DiscoveryRepository(db_session))
+    queue = TaskQueue(DiscoveryRepository(db_session), None)
     done = queue.enqueue(_target(catalogue, old_artifact)).task
     done.status = DiscoveryTaskStatus.COMPLETED
     done.result_note = NOTE
@@ -90,7 +90,7 @@ def test_a_target_without_an_artifact_keeps_the_old_identity(db_session: Session
     """discovery enqueue · an artifact-less enqueue still matches an existing open or completed task of the page."""
     catalogue = _catalogue(db_session)
     artifact = _artifact(db_session, catalogue)
-    queue = TaskQueue(DiscoveryRepository(db_session))
+    queue = TaskQueue(DiscoveryRepository(db_session), None)
     existing = queue.enqueue(_target(catalogue, artifact)).task
 
     repeat = queue.enqueue(_target(catalogue, None))

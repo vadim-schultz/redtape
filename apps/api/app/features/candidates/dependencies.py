@@ -45,7 +45,7 @@ def provide_candidate_service(
 ) -> CandidateReadService:
     """Bind the public candidate read service to its repository, the taxonomy, the search planner and the bundles."""
     return CandidateReadService(
-        candidate_repository, taxonomy_service, search_planner, ExcerptBundleReader(object_store)
+        candidate_repository, taxonomy_service, search_planner, ExcerptBundleReader(object_store), object_store
     )
 
 

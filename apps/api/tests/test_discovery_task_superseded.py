@@ -109,7 +109,7 @@ def _row(session: Session, task_id: uuid.UUID) -> DiscoveryTask:
 
 
 def _requeue(session: Session, *, limit: int = 50, dry_run: bool = False) -> SupersededResult:
-    queue = TaskQueue(DiscoveryRepository(session))
+    queue = TaskQueue(DiscoveryRepository(session), None)
     return queue.requeue_superseded(kind=DiscoveryTaskKind.LLM_EXTRACT, input_key=CURRENT, limit=limit, dry_run=dry_run)
 
 

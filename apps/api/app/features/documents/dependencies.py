@@ -27,6 +27,7 @@ from app.features.documents.services.document_related import DocumentRelatedServ
 from app.features.documents.services.document_search import DocumentSearchPlanner
 from app.features.documents.services.documents import DocumentReaders, DocumentService
 from app.features.documents.services.item_search import ItemSearchPlanner
+from app.features.documents.services.member_translations import MemberTranslationReader
 from app.features.documents.services.promotion import DocumentPromotion
 from app.features.documents.services.static_text import StaticTextReader
 from app.features.items.dependencies import provide_item_page_service, provide_translation_lookup
@@ -70,6 +71,7 @@ def _card_contexts(
         taxonomy_service,
         RetrievalParams.from_settings(settings).min_similarity,
         ExcerptBundleReader(object_store),
+        object_store,
     )
 
 
@@ -137,6 +139,7 @@ def provide_document_service(
         excerpts=ExcerptBundleReader(object_store),
         texts=static_texts,
         items=item_page,
+        translations=MemberTranslationReader(document_repository, object_store),
     )
     return DocumentService(document_repository, document_cards, readers)
 

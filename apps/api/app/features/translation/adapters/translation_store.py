@@ -7,15 +7,19 @@ the seam for full-document units (open seam O16). Writes happen only in the API;
 from __future__ import annotations
 
 import uuid
-from typing import Final
+from collections.abc import Hashable, Mapping
+from typing import Final, TypeVar
 
-from app.features.translation.domain.errors import TranslationObjectMissingError
+from pydantic import ValidationError
+
+from app.features.translation.domain.errors import TranslationObjectInvalidError, TranslationObjectMissingError
 from app.features.translation.domain.translation_payload import StoredObject, TranslationPayload
 from app.shared.object_store import ObjectNotFoundError, ObjectStore
 from app.shared.object_store.provider import require_store
 from app.shared.static_content import StaticContentStore
 
 _KIND: Final = "translations"
+_OWNER = TypeVar("_OWNER", bound=Hashable)
 
 
 class TranslationStore:
@@ -42,8 +46,22 @@ class TranslationStore:
             body = self._store.get(key)
         except ObjectNotFoundError as err:
             raise TranslationObjectMissingError(key) from err
-        return TranslationPayload.from_json(body)
+        try:
+            return TranslationPayload.from_json(body)
+        except ValidationError as err:
+            raise TranslationObjectInvalidError(key) from err
 
     def delete(self, key: str) -> None:
         """Remove the object at ``key``; a missing key is a no-op."""
         self._store.delete(key)
+
+
+def read_descriptions(store: ObjectStore | None, pointers: Mapping[_OWNER, str]) -> dict[_OWNER, str]:
+    """Return the translated description of each owner, read from the object its storage key names.
+
+    Without pointers no store is touched. A missing or unreadable object raises, so the caller answers 503 (D-43).
+    """
+    if not pointers:
+        return {}
+    reader = TranslationStore(store)
+    return {owner: reader.read(key).description for owner, key in pointers.items()}

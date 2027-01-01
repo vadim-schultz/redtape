@@ -71,9 +71,10 @@ def provide_discovery_machine_service(
     return DiscoveryMachineService(
         discovery_repository,
         CatalogueUpsertService(discovery_repository, object_store, entry_service),
-        TaskQueue(discovery_repository),
+        TaskQueue(discovery_repository, object_store),
         ClaimIngest(discovery_repository, object_store),
         refresh_max_age=timedelta(days=settings.refresh_max_age_days),
+        object_store=object_store,
     )
 
 
@@ -159,9 +160,10 @@ def provide_discovery_run_service(discovery_repository: DiscoveryRepository) -> 
 def provide_discovery_emit_service(
     discovery_repository: DiscoveryRepository,
     suggestion_service: SuggestionService,
+    object_store: InjectedObjectStore,
 ) -> DiscoveryEmitService:
-    """Build the emit service, which tags suggestions through the suggestion service."""
-    return DiscoveryEmitService(discovery_repository, suggestion_service)
+    """Build the emit service, which tags suggestions through the suggestion service and reads claim blobs."""
+    return DiscoveryEmitService(discovery_repository, suggestion_service, object_store)
 
 
 def provide_discovery_flow_service(
