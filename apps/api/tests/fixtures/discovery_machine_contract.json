@@ -2341,7 +2341,7 @@
       "type": "object"
      }
     },
-    "description": "One page of due texts; ``next_cursor`` is the last item id of the page, or ``None`` on the last page.\n\n``skipped_corrupt`` counts the texts of the page whose blob is corrupt. They stay due, so the next run counts them again.",
+    "description": "One page of due texts; ``next_cursor`` is the last item id of the page, or ``None`` on the last page.\n\n``skipped_corrupt`` counts the texts of the page whose blob is corrupt. They stay due, so the next run counts\nthem again.",
     "properties": {
      "items": {
       "items": {

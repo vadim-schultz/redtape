@@ -26,7 +26,8 @@ class DueEmbedding(BaseModel):
 class DueEmbeddingsResponse(BaseModel):
     """One page of due texts; ``next_cursor`` is the last item id of the page, or ``None`` on the last page.
 
-    ``skipped_corrupt`` counts the texts of the page whose blob is corrupt. They stay due, so the next run counts them again.
+    ``skipped_corrupt`` counts the texts of the page whose blob is corrupt. They stay due, so the next run counts
+    them again.
     """
 
     items: list[DueEmbedding] = Field(default_factory=list)

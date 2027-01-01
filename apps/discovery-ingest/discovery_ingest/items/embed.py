@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from typing import Protocol
 
-from pydantic import BaseModel
-
 from discovery_ingest.extract.embedding.client import EMBED_BATCH_LIMIT, Embedder, Vector
+from discovery_ingest.items.embed_report import EmbedRunReport
 from discovery_ingest.items.models import (
     DueEmbeddingRead,
     DueEmbeddingsPage,
@@ -18,16 +17,6 @@ from discovery_ingest.items.models import (
 
 DUE_PAGE = 50
 """Due items per fetch; with the locales of each item, a page is still split into batches of ``EMBED_BATCH_LIMIT``."""
-
-
-class EmbedRunReport(BaseModel):
-    """The totals of one embedding run: the texts that were due, how the API answered their vectors, and the corrupt texts it skipped."""
-
-    due: int = 0
-    stored: int = 0
-    stale: int = 0
-    rejected: int = 0
-    skipped_corrupt: int = 0
 
 
 class EmbeddingsAPI(Protocol):
@@ -70,10 +59,10 @@ class ItemEmbedder:
 
     def _page_report(self, report: EmbedRunReport, page: DueEmbeddingsPage) -> EmbedRunReport:
         """Embed and post each batch of ``page``, and add its outcomes and its skipped texts to ``report``."""
-        report = _skipped(report, page.skipped_corrupt)
+        report = report.skipping(page.skipped_corrupt)
         for batch in _batches(page.items):
             response = self._post(batch, self._embed(batch))
-            report = _tallied(report, len(batch), response)
+            report = report.tallied(len(batch), response)
         return report
 
     def _embed(self, batch: Sequence[DueEmbeddingRead]) -> list[Vector]:
@@ -98,21 +87,3 @@ def _batches(rows: Sequence[DueEmbeddingRead]) -> Iterator[Sequence[DueEmbedding
     """Yield ``rows`` in slices of at most ``EMBED_BATCH_LIMIT``, in order."""
     for start in range(0, len(rows), EMBED_BATCH_LIMIT):
         yield rows[start : start + EMBED_BATCH_LIMIT]
-
-
-def _tallied(report: EmbedRunReport, due: int, response: EmbeddingsPutResponse) -> EmbedRunReport:
-    """Return ``report`` with ``due`` texts added and the outcomes of ``response`` counted."""
-    outcomes = [row.outcome for row in response.items]
-    return report.model_copy(
-        update={
-            "due": report.due + due,
-            "stored": report.stored + outcomes.count("stored"),
-            "stale": report.stale + outcomes.count("stale"),
-            "rejected": report.rejected + outcomes.count("rejected"),
-        }
-    )
-
-
-def _skipped(report: EmbedRunReport, count: int) -> EmbedRunReport:
-    """Return ``report`` with ``count`` corrupt texts added to its skipped total."""
-    return report.model_copy(update={"skipped_corrupt": report.skipped_corrupt + count})
