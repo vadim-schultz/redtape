@@ -1,7 +1,7 @@
 """Add the item registry: registry origin, item kind, PVOG paths, service keys, entries and link decisions.
 
 Revision ID: 20261229_item_registry
-Revises: 20261230_contract_requirement
+Revises: 20261231_contract_claim_payload
 Create Date: 2026-12-29
 
 The registry origin is a new label of ``document_origin``, added in ``autocommit_block()`` as ``20261211_document_summary``
@@ -15,7 +15,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "20261229_item_registry"
-down_revision: str | None = "20261230_contract_requirement"
+down_revision: str | None = "20261231_contract_claim_payload"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
