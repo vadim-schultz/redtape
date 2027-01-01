@@ -119,7 +119,61 @@ Expected: every command exits 0. `git status --short` shows no lock file. `./ci.
 
 ## Refactor report
 
-_To be filled in by the implementer._
+Each entry names the containing unit, the smell it had, and the refactoring that was applied, or `no change needed`
+with the reason. Line counts are from the branch head after the green steps and the extraction.
+
+**Work item 1 (due page).**
+
+- `apps/api/app/features/search/services/item_embeddings.py`, class `ItemEmbeddingService` (86 lines, one concern).
+  Smells: none over the limits. The read, the map and the page are three units: `_text_or_none`, `_due_embedding` and
+  `due_page`. The branches are one `except` arm, one filter in the comprehension, and two arms in `_rejection`. No
+  decision has more than two arms. No change needed.
+- `apps/api/app/schema/items/embeddings.py` (65 lines). The change adds `skipped_corrupt` and its docstring. No change
+  needed.
+- `apps/api/app/features/items/controller.py`. Not changed. The controller has no branch on the error type.
+
+**Work item 2 (items embed).**
+
+- `apps/discovery-ingest/discovery_ingest/items/embed.py`, class `ItemEmbedder`. Smell: the file had 109 lines before
+  this chapter and 118 lines after the green step. It held three types: the report model, the API protocol and the
+  run. Refactoring applied: Extract Module. `EmbedRunReport` moved to `apps/discovery-ingest/discovery_ingest/items/
+  embed_report.py` (33 lines). The module functions `_tallied` and `_skipped` became the methods `tallied` and
+  `skipping` on the model. After the move, `embed.py` has 89 lines.
+- The same step removes a reset risk. The old `_tallied` built a new report from four fields, which would drop
+  `skipped_corrupt` on each batch. The methods copy the model and update named fields only. The happy-path test
+  covers this, because the skipped count is added before the first batch of the page.
+- `embed_report.py`, class `EmbedRunReport`. Two methods, each with one update. No change needed beyond the move.
+- `apps/discovery-ingest/discovery_ingest/items/models.py`. The change adds one field to `DueEmbeddingsPage`. D4b
+  deferred the split of this file (281 lines) with the trigger "the next model added to it". This chapter adds no
+  model, so the trigger is not reached. No change.
+
+**Work item 3 (contract).** Generated files only: the machine contract fixture and the OpenAPI snapshot. Each export
+ran twice. The second run changed no byte. No refactor.
+
+**Data-design review.** The scan covered the diff of this chapter. It used DD6, DD7, DD8, DD9, DD13, DD14, DD15, DD16,
+DD19, DD20, DD21, DD26, DD30 and DD31. No finding was a lost write, a stalled cursor or a wrong fact in the code of
+this change. So no fix was applied before the gate.
+
+| # | rule | evidence | class | finding | fix (cost) | action |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | DD30 | `apps/api/app/features/search/repositories/item_embeddings.py:47` | integrity | The PUT checks only that the hash is current. It does not check that the vector came from the blob. A client that holds the text can store a vector for a skipped text. The run does not do this, because it never reads a skipped text. | Read the blob in the PUT and compare (one blob read per vector, on a write route) | observed: write routes are out of scope |
+| 2 | DD31 | `.github/workflows/discovery-items.yml:184-186` | operability | The embed step writes no job summary. The chapter names the job summary as the place for the count. | Append the report line to `GITHUB_STEP_SUMMARY` in that step (one workflow line) | observed: the workflow is out of scope. The chief decides |
+| 3 | DD31 | `apps/api/app/features/search/services/item_embeddings.py:45-50` | operability | A skip leaves no server log line, and the storage key is not logged. | One warning per skipped text, with the key (one log line per corrupt text per run) | observed |
+| 4 | DD21, DD26 | `apps/api/app/shared/object_store/http.py:43`, `item_embeddings.py:45-50` | timeliness | A missing blob raises `ObjectNotFoundError`, which answers 503. The run stops at that page on every run, and later rows wait until the blob is restored. | Skip and count missing blobs too. This widens the contract, and D-43 and D-54 keep 503. | observed: the chief decides whether to accept this risk |
+| 5 | DD30 | `apps/api/app/shared/static_content/store.py:52` | integrity | The read checks the hash only. The chapter says the read also checks the size. A pointer with a wrong size still reads as valid. | Compare `len(body)` with `size_bytes` and raise the same error. This is one line, and the store is out of scope. | observed |
+| 6 | DD6 | `apps/discovery-ingest/discovery_ingest/items/embed.py:53-58` | operability | Ingest code from before this chapter ignores `skipped_corrupt`. It exits 0 and reports no count, while the API skips texts. | None in code. Ship the API and the ingest together, or accept the window | observed. Trigger: the API deploys before the ingest code |
+| 7 | DD30 | `apps/api/app/features/search/services/item_embeddings.py:45-50` | operability | A blob whose hash matches but whose JSON fails `SearchTextBlob` validation still answers 500. The chapter defines corrupt as a hash mismatch. | Also catch `pydantic.ValidationError` in `_text_or_none` (a faulty writer hides as a skip, counted on each run) | observed: the chief decides |
+
+Checked, clean: DD7 and DD8. The field is additive with default 0, and the ingest models ignore unknown fields. DD9. The
+contract files are regenerated and diffed. DD13. No check-then-act is added. DD14 and DD15. The PUT is an upsert on the
+document, model and locale, so a re-run writes the same keys. DD16. The cursor orders by `document_id`, not by time.
+DD19. Each batch is independent. DD20. A page holds 50 items, and the API maximum is 200. Cursor progress. The query
+uses `document_id > after`, and `_next_cursor` returns the last row read, returned or not. The run loop stops only on a
+null cursor. No run stalls. Retries across runs. A corrupt row is read and counted again on each run, and no vector is
+written for it.
+
+Observed, out of scope: the due route reads each text blob in sequence inside one request (DD25). The chapter does not
+change this, and it predates the chapter.
 
 ## Git workflow
 

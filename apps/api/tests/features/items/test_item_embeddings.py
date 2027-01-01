@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from app.config import settings
 from app.models.document import Document
@@ -236,3 +238,108 @@ def test_due_embeddings_answers_503_when_the_store_is_down(
 
     assert response.status_code == 503, response.text
     assert db_session.scalars(select(DocumentEmbedding)).all() == []
+
+
+def _text_key(session: Session, document: Document, locale: str = "de") -> str:
+    """Return the storage key of the search-text blob of ``document`` in ``locale``."""
+    key = session.scalar(
+        select(DocumentSearchText.text_storage_key).where(
+            DocumentSearchText.document_id == document.id, DocumentSearchText.locale == locale
+        )
+    )
+    assert key is not None, "the refresh wrote no search text"
+    return key
+
+
+def _corrupt_german_text(session: Session, document: Document) -> None:
+    """Overwrite the German search-text blob of ``document`` with bytes that do not hash to its pointer."""
+    object_store_provider.get_object_store().put(
+        _text_key(session, document), b'{"text":"altered"}', "application/json"
+    )
+
+
+def _due_page(client: TestClient[Litestar], key: str, **params: int | str) -> dict[str, Any]:
+    """Return one due page as JSON, and fail with the body when the route does not answer 200."""
+    response = client.get(DUE_URL, params=params, headers={"X-API-Key": key})
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def _in_id_order(session: Session, country: Jurisdiction, *names: str) -> list[Document]:
+    """Insert one registry item per name and return them in ascending id, the order of the due list."""
+    return sorted((item(session, country, name) for name in names), key=lambda row: row.id)
+
+
+def test_due_page_skips_a_corrupt_text_and_counts_it(
+    machine_client: TestClient[Litestar], machine_key: str, db_session: Session, country: Jurisdiction
+) -> None:
+    """Happy path: a corrupt text is skipped and counted, and the other due text stays on the page."""
+    corrupt, healthy = _in_id_order(db_session, country, "Personalausweis", "Reisepass")
+    refresh(machine_client, machine_key)
+    _corrupt_german_text(db_session, corrupt)
+
+    page = _due_page(machine_client, machine_key, limit=50)
+
+    assert page["skipped_corrupt"] == 1
+    assert [(row["document_id"], row["locale"]) for row in page["items"]] == [(str(healthy.id), "de")]
+
+
+def test_a_page_of_corrupt_rows_still_returns_the_next_cursor(
+    machine_client: TestClient[Litestar], machine_key: str, db_session: Session, country: Jurisdiction
+) -> None:
+    """Happy path: a page whose only text is corrupt holds no item and names the next cursor, and the next page serves the rest."""
+    corrupt, healthy = _in_id_order(db_session, country, "Personalausweis", "Reisepass")
+    refresh(machine_client, machine_key)
+    _corrupt_german_text(db_session, corrupt)
+
+    first = _due_page(machine_client, machine_key, limit=1)
+    second = _due_page(machine_client, machine_key, limit=1, cursor=first["next_cursor"])
+
+    assert first["items"] == []
+    assert first["skipped_corrupt"] == 1
+    assert first["next_cursor"] == str(corrupt.id)
+    assert [row["document_id"] for row in second["items"]] == [str(healthy.id)]
+
+
+def test_a_missing_text_blob_still_answers_503_and_writes_nothing(
+    machine_client: TestClient[Litestar], machine_key: str, db_session: Session, country: Jurisdiction
+) -> None:
+    """Negative path: a missing text blob answers 503, nothing is skipped, and no vector is written."""
+    row = item(db_session, country, "Personalausweis")
+    refresh(machine_client, machine_key)
+    object_store_provider.get_object_store().delete(_text_key(db_session, row))
+
+    response = machine_client.get(DUE_URL, params={"limit": 50}, headers={"X-API-Key": machine_key})
+
+    assert response.status_code == 503, response.text
+    assert db_session.scalars(select(DocumentEmbedding)).all() == []
+
+
+def test_a_skipped_row_gets_no_vector(
+    machine_client: TestClient[Litestar], machine_key: str, db_session: Session, country: Jurisdiction
+) -> None:
+    """Negative path: a run posts the vectors of the texts it received, no vector exists for the skipped text, and the next page counts it again."""
+    corrupt, healthy = _in_id_order(db_session, country, "Personalausweis", "Reisepass")
+    refresh(machine_client, machine_key)
+    _corrupt_german_text(db_session, corrupt)
+    page = _due_page(machine_client, machine_key, limit=50)
+    vectors = [
+        {
+            "document_id": row["document_id"],
+            "locale": row["locale"],
+            "text_hash": row["text_hash"],
+            "embedding": list(query_vector()),
+        }
+        for row in page["items"]
+    ]
+
+    machine_client.put(
+        PUT_URL, json={"model": settings.embedding_model, "vectors": vectors}, headers={"X-API-Key": machine_key}
+    )
+
+    stored = db_session.scalars(select(DocumentEmbedding.document_id)).all()
+    assert corrupt.id not in stored
+    assert stored == [healthy.id]
+    again = _due_page(machine_client, machine_key, limit=50)
+    assert again["skipped_corrupt"] == 1

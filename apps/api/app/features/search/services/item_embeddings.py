@@ -17,7 +17,7 @@ from app.schema.items.embeddings import (
     ItemEmbeddingOutcomeKind,
 )
 from app.shared.object_store import ObjectStore
-from app.shared.static_content import StaticContentStore
+from app.shared.static_content import StaticContentInvalidError, StaticContentStore
 
 
 class ItemEmbeddingService:
@@ -30,23 +30,24 @@ class ItemEmbeddingService:
         self._model = model
 
     def due_page(self, *, cursor: UUID | None, limit: int) -> DueEmbeddingsResponse:
-        """Return the due texts of up to ``limit`` items after ``cursor``, each text read from its blob."""
+        """Return the due texts of up to ``limit`` items after ``cursor``; a corrupt text is skipped and counted."""
         rows = self._repo.due_texts(self._model, cursor, limit)
-        items = [
-            DueEmbedding(
-                document_id=row.document_id, locale=row.locale, text=self._text_of(row), text_hash=row.text_hash
-            )
-            for row in rows
-        ]
-        return DueEmbeddingsResponse(items=items, next_cursor=_next_cursor(rows, limit))
+        texts = [self._text_or_none(row) for row in rows]
+        items = [_due_embedding(row, text) for row, text in zip(rows, texts, strict=True) if text is not None]
+        return DueEmbeddingsResponse(
+            items=items, next_cursor=_next_cursor(rows, limit), skipped_corrupt=texts.count(None)
+        )
 
     def put(self, body: EmbeddingsPutRequest) -> EmbeddingsPutResponse:
         """Store each vector of ``body`` that names the configured model and the right width and the current hash."""
         return EmbeddingsPutResponse(items=[self._store(body.model, vector) for vector in body.vectors])
 
-    def _text_of(self, row: DueText) -> str:
-        """Return the search text that the blob of ``row`` holds."""
-        return SearchTextBlob.model_validate(self._blobs.get_json(row.pointer)).text
+    def _text_or_none(self, row: DueText) -> str | None:
+        """Return the search text that the blob of ``row`` holds, or ``None`` when the blob is corrupt."""
+        try:
+            return SearchTextBlob.model_validate(self._blobs.get_json(row.pointer)).text
+        except StaticContentInvalidError:
+            return None
 
     def _store(self, model: str, vector: EmbeddingVectorIn) -> ItemEmbeddingOutcome:
         """Return the outcome of one vector: rejected for another model or width, stale for a changed text, else stored."""
@@ -63,6 +64,11 @@ class ItemEmbeddingService:
         if len(vector.embedding) != EMBEDDING_DIM:
             return "width"
         return None
+
+
+def _due_embedding(row: DueText, text: str) -> DueEmbedding:
+    """Return the due item of ``row`` with the search ``text`` read from its blob."""
+    return DueEmbedding(document_id=row.document_id, locale=row.locale, text=text, text_hash=row.text_hash)
 
 
 def _next_cursor(rows: list[DueText], limit: int) -> str | None:

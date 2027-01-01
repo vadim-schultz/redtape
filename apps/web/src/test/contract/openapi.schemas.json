@@ -2946,6 +2946,10 @@
             "type": "null"
           }
         ]
+      },
+      "skipped_corrupt": {
+        "default": 0,
+        "type": "integer"
       }
     },
     "required": [],

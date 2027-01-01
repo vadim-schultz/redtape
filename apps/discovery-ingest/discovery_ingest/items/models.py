@@ -240,10 +240,14 @@ class DueEmbeddingRead(BaseModel):
 
 
 class DueEmbeddingsPage(BaseModel):
-    """One page of due item texts; ``next_cursor`` is ``None`` on the last page."""
+    """One page of due item texts; ``next_cursor`` is ``None`` on the last page.
+
+    ``skipped_corrupt`` counts the corrupt texts that the page skipped.
+    """
 
     items: list[DueEmbeddingRead] = Field(default_factory=list)
     next_cursor: str | None = None
+    skipped_corrupt: int = 0
 
 
 MAX_EMBEDDING_PUT = 100
