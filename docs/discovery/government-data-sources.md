@@ -4,6 +4,8 @@ Canonical URLs and roles for the discovery layer staging ingest loop. Staging co
 [`.plans/discovery-layer/02-staging-model-and-api.md`](../../.plans/discovery-layer/02-staging-model-and-api.md) §3
 (`catalogue_service`, `discovery_source` enum).
 
+Further candidate sources, with their `robots.txt` rules, terms and verdicts, are in [source-survey.md](source-survey.md).
+
 ## Ingest vs enrich
 
 | `discovery_source` | Loop role | Primary access |
