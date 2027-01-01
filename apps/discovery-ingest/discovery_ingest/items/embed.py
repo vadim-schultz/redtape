@@ -21,12 +21,13 @@ DUE_PAGE = 50
 
 
 class EmbedRunReport(BaseModel):
-    """The totals of one embedding run: the texts that were due, and how the API answered their vectors."""
+    """The totals of one embedding run: the texts that were due, how the API answered their vectors, and the corrupt texts it skipped."""
 
     due: int = 0
     stored: int = 0
     stale: int = 0
     rejected: int = 0
+    skipped_corrupt: int = 0
 
 
 class EmbeddingsAPI(Protocol):
@@ -54,7 +55,7 @@ class ItemEmbedder:
         """Embed every due text from the first item to the last, and return the totals."""
         report = EmbedRunReport()
         for page in self._pages():
-            report = self._page_report(report, page.items)
+            report = self._page_report(report, page)
         return report
 
     def _pages(self) -> Iterator[DueEmbeddingsPage]:
@@ -67,9 +68,10 @@ class ItemEmbedder:
                 return
             cursor = page.next_cursor
 
-    def _page_report(self, report: EmbedRunReport, rows: Sequence[DueEmbeddingRead]) -> EmbedRunReport:
-        """Embed and post each batch of ``rows``, and add its outcomes to ``report``."""
-        for batch in _batches(rows):
+    def _page_report(self, report: EmbedRunReport, page: DueEmbeddingsPage) -> EmbedRunReport:
+        """Embed and post each batch of ``page``, and add its outcomes and its skipped texts to ``report``."""
+        report = _skipped(report, page.skipped_corrupt)
+        for batch in _batches(page.items):
             response = self._post(batch, self._embed(batch))
             report = _tallied(report, len(batch), response)
         return report
@@ -101,9 +103,16 @@ def _batches(rows: Sequence[DueEmbeddingRead]) -> Iterator[Sequence[DueEmbedding
 def _tallied(report: EmbedRunReport, due: int, response: EmbeddingsPutResponse) -> EmbedRunReport:
     """Return ``report`` with ``due`` texts added and the outcomes of ``response`` counted."""
     outcomes = [row.outcome for row in response.items]
-    return EmbedRunReport(
-        due=report.due + due,
-        stored=report.stored + outcomes.count("stored"),
-        stale=report.stale + outcomes.count("stale"),
-        rejected=report.rejected + outcomes.count("rejected"),
+    return report.model_copy(
+        update={
+            "due": report.due + due,
+            "stored": report.stored + outcomes.count("stored"),
+            "stale": report.stale + outcomes.count("stale"),
+            "rejected": report.rejected + outcomes.count("rejected"),
+        }
     )
+
+
+def _skipped(report: EmbedRunReport, count: int) -> EmbedRunReport:
+    """Return ``report`` with ``count`` corrupt texts added to its skipped total."""
+    return report.model_copy(update={"skipped_corrupt": report.skipped_corrupt + count})
