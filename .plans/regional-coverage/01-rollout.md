@@ -39,7 +39,8 @@ Prerequisites:
 | D4c | [Skip corrupt item rows](chapters/D4c-skip-corrupt-rows.md) | D4b | 11a | `apps/api/app/features/search/`, `apps/api/app/features/items/`, `apps/api/app/schema/items/`, `apps/api/tests/`, `apps/api/scripts/export_machine_contract.py`, `apps/api/tests/fixtures/discovery_machine_contract.json`, `apps/web/src/test/contract/openapi.schemas.json`, `apps/discovery-ingest/discovery_ingest/items/`, `apps/discovery-ingest/discovery_ingest/client/items_api.py`, `apps/discovery-ingest/tests/`, `.plans/features-layering/inventory.md` |
 | R2 | [Release 2](chapters/R2-release.md) | D1, D2, D3a, D3b, D4a, D4b, D4c | 12 | none |
 | L2 | [Load all states](chapters/L2-load-states.md) | R2 | 13 | none |
-| L3 | [Link and publish](chapters/L3-link-publish.md) | L2 | 14 | none |
+| L2b | [Bremen has no required entries](chapters/L2b-bremen-entries.md) | L2 | 13a | none |
+| L3 | [Link and publish](chapters/L3-link-publish.md) | L2, L2b | 14 | none |
 | E1 | [Municipal measurement](chapters/E1-municipal-measure.md) | L2 | 14 | none |
 | E3 | [Source survey](chapters/E3-source-survey.md) | R2 | 14 | `docs/discovery/` |
 | E2 | [Linked content](chapters/E2-linked-content.md) | L2 | 15 | `apps/discovery-ingest/`, `apps/api/`, `docs/operations/` |
