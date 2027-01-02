@@ -45,13 +45,6 @@ jobs:
         run: |
           python -c "from discovery_ingest.health import wait_for_api; wait_for_api('${DISCOVERY_API_URL}')"
 
-      - name: GovData OZG catalogue fetch
-        run: |
-          set -euo pipefail
-          python -m discovery_ingest govdata fetch \
-            --jurisdiction-id "${FEDERAL_JURISDICTION_ID}" \
-            --page-size 100
-
       - name: PVOG Suchdienst catalogue run
         run: |
           set -euo pipefail
